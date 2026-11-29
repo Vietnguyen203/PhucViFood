@@ -37,6 +37,9 @@ const router = createBrowserRouter([
       { path: "/products/:slug", Component: ProductPage },
       { path: "/search", Component: SearchPage },
       { path: "/categories/:slug", Component: CategoryPage },
+      // Chưa có trang danh sách riêng: /products và /categories đưa về nơi xem được toàn bộ sản phẩm.
+      { path: "/products", element: <Navigate to="/search" replace /> },
+      { path: "/categories", element: <Navigate to="/#categories" replace /> },
       { path: "/cart", Component: CartPage },
       { path: "/wishlist", Component: WishlistPage },
       { path: "/news", Component: NewsListPage },
