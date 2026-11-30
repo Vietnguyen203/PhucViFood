@@ -27,6 +27,10 @@ export interface AppConfig {
   orphanLookbackHours: number;
   /** Thư mục lưu ảnh sản phẩm tải lên (trong Docker nên là một volume để không mất ảnh khi tạo lại container). */
   uploadDir: string;
+  /** Địa chỉ công khai của cửa hàng, dùng làm gốc cho sitemap.xml và robots.txt (không có dấu / ở cuối). */
+  publicBaseUrl: string;
+  /** Cho Google lập chỉ mục (SEO_INDEX=true). Mặc định false: robots.txt chặn hết, khớp với giao diện build có noindex. */
+  seoIndex: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -59,6 +63,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const orderingUrl = (env.ORDERING_URL ?? 'http://localhost:3004/api').replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s]+$/.test(orderingUrl)) problems.push('ORDERING_URL phải là địa chỉ http(s)');
 
+  const publicBaseUrl = (env.PUBLIC_BASE_URL ?? 'http://localhost:8443').replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s]+$/.test(publicBaseUrl)) problems.push('PUBLIC_BASE_URL phải là địa chỉ http(s)');
+
   // Chỉ kiểm tra token nên chỉ cần khóa công khai (khóa riêng nằm ở user service).
   const jwt = readJwtConfig(env, 'verify', ttl, problems);
 
@@ -75,5 +82,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     orderingUrl, downstreamTimeoutMs, downstreamResilience,
     orphanSweepEnabled: env.ORPHAN_SWEEP_ENABLED !== 'false', orphanSweepIntervalMs, orphanMinAgeMinutes, orphanLookbackHours,
     uploadDir: env.UPLOAD_DIR?.trim() || './uploads',
+    publicBaseUrl,
+    seoIndex: env.SEO_INDEX === 'true',
   };
 }

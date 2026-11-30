@@ -5,7 +5,7 @@ import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
 import { fetchCategories, fetchProducts, type ProductPage, type ProductQuery } from "../lib/catalog";
-import { useDocumentTitle } from "../lib/pageTitle";
+import { usePageMeta } from "../lib/seo";
 import type { Product } from "../lib/types";
 import { findPriceRange, PRICE_RANGES } from "../lib/priceRange";
 import { useAsync } from "../lib/useAsync";
@@ -35,7 +35,7 @@ export default function CategoryPage() {
 
   const categories = useAsync((signal) => fetchCategories(signal), []);
   const category = categories.data?.find((c) => c.slug === slug);
-  useDocumentTitle(category?.name);
+  usePageMeta({ title: category?.name, description: category ? `Các sản phẩm ${category.name} tuyển chọn, giao tận nhà từ Phúc Vị Foods.` : null });
 
   const { data, loading, error, reload } = useAsync(
     async (signal) => {

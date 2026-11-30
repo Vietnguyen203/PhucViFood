@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
-      figmaSiteConfiguration(siteConfiguration),
+      figmaSiteConfiguration(withSeoSwitch(siteConfiguration)),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -37,7 +37,12 @@ react(),
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       // Mọi yêu cầu API của FE đi qua gateway: /api/* được chuyển tiếp tới gateway (cùng nguồn nên không dính CORS).
-      proxy: { '/api': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true } },
+      proxy: {
+        '/api': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true },
+        // sitemap.xml và robots.txt do catalog dựng (cùng đường dẫn như khi chạy thật qua Caddy).
+        '/sitemap.xml': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true, rewrite: () => '/api/public/seo/sitemap.xml' },
+        '/robots.txt': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true, rewrite: () => '/api/public/seo/robots.txt' },
+      },
       watch: {
         ignored: [
           '**/.figma/**',
@@ -51,6 +56,14 @@ react(),
     },
   }
 })
+
+/**
+ * Mặc định site.json đặt robots.index = false: bản build chèn noindex và robots.txt chặn hết, để bản demo không lên Google.
+ * Khi chạy thật trên tên miền, build với SEO_INDEX=true để cho phép lập chỉ mục (sitemap.xml và robots.txt do catalog dựng).
+ */
+function withSeoSwitch(config: FigmaSiteConfiguration): FigmaSiteConfiguration {
+  return process.env.SEO_INDEX === 'true' ? { ...config, robots: { index: true } } : config
+}
 
 type FigmaSiteConfiguration = {
   title?: string

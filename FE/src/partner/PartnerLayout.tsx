@@ -8,6 +8,7 @@ import { AdminProvider, useAdmin } from "../admin/AdminContext";
 import { ChangePasswordModal } from "../admin/ChangePasswordModal";
 import { IconButton } from "../admin/icons";
 import { formatTitle } from "../lib/pageTitle";
+import { useRobotsMeta } from "../lib/seo";
 import { ErrorBox, Loading, Toasts, useTableLabels } from "../admin/ui";
 import type { PartnerContext } from "./partnerContext";
 import { ProfileForm } from "./ProfilePage";
@@ -19,6 +20,7 @@ const NAV: Array<[string, string]> = [
 ];
 
 function Shell() {
+  useRobotsMeta();
   const { session, logout, adm } = useAdmin();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(false);

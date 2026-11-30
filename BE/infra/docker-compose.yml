@@ -27,6 +27,8 @@ x-app-env: &app-env
   MAIL_FROM: ${MAIL_FROM:-Phúc Vị Foods <no-reply@phucvifoods.vn>}
   # Địa chỉ cửa hàng dùng làm link trong thư.
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
+  # Cho Google lập chỉ mục: false = robots.txt chặn hết (khớp bản giao diện build mặc định có noindex). Đặt true khi chạy thật.
+  SEO_INDEX: ${SEO_INDEX:-false}
 
 x-depends-infra: &depends-infra
   postgres:
@@ -239,6 +241,8 @@ services:
     build:
       context: ../..
       dockerfile: BE/infra/docker/web.Dockerfile
+      args:
+        SEO_INDEX: ${SEO_INDEX:-false}
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}

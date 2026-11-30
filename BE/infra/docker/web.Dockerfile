@@ -24,6 +24,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "figma-make-app..."
 
 COPY FE FE
+# SEO_INDEX=true: cho phép Google lập chỉ mục (chạy thật trên tên miền). Mặc định false: chèn noindex, bản demo không lên Google.
+ARG SEO_INDEX=false
+ENV SEO_INDEX=$SEO_INDEX
 RUN pnpm --filter figma-make-app build
 
 # ───────── runtime: Caddy + tệp tĩnh ─────────

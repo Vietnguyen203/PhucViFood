@@ -4,7 +4,7 @@ import { HomeHeader } from "../components/SiteHeader";
 import { HomeIcon } from "../components/Icon";
 import { ApiError } from "../lib/api";
 import { fetchArticle, fetchArticles, formatArticleDate, parseBody } from "../lib/news";
-import { useDocumentTitle } from "../lib/pageTitle";
+import { usePageMeta } from "../lib/seo";
 import { useAsync } from "../lib/useAsync";
 import { NotFoundPage } from "./InfoPages";
 import "../home.css";
@@ -21,7 +21,7 @@ function Message({ children }: { children: string }) {
 
 /** Danh sách bài viết: /news */
 export function NewsListPage() {
-  useDocumentTitle("Tin tức");
+  usePageMeta({ title: "Tin tức", description: "Chuyện ẩm thực, bí quyết vào bếp và cẩm nang chọn đặc sản từ Phúc Vị Foods." });
   const { data, loading, error } = useAsync((signal) => fetchArticles(signal), []);
   return (
     <div className="home-page">
@@ -58,7 +58,7 @@ export function NewsDetailPage() {
   const { data: all } = useAsync((signal) => fetchArticles(signal, 6), []);
   // Đang chuyển từ bài này sang bài khác thì không hiện nội dung bài cũ.
   const article = data?.slug === slug ? data : undefined;
-  useDocumentTitle(article?.title);
+  usePageMeta({ title: article?.title, description: article?.excerpt, image: article?.coverImageUrl, type: "article" });
   if (!article) {
     if (loading) return <Message>Đang tải bài viết...</Message>;
     if (error instanceof ApiError && error.status === 404) return <NotFoundPage />;

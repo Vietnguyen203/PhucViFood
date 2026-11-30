@@ -5,6 +5,7 @@ import { ChangePasswordModal } from "./ChangePasswordModal";
 import { IconButton } from "./icons";
 import { formatTitle } from "../lib/pageTitle";
 import { Toasts, useTableLabels } from "./ui";
+import { useRobotsMeta } from "../lib/seo";
 import "./admin.css";
 
 const NAV: Array<{ group: string; items: Array<[string, string]> }> = [
@@ -17,6 +18,7 @@ const NAV: Array<{ group: string; items: Array<[string, string]> }> = [
 ];
 
 function Shell() {
+  useRobotsMeta();
   const { session, logout } = useAdmin();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(false);

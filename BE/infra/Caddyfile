@@ -22,6 +22,16 @@
 		max_size 1MiB
 	}
 
+	# sitemap.xml và robots.txt do catalog dựng từ dữ liệu thật (sản phẩm, danh mục, bài viết); công bố ở gốc trang như công cụ tìm kiếm yêu cầu.
+	handle /sitemap.xml {
+		rewrite * /api/public/seo/sitemap.xml
+		reverse_proxy gateway:3000
+	}
+	handle /robots.txt {
+		rewrite * /api/public/seo/robots.txt
+		reverse_proxy gateway:3000
+	}
+
 	# Dùng cho healthcheck bên ngoài, không đi vào gateway.
 	handle /healthz {
 		respond "ok" 200

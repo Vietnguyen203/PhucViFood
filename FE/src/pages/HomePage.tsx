@@ -9,7 +9,7 @@ import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
-import { useDocumentTitle } from "../lib/pageTitle";
+import { SITE_DESCRIPTION, usePageMeta } from "../lib/seo";
 import { fetchCategories, fetchProducts, type ProductPage } from "../lib/catalog";
 import type { Product } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
@@ -127,7 +127,7 @@ function PartnerCTA() {
 }
 
 export default function HomePage() {
-  useDocumentTitle(undefined);
+  usePageMeta({ title: "", description: SITE_DESCRIPTION }, true);
   return (
     <div className="home-page">
       <HomeHeader />

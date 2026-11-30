@@ -1,5 +1,7 @@
 {
-  "description": "Manage affiliate partnerships, track referrals and commissions, and help businesses and creators grow revenue through performance-based marketing.",
+  "title": "Phúc Vị Foods - Đặc sản Việt giao tận nhà",
+  "description": "Phúc Vị Foods: đặc sản và thực phẩm Việt tuyển chọn, giao tận nhà. Chương trình cộng tác viên nhận hoa hồng mỗi đơn.",
+  "language": "vi",
   "robots": {
     "index": false
   },

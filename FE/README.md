@@ -36,6 +36,13 @@ Khi khách vào qua link CTV, FE gửi cookie kèm đơn hàng (backend quyết 
 
 **Chưa làm:** tài khoản khách hàng, yêu thích (nút trái tim chỉ là hình), lọc theo giá, gợi ý khi gõ tìm kiếm.
 
+## SEO
+
+- Mỗi trang sản phẩm, danh mục, bài viết, tin tức, trang chủ đặt mô tả, thẻ chia sẻ (`og:*`, `twitter:card`) và địa chỉ chuẩn (`canonical`) riêng bằng `usePageMeta` (`src/lib/seo.ts`); ảnh chia sẻ luôn là địa chỉ tuyệt đối, trang không có ảnh dùng ảnh mặc định của cửa hàng.
+- Khu quản trị, khu CTV, tài khoản, giỏ hàng, thanh toán, tra cứu đơn, đăng nhập, tìm kiếm tự thêm `noindex` (`isPrivatePath`).
+- Mặc định bản build là bản demo: `noindex` toàn site và `robots.txt` chặn hết (theo `.figma/make/site.json`). Chạy thật thì build với `SEO_INDEX=true` (xem `BE/docs/deploy.md`).
+- Zalo và Facebook không chạy JavaScript nên link chia sẻ vẫn hiện thẻ mặc định của trang chủ; muốn đúng theo từng trang cần dựng thẻ ở phía máy chủ.
+
 ## Giao diện quản trị (`/admin`)
 
 Chỉ tài khoản ADMIN (đăng nhập ở `/login`; tài khoản dev nằm trong `BE/services/user/prisma/seed.ts`). Không dùng khung cửa hàng, tải theo yêu cầu (lazy) nên khách mua hàng không tải mã quản trị. Mọi lời gọi đi qua gateway kèm access token; hết hạn (401) thì tự làm mới bằng refresh token rồi thử lại một lần (nhiều yêu cầu cùng hết hạn chỉ làm mới một lần); làm mới bị từ chối thì về trang đăng nhập.

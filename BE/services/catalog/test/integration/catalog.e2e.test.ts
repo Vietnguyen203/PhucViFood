@@ -132,6 +132,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       CATALOG_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
       JWT_ISSUER: 'phucvi-it', INTERNAL_API_KEY: INTERNAL_KEY, CATALOG_EVENT_QUEUE: `catalog.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       ORDERING_URL: `${ordering.url}/api`, ORPHAN_SWEEP_ENABLED: 'false', // test gọi runOnce() trực tiếp
+      PUBLIC_BASE_URL: 'https://shop.example.vn', SEO_INDEX: 'true',
       UPLOAD_DIR,
       DOWNSTREAM_TIMEOUT_MS: '1500', DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '2', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
@@ -412,6 +413,40 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       for (const patch of bad) expect((await api('POST', '/articles', { token: t, body: mk(patch) })).status, JSON.stringify(patch)).toBe(400);
       expect((await api('GET', '/public/articles/khong-co-bai-nay')).status).toBe(404);
       await cleanup();
+    });
+  });
+
+  describe('sitemap.xml và robots.txt', () => {
+    const raw = async (path: string) => { const r = await fetch(`${base}${path}`); return { status: r.status, type: r.headers.get('content-type') ?? '', text: await r.text() }; };
+
+    it('sitemap chỉ liệt kê trang khách thấy được, địa chỉ tuyệt đối theo PUBLIC_BASE_URL, không cần đăng nhập', async () => {
+      const cat = await dbCategory();
+      const shown = await dbProduct({ categoryId: cat.id });
+      const hidden = await dbProduct({ categoryId: cat.id, visible: false });
+      const deleted = await dbProduct({ categoryId: cat.id, deleted: true });
+      const offCat = await dbCategory({ isActive: false });
+      const inOffCat = await dbProduct({ categoryId: offCat.id });
+      const t = admin();
+      const live = await api('POST', '/articles', { token: t, body: { title: `IT bài sitemap ${rand(4)}`, category: 'Tin', excerpt: 'x', coverImageUrl: 'https://cdn.example.com/c.png', body: 'x', isPublished: true } });
+      const draft = await api('POST', '/articles', { token: t, body: { title: `IT bài nháp sitemap ${rand(4)}`, category: 'Tin', excerpt: 'x', coverImageUrl: 'https://cdn.example.com/c.png', body: 'x' } });
+      const r = await raw('/public/seo/sitemap.xml');
+      expect(r.status).toBe(200);
+      expect(r.type).toContain('application/xml');
+      expect(r.text).toContain('<loc>https://shop.example.vn/</loc>');
+      expect(r.text).toContain('<loc>https://shop.example.vn/news</loc>');
+      expect(r.text).toContain(`<loc>https://shop.example.vn/categories/${cat.slug}</loc>`);
+      expect(r.text).toContain(`<loc>https://shop.example.vn/products/${shown.slug}</loc>`);
+      expect(r.text).toContain(`<loc>https://shop.example.vn/news/${live.body.data.slug}</loc>`);
+      for (const slug of [hidden.slug, deleted.slug, inOffCat.slug, offCat.slug, draft.body.data.slug]) expect(r.text, slug).not.toContain(slug);
+      await prisma.$executeRawUnsafe(`DELETE FROM catalog.articles WHERE title LIKE 'IT bài %'`);
+    });
+
+    it('robots.txt là văn bản thuần, chặn khu riêng tư và trỏ tới sitemap', async () => {
+      const r = await raw('/public/seo/robots.txt');
+      expect(r.status).toBe(200);
+      expect(r.type).toContain('text/plain');
+      expect(r.text).toContain('Disallow: /admin');
+      expect(r.text).toContain('Sitemap: https://shop.example.vn/sitemap.xml');
     });
   });
 
