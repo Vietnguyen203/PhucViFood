@@ -971,6 +971,8 @@
   padding: 0 18px;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  /* Một hàng đúng bằng chiều cao khung: không có dòng này thì ảnh cao hơn khung làm hàng giãn ra, banner tràn xuống đè lên hàng ô tròn bên dưới. */
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
   height: 440px;
 }
@@ -996,7 +998,7 @@ a.home-banner-link, a.home-banner-tile { cursor: pointer; }
 .home-banner-tile { display: block; min-height: 0; border-radius: 18px; overflow: hidden; background: #efe1c9; transition: transform 0.2s, box-shadow 0.2s; }
 a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #4a0a0d26; }
 @media (max-width: 899px) {
-  .home-banner { grid-template-columns: minmax(0, 1fr); height: auto; margin-top: 12px; }
+  .home-banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; margin-top: 12px; }
   .home-banner-main { aspect-ratio: 16 / 9; }
   .home-banner-side { grid-template-columns: 1fr 1fr; grid-template-rows: none !important; }
   .home-banner-side.count-1 { grid-template-columns: 1fr; }
