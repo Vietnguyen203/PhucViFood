@@ -12,7 +12,7 @@ import { setupApp } from '@phucvi/shared-library/api';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { createEnvelope, EventTypes, StockMovementReasonCode, type EventEnvelope } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
-import { uuidv7 } from '@phucvi/shared-library/utils';
+import { foldVietnamese, uuidv7 } from '@phucvi/shared-library/utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { loadConfig, type AppConfig } from '../../src/config/app-config';
@@ -413,6 +413,77 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       for (const patch of bad) expect((await api('POST', '/articles', { token: t, body: mk(patch) })).status, JSON.stringify(patch)).toBe(400);
       expect((await api('GET', '/public/articles/khong-co-bai-nay')).status).toBe(404);
       await cleanup();
+    });
+  });
+
+  describe('tìm kiếm sản phẩm không phân biệt dấu', () => {
+    const mk = async (name: string, over: { description?: string; sku?: string; unit?: string; visible?: boolean; categoryId?: string } = {}) => {
+      const key = rand();
+      const categoryId = over.categoryId ?? (await dbCategory()).id;
+      return prisma.product.create({
+        data: { categoryId, name, slug: `it-${key}`, sku: over.sku ?? `IT-${key}`, unit: over.unit ?? null, description: over.description ?? null, price: 100_000n, stockQuantity: 5, isVisible: over.visible ?? true },
+      });
+    };
+    const ids = async (q: string, path = '/public/products', token?: string) =>
+      ((await api('GET', `${path}?q=${encodeURIComponent(q)}`, { token })).body.data as Array<{ id: string }>).map((x) => x.id);
+
+    it('gõ không dấu, hoa thường hoặc đảo từ đều ra sản phẩm có dấu', async () => {
+      const key = rand(5);
+      const p = await mk(`IT Bò xuyên tiêu ${key}`, { description: 'Đặc sản vùng cao, thịt khô giòn' });
+      const other = await mk(`IT Cá lóc khô ${key}`);
+      for (const q of [`bo xuyen tieu ${key}`, `BÒ XUYÊN TIÊU ${key}`, `tieu xuyen bo ${key}`, `Bò ${key}`, `xuyen ${key}`, `dac san vung cao ${key}`, `dac san ${key}`]) {
+        const found = await ids(q);
+        expect(found, q).toContain(p.id); // các từ có thể nằm ở tên hoặc mô tả
+        expect(found, q).not.toContain(other.id);
+      }
+      // tìm theo mô tả (đã bỏ dấu)
+      expect(await ids('dac san vung cao thit kho')).toContain(p.id);
+      expect(await ids(`zzzqq ${key}`)).toEqual([]);
+    });
+
+    it('ô tìm có đ, ơ, ư, ê... vẫn ra đúng', async () => {
+      const key = rand(5);
+      const p = await mk(`IT Đường thốt nốt ${key}`, { unit: 'hộp 500g' });
+      for (const q of [`duong thot not ${key}`, `Đường ${key}`, `thốt nốt ${key}`, `hop 500g ${key}`]) expect(await ids(q), q).toContain(p.id);
+    });
+
+    it('cột search_text trong database khớp hàm foldVietnamese ở mọi chữ cái tiếng Việt (hoa và thường)', async () => {
+      const letters = 'aàáạảãâầấậẩẫăằắặẳẵeèéẹẻẽêềếệểễiìíịỉĩoòóọỏõôồốộổỗơờớợởỡuùúụủũưừứựửữyỳýỵỷỹđ';
+      const all = `${letters} ${letters.toUpperCase()}`;
+      const p = await mk(`IT ${all} ${rand(4)}`, { description: all, unit: all });
+      const rows = await prisma.$queryRawUnsafe<Array<{ search_text: string }>>(`SELECT search_text FROM catalog.products WHERE id = $1::uuid`, p.id);
+      const expected = foldVietnamese([p.name, p.sku, p.slug, p.unit, p.description].filter(Boolean).join(' '));
+      expect(rows[0].search_text).toBe(expected);
+      expect(rows[0].search_text).toMatch(/^[\x20-\x7e]+$/); // chỉ còn ký tự ASCII
+    });
+
+    it('đổi tên, mô tả thì chỉ mục theo kịp; admin tìm theo SKU và mã không dấu', async () => {
+      const t = admin();
+      const key = rand(5);
+      const cat = await dbCategory();
+      const created = await api('POST', '/products', { token: t, body: { categoryId: cat.id, name: `IT Mắm tôm ${key}`, description: 'Gốm Bát Tràng', price: 50_000, stockQuantity: 3, sku: `IT-MAM-${key}`.toUpperCase() } });
+      expect(created.status).toBe(201);
+      const id = created.body.data.id;
+      expect(await ids(`mam tom ${key}`, '/products', t)).toContain(id);
+      expect(await ids(`gom bat trang ${key}`, '/products', t)).toContain(id);
+      expect(await ids(`it-mam-${key}`, '/products', t)).toContain(id); // SKU
+      await api('PATCH', `/products/${id}`, { token: t, body: { name: `IT Nước mắm ${key}`, description: 'Chai thủy tinh' } });
+      expect(await ids(`gom bat trang ${key}`, '/products', t)).not.toContain(id); // mô tả cũ không còn trong chỉ mục
+      expect(await ids(`nuoc mam ${key}`, '/products', t)).toContain(id);
+      expect(await ids(`thuy tinh ${key}`, '/products', t)).toContain(id);
+      // phản hồi không lộ cột nội bộ
+      expect(Object.keys((await api('GET', `/products/${id}`, { token: t })).body.data)).not.toContain('searchText');
+    });
+
+    it('khách chỉ tìm thấy sản phẩm đang bán, không lộ cột tìm kiếm', async () => {
+      const key = rand(5);
+      const shown = await mk(`IT Trà sen ${key}`);
+      const hidden = await mk(`IT Trà sen ẩn ${key}`, { visible: false });
+      const r = await api('GET', `/public/products?q=${encodeURIComponent(`tra sen ${key}`)}`);
+      const got = (r.body.data as Array<{ id: string }>).map((x) => x.id);
+      expect(got).toContain(shown.id);
+      expect(got).not.toContain(hidden.id);
+      expect(Object.keys(r.body.data[0])).not.toContain('searchText');
     });
   });
 

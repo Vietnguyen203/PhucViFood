@@ -2,6 +2,8 @@
 
 Thư mục: `BE/services/catalog` (gói `@phucvi/catalog`). Database `catalog_db`, schema `catalog`. Cổng mặc định 3003.
 
+**Tìm kiếm không dấu:** cột `products.search_text` (tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường) do trigger `products_search_text_trg` giữ, nên mọi đường ghi (admin, seed, SQL tay) đều đúng; hàm SQL `catalog.fold_vi` phải khớp `foldVietnamese()` ở shared-library (test tích hợp kiểm tra mọi chữ cái tiếng Việt). Tìm bằng `contains` trên cột này (chưa có chỉ mục trigram: đủ cho vài nghìn sản phẩm, cần thì thêm `pg_trgm`).
+
 ## 1. API
 
 Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này chỉ có khóa công khai (`JWT_PUBLIC_KEY`) để kiểm tra.
@@ -11,7 +13,7 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/public/categories` | Danh mục đang bật, theo `sortOrder`: `[{ id, name, slug, imageUrl }]` (`imageUrl` là ảnh đại diện tùy chọn, null nếu chưa có) |
-| GET | `/public/products` | Sản phẩm đang bán: phân trang, `q`, `sort` (createdAt, name, price), `filter[categoryId]`, `filter[price][gte/lte]` |
+| GET | `/public/products` | Sản phẩm đang bán: phân trang, `q` (tìm không phân biệt dấu và hoa thường trong tên, SKU, quy cách, mô tả: gõ `bo xuyen` ra "Bò xuyên tiêu", các từ có thể đảo thứ tự), `sort` (createdAt, name, price), `filter[categoryId]`, `filter[price][gte/lte]` |
 | GET | `/public/products/:slug` | Chi tiết theo slug |
 
 Khách chỉ thấy sản phẩm đang hiển thị, chưa xóa, thuộc danh mục đang bật. Chỉ có `inStock` (còn hàng hay không), **không lộ số tồn kho**.

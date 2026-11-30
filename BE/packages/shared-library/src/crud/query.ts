@@ -1,11 +1,12 @@
 import { AppException } from '../api/errors';
 import { PageParams, parsePageParams } from '../api/pagination';
+import { searchTokens } from '../utils/fold';
 
 /**
  * Cú pháp query danh sách (chuẩn chung cho mọi service):
  *   ?page=2&pageSize=20
  *   &sort=-createdAt,name          (dấu - là giảm dần)
- *   &q=khô cá                      (tìm trong các trường searchableFields, không phân biệt hoa thường)
+ *   &q=khô cá                      (tìm trong các trường searchableFields, không phân biệt hoa thường; hoặc foldedSearchField: không phân biệt dấu)
  *   &filter[status]=ACTIVE         (bằng)
  *   &filter[status]=A,B            (một trong các giá trị)
  *   &filter[price][gte]=100000&filter[price][lte]=300000   (so sánh: gt, gte, lt, lte)
@@ -25,6 +26,11 @@ export interface ListConfig {
   filterableFields?: Record<string, FieldType>;
   /** Trường dùng cho ?q= (kiểu chuỗi). */
   searchableFields?: readonly string[];
+  /**
+   * Cột văn bản đã bỏ dấu và viết thường do database tự giữ (vd trigger). Có thì ?q= tìm không phân biệt dấu ở cột này:
+   * ô tìm kiếm được bỏ dấu, tách từ, và mọi từ đều phải xuất hiện (thứ tự bất kỳ). Thay cho searchableFields.
+   */
+  foldedSearchField?: string;
   /** Mặc định: -createdAt. */
   defaultSort?: string;
   /** Trường xóa mềm (vd "deletedAt"): luôn lọc bản ghi chưa xóa. */
@@ -142,7 +148,10 @@ export function parseListQuery(rawQuery: Record<string, unknown>, config: ListCo
   if (config.softDeleteField) and.push({ [config.softDeleteField]: null });
 
   const q = typeof query.q === 'string' ? query.q.trim() : '';
-  if (q && config.searchableFields?.length) {
+  if (q && config.foldedSearchField) {
+    const tokens = searchTokens(q);
+    if (tokens.length) and.push({ AND: tokens.map((t) => ({ [config.foldedSearchField as string]: { contains: t } })) });
+  } else if (q && config.searchableFields?.length) {
     and.push({ OR: config.searchableFields.map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) });
   }
 

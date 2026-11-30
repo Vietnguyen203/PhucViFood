@@ -134,6 +134,8 @@ model Product {
   originalPrice BigInt?   @map("original_price") // giá gốc, >= price
   imageUrl      String?   @map("image_url")
   stockQuantity Int       @default(0) @map("stock_quantity")
+  /// Tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường để tìm kiếm không phân biệt dấu. Do trigger trong database giữ, app không ghi.
+  searchText    String    @default("") @map("search_text")
   isVisible     Boolean   @default(true) @map("is_visible")
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

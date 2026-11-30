@@ -113,7 +113,7 @@ Sinh ra: `GET /products`, `GET /products/:id`, `POST /products`, `PATCH /product
 ```
 ?page=2&pageSize=20
 &sort=-createdAt,name                 (dấu - là giảm dần; luôn thêm khóa phụ id để phân trang ổn định)
-&q=khô cá                             (tìm không phân biệt hoa thường trong searchableFields)
+&q=khô cá                             (tìm không phân biệt hoa thường trong searchableFields; hoặc không phân biệt dấu nếu cấu hình foldedSearchField: ô tìm được bỏ dấu, tách từ, mọi từ đều phải có, thứ tự bất kỳ)
 &filter[status]=ACTIVE                (bằng)  |  &filter[status]=A,B   (một trong)
 &filter[price][gte]=100000&filter[price][lte]=300000   (gt, gte, lt, lte)
 ```

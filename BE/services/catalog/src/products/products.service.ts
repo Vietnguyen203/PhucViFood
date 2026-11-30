@@ -58,7 +58,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price', 'stockQuantity'],
       filterableFields: { categoryId: 'uuid', isVisible: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
-      searchableFields: ['name', 'sku', 'slug'],
+      foldedSearchField: 'searchText', // tìm không phân biệt dấu (tên, SKU, slug, quy cách, mô tả)
       softDeleteField: 'deletedAt',
       include: { category: { select: { id: true, name: true, slug: true } } },
     });
@@ -138,7 +138,7 @@ export class PublicProductsService extends PrismaCrudService<ProductWithCategory
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price'],
       filterableFields: { categoryId: 'uuid', price: 'bigint' },
-      searchableFields: ['name', 'description'],
+      foldedSearchField: 'searchText',
       softDeleteField: 'deletedAt',
       baseWhere: PublicProductsService.VISIBLE,
       include: { category: { select: { id: true, name: true, slug: true } } },

@@ -141,6 +141,7 @@ erDiagram
     bigint price
     bigint original_price
     int stock_quantity
+    text search_text "tên, SKU, slug, quy cách, mô tả đã bỏ dấu, viết thường; trigger giữ"
     timestamptz deleted_at
   }
   stock_movements {
