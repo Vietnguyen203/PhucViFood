@@ -1,23 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { articles, findArticle } from './news';
+import { formatArticleDate, parseBody } from './news';
 
-describe('tin tức', () => {
-  it('slug không trùng và đúng dạng đường dẫn', () => {
-    const slugs = articles.map((a) => a.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    for (const s of slugs) expect(s).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+describe('thân bài viết', () => {
+  it('tách đoạn, tiêu đề phụ và danh sách', () => {
+    const b = parseBody('Đoạn một\nvẫn đoạn một\n\n## Tiêu đề\nĐoạn dưới\n\n- a\n- b\n\nKết');
+    expect(b).toEqual([
+      { type: 'p', text: 'Đoạn một vẫn đoạn một' },
+      { type: 'h2', text: 'Tiêu đề' },
+      { type: 'p', text: 'Đoạn dưới' },
+      { type: 'ul', items: ['a', 'b'] },
+      { type: 'p', text: 'Kết' },
+    ]);
   });
-
-  it('mỗi bài có đủ tiêu đề, ảnh và thân bài', () => {
-    for (const a of articles) {
-      expect(a.title && a.excerpt && a.image).toBeTruthy();
-      expect(a.body.length).toBeGreaterThan(0);
-    }
+  it('chịu được xuống dòng kiểu Windows và dòng trống thừa', () => {
+    expect(parseBody('A\r\n\r\n\r\n- x\r\n- y')).toEqual([{ type: 'p', text: 'A' }, { type: 'ul', items: ['x', 'y'] }]);
   });
+  it('văn bản rỗng hoặc tiêu đề rỗng không sinh khối', () => {
+    expect(parseBody('   \n\n  ')).toEqual([]);
+    expect(parseBody('## ')).toEqual([]);
+  });
+  it('không diễn giải HTML: giữ nguyên thành chữ', () => {
+    expect(parseBody('<script>x</script>')).toEqual([{ type: 'p', text: '<script>x</script>' }]);
+  });
+});
 
-  it('tìm theo slug; slug lạ hoặc thuộc tính có sẵn của object thì không thấy', () => {
-    expect(findArticle(articles[0].slug)?.title).toBe(articles[0].title);
-    expect(findArticle('khong-co')).toBeUndefined();
-    expect(findArticle('constructor')).toBeUndefined();
+describe('ngày bài viết', () => {
+  it('định dạng dd.mm.yyyy theo giờ Việt Nam', () => {
+    expect(formatArticleDate('2026-11-29T10:00:00Z')).toBe('29.11.2026');
+    expect(formatArticleDate('2026-11-29T18:00:00Z')).toBe('30.11.2026');
+  });
+  it('thiếu hoặc sai thì để trống', () => {
+    expect(formatArticleDate(null)).toBe('');
+    expect(formatArticleDate('khong-phai-ngay')).toBe('');
   });
 });

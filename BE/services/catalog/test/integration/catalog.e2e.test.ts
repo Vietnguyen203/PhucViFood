@@ -348,6 +348,73 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
   });
 
+  describe('Bài viết tin tức', () => {
+    const mk = (over: Record<string, unknown> = {}) => ({
+      title: `IT bài ${rand(5)}`, category: 'Bí quyết', excerpt: 'Mô tả ngắn', coverImageUrl: 'https://cdn.example.com/c.png', body: 'Đoạn một\n\n## Phụ\n\n- a\n- b', ...over,
+    });
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.articles WHERE title LIKE 'IT bài %'`); };
+
+    it('admin tạo bản nháp, đăng, sửa, xóa; khách chỉ thấy bài đang đăng, mới nhất trước', async () => {
+      await cleanup();
+      const t = admin();
+      const key = rand(4);
+      const draft = await api('POST', '/articles', { token: t, body: mk({ title: `IT bài ${key} nháp` }) });
+      expect(draft.status).toBe(201);
+      expect(draft.body.data.isPublished).toBe(false);
+      expect(draft.body.data.publishedAt).toBeNull();
+      expect(draft.body.data.slug).toMatch(/^[a-z0-9-]+$/);
+      const mine = (list: any[]) => list.filter((a) => a.title.startsWith(`IT bài ${key}`));
+      expect(mine((await api('GET', '/public/articles')).body.data)).toHaveLength(0);
+      expect((await api('GET', `/public/articles/${draft.body.data.slug}`)).status).toBe(404); // nháp không lộ ra
+
+      const first = await api('PATCH', `/articles/${draft.body.data.id}`, { token: t, body: { isPublished: true } });
+      const at = first.body.data.publishedAt;
+      expect(at).not.toBeNull();
+      await new Promise((r) => setTimeout(r, 15));
+      const second = await api('POST', '/articles', { token: t, body: mk({ title: `IT bài ${key} mới`, isPublished: true }) });
+      expect(second.body.data.publishedAt).not.toBeNull();
+      const pub = (await api('GET', '/public/articles')).body.data;
+      expect(mine(pub).map((a: any) => a.title)).toEqual([`IT bài ${key} mới`, `IT bài ${key} nháp`]);
+      expect(Object.keys(pub[0]).sort()).toEqual(['category', 'coverImageUrl', 'excerpt', 'publishedAt', 'slug', 'title']); // danh sách không kèm thân bài
+      const detail = (await api('GET', `/public/articles/${draft.body.data.slug}`)).body.data;
+      expect(detail.body).toContain('## Phụ');
+
+      // tắt rồi bật lại không đổi ngày đăng
+      await api('PATCH', `/articles/${draft.body.data.id}`, { token: t, body: { isPublished: false } });
+      expect((await api('GET', `/public/articles/${draft.body.data.slug}`)).status).toBe(404);
+      const again = await api('PATCH', `/articles/${draft.body.data.id}`, { token: t, body: { isPublished: true } });
+      expect(again.body.data.publishedAt).toBe(at);
+
+      expect((await api('DELETE', `/articles/${second.body.data.id}`, { token: t })).status).toBe(200);
+      expect((await api('GET', `/articles/${second.body.data.id}`, { token: t })).status).toBe(404);
+      await cleanup();
+    });
+
+    it('slug: tự sinh không dấu, trùng thì từ chối khi đặt tay', async () => {
+      await cleanup();
+      const t = admin();
+      const slug = `it-bai-${rand(6).toLowerCase()}`;
+      expect((await api('POST', '/articles', { token: t, body: mk({ slug }) })).status).toBe(201);
+      expect((await api('POST', '/articles', { token: t, body: mk({ slug }) })).status).toBe(409);
+      const auto = await api('POST', '/articles', { token: t, body: mk({ title: 'IT bài Đặc sản Việt' }) });
+      expect(auto.body.data.slug).toMatch(/^it-bai-dac-san-viet/);
+      await cleanup();
+    });
+
+    it('chặn: không đăng nhập, không phải ADMIN, dữ liệu sai', async () => {
+      expect((await api('POST', '/articles', { body: mk() })).status).toBe(401);
+      expect((await api('POST', '/articles', { token: token('AFFILIATE'), body: mk() })).status).toBe(403);
+      expect((await api('GET', '/articles')).status).toBe(401);
+      const t = admin();
+      const bad: Array<Record<string, unknown>> = [
+        { title: '' }, { title: 'x'.repeat(201) }, { category: '' }, { excerpt: 'x'.repeat(301) }, { coverImageUrl: 'javascript:alert(1)' }, { body: '' }, { body: 'x'.repeat(20001) }, { slug: 'Có Dấu' },
+      ];
+      for (const patch of bad) expect((await api('POST', '/articles', { token: t, body: mk(patch) })).status, JSON.stringify(patch)).toBe(400);
+      expect((await api('GET', '/public/articles/khong-co-bai-nay')).status).toBe(404);
+      await cleanup();
+    });
+  });
+
   describe('Video trang chủ', () => {
     const mk = (over: Record<string, unknown> = {}) => ({ title: `IT video ${rand(5)}`, videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', ...over });
     const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.videos WHERE title LIKE 'IT video %'`); };

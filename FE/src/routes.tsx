@@ -91,6 +91,7 @@ const router = createBrowserRouter([
           { path: "creators", ...admin(() => import("./admin/CreatorsPage")) },
           { path: "videos", ...admin(() => import("./admin/VideosPage")) },
           { path: "shortcuts", ...admin(() => import("./admin/ShortcutsPage")) },
+          { path: "articles", ...admin(() => import("./admin/ArticlesPage")) },
           { path: "products", ...admin(() => import("./admin/ProductsPage")) },
           { path: "categories", ...admin(() => import("./admin/CategoriesPage")) },
         ],

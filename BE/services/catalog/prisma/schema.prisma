@@ -48,6 +48,25 @@ model Shortcut {
   @@schema("catalog")
 }
 
+/// Bài viết tin tức. Thân bài là văn bản đơn giản: đoạn cách nhau dòng trống, "## " là tiêu đề phụ, "- " là danh sách.
+model Article {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  slug          String    @unique
+  title         String
+  category      String
+  excerpt       String
+  coverImageUrl String    @map("cover_image_url")
+  body          String
+  isPublished   Boolean   @default(false) @map("is_published")
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isPublished, publishedAt])
+  @@map("articles")
+  @@schema("catalog")
+}
+
 /// Video hiển thị ở khung video trang chủ.
 model Video {
   id        String   @id @default(uuid(7)) @db.Uuid

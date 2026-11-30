@@ -6,6 +6,7 @@ import { APP_CONFIG, AppConfig } from './config/app-config';
 import { BannersModule } from './banners/banners.module';
 import { CreatorsModule } from './creators/creators.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ArticlesModule } from './articles/articles.module';
 import { ShortcutsModule } from './shortcuts/shortcuts.module';
 import { VideosModule } from './videos/videos.module';
 import { PrismaService } from './prisma/prisma.service';
@@ -36,6 +37,7 @@ export class AppModule {
         BannersModule,
         CreatorsModule,
         ShortcutsModule,
+        ArticlesModule,
         VideosModule,
       ],
       controllers: [createHealthController('catalog') as never],
