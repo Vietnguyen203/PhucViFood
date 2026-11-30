@@ -1110,4 +1110,148 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect((await api('GET', '/public/payments/options')).body.data).toEqual({ vnpay: true });
     });
   });
+
+  // ═════════════════════════ Mã giảm giá ═════════════════════════
+  describe('mã giảm giá', () => {
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM ordering.vouchers WHERE code LIKE 'ITV%'`); };
+    const mkCode = () => `ITV${rand(6).toUpperCase()}`;
+    const mk = (over: Record<string, unknown> = {}) => ({ code: mkCode(), discountType: 'PERCENT', discountValue: 10, ...over });
+    const create = async (over: Record<string, unknown> = {}) => {
+      const r = await api('POST', '/vouchers', { token: admin(), body: mk(over) });
+      expect(r.status).toBe(201);
+      return r.body.data as { id: string; code: string };
+    };
+    const used = async (code: string) => (await prisma.voucher.findUniqueOrThrow({ where: { code } })).usedCount;
+    const item = (price = 200_000) => [{ productId: product({ price }).id, quantity: 1 }];
+
+    it('admin tạo, sửa, xóa; mã tự đổi sang in hoa; trùng mã bị từ chối', async () => {
+      await cleanup();
+      const t = admin();
+      const code = mkCode();
+      const c = await api('POST', '/vouchers', { token: t, body: { code: code.toLowerCase(), discountType: 'FIXED', discountValue: 30_000, minSubtotal: 100_000, usageLimit: 5, description: 'Giảm 30k' } });
+      expect(c.status).toBe(201);
+      expect(c.body.data).toMatchObject({ code, discountType: 'FIXED', discountValue: 30_000, minSubtotal: 100_000, usageLimit: 5, usedCount: 0, isActive: true, maxDiscount: null });
+      expect((await api('POST', '/vouchers', { token: t, body: mk({ code }) })).status).toBe(409);
+      const u = await api('PATCH', `/vouchers/${c.body.data.id}`, { token: t, body: { discountValue: 40_000, isActive: false, usageLimit: null } });
+      expect(u.body.data).toMatchObject({ discountValue: 40_000, isActive: false, usageLimit: null, code });
+      expect((await api('GET', '/vouchers', { token: t })).body.data.some((v: any) => v.code === code)).toBe(true);
+      expect((await api('DELETE', `/vouchers/${c.body.data.id}`, { token: t })).status).toBe(200);
+      expect((await api('GET', `/vouchers/${c.body.data.id}`, { token: t })).status).toBe(404);
+      await cleanup();
+    });
+
+    it('chặn: không đăng nhập, không phải ADMIN, dữ liệu sai', async () => {
+      expect((await api('POST', '/vouchers', { body: mk() })).status).toBe(401);
+      expect((await api('GET', '/vouchers', { token: token('CUSTOMER') })).status).toBe(403);
+      const t = admin();
+      const bad: Array<Record<string, unknown>> = [
+        { code: 'ab' }, { code: 'có dấu' }, { code: 'A'.repeat(33) }, { discountType: 'GIFT' }, { discountValue: 0 }, { discountValue: 101 }, { discountValue: 1.5 },
+        { maxDiscount: 0 }, { minSubtotal: -1 }, { usageLimit: 0 }, { startsAt: 'hôm qua' }, { startsAt: '2026-12-02T00:00:00Z', endsAt: '2026-12-01T00:00:00Z' },
+      ];
+      for (const patch of bad) expect((await api('POST', '/vouchers', { token: t, body: mk(patch) })).status, JSON.stringify(patch)).toBe(400);
+      // % tối đa 100 nhưng FIXED thì số tiền lớn được
+      expect((await api('POST', '/vouchers', { token: t, body: mk({ discountType: 'FIXED', discountValue: 500_000 }) })).status).toBe(201);
+      await cleanup();
+    });
+
+    it('khách kiểm tra mã: đúng thì thấy số tiền giảm; sai, hết hạn, chưa đủ tối thiểu thì báo lý do', async () => {
+      await cleanup();
+      const ok = await create({ discountValue: 10, maxDiscount: 15_000, minSubtotal: 100_000 });
+      const check = (code: string, subtotal: number) => api('POST', '/public/vouchers/check', { body: { code, subtotal } });
+      const good = await check(ok.code.toLowerCase(), 200_000);
+      expect(good.status).toBe(200);
+      expect(good.body.data).toMatchObject({ code: ok.code, discountAmount: 15_000 }); // 10% = 20k nhưng trần 15k
+      expect((await check(ok.code, 50_000)).status).toBe(422);
+      expect((await check('ITVKHONGCO', 200_000)).status).toBe(422);
+      const past = await create({ startsAt: '2020-01-01T00:00:00Z', endsAt: '2020-02-01T00:00:00Z' });
+      const expired = await check(past.code, 200_000);
+      expect(expired.status).toBe(422);
+      expect(JSON.stringify(expired.body)).toContain('hết hạn');
+      const off = await create({ isActive: false });
+      expect((await check(off.code, 200_000)).status).toBe(422);
+      expect((await api('POST', '/public/vouchers/check', { body: { code: '', subtotal: 1 } })).status).toBe(400);
+      await cleanup();
+    });
+
+    it('đặt hàng với mã: tổng = tạm tính - giảm + ship, ghi vào đơn, tăng lượt dùng, sự kiện mang số tiền giảm', async () => {
+      await cleanup();
+      const v = await create({ discountValue: 10 });
+      const r = await place({ items: item(200_000), extra: { voucherCode: v.code.toLowerCase() } });
+      expect(r.status).toBe(201);
+      expect(r.body.data).toMatchObject({ voucherCode: v.code, discountAmount: 20_000, subtotalAmount: 200_000 });
+      expect(Number(r.body.data.totalAmount)).toBe(200_000 - 20_000 + Number(r.body.data.shippingFee));
+      const o = await dbOrder(r.body.data.code);
+      expect(o.voucherCode).toBe(v.code);
+      expect(Number(o.discountAmount)).toBe(20_000);
+      expect(await used(v.code)).toBe(1);
+      const ev = (await outbox(o.id)).find((e) => e.event_type === 'ordering.order.placed')!;
+      expect(ev.payload).toMatchObject({ subtotalAmount: 200_000, discountAmount: 20_000 });
+      // khách tra cứu và admin đều thấy số tiền giảm
+      const track = await api('GET', `/public/orders/${o.code}?phone=${r.phone}`);
+      expect(track.body.data).toMatchObject({ voucherCode: v.code, discountAmount: 20_000 });
+      expect((await api('GET', `/orders/${o.id}`, { token: admin() })).body.data).toMatchObject({ voucherCode: v.code, discountAmount: 20_000 });
+      await cleanup();
+    });
+
+    it('đơn VNPay: số tiền thanh toán là tổng sau giảm', async () => {
+      await cleanup();
+      const v = await create({ discountType: 'FIXED', discountValue: 50_000 });
+      const r = await place({ payment: 'VNPAY', items: item(200_000), extra: { voucherCode: v.code } });
+      expect(r.status).toBe(201);
+      const total = Number(r.body.data.totalAmount);
+      expect(new URL(r.body.data.paymentUrl).searchParams.get('vnp_Amount')).toBe(String(total * 100));
+      expect(total).toBe(150_000 + Number(r.body.data.shippingFee));
+      await cleanup();
+    });
+
+    it('mã sai hoặc không dùng được: đơn không tạo, lượt dùng không đổi', async () => {
+      await cleanup();
+      const v = await create({ minSubtotal: 500_000 });
+      const phone = newPhone();
+      const bad = await place({ items: item(200_000), phone, extra: { voucherCode: v.code } });
+      expect(bad.status).toBe(422);
+      expect(JSON.stringify(bad.body)).toContain('Đơn hàng cần từ');
+      expect((await place({ items: item(200_000), phone, extra: { voucherCode: 'ITVKHONGCO' } })).status).toBe(422);
+      expect(await orderCount(phone)).toBe(0);
+      expect(await used(v.code)).toBe(0);
+      await cleanup();
+    });
+
+    it('giới hạn lượt: hai đơn đặt cùng lúc chỉ một đơn được dùng mã cuối cùng', async () => {
+      await cleanup();
+      const v = await create({ usageLimit: 1 });
+      const [a, b] = await Promise.all([
+        place({ items: item(), extra: { voucherCode: v.code } }),
+        place({ items: item(), extra: { voucherCode: v.code } }),
+      ]);
+      expect([a.status, b.status].sort()).toEqual([201, 422]);
+      expect(await used(v.code)).toBe(1);
+      await cleanup();
+    });
+
+    it('đơn bị hủy (khách hủy hoặc quá hạn thanh toán) trả lại lượt dùng', async () => {
+      await cleanup();
+      const v = await create({ usageLimit: 2 });
+      const a = await place({ items: item(), extra: { voucherCode: v.code } });
+      expect(await used(v.code)).toBe(1);
+      expect((await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone } })).status).toBe(200);
+      expect(await used(v.code)).toBe(0);
+      // hủy lần nữa (đã hủy) không làm lượt dùng âm
+      await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone } });
+      expect(await used(v.code)).toBe(0);
+      // quá hạn thanh toán
+      const b = await place({ payment: 'BANK_QR', items: item(), extra: { voucherCode: v.code } });
+      expect(await used(v.code)).toBe(1);
+      await prisma.order.update({ where: { code: b.body.data.code }, data: { paymentDueAt: new Date(Date.now() - 60_000) } });
+      await app.get(OrderExpiryService).runOnce();
+      expect(await used(v.code)).toBe(0);
+      await cleanup();
+    });
+
+    it('không dùng mã thì như cũ: giảm 0 và không có mã', async () => {
+      const r = await place({ items: item(150_000) });
+      expect(r.body.data).toMatchObject({ voucherCode: null, discountAmount: 0 });
+      expect(Number(r.body.data.totalAmount)).toBe(150_000 + Number(r.body.data.shippingFee));
+    });
+  });
 });

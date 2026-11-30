@@ -37,8 +37,11 @@ model Order {
   status            Int                  @default(1) @db.SmallInt // OrderStatusCode, mặc định 1 = PLACED
   paymentMethod     Int                  @map("payment_method") @db.SmallInt // PaymentMethodCode
   paymentStatus     Int                  @map("payment_status") @db.SmallInt // PaymentStatusCode
-  // Tiền (VND). total = subtotal + shipping_fee. Hoa hồng chỉ tính trên subtotal.
+  // Tiền (VND). total = subtotal - discount + shipping_fee. Hoa hồng tính trên (subtotal - discount).
   subtotalAmount    BigInt               @map("subtotal_amount")
+  /// Mã giảm giá đã dùng (snapshot, không FK) và số tiền đã giảm vào giá sản phẩm.
+  voucherCode       String?              @map("voucher_code")
+  discountAmount    BigInt               @default(0) @map("discount_amount")
   shippingFee       BigInt               @default(0) @map("shipping_fee")
   totalAmount       BigInt               @map("total_amount")
   // Snapshot ghi nhận CTV tại thời điểm đặt. Hết hạn/không hợp lệ => affiliate_id null (khách vãng lai).
@@ -153,5 +156,26 @@ model OutboxEvent {
   nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
 
   @@map("outbox_events")
+  @@schema("ordering")
+}
+
+/// Mã giảm giá do admin tạo. Giảm vào giá sản phẩm (không giảm phí ship). used_count tăng khi đặt đơn, trả lại khi đơn bị hủy.
+model Voucher {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  code          String    @unique // chữ in hoa, số, gạch; khách nhập không phân biệt hoa thường
+  description   String?
+  discountType  Int       @map("discount_type") @db.SmallInt // VoucherDiscountTypeCode
+  discountValue BigInt    @map("discount_value") // PERCENT: 1-100; FIXED: số tiền VND
+  maxDiscount   BigInt?   @map("max_discount") // trần số tiền giảm (dùng cho PERCENT)
+  minSubtotal   BigInt    @default(0) @map("min_subtotal") // giá trị sản phẩm tối thiểu để dùng mã
+  usageLimit    Int?      @map("usage_limit") // tổng lượt dùng tối đa; NULL = không giới hạn
+  usedCount     Int       @default(0) @map("used_count")
+  startsAt      DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime? @map("ends_at") @db.Timestamptz(6)
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("vouchers")
   @@schema("ordering")
 }

@@ -23,6 +23,8 @@ export enum AdjustmentStatusCode { PENDING = 1, APPLIED = 2, WAIVED = 3 }
 export enum OrderStatusCode { PLACED = 1, CONFIRMED = 2, SHIPPING = 3, DELIVERED = 4, COMPLETED = 5, CANCELLED = 6, RETURNED = 7 }
 export enum PaymentMethodCode { COD = 1, BANK_QR = 2, VNPAY = 3 }
 export enum PaymentStatusCode { PENDING = 1, UNPAID = 2, PAID = 3, REFUNDED = 4 }
+/** Cách giảm của mã giảm giá (vouchers.discount_type): PERCENT giảm theo %, FIXED giảm số tiền cố định. */
+export enum VoucherDiscountTypeCode { PERCENT = 1, FIXED = 2 }
 export enum AttributionSourceCode { LINK = 1, CODE = 2 }
 /** Ai xác nhận đã nhận hàng (orders.received_by). */
 export enum ReceivedByCode { CUSTOMER = 1, ADMIN = 2 }
@@ -93,6 +95,7 @@ export const AdjustmentStatusCodec = createCodec(AdjustmentStatusCode);
 export const OrderStatusCodec = createCodec(OrderStatusCode);
 export const PaymentMethodCodec = createCodec(PaymentMethodCode);
 export const PaymentStatusCodec = createCodec(PaymentStatusCode);
+export const VoucherDiscountTypeCodec = createCodec(VoucherDiscountTypeCode);
 export const AttributionSourceCodec = createCodec(AttributionSourceCode);
 export const ReceivedByCodec = createCodec(ReceivedByCode);
 export const ActorTypeCodec = createCodec(ActorTypeCode);

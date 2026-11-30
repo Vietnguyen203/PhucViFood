@@ -6,6 +6,7 @@ import { APP_CONFIG, AppConfig } from './config/app-config';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PrismaService } from './prisma/prisma.service';
+import { VouchersModule } from './vouchers/vouchers.module';
 
 @Module({})
 export class AppModule {
@@ -24,6 +25,7 @@ export class AppModule {
           relay: { enabled: config.relayEnabled },
         }),
         OrdersModule,
+        VouchersModule,
       ],
       controllers: [createHealthController('ordering') as never],
       providers: [{ provide: APP_CONFIG, useValue: config }],

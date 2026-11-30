@@ -126,6 +126,7 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
         </table>
         <dl className="shop-totals">
           <div><dt>Tạm tính</dt><dd>{formatVnd(order.subtotalAmount)}</dd></div>
+          {(order.discountAmount ?? 0) > 0 && <div><dt>Mã giảm giá{order.voucherCode ? ` ${order.voucherCode}` : ""}</dt><dd>-{formatVnd(order.discountAmount ?? 0)}</dd></div>}
           <div><dt>Phí giao hàng</dt><dd>{order.shippingFee === 0 ? "Miễn phí" : formatVnd(order.shippingFee)}</dd></div>
           <div className="total"><dt>Tổng cộng</dt><dd>{formatVnd(order.totalAmount)}</dd></div>
         </dl>

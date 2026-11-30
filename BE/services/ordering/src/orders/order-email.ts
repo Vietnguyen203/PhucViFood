@@ -5,6 +5,9 @@ export interface OrderMailData {
   code: string;
   paymentMethod: string;
   subtotalAmount: number | bigint;
+  /** Số tiền mã giảm giá đã trừ (có thể vắng hoặc 0). */
+  discountAmount?: number | bigint;
+  voucherCode?: string | null;
   shippingFee: number | bigint;
   totalAmount: number | bigint;
   shipping: { name: string; phone: string; province: string; ward: string; addressLine: string };
@@ -30,8 +33,10 @@ export function buildOrderConfirmation(o: OrderMailData, to: string, publicBaseU
 
   const rows = items.map((i) =>
     `<tr><td style="padding:6px 0">${escapeHtml(i.name)} × ${i.quantity}</td><td align="right" style="padding:6px 0">${escapeHtml(formatVnd(i.lineTotal))}</td></tr>`).join('');
+  const hasDiscount = Number(o.discountAmount ?? 0) > 0;
   const totals = `
 <tr><td style="padding:6px 0;border-top:1px solid #eadfd2">Tạm tính</td><td align="right" style="padding:6px 0;border-top:1px solid #eadfd2">${escapeHtml(formatVnd(o.subtotalAmount))}</td></tr>
+${hasDiscount ? `<tr><td style="padding:6px 0">Mã giảm giá${o.voucherCode ? ` ${escapeHtml(o.voucherCode)}` : ''}</td><td align="right" style="padding:6px 0">-${escapeHtml(formatVnd(o.discountAmount ?? 0))}</td></tr>` : ''}
 <tr><td style="padding:6px 0">Phí giao hàng</td><td align="right" style="padding:6px 0">${Number(o.shippingFee) === 0 ? 'Miễn phí' : escapeHtml(formatVnd(o.shippingFee))}</td></tr>
 <tr><td style="padding:6px 0;font-weight:bold">Tổng cộng</td><td align="right" style="padding:6px 0;font-weight:bold;color:#9b1c22">${escapeHtml(formatVnd(o.totalAmount))}</td></tr>`;
 
@@ -58,6 +63,7 @@ ${emailButton(trackUrl, 'Theo dõi đơn hàng')}
     '',
     ...items.map((i) => `- ${i.name} × ${i.quantity}: ${formatVnd(i.lineTotal)}`),
     `Tạm tính: ${formatVnd(o.subtotalAmount)}`,
+    ...(hasDiscount ? [`Mã giảm giá${o.voucherCode ? ` ${o.voucherCode}` : ''}: -${formatVnd(o.discountAmount ?? 0)}`] : []),
     `Phí giao hàng: ${Number(o.shippingFee) === 0 ? 'Miễn phí' : formatVnd(o.shippingFee)}`,
     `Tổng cộng: ${formatVnd(o.totalAmount)}`,
     '',

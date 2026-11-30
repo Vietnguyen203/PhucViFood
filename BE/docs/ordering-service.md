@@ -13,6 +13,8 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | POST | `/public/orders` | Đặt hàng. Header `Idempotency-Key` (8-100 ký tự chữ, số, `. _ -`) chống đặt trùng. Khách nhập email thì gửi thư xác nhận đơn (chỉ đơn mới, gửi nền; lỗi thư chỉ ghi log, không làm hỏng đơn). Có header `Authorization: Bearer` của tài khoản `CUSTOMER` hợp lệ thì đơn gắn `user_id` để khách xem lại ở `/my-orders`; token thiếu, sai, hết hạn hoặc của vai trò khác thì đặt như khách vãng lai (không báo lỗi) |
+| POST | `/public/vouchers/check` | Khách xem trước mã giảm giá `{ code, subtotal }` -> `{ code, description, discountAmount }`. Mã sai, tắt, chưa đến giờ, hết hạn, hết lượt hoặc chưa đủ đơn tối thiểu trả 422 kèm lý do. Chỉ để xem trước: khi đặt hàng máy chủ tính lại với giá thật |
+| GET, POST, PATCH, DELETE | `/vouchers`, `/vouchers/:id` | ADMIN. Quản lý mã giảm giá: `code` (3-32 ký tự in hoa, số, `-`, `_`; không đổi sau khi tạo; trùng trả 409), `discountType` (`PERCENT` 1-100 hoặc `FIXED` VND), `discountValue`, `maxDiscount` (trần, cho PERCENT), `minSubtotal`, `usageLimit` (tổng lượt, bỏ trống = không giới hạn), `startsAt`, `endsAt`, `isActive`, `description`. `usedCount` do hệ thống tăng. Lọc `isActive`. Xóa là xóa hẳn (đơn cũ giữ mã và số tiền đã giảm). Bảng `vouchers` |
 | GET | `/public/payments/options` | Cách thanh toán online đang bật: `{ vnpay: boolean }` (VNPay bật khi có `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET`) |
 | GET | `/public/payments/vnpay/return?vnp_...` | Trang kết quả của cửa hàng chuyển nguyên query VNPay vào đây: kiểm tra chữ ký, đơn, số tiền rồi ghi nhận đã thanh toán (gọi lặp an toàn). Trả `{ success, valid, orderCode, message }` |
 | GET | `/public/payments/vnpay/ipn?vnp_...` | IPN do VNPay gọi máy chủ. Trả JSON thẳng (không bọc `data`) `{ RspCode, Message }`: `00` thành công, `02` đã xác nhận, `01` không có đơn, `04` sai số tiền, `97` sai chữ ký, `99` lỗi. Đăng ký địa chỉ này trong trang quản trị VNPay (cần địa chỉ công khai, chạy local thì dựa vào trang kết quả) |
@@ -23,7 +25,9 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 
 Body đặt hàng: `items[{productId, quantity}]`, `customer{fullName, phone, email?, province, ward, addressLine, marketingConsent?}`, `paymentMethod` (`COD`, `BANK_QR` hoặc `VNPAY`; `VNPAY` bị từ chối nếu chưa cấu hình VNPay), `referralCode?`, `cookie?` (đúng như API click của affiliate trả về), `note?`. **Giá và tên sản phẩm không nhận từ client**, luôn lấy từ catalog; gửi thêm trường lạ bị từ chối.
 
-Phản hồi: mã đơn `PV-yymmdd-XXXX`, trạng thái, tiền (`subtotalAmount`, `shippingFee`, `totalAmount`), `items`, và với `BANK_QR` có `transferInstructions` (ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản là mã đơn). Gửi lại cùng `Idempotency-Key` trả HTTP 200 với `replayed: true`.
+Đặt hàng nhận thêm `voucherCode` (tùy chọn): server kiểm tra lại với giá thật từ catalog, mã không dùng được thì không tạo đơn (422). Giảm vào giá sản phẩm, không giảm phí ship (phí ship tính trên giá trước giảm): `totalAmount = subtotalAmount - discountAmount + shippingFee`. Lượt dùng tăng bằng một câu UPDATE có điều kiện trong cùng transaction tạo đơn (hai đơn cùng lúc không vượt `usageLimit`) và được trả lại khi đơn bị hủy (khách hủy, admin hủy, quá hạn thanh toán); đơn trả hàng sau khi giao giữ lượt. Hoa hồng CTV tính trên `subtotalAmount - discountAmount` (sự kiện `order.placed` mang `discountAmount`). Chưa có giới hạn mỗi khách một lần.
+
+Phản hồi: mã đơn `PV-yymmdd-XXXX`, trạng thái, tiền (`subtotalAmount`, `voucherCode`, `discountAmount`, `shippingFee`, `totalAmount`), `items`, và với `BANK_QR` có `transferInstructions` (ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản là mã đơn). Gửi lại cùng `Idempotency-Key` trả HTTP 200 với `replayed: true`.
 
 Tra cứu và thao tác của khách yêu cầu khớp mã đơn và SĐT; sai một trong hai đều 404 (không lộ mã đơn nào tồn tại).
 

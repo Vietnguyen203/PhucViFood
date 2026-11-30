@@ -11,6 +11,8 @@ import { AffiliateClient, Attribution, CatalogClient, CustomerClient, Reservatio
 import { generateOrderCode, orderIdFromKey } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { toVoucherRule } from '../vouchers/vouchers.service';
+import { evaluateVoucher } from '../vouchers/voucher-rules';
 import type { PlaceOrderDto } from './dto';
 import type { OrderFull } from './views';
 
@@ -148,12 +150,13 @@ export class OrderPlacementService {
       const code = generateOrderCode(a.placedAt);
       try {
         return await this.prisma.$transaction(async (tx) => {
+          const { voucherCode, discount } = await this.applyVoucher(tx, a.dto.voucherCode, subtotal, a.placedAt);
           const order = await tx.order.create({
             data: {
               id: a.orderId, code, idempotencyKey: a.idempotencyKey ?? null, customerId: a.customerId, userId: a.userId,
               status: OrderStatusCodec.toCode('PLACED'),
               paymentMethod: PaymentMethodCodec.toCode(method), paymentStatus: PaymentStatusCodec.toCode(paymentStatus),
-              subtotalAmount: subtotal, shippingFee, totalAmount: subtotal + shippingFee,
+              subtotalAmount: subtotal, voucherCode, discountAmount: discount, shippingFee, totalAmount: subtotal - discount + shippingFee,
               affiliateId: a.attribution.affiliateId, linkId: a.attribution.linkId, channelCode: a.attribution.channelCode,
               referralCodeUsed: a.attribution.referralCodeUsed,
               attributionSource: AttributionSourceCodec.toCodeOrNull(a.attribution.attributionSource),
@@ -175,12 +178,27 @@ export class OrderPlacementService {
     }
   }
 
+  /**
+   * Áp mã giảm giá (nếu có) ngay trong transaction đặt đơn: kiểm tra lại với giá thật từ catalog, rồi tăng lượt dùng bằng một câu UPDATE
+   * có điều kiện (còn lượt) để hai đơn đặt cùng lúc không vượt giới hạn. Đơn lỗi hoặc bị hủy thì lượt dùng được trả lại.
+   */
+  private async applyVoucher(tx: Prisma.TransactionClient, code: string | undefined, subtotal: bigint, now: Date): Promise<{ voucherCode: string | null; discount: bigint }> {
+    if (!code) return { voucherCode: null, discount: 0n };
+    const v = await tx.voucher.findUnique({ where: { code } });
+    if (!v) throw AppException.businessRule('Mã giảm giá không đúng');
+    const r = evaluateVoucher(toVoucherRule(v), subtotal, now);
+    if (!r.ok) throw AppException.businessRule(r.message);
+    const used = await tx.$executeRaw`UPDATE "ordering"."vouchers" SET "used_count" = "used_count" + 1, "updated_at" = now() WHERE "id" = ${v.id}::uuid AND ("usage_limit" IS NULL OR "used_count" < "usage_limit")`;
+    if (used === 0) throw AppException.businessRule('Mã giảm giá đã hết lượt sử dụng');
+    return { voucherCode: v.code, discount: r.discount };
+  }
+
   private emitPlaced(tx: Prisma.TransactionClient, o: NonNullable<OrderFull> & { items: Array<{ productId: string; quantity: number }> }, attribution: Attribution) {
     return this.outbox.add('ordering', tx, {
       type: EventTypes.ORDER_PLACED, aggregateType: 'Order', aggregateId: o.id,
       payload: {
         orderId: o.id, code: o.code, customerId: o.customerId, placedAt: o.placedAt.toISOString(),
-        subtotalAmount: toSafeNumber(o.subtotalAmount), shippingFee: toSafeNumber(o.shippingFee), totalAmount: toSafeNumber(o.totalAmount),
+        subtotalAmount: toSafeNumber(o.subtotalAmount), shippingFee: toSafeNumber(o.shippingFee), discountAmount: toSafeNumber(o.discountAmount), totalAmount: toSafeNumber(o.totalAmount),
         affiliateId: o.affiliateId, linkId: o.linkId, channelCode: o.channelCode, referralCodeUsed: o.referralCodeUsed,
         attributionSource: attribution.attributionSource, isSelfPurchase: o.isSelfPurchase,
         // Chỉ có tỷ lệ khi đơn thật sự được tính hoa hồng; affiliate dựa vào đây để tạo hoa hồng.

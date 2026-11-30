@@ -33,6 +33,8 @@ export interface OrderPlacedPayload {
   placedAt: string; // ISO
   subtotalAmount: number; // tổng giá sản phẩm, không gồm ship (cơ sở tính hoa hồng)
   shippingFee: number;
+  /** Số tiền mã giảm giá đã trừ vào giá sản phẩm (0 hoặc vắng = không dùng mã). Cơ sở tính hoa hồng là subtotalAmount trừ số này. */
+  discountAmount?: number;
   totalAmount: number;
   /** Kết quả ghi nhận CTV đã chốt vào đơn. null = khách vãng lai. */
   affiliateId: string | null;

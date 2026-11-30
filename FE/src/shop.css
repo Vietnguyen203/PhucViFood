@@ -109,6 +109,16 @@
 .shop-error ul { margin: 6px 0 0; padding-left: 18px; }
 .shop-success { display: flex; flex-direction: column; gap: 4px; margin-bottom: 18px; padding: 14px 16px; border-radius: 12px; background: #e6f4ea; color: #1e5b32; }
 .shop-empty-page { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 50px 20px; color: var(--shop-muted); text-align: center; }
+.shop-voucher { margin: 0 0 12px; display: grid; gap: 6px; }
+.shop-voucher > label { font-size: 14px; font-weight: 600; color: var(--shop-ink); }
+.shop-voucher-row { display: flex; gap: 8px; }
+.shop-voucher-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--shop-line); border-radius: 10px; font: inherit; text-transform: uppercase; background: #fff; }
+.shop-voucher-row input::placeholder { text-transform: none; }
+.shop-voucher-row .shop-btn { width: auto; flex: none; padding: 10px 16px; }
+.shop-voucher-applied { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef7ee; color: #1f6b34; font-size: 14px; }
+.shop-voucher-applied button { border: 0; background: none; color: var(--shop-red); font: inherit; text-decoration: underline; cursor: pointer; padding: 4px; }
+.shop-voucher em { color: var(--shop-red); font-size: 13px; font-style: normal; }
+.shop-summary dl > .discount dd { color: #1f6b34; }
 .shop-summary-lines { margin: 0 0 14px; padding: 0; list-style: none; }
 .shop-summary-lines li { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--shop-line); }
 .shop-summary-lines li img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; background: #eee3d6; }

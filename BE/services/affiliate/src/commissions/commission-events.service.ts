@@ -50,11 +50,13 @@ export class CommissionEventsService {
     }
 
     const id = uuidv7();
-    const amount = calculateCommission(p.subtotalAmount, p.commissionRateBps); // trên giá sản phẩm, không gồm ship
+    // Cơ sở là giá sản phẩm sau khi trừ mã giảm giá (không gồm ship): CTV không hưởng hoa hồng trên phần shop đã giảm cho khách.
+    const base = Math.max(0, p.subtotalAmount - (p.discountAmount ?? 0));
+    const amount = calculateCommission(base, p.commissionRateBps);
     const created = await tx.commission.createMany({
       data: [{
         id, orderId: p.orderId, orderCode: p.code, affiliateId: p.affiliateId, linkId: p.linkId, channelCode: p.channelCode,
-        rateBps: p.commissionRateBps, baseAmount: BigInt(p.subtotalAmount), amount: BigInt(amount),
+        rateBps: p.commissionRateBps, baseAmount: BigInt(base), amount: BigInt(amount),
         status: CommissionStatusCodec.toCode('ESTIMATED'),
       }],
       skipDuplicates: true, // order_id UNIQUE: đơn đã có hoa hồng thì không tạo lại

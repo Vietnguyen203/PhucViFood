@@ -18,7 +18,7 @@ export type PaymentMethod = "COD" | "BANK_QR" | "VNPAY";
 
 export interface AdminOrder {
   id: string; code: string; customerId: string | null; status: OrderStatus; paymentMethod: PaymentMethod; paymentStatus: PaymentStatus;
-  subtotalAmount: number; shippingFee: number; totalAmount: number;
+  subtotalAmount: number; voucherCode?: string | null; discountAmount?: number; shippingFee: number; totalAmount: number;
   attribution: { affiliateId: string | null; linkId: string | null; channelCode: string | null; referralCodeUsed: string | null; source: string | null; isSelfPurchase: boolean };
   shipping: { name: string; phone: string; province: string; ward: string; addressLine: string };
   customerNote: string | null; placedAt: string; paymentDueAt: string | null; deliveredAt: string | null; completedAt: string | null; cancelledAt: string | null; returnedAt: string | null;

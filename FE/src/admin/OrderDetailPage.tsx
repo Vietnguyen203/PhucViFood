@@ -101,6 +101,7 @@ export default function OrderDetailPage() {
           <tbody>
             {(order.items ?? []).map((i) => <tr key={i.productId}><td>{i.name}</td><td className="num">{formatVnd(i.unitPrice)}</td><td className="num">{i.quantity}</td><td className="num">{formatVnd(i.lineTotal)}</td></tr>)}
             <tr><td colSpan={3} className="num">Tạm tính</td><td className="num">{formatVnd(total)}</td></tr>
+            {(order.discountAmount ?? 0) > 0 && <tr><td colSpan={3} className="num">Mã giảm giá{order.voucherCode ? ` ${order.voucherCode}` : ""}</td><td className="num">-{formatVnd(order.discountAmount ?? 0)}</td></tr>}
             <tr><td colSpan={3} className="num">Phí giao hàng</td><td className="num">{formatVnd(order.shippingFee)}</td></tr>
             <tr><td colSpan={3} className="num"><b>Tổng cộng</b></td><td className="num"><b>{formatVnd(order.totalAmount)}</b></td></tr>
           </tbody>

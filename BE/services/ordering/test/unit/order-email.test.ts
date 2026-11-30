@@ -8,6 +8,20 @@ const base: OrderMailData = {
   transferInstructions: { bankName: 'Vietcombank', accountNo: '0123456789', accountHolder: 'PHUC VI', amount: 270_000n, content: 'PV-261127-AB12', dueAt: '2026-11-28T10:00:00Z' },
 };
 
+describe('thư xác nhận đơn có mã giảm giá', () => {
+  const withVoucher = buildOrderConfirmation({ ...base, voucherCode: 'GIAM10<b>', discountAmount: 24_000n, totalAmount: 246_000n }, 'k@x.vn', 'https://x.vn');
+  it('có dòng mã giảm giá và số tiền giảm, thoát HTML cho mã', () => {
+    expect(withVoucher.html).toContain('Mã giảm giá GIAM10&lt;b&gt;');
+    expect(withVoucher.html).toContain('-24.000₫');
+    expect(withVoucher.text).toContain('Mã giảm giá GIAM10<b>: -24.000₫');
+  });
+  it('không dùng mã thì không có dòng giảm giá', () => {
+    const none = buildOrderConfirmation({ ...base, discountAmount: 0n }, 'k@x.vn', 'https://x.vn');
+    expect(none.html).not.toContain('Mã giảm giá');
+    expect(none.text).not.toContain('Mã giảm giá');
+  });
+});
+
 describe('thư xác nhận đơn', () => {
   const m = buildOrderConfirmation(base, 'khach@example.com', 'https://phucvifoods.vn');
 

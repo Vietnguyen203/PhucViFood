@@ -70,6 +70,10 @@ export class PlaceOrderDto {
   @IsOptional() @ValidateNested() @Type(() => ReferralCookieDto)
   cookie?: ReferralCookieDto;
 
+  /** Mã giảm giá khách nhập ở thanh toán; server kiểm tra lại với giá thật, mã sai thì đơn không được tạo. */
+  @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)) @IsString() @MaxLength(32)
+  voucherCode?: string;
+
   @IsOptional() @Transform(trim) @IsString() @MaxLength(500)
   note?: string;
 }

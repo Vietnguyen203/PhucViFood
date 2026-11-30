@@ -28,7 +28,7 @@ export function toAdminView(o: OrderFull) {
     status: OrderStatusCodec.toName(o.status),
     paymentMethod: PaymentMethodCodec.toName(o.paymentMethod),
     paymentStatus: PaymentStatusCodec.toName(o.paymentStatus),
-    subtotalAmount: o.subtotalAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
+    subtotalAmount: o.subtotalAmount, voucherCode: o.voucherCode, discountAmount: o.discountAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
     attribution: {
       affiliateId: o.affiliateId, linkId: o.linkId, channelCode: o.channelCode, referralCodeUsed: o.referralCodeUsed,
       source: AttributionSourceCodec.toNameOrNull(o.attributionSource), isSelfPurchase: o.isSelfPurchase,
@@ -68,7 +68,7 @@ export function toPublicView(o: OrderFull, bank: BankAccount | null) {
     status: OrderStatusCodec.toName(o.status),
     paymentMethod: PaymentMethodCodec.toName(o.paymentMethod),
     paymentStatus: PaymentStatusCodec.toName(o.paymentStatus),
-    subtotalAmount: o.subtotalAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
+    subtotalAmount: o.subtotalAmount, voucherCode: o.voucherCode, discountAmount: o.discountAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
     shipping: { name: o.shipName, phone: o.shipPhone, province: o.shipProvince, ward: o.shipWard, addressLine: o.shipAddressLine },
     placedAt: o.placedAt, deliveredAt: o.deliveredAt, completedAt: o.completedAt, cancelledAt: o.cancelledAt,
     ...(o.items ? { items: o.items.map(itemView) } : {}),
@@ -89,7 +89,7 @@ export function toAffiliateView(o: OrderFull) {
     customer: maskCustomerName(o.shipName),
     channelCode: o.channelCode,
     isSelfPurchase: o.isSelfPurchase,
-    subtotalAmount: o.subtotalAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
+    subtotalAmount: o.subtotalAmount, discountAmount: o.discountAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
     placedAt: o.placedAt, deliveredAt: o.deliveredAt, completedAt: o.completedAt,
     ...(o.items ? { items: o.items.map((i) => ({ name: i.productName, quantity: i.quantity, lineTotal: i.lineTotal })) } : {}),
   };

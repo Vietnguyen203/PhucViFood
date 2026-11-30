@@ -82,6 +82,10 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
           actorType: ActorTypeCodec.toCode(actor.type), actorId: actor.id, note: extra.reason ?? extra.note ?? null,
         },
       });
+      // Đơn hủy: trả lại lượt dùng mã giảm giá (đơn bị trả hàng sau khi đã giao thì giữ lượt).
+      if (to === 'CANCELLED' && order.voucherCode) {
+        await tx.$executeRaw`UPDATE "ordering"."vouchers" SET "used_count" = GREATEST("used_count" - 1, 0), "updated_at" = now() WHERE "code" = ${order.voucherCode}`;
+      }
       await this.outbox.add('ordering', tx, {
         type: EventTypes.ORDER_STATUS_CHANGED, aggregateType: 'Order', aggregateId: order.id,
         payload: {

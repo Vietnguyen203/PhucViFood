@@ -81,7 +81,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     return { ...a, token: tokenFor(userId, 'AFFILIATE', `${code}@example.com`) };
   }
 
-  const placedEvent = (o: { orderId?: string; code?: string; affiliateId: string | null; rate: number | null; subtotal: number; self?: boolean }) => {
+  const placedEvent = (o: { orderId?: string; code?: string; affiliateId: string | null; rate: number | null; subtotal: number; self?: boolean; discount?: number }) => {
     const orderId = o.orderId ?? uuidv7();
     const code = o.code ?? `IT-${rand(8).toUpperCase()}`;
     orderCodes.push(code);
@@ -89,7 +89,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       type: EventTypes.ORDER_PLACED, source: 'ordering', aggregateType: 'Order', aggregateId: orderId,
       payload: {
         orderId, code, customerId: uuidv7(), placedAt: new Date().toISOString(),
-        subtotalAmount: o.subtotal, shippingFee: 30_000, totalAmount: o.subtotal + 30_000,
+        subtotalAmount: o.subtotal, shippingFee: 30_000, ...(o.discount === undefined ? {} : { discountAmount: o.discount }), totalAmount: o.subtotal - (o.discount ?? 0) + 30_000,
         affiliateId: o.affiliateId, linkId: null, channelCode: 'facebook', referralCodeUsed: 'x',
         attributionSource: o.affiliateId ? 'LINK' : null, isSelfPurchase: o.self ?? false, commissionRateBps: o.rate, items: [],
       },
@@ -455,6 +455,17 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       await waitProcessed(sameOrder.id);
       expect(await prisma.commission.count({ where: { orderId: placed.payload.orderId } })).toBe(1);
       expect(await outboxCount('commission', c.id)).toBe(1);
+    });
+
+    it('đơn dùng mã giảm giá: hoa hồng tính trên giá sau giảm (không tính phần shop đã giảm cho khách)', async () => {
+      const a = await makeAffiliate({ rate: 1000 });
+      const placed = placedEvent({ affiliateId: a.id, rate: 1000, subtotal: 500_000, discount: 50_000 });
+      await publish(placed);
+      expect(await waitCommission(placed.payload.orderId)).toMatchObject({ baseAmount: 450_000n, amount: 45_000n });
+      // giảm lớn hơn giá sản phẩm (không xảy ra ở ordering) cũng không ra cơ sở âm
+      const odd = placedEvent({ affiliateId: a.id, rate: 1000, subtotal: 100_000, discount: 150_000 });
+      await publish(odd);
+      expect(await waitCommission(odd.payload.orderId)).toMatchObject({ baseAmount: 0n, amount: 0n });
     });
 
     it('làm tròn xuống và chốt tỷ lệ tại thời điểm đặt (đổi tỷ lệ sau đó không ảnh hưởng)', async () => {

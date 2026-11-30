@@ -193,6 +193,8 @@ erDiagram
     smallint payment_method "PaymentMethodCode"
     smallint payment_status "PaymentStatusCode"
     bigint subtotal_amount
+    text voucher_code "mã giảm giá đã dùng (snapshot)"
+    bigint discount_amount "đã giảm vào giá sản phẩm, total = subtotal - discount + shipping"
     bigint shipping_fee
     bigint total_amount
     uuid affiliate_id "snapshot, không FK"

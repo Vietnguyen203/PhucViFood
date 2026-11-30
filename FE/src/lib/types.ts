@@ -43,6 +43,9 @@ export interface PublicOrder {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   subtotalAmount: number;
+  /** Mã giảm giá đã dùng và số tiền đã giảm vào giá sản phẩm (đơn cũ có thể thiếu hai trường này). */
+  voucherCode?: string | null;
+  discountAmount?: number;
   shippingFee: number;
   totalAmount: number;
   shipping: { name: string; phone: string; province: string; ward: string; addressLine: string };

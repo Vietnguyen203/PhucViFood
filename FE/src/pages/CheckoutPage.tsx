@@ -13,6 +13,7 @@ import { formatVnd } from "../lib/money";
 import { customerAuth } from "../lib/customerAuth";
 import { fetchPaymentOptions, newIdempotencyKey, placeOrder } from "../lib/orders";
 import { isPaymentGatewayUrl } from "../lib/payment";
+import { checkVoucher, isVoucherMessage, payableTotal, type VoucherCheck } from "../lib/voucher";
 import { useAsync } from "../lib/useAsync";
 import { loadReferral } from "../lib/referral";
 import { safeStorage } from "../lib/storage";
@@ -52,6 +53,11 @@ export default function CheckoutPage() {
   // Cùng khóa cho các lần gửi lại sau lỗi mạng (backend trả đúng đơn cũ, không tạo trùng); đổi khóa sau lỗi dứt khoát.
   const idempotencyKey = useRef(newIdempotencyKey());
   const referral = loadReferral(store);
+  // Mã giảm giá: ô nhập + mã đã áp (xem trước số tiền giảm; khi đặt hàng máy chủ tính lại).
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucher, setVoucher] = useState<VoucherCheck | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [voucherBusy, setVoucherBusy] = useState(false);
 
   // Bắt đầu thanh toán: ghi nhận cho CTV (nếu khách vào qua link CTV). Một lần mỗi lần mở trang.
   const tracked = useRef(false);
@@ -62,6 +68,35 @@ export default function CheckoutPage() {
   }, [cart.lines.length]);
 
   const shipping = estimateShipping(subtotal);
+  const discount = voucher?.discountAmount ?? 0;
+
+  async function applyVoucher() {
+    const code = voucherInput.trim();
+    if (!code || voucherBusy) return;
+    setVoucherBusy(true);
+    setVoucherError(null);
+    try {
+      setVoucher(await checkVoucher(code, subtotal));
+    } catch (e) {
+      setVoucher(null);
+      setVoucherError(e instanceof ApiError && e.status === 422 ? e.message : describeError(e));
+    } finally {
+      setVoucherBusy(false);
+    }
+  }
+
+  // Giỏ hàng đổi (thêm bớt sản phẩm) thì kiểm tra lại mã đã áp để số tiền giảm luôn đúng.
+  const appliedCode = voucher?.code;
+  useEffect(() => {
+    if (!appliedCode) return;
+    const controller = new AbortController();
+    checkVoucher(appliedCode, subtotal, controller.signal).then(
+      (v) => setVoucher(v),
+      (e) => { if (!controller.signal.aborted) { setVoucher(null); setVoucherError(e instanceof ApiError && e.status === 422 ? e.message : describeError(e)); } },
+    );
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal]);
   const set = <K extends keyof CheckoutForm>(key: K, value: CheckoutForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
@@ -81,7 +116,7 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
     try {
-      const order = await placeOrder(buildOrderPayload(form, cart, referral), idempotencyKey.current);
+      const order = await placeOrder(buildOrderPayload(form, cart, referral, voucher?.code), idempotencyKey.current);
       try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: form.phone.trim() })); } catch { /* không lưu được thì khách tự nhập SĐT */ }
       clear();
       // Đơn VNPay: chuyển khách sang cổng thanh toán ngay (rời trang; thanh toán xong cổng đưa về /checkout/vnpay). Link lạ thì ở lại trang đơn để thanh toán lại.
@@ -92,8 +127,12 @@ export default function CheckoutPage() {
         if (e.code === "VALIDATION_FAILED") setErrors((prev) => ({ ...prev, ...mapServerFieldErrors(e.details) }));
         const problems = describeStockProblems(e.details, cart);
         if (problems.length > 0) setStockProblems(problems);
+        // Mã giảm giá bị từ chối lúc đặt (hết lượt, hết hạn...): hiện đúng lý do và bỏ mã.
+        const voucherProblem = e.status === 422 && isVoucherMessage(e.message);
+        if (voucherProblem) { setVoucher(null); setVoucherError(e.message); }
         setServerMessage(
-          e.status === 409 ? "Một số sản phẩm không đủ hàng. Vui lòng điều chỉnh giỏ hàng rồi đặt lại."
+          voucherProblem ? `${e.message}. Mã đã được bỏ, bạn có thể đặt lại.`
+          : e.status === 409 ? "Một số sản phẩm không đủ hàng. Vui lòng điều chỉnh giỏ hàng rồi đặt lại."
           : e.status === 422 ? "Một số sản phẩm hiện không còn được bán. Vui lòng xem lại giỏ hàng."
           : e.status === 429 ? "Bạn thao tác quá nhanh, vui lòng đợi một chút rồi thử lại."
           : e.message,
@@ -190,10 +229,28 @@ export default function CheckoutPage() {
                   </li>
                 ))}
               </ul>
+              <div className="shop-voucher">
+                <label htmlFor="voucher-code">Mã giảm giá</label>
+                {voucher ? (
+                  <p className="shop-voucher-applied">
+                    <span>Đã áp <b>{voucher.code}</b>{voucher.description ? ` · ${voucher.description}` : ""}</span>
+                    <button type="button" onClick={() => { setVoucher(null); setVoucherInput(""); setVoucherError(null); }}>Bỏ mã</button>
+                  </p>
+                ) : (
+                  <div className="shop-voucher-row">
+                    <input id="voucher-code" value={voucherInput} onChange={(e) => { setVoucherInput(e.target.value); setVoucherError(null); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyVoucher(); } }}
+                      autoCapitalize="characters" autoComplete="off" maxLength={32} placeholder="Nhập mã" />
+                    <button type="button" className="shop-btn" onClick={() => void applyVoucher()} disabled={voucherBusy || !voucherInput.trim()}>{voucherBusy ? "Đang kiểm tra..." : "Áp dụng"}</button>
+                  </div>
+                )}
+                {voucherError && <em role="alert">{voucherError}</em>}
+              </div>
               <dl>
                 <div><dt>Tạm tính</dt><dd>{formatVnd(subtotal)}</dd></div>
+                {discount > 0 && <div className="discount"><dt>Mã giảm giá {voucher?.code}</dt><dd>-{formatVnd(discount)}</dd></div>}
                 <div><dt>Phí giao hàng (tạm tính)</dt><dd>{shipping === 0 ? "Miễn phí" : formatVnd(shipping)}</dd></div>
-                <div className="total"><dt>Tổng cộng</dt><dd>{formatVnd(subtotal + shipping)}</dd></div>
+                <div className="total"><dt>Tổng cộng</dt><dd>{formatVnd(payableTotal(subtotal, discount, shipping))}</dd></div>
               </dl>
               <p className="shop-small">Giá và phí giao hàng chính thức được tính lại khi đặt hàng và hiển thị trong đơn.</p>
 
