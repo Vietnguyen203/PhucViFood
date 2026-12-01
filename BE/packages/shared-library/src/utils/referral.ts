@@ -1,3 +1,4 @@
+import { foldVietnamese } from './fold';
 /** Mã giới thiệu CTV: 4-12 ký tự, chữ thường + số; tra cứu không phân biệt hoa thường. */
 export const REFERRAL_CODE_REGEX = /^[a-z0-9]{4,12}$/;
 /** Mã kênh trong link /r/{mã}?c={kênh}. */
@@ -15,6 +16,18 @@ export function normalizeReferralCode(input: string | null | undefined): string 
 
 export function isValidReferralCode(code: string): boolean {
   return REFERRAL_CODE_REGEX.test(code) && !RESERVED_CODES.has(code);
+}
+
+/**
+ * Gợi ý mã giới thiệu từ họ tên khi CTV không tự đặt: tên gọi (từ cuối, bỏ dấu, tối đa 8 chữ) + 4 chữ số ngẫu nhiên,
+ * vd "Nguyễn Thị Linh" => "linh4821". Tên không có chữ cái nào thì dùng "ctv". Trùng thì nơi gọi thử lại với số khác.
+ * `random` trả số trong [0, 1) (truyền vào để test cố định kết quả).
+ */
+export function suggestReferralCode(fullName: string, random: () => number = Math.random): string {
+  const words = foldVietnamese(fullName).split(/[^a-z0-9]+/).filter(Boolean);
+  const base = (words.at(-1) ?? '').replace(/[^a-z]/g, '').slice(0, 8) || 'ctv';
+  const digits = String(Math.floor(random() * 10_000)).padStart(4, '0');
+  return `${base}${digits}`;
 }
 
 export function normalizeChannelCode(input: string | null | undefined): string | null {

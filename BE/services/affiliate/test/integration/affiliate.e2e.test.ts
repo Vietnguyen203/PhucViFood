@@ -10,6 +10,9 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
 import { uuidv7 } from '@phucvi/shared-library/utils';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { loadConfig, type AppConfig } from '../../src/config/app-config';
@@ -44,6 +47,16 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   const tokenFor = (userId: string, role: 'ADMIN' | 'AFFILIATE', email = `${rand(6)}@example.com`) =>
     signAccessToken({ id: userId, email, role }, { ...config.jwt, privateKey: KEYS.privateKey });
   const adminToken = () => tokenFor(uuidv7(), 'ADMIN');
+  const PRIVATE_DIR = mkdtempSync(join(tmpdir(), 'phucvi-it-private-'));
+  /** Ảnh PNG 1x1 hợp lệ (đủ để kiểm tra theo byte đầu). */
+  const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000100e221bc330000000049454e44ae426082', 'hex');
+  const putIdCard = async (token: string, side: string, body: Buffer = PNG, type = 'image/png') => {
+    const res = await fetch(`${base}/me/affiliate/id-card/${side}`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': type }, body: new Uint8Array(body) });
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  /** CTV tải đủ hai mặt CCCD (bắt buộc trước khi lập hồ sơ). */
+  const uploadCards = async (token: string) => { for (const side of ['front', 'back']) expect((await putIdCard(token, side)).status).toBe(200); };
+  const idNo = () => digits(12);
 
   async function api(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
     const res = await fetch(`${base}${path}`, {
@@ -127,6 +140,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       AFFILIATE_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
       JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
       INTERNAL_API_KEY: INTERNAL_KEY, AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
+      PRIVATE_DIR,
     });
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
@@ -142,6 +156,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     const ids = affiliateIds;
     await prisma.$executeRawUnsafe(`DELETE FROM commission.adjustments WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.commissions WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
+    rmSync(PRIVATE_DIR, { recursive: true, force: true });
     await prisma.$executeRawUnsafe(`DELETE FROM commission.payout_requests WHERE affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.payouts WHERE affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.outbox_events WHERE payload->'payload'->>'affiliateId' = ANY($1::text[])`, ids);
@@ -185,7 +200,8 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     });
 
     it('CTV tạo hồ sơ: PENDING, SĐT chuẩn hóa +84, mã lưu chữ thường', async () => {
-      const r = await api('POST', '/me/affiliate', { token, body: { fullName: '  Nguyễn Thị Test ', phone, referralCode: code.toUpperCase(), bankName: 'Vietcombank', bankAccountNo: '0011000000009' } });
+      await uploadCards(token);
+      const r = await api('POST', '/me/affiliate', { token, body: { fullName: '  Nguyễn Thị Test ', phone, referralCode: code.toUpperCase(), bankName: 'Vietcombank', bankAccountNo: '0011000000009', idNumber: idNo(), socialUrl: 'https://facebook.com/test' } });
       expect(r.status).toBe(201);
       expect(r.body.data).toMatchObject({ status: 'PENDING', referralCode: code, fullName: 'Nguyễn Thị Test', userId });
       expect(r.body.data.phone).toBe(`+84${phone.slice(1)}`);
@@ -199,22 +215,26 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     });
 
     it('từ chối: hồ sơ thứ hai, SĐT hoặc mã đã dùng (không phân biệt hoa thường), dữ liệu sai, tự đặt status', async () => {
-      const dup = await api('POST', '/me/affiliate', { token, body: { fullName: 'Test Hai', phone: `09${digits(8)}`, referralCode: `it${rand(6)}` } });
+      const dup = await api('POST', '/me/affiliate', { token, body: { fullName: 'Test Hai', phone: `09${digits(8)}`, referralCode: `it${rand(6)}`, idNumber: idNo() } });
       expect(dup.status).toBe(409);
 
       const other = tokenFor(uuidv7(), 'AFFILIATE');
-      const samePhone = await api('POST', '/me/affiliate', { token: other, body: { fullName: 'Test Ba', phone, referralCode: `it${rand(6)}` } });
+      await uploadCards(other);
+      const samePhone = await api('POST', '/me/affiliate', { token: other, body: { fullName: 'Test Ba', phone, referralCode: `it${rand(6)}`, idNumber: idNo() } });
       expect(samePhone.status).toBe(409);
       expect(samePhone.body.error.message).toContain('Số điện thoại');
-      const sameCode = await api('POST', '/me/affiliate', { token: other, body: { fullName: 'Test Ba', phone: `09${digits(8)}`, referralCode: code.toUpperCase() } });
+      const sameCode = await api('POST', '/me/affiliate', { token: other, body: { fullName: 'Test Ba', phone: `09${digits(8)}`, referralCode: code.toUpperCase(), idNumber: idNo() } });
       expect(sameCode.status).toBe(409);
       expect(sameCode.body.error.message).toContain('Mã giới thiệu');
 
       for (const body of [
-        { fullName: 'Test', phone: '123', referralCode: `it${rand(6)}` },
-        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: 'abc' },
-        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: 'admin' },
-        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: `it${rand(6)}`, status: 'ACTIVE' }, // không tự kích hoạt được
+        { fullName: 'Test', phone: '123', referralCode: `it${rand(6)}`, idNumber: idNo() },
+        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: 'abc', idNumber: idNo() },
+        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: 'admin', idNumber: idNo() },
+        { fullName: 'Test', phone: `09${digits(8)}`, referralCode: `it${rand(6)}`, idNumber: idNo(), status: 'ACTIVE' }, // không tự kích hoạt được
+        { fullName: 'Test', phone: `09${digits(8)}` }, // thiếu số CCCD
+        { fullName: 'Test', phone: `09${digits(8)}`, idNumber: '12345' }, // CCCD không đủ 12 số
+        { fullName: 'Test', phone: `09${digits(8)}`, idNumber: idNo(), socialUrl: 'facebook.com/abc' }, // link không có http(s)
       ]) expect((await api('POST', '/me/affiliate', { token: other, body })).status).toBe(400);
     });
 
@@ -269,7 +289,8 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     it('từ chối hồ sơ PENDING; admin chỉnh tỷ lệ và hợp đồng', async () => {
       const admin = adminToken();
       const t = tokenFor(uuidv7(), 'AFFILIATE');
-      const created = await api('POST', '/me/affiliate', { token: t, body: { fullName: 'Test Bốn', phone: `09${digits(8)}`, referralCode: `it${rand(6)}` } });
+      await uploadCards(t);
+      const created = await api('POST', '/me/affiliate', { token: t, body: { fullName: 'Test Bốn', phone: `09${digits(8)}`, referralCode: `it${rand(6)}`, idNumber: idNo() } });
       affiliateIds.push(created.body.data.id);
       const rejected = await api('POST', `/affiliates/${created.body.data.id}/reject`, { token: admin, body: { note: 'Thiếu thông tin' } });
       expect(rejected.body.data.status).toBe('REJECTED');
@@ -892,7 +913,9 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       const before = (await api('GET', '/affiliate-settings', { token: admin })).body.data.find((x: any) => x.key === 'default_rate_bps').value;
       expect((await api('PATCH', '/affiliate-settings/default_rate_bps', { token: admin, body: { value: 700 } })).status).toBe(200);
       try {
-        const created = await api('POST', '/me/affiliate', { token: tokenFor(uuidv7(), 'AFFILIATE'), body: { fullName: 'Test Mặc Định', phone: `09${digits(8)}`, referralCode: `it${rand(6)}` } });
+        const t = tokenFor(uuidv7(), 'AFFILIATE');
+        await uploadCards(t);
+        const created = await api('POST', '/me/affiliate', { token: t, body: { fullName: 'Test Mặc Định', phone: `09${digits(8)}`, referralCode: `it${rand(6)}`, idNumber: idNo() } });
         expect(created.status).toBe(201);
         expect(created.body.data.commissionRateBps).toBe(700);
         await api('PATCH', '/affiliate-settings/default_rate_bps', { token: admin, body: { value: 800 } });
@@ -1092,6 +1115,79 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       expect((await api('POST', `/payout-requests/${uuidv7()}/reject`, { token: a.token, body: { reason: 'xxx' } })).status).toBe(403);
       expect((await api('GET', '/me/payout-requests/balance', { token: tokenFor(uuidv7(), 'AFFILIATE') })).status).toBe(404); // chưa có hồ sơ CTV
       expect((await submit(a.token, { note: 'x'.repeat(301) })).status).toBe(400);
+    });
+  });
+
+  // ═════════════════════════ Hồ sơ: mã tự sinh, CCCD, ảnh CCCD riêng tư ═════════════════════════
+  describe('hồ sơ CTV: mã giới thiệu tự sinh, CCCD và ảnh CCCD', () => {
+    it('bỏ trống mã giới thiệu thì hệ thống tự sinh từ họ tên, mã hợp lệ và không trùng', async () => {
+      const a = tokenFor(uuidv7(), 'AFFILIATE');
+      const b = tokenFor(uuidv7(), 'AFFILIATE');
+      await uploadCards(a); await uploadCards(b);
+      const ra = await api('POST', '/me/affiliate', { token: a, body: { fullName: 'Nguyễn Thị Linh', phone: `09${digits(8)}`, idNumber: idNo() } });
+      const rb = await api('POST', '/me/affiliate', { token: b, body: { fullName: 'Trần Văn Linh', phone: `09${digits(8)}`, idNumber: idNo(), referralCode: '' } });
+      for (const r of [ra, rb]) { expect(r.status).toBe(201); affiliateIds.push(r.body.data.id); }
+      expect(ra.body.data.referralCode).toMatch(/^linh\d{4}$/);
+      expect(rb.body.data.referralCode).toMatch(/^linh\d{4}$/);
+      expect(ra.body.data.referralCode).not.toBe(rb.body.data.referralCode);
+    });
+
+    it('chưa tải đủ ảnh CCCD hai mặt thì không lập được hồ sơ', async () => {
+      const t = tokenFor(uuidv7(), 'AFFILIATE');
+      const body = { fullName: 'Test Thiếu Ảnh', phone: `09${digits(8)}`, idNumber: idNo() };
+      const none = await api('POST', '/me/affiliate', { token: t, body });
+      expect(none.status).toBe(400);
+      expect(JSON.stringify(none.body)).toContain('mặt trước và mặt sau');
+      expect((await putIdCard(t, 'front')).status).toBe(200);
+      const half = await api('POST', '/me/affiliate', { token: t, body });
+      expect(JSON.stringify(half.body)).toContain('mặt sau');
+      expect(half.status).toBe(400);
+    });
+
+    it('một số CCCD chỉ đăng ký được một hồ sơ; hồ sơ trả số CCCD, link, tình trạng ảnh', async () => {
+      const id = idNo();
+      const a = tokenFor(uuidv7(), 'AFFILIATE');
+      const b = tokenFor(uuidv7(), 'AFFILIATE');
+      await uploadCards(a); await uploadCards(b);
+      const ra = await api('POST', '/me/affiliate', { token: a, body: { fullName: 'Test CCCD', phone: `09${digits(8)}`, idNumber: id, socialUrl: 'https://tiktok.com/@test' } });
+      expect(ra.status).toBe(201);
+      affiliateIds.push(ra.body.data.id);
+      expect(ra.body.data).toMatchObject({ idNumber: id, socialUrl: 'https://tiktok.com/@test', idCard: { front: true, back: true } });
+      const rb = await api('POST', '/me/affiliate', { token: b, body: { fullName: 'Test CCCD Hai', phone: `09${digits(8)}`, idNumber: id } });
+      expect(rb.status).toBe(409);
+      expect(rb.body.error.message).toContain('CCCD');
+      // CTV sửa link mạng xã hội (chuỗi rỗng = xóa), không sửa được số CCCD
+      expect((await api('PATCH', '/me/affiliate', { token: a, body: { socialUrl: '' } })).body.data.socialUrl).toBeNull();
+      expect((await api('PATCH', '/me/affiliate', { token: a, body: { idNumber: idNo() } })).status).toBe(400);
+    });
+
+    it('ảnh CCCD riêng tư: chỉ chủ hồ sơ và admin xem được, không cache; tệp không phải ảnh bị từ chối', async () => {
+      const owner = tokenFor(uuidv7(), 'AFFILIATE');
+      await uploadCards(owner);
+      const created = await api('POST', '/me/affiliate', { token: owner, body: { fullName: 'Test Ảnh', phone: `09${digits(8)}`, idNumber: idNo() } });
+      affiliateIds.push(created.body.data.id);
+      const get = (path: string, token?: string) => fetch(`${base}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+      const mine = await get('/me/affiliate/id-card/front', owner);
+      expect(mine.status).toBe(200);
+      expect(mine.headers.get('cache-control')).toContain('no-store');
+      expect(Buffer.from(await mine.arrayBuffer()).equals(PNG)).toBe(true);
+      const byAdmin = await get(`/affiliates/${created.body.data.id}/id-card/back`, adminToken());
+      expect(byAdmin.status).toBe(200);
+      expect(byAdmin.headers.get('content-type')).toBe('image/png');
+
+      const stranger = tokenFor(uuidv7(), 'AFFILIATE');
+      expect((await get(`/affiliates/${created.body.data.id}/id-card/front`, stranger)).status).toBe(403); // CTV khác không vào được API admin
+      expect((await get('/me/affiliate/id-card/front', stranger)).status).toBe(404); // chỉ thấy ảnh của chính mình (chưa có)
+      expect((await get('/me/affiliate/id-card/front')).status).toBe(401);
+      expect((await get('/me/affiliate/id-card/side', owner)).status).toBe(404);
+      expect((await get(`/affiliates/${uuidv7()}/id-card/front`, adminToken())).status).toBe(404);
+
+      expect((await putIdCard(owner, 'front', Buffer.from('khong phai anh'), 'image/png')).status).toBe(400);
+      expect((await putIdCard(owner, 'front', PNG, 'application/pdf')).status).toBe(400);
+      expect((await putIdCard(owner, 'side')).status).toBe(404);
+      // tải lại thay ảnh cũ
+      expect((await putIdCard(owner, 'front')).status).toBe(200);
     });
   });
 });

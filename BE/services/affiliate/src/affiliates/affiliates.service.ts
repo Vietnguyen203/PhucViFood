@@ -4,10 +4,12 @@ import type { AuthUser } from '@phucvi/shared-library/auth';
 import { AffiliateStatusCodec, EventTypes, type AffiliateStatus } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { OutboxService } from '@phucvi/shared-library/messaging';
-import { normalizeVnPhone } from '@phucvi/shared-library/utils';
+import { normalizeVnPhone, suggestReferralCode } from '@phucvi/shared-library/utils';
+import type { Request } from 'express';
 import type { Affiliate, Prisma } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../referral/settings.service';
+import { ID_CARD_SIDES, IdCardService, SIDE_LABEL, type IdCardSide } from './id-card.service';
 import type { ApproveDto, CreateProfileDto, NoteDto, UpdateAffiliateAdminDto, UpdateProfileDto } from './dto';
 
 export const AFFILIATES_SERVICE = Symbol('AFFILIATES_SERVICE');
@@ -36,6 +38,10 @@ export const toAffiliateView = (a: Affiliate) => ({
   bankName: a.bankName,
   bankAccountNo: a.bankAccountNo,
   bankAccountHolder: a.bankAccountHolder,
+  idNumber: a.idNumber,
+  socialUrl: a.socialUrl,
+  /** Đã có ảnh CCCD mặt trước/mặt sau chưa (ảnh chỉ xem qua API riêng, không có đường dẫn công khai). */
+  idCard: { front: !!a.idCardFront, back: !!a.idCardBack },
   approvedAt: a.approvedAt,
   note: a.note,
   createdAt: a.createdAt,
@@ -53,6 +59,7 @@ export class AffiliatesService extends PrismaCrudService<Affiliate, never, Updat
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OutboxService) private readonly outbox: OutboxService,
     @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(IdCardService) private readonly idCards: IdCardService,
   ) {
     super(prisma.affiliate, {
       label: 'Cộng tác viên',
@@ -78,31 +85,66 @@ export class AffiliatesService extends PrismaCrudService<Affiliate, never, Updat
     return toAffiliateView(await this.getMineOrThrow(userId));
   }
 
+  /**
+   * CTV lập hồ sơ. Ảnh CCCD hai mặt phải tải lên trước (PUT /me/affiliate/id-card/:side). Không đặt mã giới thiệu thì
+   * hệ thống tự sinh từ họ tên; mã sinh ra trùng thì thử lại với số khác (mã CTV tự đặt mà trùng thì báo lỗi như cũ).
+   */
   async createProfile(user: AuthUser, dto: CreateProfileDto) {
     const phone = normalizeVnPhone(dto.phone)!; // đã kiểm tra ở DTO
-    try {
-      const created = await this.prisma.$transaction(async (tx) => {
-        const a = await tx.affiliate.create({
-          data: {
-            userId: user.id, fullName: dto.fullName, phone, referralCode: dto.referralCode,
-            status: AffiliateStatusCodec.toCode('PENDING'), commissionRateBps: await this.settings.defaultRateBps(),
-            bankName: dto.bankName, bankAccountNo: dto.bankAccountNo, bankAccountHolder: dto.bankAccountHolder,
-          },
+    const missing = [];
+    for (const side of ID_CARD_SIDES) if (!(await this.idCards.has(user.id, side))) missing.push(SIDE_LABEL[side]);
+    if (missing.length) throw AppException.validation([{ field: 'idCard', messages: [`Thiếu ảnh CCCD ${missing.join(' và ')}`] }]);
+    const rate = await this.settings.defaultRateBps();
+    for (let attempt = 1; ; attempt++) {
+      const referralCode = dto.referralCode || suggestReferralCode(dto.fullName);
+      try {
+        const created = await this.prisma.$transaction(async (tx) => {
+          const a = await tx.affiliate.create({
+            data: {
+              userId: user.id, fullName: dto.fullName, phone, referralCode,
+              status: AffiliateStatusCodec.toCode('PENDING'), commissionRateBps: rate,
+              bankName: dto.bankName, bankAccountNo: dto.bankAccountNo, bankAccountHolder: dto.bankAccountHolder,
+              idNumber: dto.idNumber, socialUrl: dto.socialUrl || null,
+              idCardFront: await this.idCards.fileName(user.id, 'front'), idCardBack: await this.idCards.fileName(user.id, 'back'),
+            },
+          });
+          await this.emitStatus(tx, a, null, 'PENDING');
+          return a;
         });
-        await this.emitStatus(tx, a, null, 'PENDING');
-        return a;
-      });
-      return toAffiliateView(created);
-    } catch (e) {
-      throw this.uniqueViolation(e);
+        return toAffiliateView(created);
+      } catch (e) {
+        const generated = !dto.referralCode;
+        const codeTaken = (e as { code?: string }).code === 'P2002' && JSON.stringify((e as { meta?: { target?: unknown } }).meta?.target ?? '').includes('referral_code');
+        if (generated && codeTaken && attempt < 8) continue;
+        throw this.uniqueViolation(e);
+      }
     }
+  }
+
+  /** CTV tải (hoặc tải lại) ảnh CCCD một mặt; đã có hồ sơ thì cập nhật luôn vào hồ sơ. */
+  async uploadIdCard(userId: string, side: IdCardSide, req: Request) {
+    const name = await this.idCards.save(userId, side, req);
+    const mine = await this.prisma.affiliate.findUnique({ where: { userId } });
+    if (mine) await this.prisma.affiliate.update({ where: { id: mine.id }, data: side === 'front' ? { idCardFront: name } : { idCardBack: name } });
+    return { side, uploaded: true };
+  }
+
+  /** Admin xem ảnh CCCD của một CTV. */
+  async openIdCardOf(affiliateId: string, side: IdCardSide) {
+    this.assertId(affiliateId);
+    const a = await this.prisma.affiliate.findUnique({ where: { id: affiliateId }, select: { userId: true } });
+    if (!a) throw AppException.notFound('Cộng tác viên không tồn tại');
+    return this.idCards.open(a.userId, side);
   }
 
   async updateMine(userId: string, dto: UpdateProfileDto) {
     const mine = await this.getMineOrThrow(userId);
     const updated = await this.prisma.affiliate.update({
       where: { id: mine.id },
-      data: { fullName: dto.fullName, bankName: dto.bankName, bankAccountNo: dto.bankAccountNo, bankAccountHolder: dto.bankAccountHolder },
+      data: {
+        fullName: dto.fullName, bankName: dto.bankName, bankAccountNo: dto.bankAccountNo, bankAccountHolder: dto.bankAccountHolder,
+        socialUrl: dto.socialUrl === undefined ? undefined : dto.socialUrl || null,
+      },
     });
     return toAffiliateView(updated);
   }
@@ -181,6 +223,7 @@ export class AffiliatesService extends PrismaCrudService<Affiliate, never, Updat
     const target = JSON.stringify(err.meta?.target ?? '');
     if (target.includes('phone')) return AppException.conflict('Số điện thoại đã được đăng ký cho cộng tác viên khác');
     if (target.includes('referral_code')) return AppException.conflict('Mã giới thiệu đã được sử dụng');
+    if (target.includes('id_number')) return AppException.conflict('Số CCCD đã được đăng ký cho cộng tác viên khác');
     return AppException.conflict('Bạn đã có hồ sơ cộng tác viên');
   }
 }

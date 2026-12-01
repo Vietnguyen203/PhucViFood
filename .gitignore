@@ -20,6 +20,8 @@ generated/
 
 # Ảnh sản phẩm tải lên khi chạy local (catalog, UPLOAD_DIR mặc định)
 BE/services/catalog/uploads/
+# Ảnh CCCD của CTV khi chạy local (affiliate, PRIVATE_DIR mặc định)
+BE/services/affiliate/private-uploads/
 
 # Bản sao lưu database và ảnh (pnpm stack:backup); chứa dữ liệu khách, không đưa lên git
 backups/

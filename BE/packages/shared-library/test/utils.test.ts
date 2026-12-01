@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateCommission, calculateShippingFee, chooseReferral, decideAttribution, formatVnd, isContractActiveOn,
-  isValidReferralCode, isUuid, maskCustomerName, normalizeChannelCode, normalizeVnPhone, toSafeNumber,
+  isValidReferralCode, isUuid, maskCustomerName, normalizeChannelCode, normalizeVnPhone, suggestReferralCode, toSafeNumber,
   toVnDateString, uuidv7, type AffiliateSnapshot,
 } from '../src/utils';
 import { canTransitionOrder } from '../src/contracts';
@@ -164,5 +164,22 @@ describe('luồng trạng thái đơn', () => {
     expect(canTransitionOrder('PLACED', 'DELIVERED')).toBe(false);
     expect(canTransitionOrder('COMPLETED', 'RETURNED')).toBe(false);
     expect(canTransitionOrder('CANCELLED', 'PLACED')).toBe(false);
+  });
+});
+
+describe('gợi ý mã giới thiệu', () => {
+  const fixed = (n: number) => () => n;
+  it('tên gọi bỏ dấu + 4 chữ số, luôn hợp lệ', () => {
+    expect(suggestReferralCode('Nguyễn Thị Linh', fixed(0.4821))).toBe('linh4821');
+    expect(suggestReferralCode('Trần Đức', fixed(0.0007))).toBe('duc0007');
+    expect(isValidReferralCode(suggestReferralCode('Nguyễn Thị Linh'))).toBe(true);
+  });
+  it('tên dài cắt còn 8 chữ; tên không có chữ cái dùng ctv', () => {
+    expect(suggestReferralCode('Phạm Nguyễnthịhươnggiang', fixed(0.1))).toBe('nguyenth1000');
+    expect(suggestReferralCode('123 456', fixed(0.5))).toBe('ctv5000');
+    expect(suggestReferralCode('', fixed(0.5))).toBe('ctv5000');
+  });
+  it('mọi gợi ý đều qua kiểm tra mã giới thiệu', () => {
+    for (const name of ['A', 'Lê Văn Ý', 'Đặng Thị Đào', 'Mary Jane', '😀']) expect(isValidReferralCode(suggestReferralCode(name)), name).toBe(true);
   });
 });

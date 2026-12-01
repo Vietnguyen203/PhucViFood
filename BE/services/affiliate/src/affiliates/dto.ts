@@ -10,8 +10,17 @@ export class CreateProfileDto {
   @IsString() @IsVnPhone()
   phone!: string;
 
-  @Transform(trimLower) @IsString() @IsReferralCode()
-  referralCode!: string;
+  /** Bỏ trống thì hệ thống tự sinh từ họ tên (vd linh4821). */
+  @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() || undefined : value)) @IsString() @IsReferralCode()
+  referralCode?: string;
+
+  /** Số CCCD 12 chữ số. */
+  @Transform(trim) @IsString() @Matches(/^[0-9]{12}$/, { message: 'số CCCD gồm 12 chữ số' })
+  idNumber!: string;
+
+  /** Link Facebook, TikTok, Instagram... (không bắt buộc). */
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(300) @Matches(/^https?:\/\/\S+$/, { message: 'link phải bắt đầu bằng http:// hoặc https://' })
+  socialUrl?: string;
 
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100)
   bankName?: string;
@@ -23,10 +32,14 @@ export class CreateProfileDto {
   bankAccountHolder?: string;
 }
 
-/** CTV chỉ sửa họ tên và thông tin nhận tiền; SĐT, mã giới thiệu, trạng thái do admin quản lý. */
+/** CTV chỉ sửa họ tên, link mạng xã hội và thông tin nhận tiền; SĐT, mã giới thiệu, số CCCD, trạng thái do admin quản lý. */
 export class UpdateProfileDto {
   @IsOptional() @Transform(trim) @IsString() @Length(2, 100)
   fullName?: string;
+
+  /** Chuỗi rỗng = xóa link. */
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(300) @Matches(/^$|^https?:\/\/\S+$/, { message: 'link phải bắt đầu bằng http:// hoặc https://' })
+  socialUrl?: string;
 
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100)
   bankName?: string;

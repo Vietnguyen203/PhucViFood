@@ -33,6 +33,8 @@ export interface AdminAffiliate {
   id: string; userId: string; fullName: string; phone: string; referralCode: string; status: AffiliateStatus;
   contractStart: string | null; contractEnd: string | null; commissionRateBps: number | null;
   bankName: string | null; bankAccountNo: string | null; bankAccountHolder: string | null; approvedAt: string | null; note: string | null; createdAt: string;
+  /** Số CCCD, link mạng xã hội, đã có ảnh CCCD hai mặt chưa (hồ sơ cũ có thể thiếu). */
+  idNumber?: string | null; socialUrl?: string | null; idCard?: { front: boolean; back: boolean };
 }
 
 export type CommissionStatus = "ESTIMATED" | "CONFIRMED" | "PAID" | "CANCELLED" | string;

@@ -35,6 +35,13 @@ model Affiliate {
   bankName          String?         @map("bank_name")
   bankAccountNo     String?         @map("bank_account_no")
   bankAccountHolder String?         @map("bank_account_holder")
+  /// Số CCCD (12 chữ số). Mỗi người một hồ sơ CTV. NULL ở hồ sơ tạo trước khi có trường này.
+  idNumber          String?         @unique @map("id_number")
+  /// Link trang mạng xã hội của CTV (Facebook, TikTok...), để admin xem kênh bán hàng.
+  socialUrl         String?         @map("social_url")
+  /// Tên tệp ảnh CCCD hai mặt trong thư mục riêng tư (PRIVATE_DIR/id-cards/<userId>/), không có đường dẫn công khai.
+  idCardFront       String?         @map("id_card_front")
+  idCardBack        String?         @map("id_card_back")
   approvedAt        DateTime?       @map("approved_at") @db.Timestamptz(6)
   note              String?
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)

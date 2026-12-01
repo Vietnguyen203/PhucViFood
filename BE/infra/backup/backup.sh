@@ -24,6 +24,7 @@ run_once() {
     pg_dump --format=custom --no-owner --dbname="$db" --file="$tmp/$db.dump"
   done
   if [ -d /data/uploads ]; then tar -czf "$tmp/uploads.tar.gz" -C /data uploads; fi
+  if [ -d /data/private ]; then tar -czf "$tmp/private.tar.gz" -C /data private; fi # ảnh CCCD của CTV
   {
     echo "Sao luu Phuc Vi Foods luc $(vn '+%Y-%m-%d %H:%M:%S') (gio Viet Nam)"
     echo "Database: $DATABASES"
@@ -60,6 +61,9 @@ verify() {
   if [ -f "$BACKUP_DIR/$1/uploads.tar.gz" ]; then
     if tar -tzf "$BACKUP_DIR/$1/uploads.tar.gz" >/dev/null; then echo "[verify] ảnh: $(tar -tzf "$BACKUP_DIR/$1/uploads.tar.gz" | grep -vc '/$') tệp"; else echo "[verify] ảnh: tệp nén hỏng" >&2; ok=1; fi
   fi
+  if [ -f "$BACKUP_DIR/$1/private.tar.gz" ]; then
+    if tar -tzf "$BACKUP_DIR/$1/private.tar.gz" >/dev/null; then echo "[verify] ảnh CCCD: $(tar -tzf "$BACKUP_DIR/$1/private.tar.gz" | grep -vc '/$') tệp"; else echo "[verify] ảnh CCCD: tệp nén hỏng" >&2; ok=1; fi
+  fi
   [ "$ok" = 0 ] && echo "[verify] bản $1 dùng được" || { echo "[verify] bản $1 có lỗi" >&2; exit 1; }
 }
 
@@ -80,6 +84,11 @@ restore() {
     echo "[restore] ảnh tải lên"
     find /data/uploads -mindepth 1 -delete
     tar -xzf "$BACKUP_DIR/$1/uploads.tar.gz" -C /data
+  fi
+  if [ -f "$BACKUP_DIR/$1/private.tar.gz" ]; then
+    echo "[restore] ảnh CCCD"
+    find /data/private -mindepth 1 -delete
+    tar -xzf "$BACKUP_DIR/$1/private.tar.gz" -C /data
   fi
   echo "[restore] xong, đã khôi phục bản $1"
 }

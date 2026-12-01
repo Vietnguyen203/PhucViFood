@@ -42,10 +42,25 @@ async function errorFields(dto: object): Promise<string[]> {
 const make = <T extends object>(Cls: new () => T, data: Partial<T>): T => Object.assign(new Cls(), data);
 
 describe('DTO hồ sơ CTV', () => {
-  const ok = { fullName: 'Nguyễn Thị Linh', phone: '0912 345 678', referralCode: 'linh01' };
+  const ok = { fullName: 'Nguyễn Thị Linh', phone: '0912 345 678', referralCode: 'linh01', idNumber: '001203004567' };
 
   it('hợp lệ', async () => {
     expect(await errorFields(make(CreateProfileDto, ok))).toEqual([]);
+  });
+
+  it('mã giới thiệu không bắt buộc (bỏ trống thì hệ thống tự sinh); link mạng xã hội không bắt buộc', async () => {
+    const { referralCode: _r, ...noCode } = ok;
+    expect(await errorFields(make(CreateProfileDto, noCode))).toEqual([]);
+    expect(await errorFields(make(CreateProfileDto, { ...ok, socialUrl: 'https://facebook.com/linh' }))).toEqual([]);
+  });
+
+  it.each([
+    ['thiếu CCCD', { idNumber: undefined }, 'idNumber'],
+    ['CCCD 9 số', { idNumber: '123456789' }, 'idNumber'],
+    ['CCCD có chữ', { idNumber: '00120300456a' }, 'idNumber'],
+    ['link không có http(s)', { socialUrl: 'facebook.com/linh' }, 'socialUrl'],
+  ])('từ chối: %s', async (_n, patch, field) => {
+    expect(await errorFields(make(CreateProfileDto, { ...ok, ...patch }))).toContain(field);
   });
 
   it.each([

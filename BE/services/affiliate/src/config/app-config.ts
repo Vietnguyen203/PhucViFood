@@ -13,6 +13,8 @@ export interface AppConfig {
   eventQueue: string;
   /** Tắt relay outbox (dùng khi test hoặc chạy relay ở tiến trình riêng). */
   relayEnabled: boolean;
+  /** Thư mục lưu tệp riêng tư (ảnh CCCD của CTV), không phục vụ công khai. Trong Docker là một volume. */
+  privateDir: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -46,5 +48,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     internalApiKey: internalKey,
     eventQueue: env.AFFILIATE_EVENT_QUEUE ?? 'affiliate.commission',
     relayEnabled: env.OUTBOX_RELAY_ENABLED !== 'false',
+    privateDir: env.PRIVATE_DIR?.trim() || './private-uploads',
   };
 }

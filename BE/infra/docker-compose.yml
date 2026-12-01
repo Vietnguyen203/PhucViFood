@@ -146,6 +146,10 @@ services:
       <<: *app-env
       PORT: "3002"
       AFFILIATE_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/affiliate_db
+      PRIVATE_DIR: /data/private
+    # Ảnh CCCD của CTV: volume riêng, không có đường dẫn công khai (chỉ xem qua API có đăng nhập). Có trong bản sao lưu.
+    volumes:
+      - phucvi-private:/data/private
     depends_on: *depends-infra
     healthcheck: *healthcheck
 
@@ -257,9 +261,16 @@ services:
       - ./backup/backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-../../backups}:/backups
       - phucvi-uploads:/data/uploads # khôi phục cần ghi lại ảnh
+      - phucvi-private:/data/private # ảnh CCCD của CTV
+    # Bật sau catalog và affiliate: volume mới được tạo theo quyền của thư mục trong image service (user node ghi được),
+    # nếu container backup (root) tạo trước thì thư mục thuộc root và service không ghi ảnh được.
     depends_on:
       postgres:
         condition: service_healthy
+      catalog:
+        condition: service_started
+      affiliate:
+        condition: service_started
 
   # Theo dõi: mỗi phút hỏi sức khỏe hệ thống, gửi thư tới ALERT_EMAIL khi sập và khi hồi phục, báo khi sao lưu quá hạn.
   # Dùng chung image với gateway (mã ở BE/services/gateway/src/watchdog). Thư đi theo cấu hình SMTP chung (mặc định Mailpit).
@@ -306,6 +317,7 @@ services:
 
 volumes:
   phucvi-uploads:
+  phucvi-private:
   phucvi-pgdata:
   phucvi-rabbitmq:
   phucvi-caddy-data:

@@ -3,6 +3,7 @@ import { Roles } from '@phucvi/shared-library/auth';
 import { createCrudController } from '@phucvi/shared-library/crud';
 import { AffiliateActionsController, AffiliateMeController } from './affiliates.controller';
 import { AFFILIATES_SERVICE, AffiliatesService } from './affiliates.service';
+import { IdCardService } from './id-card.service';
 import { UpdateAffiliateAdminDto } from './dto';
 import { ReferralModule } from '../referral/referral.module';
 
@@ -19,7 +20,7 @@ const AffiliatesAdminCrud = createCrudController({
 @Module({
   imports: [ReferralModule],
   controllers: [AffiliateMeController, AffiliateActionsController, AffiliatesAdminCrud as never],
-  providers: [AffiliatesService, { provide: AFFILIATES_SERVICE, useExisting: AffiliatesService }],
+  providers: [AffiliatesService, IdCardService, { provide: AFFILIATES_SERVICE, useExisting: AffiliatesService }],
   exports: [AffiliatesService],
 })
 export class AffiliatesModule {}

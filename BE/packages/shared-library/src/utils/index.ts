@@ -8,3 +8,4 @@ export * from './customer-segments';
 export * from './slug';
 export * from './uuid';
 export * from './fold';
+export * from './image';
