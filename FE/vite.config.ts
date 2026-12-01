@@ -9,6 +9,9 @@ import siteConfiguration from './.figma/make/site.json'
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  // API đi qua đâu: mặc định qua Caddy của bản Docker (pnpm stack:up, cổng 80). Chạy 7 service bằng pnpm dev ngoài Docker
+  // thì dùng `pnpm run dev:local` (gateway ở cổng 3000). GATEWAY_URL đặt tay thì ưu tiên hơn cả hai.
+  const gateway = process.env.GATEWAY_URL || (mode === 'local' ? 'http://localhost:3000' : 'http://localhost')
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
@@ -38,10 +41,10 @@ react(),
       strictPort: true,
       // Mọi yêu cầu API của FE đi qua gateway: /api/* được chuyển tiếp tới gateway (cùng nguồn nên không dính CORS).
       proxy: {
-        '/api': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true },
+        '/api': { target: gateway, changeOrigin: true },
         // sitemap.xml và robots.txt do catalog dựng (cùng đường dẫn như khi chạy thật qua Caddy).
-        '/sitemap.xml': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true, rewrite: () => '/api/public/seo/sitemap.xml' },
-        '/robots.txt': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true, rewrite: () => '/api/public/seo/robots.txt' },
+        '/sitemap.xml': { target: gateway, changeOrigin: true, rewrite: () => '/api/public/seo/sitemap.xml' },
+        '/robots.txt': { target: gateway, changeOrigin: true, rewrite: () => '/api/public/seo/robots.txt' },
       },
       watch: {
         ignored: [
@@ -52,7 +55,7 @@ react(),
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
-      proxy: { '/api': { target: process.env.GATEWAY_URL || 'http://localhost:3000', changeOrigin: true } },
+      proxy: { '/api': { target: gateway, changeOrigin: true } },
     },
   }
 })

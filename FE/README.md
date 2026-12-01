@@ -94,17 +94,18 @@ Mã: `src/partner/`, `src/lib/partner.ts`, `src/lib/partnerAuth.ts`.
 
 ## Chạy
 
-Backend và gateway phải chạy trước (xem `BE/postman/README.md` cách bật 7 service; gateway cổng 3000):
+Backend phải chạy trước. Mặc định Vite chuyển `/api` tới bản Docker (`pnpm stack:up`, Caddy cổng 80), nên chỉ cần mở Docker rồi chạy Vite để sửa giao diện có tải lại tức thì:
 
 ```powershell
-pnpm --filter figma-make-app dev        # http://localhost:8443
+pnpm --filter figma-make-app dev          # http://localhost:8443, API qua Docker (http://localhost)
+pnpm --filter figma-make-app dev:local    # API qua gateway chạy ngoài Docker (cổng 3000, xem BE/infra/dev-all.ps1)
 ```
 
 Vite chuyển tiếp `/api/*` tới gateway nên trình duyệt chỉ nói chuyện với cùng một nguồn (không dính CORS):
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `GATEWAY_URL` | `http://localhost:3000` | Địa chỉ gateway mà Vite chuyển tiếp tới (dev và preview) |
+| `GATEWAY_URL` | `http://localhost` (bản Docker); `dev:local` là `http://localhost:3000` | Địa chỉ gateway mà Vite chuyển tiếp tới (dev và preview); đặt biến này thì ưu tiên hơn |
 | `VITE_API_BASE` | `/api` | Địa chỉ API mà mã FE gọi. Đặt thành địa chỉ đầy đủ (vd `https://api.phucvifoods.vn/api`) nếu FE và API khác nguồn; khi đó gateway phải cho phép nguồn FE qua `CORS_ORIGINS` |
 
 Chạy thật: Caddy phục vụ FE (đã build vào image `phucvi-web`) và chuyển `/api/*` vào gateway cùng một nguồn (`BE/infra/Caddyfile`, `BE/infra/docker/web.Dockerfile`, xem `BE/docs/deploy.md`).
