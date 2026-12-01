@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export const EDITABLE_SETTINGS: Record<string, { min: number; max: number; description: string }> = {
   cookie_days: { min: 1, max: 365, description: 'Số ngày cookie ghi nhận link CTV' },
   default_rate_bps: { min: 0, max: 5000, description: 'Tỷ lệ hoa hồng mặc định (bps, 1000 = 10%)' },
+  min_payout_amount: { min: 0, max: 100_000_000, description: 'Số dư hoa hồng tối thiểu để CTV được yêu cầu rút (VND)' },
 };
 
 /** Đọc cấu hình số từ bảng affiliate.settings, có cache ngắn để không truy vấn mỗi request. */
@@ -33,6 +34,11 @@ export class SettingsService {
   /** Tỷ lệ hoa hồng mặc định (bps), mặc định 1000 = 10%. */
   defaultRateBps(): Promise<number> {
     return this.getNumber('default_rate_bps', 1000);
+  }
+
+  /** Số dư tối thiểu (VND) để CTV được gửi yêu cầu rút; mặc định 100.000. */
+  minPayoutAmount(): Promise<number> {
+    return this.getNumber('min_payout_amount', 100_000);
   }
 
   async listEditable() {

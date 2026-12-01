@@ -55,5 +55,6 @@ export const SETTING_LABEL: Record<string, { label: string; unit?: 'vnd' | 'phú
   'payment.bank_account_no': { label: 'Số tài khoản nhận tiền', hint: '6-30 chữ số.' },
   'payment.bank_account_holder': { label: 'Chủ tài khoản' },
   default_rate_bps: { label: 'Tỷ lệ hoa hồng mặc định', unit: '%', hint: 'Áp cho CTV đăng ký mới và CTV được duyệt mà không nhập tỷ lệ riêng. CTV đã có tỷ lệ riêng giữ nguyên; chỉ áp cho đơn đặt sau đó.' },
+  min_payout_amount: { label: 'Số dư tối thiểu để CTV rút tiền', unit: 'vnd', hint: 'CTV chỉ gửi được yêu cầu rút khi hoa hồng đã xác nhận (trừ khoản trừ chờ) đạt mức này. Đổi có hiệu lực ngay cho lần gửi sau; yêu cầu đang chờ vẫn xử lý như cũ.' },
   cookie_days: { label: 'Thời hạn ghi nhận link CTV', unit: 'ngày', hint: 'Khách bấm link CTV rồi đặt hàng trong số ngày này thì đơn tính hoa hồng cho CTV. Chỉ áp dụng cho lượt bấm mới.' },
 };

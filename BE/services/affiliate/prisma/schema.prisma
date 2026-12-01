@@ -138,6 +138,32 @@ model Payout {
   @@schema("commission")
 }
 
+/// CTV yêu cầu rút hoa hồng đã xác nhận khi số dư đạt mức tối thiểu (admin cài, key min_payout_amount). Mỗi CTV chỉ có một yêu cầu chờ
+/// (partial unique index trong migration). Admin duyệt = tạo đợt chi trả (payout) gom hoa hồng CONFIRMED; từ chối phải có lý do.
+model PayoutRequest {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  affiliateId       String    @map("affiliate_id") @db.Uuid
+  /// Số dư rút được lúc gửi (hoa hồng đã xác nhận trừ khoản trừ chờ); chỉ để tham khảo, đợt chi lấy số thật lúc duyệt.
+  amount            BigInt
+  status            Int       @default(1) @db.SmallInt // PayoutRequestStatusCode
+  note              String? // lời nhắn của CTV
+  /// Thông tin nhận tiền tại thời điểm gửi (CTV có thể đổi hồ sơ sau đó).
+  bankName          String    @map("bank_name")
+  bankAccountNo     String    @map("bank_account_no")
+  bankAccountHolder String    @map("bank_account_holder")
+  rejectReason      String?   @map("reject_reason")
+  handledBy         String?   @map("handled_by") @db.Uuid // user.users.id của admin; NULL nếu CTV tự hủy
+  handledAt         DateTime? @map("handled_at") @db.Timestamptz(6)
+  payoutId          String?   @map("payout_id") @db.Uuid // đợt chi trả khi được duyệt
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([affiliateId, createdAt])
+  @@index([status, createdAt])
+  @@map("payout_requests")
+  @@schema("commission")
+}
+
 /// Khoản trừ vào hoa hồng của CTV khi đơn bị hoàn SAU KHI hoa hồng đã chi trả (tiền đã chuyển, không thu lại được ngay).
 /// Không đổi trạng thái hoa hồng (vẫn PAID, giữ lịch sử đúng); tạo một khoản trừ chờ (PENDING) để trừ vào đợt chi sau.
 /// Mỗi hoa hồng có tối đa một khoản trừ (UNIQUE commission_id), nên sự kiện gửi lặp không trừ hai lần.

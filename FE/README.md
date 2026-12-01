@@ -36,6 +36,10 @@ Khi khách vào qua link CTV, FE gửi cookie kèm đơn hàng (backend quyết 
 
 **Chưa làm:** tài khoản khách hàng, yêu thích (nút trái tim chỉ là hình), lọc theo giá, gợi ý khi gõ tìm kiếm.
 
+## Rút hoa hồng
+
+CTV xem số dư rút được, mức tối thiểu và gửi yêu cầu rút ở `/affiliate/account/payouts` (`partner/WithdrawSection.tsx`); admin duyệt (chi trả) hoặc từ chối kèm lý do ở `/admin/payout-requests`, mức tối thiểu đặt ở `/admin/settings` (`min_payout_amount`).
+
 ## SEO
 
 - Mỗi trang sản phẩm, danh mục, bài viết, tin tức, trang chủ đặt mô tả, thẻ chia sẻ (`og:*`, `twitter:card`) và địa chỉ chuẩn (`canonical`) riêng bằng `usePageMeta` (`src/lib/seo.ts`); ảnh chia sẻ luôn là địa chỉ tuyệt đối, trang không có ảnh dùng ảnh mặc định của cửa hàng.

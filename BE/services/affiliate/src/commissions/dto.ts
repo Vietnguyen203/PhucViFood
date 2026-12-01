@@ -23,3 +23,24 @@ export class CreatePayoutDto {
   @IsOptional() @IsString() @MaxLength(500)
   note?: string;
 }
+
+/** CTV gửi yêu cầu rút: số tiền do hệ thống tính (toàn bộ số dư rút được), CTV chỉ có thể kèm lời nhắn. */
+export class CreatePayoutRequestDto {
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(300)
+  note?: string;
+}
+
+export class ApprovePayoutRequestDto {
+  /** Mã giao dịch ngân hàng của lần chuyển tiền. */
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100)
+  paymentReference?: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  note?: string;
+}
+
+/** Từ chối bắt buộc ghi lý do để CTV biết và để đối soát. */
+export class RejectPayoutRequestDto {
+  @Transform(trim) @IsString() @Length(3, 255)
+  reason!: string;
+}

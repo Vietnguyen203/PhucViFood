@@ -3,6 +3,7 @@ import { formatVnd } from "../lib/money";
 import { ADJUSTMENT_STATUS_LABEL, COMMISSION_STATUS_LABEL, ORDER_STATUS_LABEL, type AdminAdjustment, type AdminCommission, type AdminPayout, type OrderStatus } from "../lib/admin/types";
 import type { PartnerOrder } from "../lib/partner";
 import { useAdmin } from "../admin/AdminContext";
+import { WithdrawSection } from "./WithdrawSection";
 import { Badge, ErrorBox, Field, FilterBar, Loading, Modal, Pager, fmtBps, fmtDateTime, useList, useListFilters } from "../admin/ui";
 
 const commissionTone = (s: string) => (s === "PAID" ? "green" : s === "CONFIRMED" ? "blue" : s === "CANCELLED" ? "red" : "amber") as "green" | "blue" | "red" | "amber";
@@ -59,6 +60,7 @@ export function PayoutsPage() {
   return (
     <>
       <div className="ad-head"><h1>Chi trả và khoản trừ</h1></div>
+      <WithdrawSection />
       <h2>Các đợt đã chi</h2>
       <ErrorBox error={payouts.error} onRetry={payouts.reload} />
       <Loading loading={payouts.loading && !payouts.data} empty={!payouts.loading && !payouts.error && payouts.data?.items.length === 0} />

@@ -27,6 +27,10 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | POST, GET, PATCH | `/me/affiliate` | Đăng ký hồ sơ (PENDING), xem, sửa họ tên và thông tin nhận tiền |
 | GET, POST, PATCH | `/me/links`, `/me/links/:id` | Link theo kênh (facebook, tiktok...), tắt bật |
 | GET | `/me/commissions`, `/me/commissions/:id`, `/me/commissions/summary` | Hoa hồng của mình; chỉ có mã đơn, không có thông tin khách |
+| GET | `/me/payout-requests/balance` | Số dư rút được (`availableAmount` = hoa hồng đã xác nhận chưa chi - khoản trừ chờ), `minPayoutAmount`, `canRequest`, và nếu chưa rút được thì `blockedReason` (`NOT_ACTIVE`, `OPEN_REQUEST`, `NO_PAYMENT_INFO`, `BELOW_MINIMUM`) kèm `blockedMessage`; `openRequest` là yêu cầu đang chờ |
+| POST | `/me/payout-requests` | Gửi yêu cầu rút toàn bộ số dư rút được (`{note?}` tối đa 300 ký tự). Chỉ khi CTV đang ACTIVE, đã có thông tin nhận tiền, không có yêu cầu chờ và số dư đạt mức tối thiểu; sai điều kiện trả 422 kèm lý do. Hai lần bấm cùng lúc: một thành công |
+| GET | `/me/payout-requests` | Các yêu cầu của mình (kèm lý do nếu bị từ chối) |
+| POST | `/me/payout-requests/:id/cancel` | Hủy yêu cầu còn chờ |
 | GET | `/me/payouts`, `/me/payouts/:id` | Các đợt đã được chi trả (kèm số tiền đã bị trừ nếu có) |
 | GET | `/me/adjustments`, `/me/adjustments/:id` | Các khoản bị trừ vào hoa hồng do đơn hoàn sau khi đã chi (xem mục 2) |
 
@@ -40,10 +44,13 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | GET | `/commissions`, `/commissions/:id` | Mọi hoa hồng (lọc `status`, `affiliateId`, `orderCode`) |
 | PATCH | `/commissions/:id/confirm` | Chuyển ESTIMATED sang CONFIRMED sau khi CSKH xử lý |
 | GET | `/commissions/report?from=yyyy-mm-dd&to=yyyy-mm-dd` | ADMIN. Báo cáo hoa hồng và chi trả theo khoảng ngày (hai đầu đều tính, giờ Việt Nam, tối đa 366 ngày; sai tham số trả 400): hoa hồng phát sinh theo ngày tạo, chia theo trạng thái (không gồm đã hủy trong tổng); đợt chi trả theo ngày chi (số đợt, tiền thực chuyển, khoản trừ đã áp dụng); CTV mới đăng ký và được duyệt; 10 CTV có hoa hồng cao nhất |
+| GET | `/payout-requests`, `/payout-requests/:id` | Yêu cầu rút của mọi CTV (lọc `filter[status]`, `filter[affiliateId]`), kèm tên, mã giới thiệu, SĐT CTV và thông tin nhận tiền lúc gửi |
+| POST | `/payout-requests/:id/approve` | Duyệt = chi trả: `{paymentReference?, note?}`. Tạo đợt chi gom mọi hoa hồng CONFIRMED của CTV và đóng yêu cầu (APPROVED, gắn `payoutId`) trong một transaction. Kiểm tra lại số dư với mức tối thiểu hiện hành, không đủ thì 422 (admin từ chối thay vì duyệt) |
+| POST | `/payout-requests/:id/reject` | Từ chối, bắt buộc `reason` (3-255 ký tự); CTV thấy lý do |
 | POST | `/payouts` | Chi trả: gom hoa hồng CONFIRMED của một CTV |
 | GET | `/payouts`, `/payouts/:id` | Các đợt chi trả |
 | GET | `/adjustments`, `/adjustments/:id` | Danh sách và chi tiết khoản trừ (lọc `filter[status]`, `filter[affiliateId]`, tìm theo mã đơn) |
-| GET | `/affiliate-settings` | Cấu hình chương trình CTV sửa được: `cookie_days` (số ngày cookie ghi nhận link) và `default_rate_bps` (0-5000; tỷ lệ hoa hồng mặc định, gán cho CTV mới đăng ký và khi duyệt mà không nhập tỷ lệ riêng; mặc định 1000 = 10%) |
+| GET | `/affiliate-settings` | Cấu hình chương trình CTV sửa được: `cookie_days` (số ngày cookie ghi nhận link) và `min_payout_amount` (0-100.000.000 VND, mặc định 100.000: số dư tối thiểu để CTV gửi yêu cầu rút) và `default_rate_bps` (0-5000; tỷ lệ hoa hồng mặc định, gán cho CTV mới đăng ký và khi duyệt mà không nhập tỷ lệ riêng; mặc định 1000 = 10%) |
 | PATCH | `/affiliate-settings/:key` | Đổi `cookie_days` `{value}` (số nguyên 1-365); lưu người sửa, áp dụng ngay ở bản đang trả lời (các bản khác trong tối đa 60 giây) |
 | POST | `/adjustments/:id/waive` | Miễn trừ một khoản đang chờ, bắt buộc `reason` |
 
@@ -54,6 +61,7 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 - **Ghi nhận đơn:** mã khách nhập ở thanh toán ưu tiên hơn cookie; cookie quá 30 ngày bị bỏ. Hợp đồng kiểm tra theo **ngày đặt hàng** (giờ Việt Nam): hết hạn hoặc không hợp lệ thì đơn tính khách vãng lai (`referralCodeUsed` vẫn giữ để tra cứu). CTV tự mua (SĐT khách trùng SĐT CTV) giữ `affiliateId` + `isSelfPurchase`, không có hoa hồng.
 - **Hoa hồng:** `floor(giá sản phẩm × tỷ lệ / 10000)`, không tính ship, tỷ lệ chốt lúc đặt. Vòng đời: ESTIMATED (đặt hàng) → CONFIRMED (khách xác nhận nhận hàng, hoặc admin chuyển) → PAID (admin chi trả); CANCELLED khi đơn hủy hoặc hoàn. Không tự xác nhận theo ngày.
 - **Chi trả:** `POST /payouts` không truyền `commissionIds` thì lấy tất cả hoa hồng CONFIRMED chưa chi của CTV. Cả đợt nằm trong một transaction; hai admin chi cùng lúc thì chỉ một đợt được tạo.
+- **Rút hoa hồng (CTV tự yêu cầu):** số dư rút được = hoa hồng CONFIRMED chưa chi - khoản trừ chờ (đúng số sẽ chuyển nếu chi ngay). CTV gửi được yêu cầu khi số dư đạt `min_payout_amount` (admin cài ở Cấu hình bán hàng, áp dụng ngay), tài khoản ACTIVE, hồ sơ có đủ ngân hàng, số tài khoản, chủ tài khoản, và chưa có yêu cầu chờ (chỉ mục duy nhất một yêu cầu chờ mỗi CTV). Yêu cầu chụp lại thông tin nhận tiền và số dư lúc gửi. Admin duyệt thì tạo đợt chi như `POST /payouts`; chi trả trực tiếp ở trang Chi trả cũng tự đóng yêu cầu đang chờ của CTV đó. Từ chối phải có lý do; CTV tự hủy được khi còn chờ. Bảng `commission.payout_requests`.
 - **Đơn hoàn sau khi đã PAID (khoản trừ):** hoa hồng giữ nguyên PAID (tiền đã chuyển, lịch sử phải đúng) và hệ thống ghi một **khoản trừ** (`commission.adjustments`, bằng số hoa hồng đã chi) ở trạng thái `PENDING`. Mỗi hoa hồng có tối đa một khoản trừ (UNIQUE), nên sự kiện gửi lặp không trừ hai lần.
   - Đợt chi kế tiếp của CTV **tự trừ** các khoản chờ, cũ nhất trước, trọn từng khoản khi còn đủ tiền: thực chuyển = hoa hồng trong đợt - khoản trừ (`totalAmount`), khoản đã trừ ghi ở `adjustmentAmount`. Khoản không vừa thì giữ lại cho đợt sau; số tiền thực chuyển không bao giờ âm. Bù đúng hết thì đợt chi thực chuyển 0 đồng nhưng vẫn tất toán hoa hồng.
   - Khoản trừ thành `APPLIED` (gắn đợt chi, giờ trừ) hoặc `WAIVED`: admin **miễn trừ** bằng `POST /adjustments/:id/waive {reason}` (bắt buộc lý do, ghi người miễn; công ty chịu khoản này). Chỉ miễn được khoản đang `PENDING`.

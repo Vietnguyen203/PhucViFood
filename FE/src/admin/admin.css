@@ -219,3 +219,15 @@
   .ad-note-input input { padding-right: 12px; }
   .ad-note-input span { position: static; transform: none; display: block; margin-top: 4px; }
 }
+
+/* ───────── Rút tiền của CTV ───────── */
+.ad-warn { background: #fdeaea; border: 1px solid #f2c4c4; color: #8c1f1f; padding: 9px 12px; border-radius: 10px; margin: 8px 0; }
+.ad-withdraw { display: grid; gap: 10px; margin-bottom: 16px; }
+.ad-withdraw-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ad-withdraw-amount { font-size: 30px; font-weight: 700; color: var(--ad-primary); line-height: 1.2; }
+.ad-progress { height: 8px; border-radius: 999px; background: #efe4d8; overflow: hidden; }
+.ad-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--ad-primary); transition: width 0.3s; }
+.ad-withdraw p { margin: 0; }
+@media (max-width: 600px) {
+  .ad-withdraw-main .ad-btn { width: 100%; }
+}

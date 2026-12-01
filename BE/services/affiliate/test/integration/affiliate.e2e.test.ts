@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import {
-  AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, EventTypes, createEnvelope, type AffiliateStatus, type EventEnvelope,
+  AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec, EventTypes, createEnvelope, type AffiliateStatus, type EventEnvelope,
 } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
 import { uuidv7 } from '@phucvi/shared-library/utils';
@@ -142,6 +142,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     const ids = affiliateIds;
     await prisma.$executeRawUnsafe(`DELETE FROM commission.adjustments WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.commissions WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
+    await prisma.$executeRawUnsafe(`DELETE FROM commission.payout_requests WHERE affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.payouts WHERE affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.outbox_events WHERE payload->'payload'->>'affiliateId' = ANY($1::text[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM affiliate.outbox_events WHERE aggregate_id = ANY($1::uuid[])`, ids);
@@ -873,10 +874,10 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       expect((await api('PATCH', '/affiliate-settings/cookie_days', { token: tokenFor(uuidv7(), 'AFFILIATE'), body: { value: 7 } })).status).toBe(403);
     });
 
-    it('chỉ liệt kê khóa có tác dụng (cookie_days, default_rate_bps); đổi có hiệu lực ngay và ghi người sửa', async () => {
+    it('chỉ liệt kê khóa có tác dụng (cookie_days, default_rate_bps, min_payout_amount); đổi có hiệu lực ngay và ghi người sửa', async () => {
       const admin = adminToken();
       const list = (await api('GET', '/affiliate-settings', { token: admin })).body.data;
-      expect(list.map((x: any) => x.key)).toEqual(['cookie_days', 'default_rate_bps']);
+      expect(list.map((x: any) => x.key)).toEqual(['cookie_days', 'default_rate_bps', 'min_payout_amount']);
       const original = list.find((x: any) => x.key === 'cookie_days').value ?? 30;
       const adminId = uuidv7();
       const r = await api('PATCH', '/affiliate-settings/cookie_days', { token: tokenFor(adminId, 'ADMIN'), body: { value: 45 } });
@@ -913,6 +914,184 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
         expect((await api('PATCH', '/affiliate-settings/cookie_days', { token: admin, body: { value } })).status, String(value)).toBe(400);
       }
       expect((await api('PATCH', '/affiliate-settings/cookie_days', { token: admin, body: {} })).status).toBe(400);
+    });
+  });
+
+  // ═════════════════════════ CTV yêu cầu rút hoa hồng ═════════════════════════
+  describe('yêu cầu rút hoa hồng', () => {
+    const setMin = async (value: number) => expect((await api('PATCH', '/affiliate-settings/min_payout_amount', { token: adminToken(), body: { value } })).status).toBe(200);
+    const withBank = async (over: Parameters<typeof makeAffiliate>[0] = {}) => {
+      const a = await makeAffiliate(over);
+      await prisma.affiliate.update({ where: { id: a.id }, data: { bankName: 'Vietcombank', bankAccountNo: '0011223344', bankAccountHolder: 'NGUYEN VAN A' } });
+      return a;
+    };
+    /** Cấp hoa hồng trực tiếp trong DB (đúng các ràng buộc trạng thái: PAID có đợt chi, CANCELLED có mốc hủy). */
+    const confirmed = async (affiliateId: string, amount: number, status: 'CONFIRMED' | 'PAID' | 'CANCELLED' = 'CONFIRMED') => {
+      const now = new Date();
+      const payout = status === 'PAID' ? await prisma.payout.create({ data: { affiliateId, totalAmount: BigInt(amount), paidAt: now, createdBy: uuidv7() } }) : null;
+      return prisma.commission.create({
+        data: {
+          orderId: uuidv7(), orderCode: `IT-${rand(8).toUpperCase()}`, affiliateId, rateBps: 1000, baseAmount: BigInt(amount * 10), amount: BigInt(amount),
+          status: CommissionStatusCodec.toCode(status), confirmedAt: now,
+          ...(payout ? { payoutId: payout.id, paidAt: now } : {}), ...(status === 'CANCELLED' ? { cancelledAt: now } : {}),
+        },
+      });
+    };
+    const cancelCommission = (id: string) => prisma.commission.update({ where: { id }, data: { status: CommissionStatusCodec.toCode('CANCELLED'), cancelledAt: new Date() } });
+    const balance = async (token: string) => (await api('GET', '/me/payout-requests/balance', { token })).body.data;
+    const submit = (token: string, body: unknown = {}) => api('POST', '/me/payout-requests', { token, body });
+
+    beforeAll(async () => { await prisma.affiliateSetting.deleteMany({ where: { key: 'min_payout_amount' } }); });
+    afterAll(async () => { await prisma.affiliateSetting.deleteMany({ where: { key: 'min_payout_amount' } }); });
+
+    it('mặc định tối thiểu 100.000đ: số dư, lý do chưa rút được, thiếu thông tin nhận tiền', async () => {
+      const a = await makeAffiliate(); // chưa có thông tin ngân hàng
+      await confirmed(a.id, 150_000);
+      await confirmed(a.id, 40_000, 'PAID'); // đã chi: không tính
+      await confirmed(a.id, 30_000, 'CANCELLED'); // đã hủy: không tính
+      let b = await balance(a.token);
+      expect(b).toMatchObject({ confirmedAmount: 150_000, availableAmount: 150_000, minPayoutAmount: 100_000, canRequest: false, blockedReason: 'NO_PAYMENT_INFO', openRequest: null });
+      const r = await submit(a.token);
+      expect(r.status).toBe(422);
+      expect(JSON.stringify(r.body)).toContain('thông tin nhận tiền');
+      await prisma.affiliate.update({ where: { id: a.id }, data: { bankName: 'Vietcombank', bankAccountNo: '001', bankAccountHolder: 'A' } });
+      b = await balance(a.token);
+      expect(b).toMatchObject({ canRequest: true, blockedReason: null });
+    });
+
+    it('chưa đạt tối thiểu thì từ chối; đủ rồi thì được (biên đúng bằng mức tối thiểu)', async () => {
+      const a = await withBank();
+      await confirmed(a.id, 99_999);
+      expect(await balance(a.token)).toMatchObject({ canRequest: false, blockedReason: 'BELOW_MINIMUM', availableAmount: 99_999 });
+      const low = await submit(a.token);
+      expect(low.status).toBe(422);
+      expect(JSON.stringify(low.body)).toContain('tối thiểu');
+      await confirmed(a.id, 1);
+      const ok = await submit(a.token, { note: 'Em xin rút ạ' });
+      expect(ok.status).toBe(201);
+      expect(ok.body.data).toMatchObject({ amount: 100_000, status: 'PENDING', note: 'Em xin rút ạ', bank: { name: 'Vietcombank', accountNo: '0011223344', accountHolder: 'NGUYEN VAN A' } });
+    });
+
+    it('admin đổi mức tối thiểu thì áp dụng ngay; giá trị sai bị từ chối', async () => {
+      const a = await withBank();
+      await confirmed(a.id, 150_000);
+      await setMin(200_000);
+      expect(await balance(a.token)).toMatchObject({ minPayoutAmount: 200_000, canRequest: false, blockedReason: 'BELOW_MINIMUM' });
+      expect((await submit(a.token)).status).toBe(422);
+      await setMin(50_000);
+      expect(await balance(a.token)).toMatchObject({ minPayoutAmount: 50_000, canRequest: true });
+      const t = adminToken();
+      for (const value of [-1, 1.5, 100_000_001, 'abc']) expect((await api('PATCH', '/affiliate-settings/min_payout_amount', { token: t, body: { value } })).status, String(value)).toBe(400);
+      expect((await api('GET', '/affiliate-settings', { token: t })).body.data.some((s: any) => s.key === 'min_payout_amount')).toBe(true);
+      await setMin(100_000);
+    });
+
+    it('khoản trừ chờ làm giảm số dư rút được', async () => {
+      const a = await withBank();
+      await confirmed(a.id, 130_000);
+      const paid = await confirmed(a.id, 30_000, 'PAID');
+      await prisma.adjustment.create({ data: { commissionId: paid.id, orderId: paid.orderId, orderCode: paid.orderCode, affiliateId: a.id, amount: 30_000n, reason: 'IT hoàn đơn', status: AdjustmentStatusCodec.toCode('PENDING') } });
+      expect(await balance(a.token)).toMatchObject({ confirmedAmount: 130_000, pendingAdjustmentAmount: 30_000, availableAmount: 100_000, canRequest: true });
+      const b = await withBank();
+      const p2 = await confirmed(b.id, 40_000, 'PAID');
+      await confirmed(b.id, 120_000);
+      await prisma.adjustment.create({ data: { commissionId: p2.id, orderId: p2.orderId, orderCode: p2.orderCode, affiliateId: b.id, amount: 40_000n, reason: 'IT hoàn đơn', status: AdjustmentStatusCodec.toCode('PENDING') } });
+      expect(await balance(b.token)).toMatchObject({ availableAmount: 80_000, canRequest: false, blockedReason: 'BELOW_MINIMUM' });
+    });
+
+    it('mỗi CTV một yêu cầu chờ; xem danh sách; hủy; gửi lại sau khi hủy; hai lần bấm cùng lúc chỉ một thành công', async () => {
+      const a = await withBank();
+      await confirmed(a.id, 200_000);
+      const [x, y] = await Promise.all([submit(a.token), submit(a.token)]);
+      expect([x.status, y.status].sort()).toEqual([201, 422]);
+      const created = [x, y].find((r) => r.status === 201)!.body.data;
+      expect(await prisma.payoutRequest.count({ where: { affiliateId: a.id, status: PayoutRequestStatusCodec.toCode('PENDING') } })).toBe(1);
+      expect(await balance(a.token)).toMatchObject({ canRequest: false, blockedReason: 'OPEN_REQUEST', openRequest: { id: created.id, status: 'PENDING' } });
+      expect((await api('GET', '/me/payout-requests', { token: a.token })).body.data.map((r: any) => r.id)).toEqual([created.id]);
+
+      const other = await withBank();
+      expect((await api('POST', `/me/payout-requests/${created.id}/cancel`, { token: other.token })).status).toBe(404); // của người khác
+      expect((await api('GET', '/me/payout-requests', { token: other.token })).body.data).toEqual([]);
+      const cancelled = await api('POST', `/me/payout-requests/${created.id}/cancel`, { token: a.token });
+      expect(cancelled.status).toBe(200);
+      expect(cancelled.body.data.status).toBe('CANCELLED');
+      expect((await api('POST', `/me/payout-requests/${created.id}/cancel`, { token: a.token })).status).toBe(422); // đã xử lý
+      expect((await submit(a.token)).status).toBe(201); // hủy rồi gửi lại được
+      expect((await api('POST', '/me/payout-requests/abc/cancel', { token: a.token })).status).toBe(400);
+    });
+
+    it('admin duyệt: tạo đợt chi trả gom hoa hồng, đóng yêu cầu, kèm mã giao dịch; duyệt lần hai bị từ chối', async () => {
+      const a = await withBank();
+      const c1 = await confirmed(a.id, 70_000);
+      const c2 = await confirmed(a.id, 80_000);
+      const r = (await submit(a.token, { note: 'Rút giúp em' })).body.data;
+      const admin = adminToken();
+
+      const list = await api('GET', `/payout-requests?filter[status]=PENDING&filter[affiliateId]=${a.id}`, { token: admin });
+      expect(list.body.data).toHaveLength(1);
+      expect(list.body.data[0]).toMatchObject({ id: r.id, amount: 150_000, affiliate: { fullName: a.fullName, referralCode: a.referralCode }, bank: { accountNo: '0011223344' } });
+
+      const adminId = uuidv7();
+      const ap = await api('POST', `/payout-requests/${r.id}/approve`, { token: tokenFor(adminId, 'ADMIN'), body: { paymentReference: 'IT-CK-001', note: 'Đã chuyển' } });
+      expect(ap.status).toBe(200);
+      expect(ap.body.data.request).toMatchObject({ id: r.id, status: 'APPROVED', payoutId: ap.body.data.payoutId });
+      const payout = await prisma.payout.findUniqueOrThrow({ where: { id: ap.body.data.payoutId } });
+      expect(payout).toMatchObject({ affiliateId: a.id, totalAmount: 150_000n, paymentReference: 'IT-CK-001', createdBy: adminId });
+      const paid = await prisma.commission.findMany({ where: { id: { in: [c1.id, c2.id] } } });
+      expect(paid.every((c) => c.status === CommissionStatusCodec.toCode('PAID') && c.payoutId === payout.id)).toBe(true);
+      expect(await balance(a.token)).toMatchObject({ availableAmount: 0, canRequest: false, blockedReason: 'BELOW_MINIMUM', openRequest: null });
+      expect((await api('POST', `/payout-requests/${r.id}/approve`, { token: admin, body: {} })).status).toBe(422);
+      expect((await api('POST', `/payout-requests/${r.id}/reject`, { token: admin, body: { reason: 'muộn rồi' } })).status).toBe(422);
+      expect((await api('POST', `/payout-requests/${uuidv7()}/approve`, { token: admin, body: {} })).status).toBe(404);
+    });
+
+    it('duyệt khi số dư đã tụt dưới mức tối thiểu thì từ chối duyệt; admin từ chối phải có lý do, CTV thấy lý do và gửi lại được', async () => {
+      const a = await withBank();
+      const c1 = await confirmed(a.id, 120_000);
+      const r = (await submit(a.token)).body.data;
+      await cancelCommission(c1.id); // đơn bị hoàn trong lúc chờ
+      const admin = adminToken();
+      const ap = await api('POST', `/payout-requests/${r.id}/approve`, { token: admin, body: {} });
+      expect(ap.status).toBe(422);
+      expect(JSON.stringify(ap.body)).toContain('thấp hơn mức tối thiểu');
+      expect((await prisma.payoutRequest.findUniqueOrThrow({ where: { id: r.id } })).status).toBe(PayoutRequestStatusCodec.toCode('PENDING'));
+
+      expect((await api('POST', `/payout-requests/${r.id}/reject`, { token: admin, body: {} })).status).toBe(400);
+      expect((await api('POST', `/payout-requests/${r.id}/reject`, { token: admin, body: { reason: 'ab' } })).status).toBe(400);
+      const rej = await api('POST', `/payout-requests/${r.id}/reject`, { token: admin, body: { reason: 'Số dư không còn đủ' } });
+      expect(rej.status).toBe(200);
+      expect(rej.body.data).toMatchObject({ status: 'REJECTED', rejectReason: 'Số dư không còn đủ' });
+      expect((await api('GET', '/me/payout-requests', { token: a.token })).body.data[0]).toMatchObject({ status: 'REJECTED', rejectReason: 'Số dư không còn đủ' });
+      await confirmed(a.id, 150_000);
+      expect((await submit(a.token)).status).toBe(201);
+    });
+
+    it('admin chi trả trực tiếp ở trang Chi trả cũng đóng yêu cầu đang chờ của CTV đó', async () => {
+      const a = await withBank();
+      await confirmed(a.id, 110_000);
+      const r = (await submit(a.token)).body.data;
+      const pay = await api('POST', '/payouts', { token: adminToken(), body: { affiliateId: a.id } });
+      expect(pay.status).toBe(201);
+      const after = await prisma.payoutRequest.findUniqueOrThrow({ where: { id: r.id } });
+      expect(after).toMatchObject({ status: PayoutRequestStatusCodec.toCode('APPROVED'), payoutId: pay.body.data.id });
+      expect(after.handledAt).not.toBeNull();
+    });
+
+    it('CTV chưa được duyệt hoặc bị khóa không rút được; phân quyền', async () => {
+      const suspended = await withBank({ status: 'SUSPENDED' });
+      await confirmed(suspended.id, 500_000);
+      expect(await balance(suspended.token)).toMatchObject({ canRequest: false, blockedReason: 'NOT_ACTIVE' });
+      expect((await submit(suspended.token)).status).toBe(422);
+
+      expect((await api('GET', '/me/payout-requests/balance')).status).toBe(401);
+      expect((await api('POST', '/me/payout-requests', { body: {} })).status).toBe(401);
+      expect((await api('GET', '/me/payout-requests/balance', { token: adminToken() })).status).toBe(403);
+      const a = await withBank();
+      expect((await api('GET', '/payout-requests', { token: a.token })).status).toBe(403);
+      expect((await api('POST', `/payout-requests/${uuidv7()}/approve`, { token: a.token, body: {} })).status).toBe(403);
+      expect((await api('POST', `/payout-requests/${uuidv7()}/reject`, { token: a.token, body: { reason: 'xxx' } })).status).toBe(403);
+      expect((await api('GET', '/me/payout-requests/balance', { token: tokenFor(uuidv7(), 'AFFILIATE') })).status).toBe(404); // chưa có hồ sơ CTV
+      expect((await submit(a.token, { note: 'x'.repeat(301) })).status).toBe(400);
     });
   });
 });

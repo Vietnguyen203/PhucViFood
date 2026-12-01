@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
-import { AdjustmentStatusCodec, CommissionStatusCodec } from '@phucvi/shared-library/contracts';
+import { AdjustmentStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import type { Payout, Prisma } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,9 +62,17 @@ export class PayoutsService extends PrismaCrudService<PayoutWithCommissions> {
    * Toàn bộ trong một transaction: sai một dòng là hủy cả đợt, không có trạng thái nửa vời.
    */
   async createPayout(adminId: string, dto: CreatePayoutDto) {
-    const ids = dto.commissionIds ? [...new Set(dto.commissionIds)] : null;
+    const payout = await this.prisma.$transaction((tx: Prisma.TransactionClient) => this.createPayoutIn(tx, adminId, dto));
+    return this.findOne(payout.id);
+  }
 
-    const payout = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  /**
+   * Phần lõi của createPayout, chạy trong transaction của người gọi (admin duyệt yêu cầu rút cũng dùng, để duyệt và chi là một bước).
+   * Yêu cầu rút đang chờ của CTV (nếu có) được đóng thành APPROVED và gắn đợt chi này.
+   */
+  async createPayoutIn(tx: Prisma.TransactionClient, adminId: string, dto: CreatePayoutDto): Promise<Payout> {
+    const ids = dto.commissionIds ? [...new Set(dto.commissionIds)] : null;
+    {
       const affiliate = await tx.affiliate.findUnique({ where: { id: dto.affiliateId }, select: { id: true } });
       if (!affiliate) throw AppException.notFound('Cộng tác viên không tồn tại');
 
@@ -116,10 +124,14 @@ export class PayoutsService extends PrismaCrudService<PayoutWithCommissions> {
         if (taken.count !== applied.length) throw AppException.conflict('Khoản trừ vừa được thay đổi bởi thao tác khác, vui lòng thử lại');
       }
 
+      // CTV đang chờ rút thì yêu cầu coi như đã được đáp ứng bằng đợt chi này (dù admin chi từ trang Chi trả hay duyệt yêu cầu).
+      await tx.payoutRequest.updateMany({
+        where: { affiliateId: dto.affiliateId, status: PayoutRequestStatusCodec.toCode('PENDING') },
+        data: { status: PayoutRequestStatusCodec.toCode('APPROVED'), handledBy: adminId, handledAt: paidAt, payoutId: created.id },
+      });
+
       for (const c of candidates) await this.notifier.emit(tx, c, 'CONFIRMED', 'PAID');
       return created;
-    });
-
-    return this.findOne(payout.id);
+    }
   }
 }
