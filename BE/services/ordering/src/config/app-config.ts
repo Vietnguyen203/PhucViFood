@@ -65,7 +65,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
   if (!Number.isInteger(expiryInterval) || expiryInterval < 1_000 || expiryInterval > 3_600_000) problems.push('ORDER_EXPIRY_INTERVAL_MS phải là số nguyên từ 1000 đến 3600000');
 
   const url = (key: string, fallback: string): string => {
-    const raw = (env[key] ?? fallback).replace(/\/+$/, '');
+    const raw = (env[key]?.trim() || fallback).replace(/\/+$/, ''); // để trống cũng coi như chưa đặt (docker-compose truyền chuỗi rỗng)
     if (!isHttpUrl(raw)) problems.push(`${key} phải là địa chỉ http(s)`);
     return raw;
   };

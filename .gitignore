@@ -5,6 +5,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.log
 coverage/
 .DS_Store
@@ -19,3 +20,6 @@ generated/
 
 # Ảnh sản phẩm tải lên khi chạy local (catalog, UPLOAD_DIR mặc định)
 BE/services/catalog/uploads/
+
+# Bản sao lưu database và ảnh (pnpm stack:backup); chứa dữ liệu khách, không đưa lên git
+backups/

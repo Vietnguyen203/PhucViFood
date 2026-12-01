@@ -156,5 +156,10 @@ describe('ngày theo giờ Việt Nam (thống kê tổng quan)', () => {
     it('địa chỉ không phải http(s) bị từ chối', () => {
       expect(() => loadConfig({ ...env, VNPAY_TMN_CODE: 'A', VNPAY_HASH_SECRET: 's', VNPAY_URL: 'ftp://x' })).toThrow(/VNPAY_URL/);
     });
+    it('docker-compose truyền chuỗi rỗng cho biến chưa đặt: coi như chưa đặt, vẫn tắt hoặc dùng mặc định', () => {
+      expect(loadConfig({ ...env, VNPAY_TMN_CODE: '', VNPAY_HASH_SECRET: '', VNPAY_URL: '', VNPAY_RETURN_URL: '' }).vnpay).toBeNull();
+      const c = loadConfig({ ...env, VNPAY_TMN_CODE: 'ABC123', VNPAY_HASH_SECRET: 'secret', VNPAY_URL: '', VNPAY_RETURN_URL: '  ', PUBLIC_BASE_URL: 'https://shop.example.vn' });
+      expect(c.vnpay).toMatchObject({ payUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html', returnUrl: 'https://shop.example.vn/checkout/vnpay' });
+    });
   });
 });

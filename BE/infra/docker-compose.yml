@@ -20,6 +20,8 @@ x-app-env: &app-env
   # Dùng SMTP thật thì đặt SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE và MAIL_FROM trong .env.
   MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
   SMTP_HOST: ${SMTP_HOST:-mailpit}
+  # .env của máy dev đặt SMTP_HOST=localhost; trong container localhost là chính container nên đổi sang mailpit.
+  SMTP_LOCALHOST_ALIAS: mailpit
   SMTP_PORT: ${SMTP_PORT:-1025}
   SMTP_SECURE: ${SMTP_SECURE:-false}
   SMTP_USER: ${SMTP_USER:-}
@@ -53,7 +55,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432" # chỉ máy này truy cập, không mở ra mạng LAN/Internet
     volumes:
       - phucvi-pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -69,8 +71,8 @@ services:
     container_name: phucvi-mailpit
     restart: unless-stopped
     ports:
-      - "${MAILPIT_SMTP_PORT:-1025}:1025"
-      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
 
   # Message broker cho sự kiện giữa các service (transactional outbox đẩy vào đây).
   # Giao diện quản trị: http://localhost:15672
@@ -82,8 +84,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-phucvi}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-phucvi}
     ports:
-      - "${RABBITMQ_PORT:-5672}:5672"
-      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     volumes:
       - phucvi-rabbitmq:/var/lib/rabbitmq
     healthcheck:
@@ -180,6 +182,11 @@ services:
       CATALOG_URL: http://catalog:3003/api
       AFFILIATE_URL: http://affiliate:3002/api
       CUSTOMER_URL: http://customer:3005/api
+      # VNPay (tùy chọn): bỏ trống cả hai khóa = tắt VNPay. Địa chỉ cổng và trang trả về bỏ trống thì dùng mặc định (sandbox, PUBLIC_BASE_URL/checkout/vnpay).
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_URL: ${VNPAY_URL:-}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
     depends_on: *depends-infra
     healthcheck: *healthcheck
 
@@ -232,6 +239,47 @@ services:
       customer: { condition: service_healthy }
       tracking: { condition: service_healthy }
     healthcheck: *healthcheck
+
+  # Sao lưu hằng ngày 6 database và ảnh tải lên vào thư mục backups của máy (BE/infra/backup/backup.sh).
+  # Sao lưu ngay: pnpm stack:backup · kiểm tra một bản: pnpm stack:backup-verify <tên> · khôi phục: pnpm stack:restore <tên>
+  backup:
+    profiles: ["app"]
+    image: postgres:17-alpine # cùng phiên bản với máy chủ để pg_dump/pg_restore khớp
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2} # giờ Việt Nam
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-../../backups}:/backups
+      - phucvi-uploads:/data/uploads # khôi phục cần ghi lại ảnh
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Theo dõi: mỗi phút hỏi sức khỏe hệ thống, gửi thư tới ALERT_EMAIL khi sập và khi hồi phục, báo khi sao lưu quá hạn.
+  # Dùng chung image với gateway (mã ở BE/services/gateway/src/watchdog). Thư đi theo cấu hình SMTP chung (mặc định Mailpit).
+  watchdog:
+    profiles: ["app"]
+    image: phucvi/gateway
+    restart: unless-stopped
+    working_dir: /app/BE/services/gateway
+    entrypoint: ["node", "node_modules/tsx/dist/cli.mjs", "src/watchdog/main.ts"]
+    environment:
+      <<: *app-env
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      WATCH_URL: http://gateway:3000/api/health/services
+      WATCH_INTERVAL_MS: ${WATCH_INTERVAL_MS:-60000}
+      WATCH_FAILURES: ${WATCH_FAILURES:-3}
+    volumes:
+      - ${BACKUP_DIR:-../../backups}:/backups:ro
+    depends_on:
+      gateway:
+        condition: service_started
 
   # Cổng ngoài duy nhất. HTTP_PORT/HTTPS_PORT đổi cổng trên máy chủ khi 80/443 đã bận.
   caddy:

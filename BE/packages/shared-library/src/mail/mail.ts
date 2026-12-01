@@ -39,8 +39,13 @@ export function readMailConfig(env: Env, problems: string[]): MailConfig {
   const pass = env.SMTP_PASS ?? null;
   if (transport === 'smtp' && !env.SMTP_HOST) problems.push('Thiếu SMTP_HOST khi MAIL_TRANSPORT=smtp');
   if ((user && !pass) || (!user && pass)) problems.push('SMTP_USER và SMTP_PASS phải đi cùng nhau');
+  // Trong Docker, "localhost" là chính container chứ không phải máy: .env của máy dev (SMTP_HOST=localhost cho Mailpit)
+  // sẽ làm mọi thư gửi hỏng. Compose đặt SMTP_LOCALHOST_ALIAS=mailpit để đổi sang tên dịch vụ trong mạng Docker.
+  const rawHost = env.SMTP_HOST?.trim() || 'localhost';
+  const alias = env.SMTP_LOCALHOST_ALIAS?.trim();
+  const host = alias && ['localhost', '127.0.0.1', '::1'].includes(rawHost) ? alias : rawHost;
   return {
-    transport, host: env.SMTP_HOST ?? 'localhost', port, secure: env.SMTP_SECURE === 'true', user, pass,
+    transport, host, port, secure: env.SMTP_SECURE === 'true', user, pass,
     from: env.MAIL_FROM?.trim() || 'Phúc Vị Foods <no-reply@phucvifoods.vn>', publicBaseUrl,
   };
 }

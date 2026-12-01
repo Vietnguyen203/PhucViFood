@@ -77,7 +77,60 @@ Build đủ 7 image; cả stack lên healthy; 6 bộ Postman (gateway, catalog, 
 
 - Service chạy bằng `tsx` từ mã TypeScript, image gồm cả devDependencies. Production thật nên biên dịch ra JavaScript và chỉ cài dependency chạy để image nhỏ và khởi động nhanh.
 - Migration có thể tách riêng (`pnpm stack:migrate` + `RUN_MIGRATIONS=false`) nhưng chưa có quy trình rollback tự động: Prisma không có migration lùi, sửa lỗi bằng migration mới.
-- Postgres (5433), RabbitMQ (5672, 15672) vẫn mở cổng ra máy chủ để tiện dev. Lên máy thật nên bỏ `ports` của hai dịch vụ này (hoặc đặt sau tường lửa) và dùng mật khẩu mạnh.
+- Postgres (5433), RabbitMQ (5672, 15672) và Mailpit (1025, 8025) chỉ mở cho chính máy chạy (`127.0.0.1`), không ra mạng LAN hay Internet; vẫn nên dùng mật khẩu mạnh.
 - Giao diện web (`FE/`) được build vào image `phucvi-web` (Caddy + tệp tĩnh, `BE/infra/docker/web.Dockerfile`) và Caddy phục vụ cùng nguồn với `/api`, nên không cần CORS. Đường dẫn không phải tệp trả `index.html` (react-router tự xử lý), tệp trong `/assets` cache vĩnh viễn, `index.html` không cache. Đổi mã FE thì build lại image: `docker compose --profile app build caddy`. Đã thử: image build được, Caddy trả FE, đường dẫn SPA, `/api` và `/healthz` đúng, header cache đúng.
 - Trạng thái giới hạn tốc độ và ngắt mạch nằm trong bộ nhớ từng tiến trình (xem `gateway-service.md`, `shared-library.md`).
 - Đã có CI kiểm tra (xem `ci.md`); chưa có CD đẩy image lên registry và tự triển khai.
+
+## 6. Chạy thật (máy của bạn hoặc VPS)
+
+### Chuẩn bị `.env`
+
+Chép `.env.production.example` thành `.env` trên máy chạy thật rồi điền: tên miền (`SITE_ADDRESS`, `PUBLIC_BASE_URL`, `CORS_ORIGINS`), bí mật sinh mới (`pnpm jwt:keygen`, `INTERNAL_API_KEY`), mật khẩu Postgres và RabbitMQ mạnh, SMTP thật, VNPay (tùy chọn), `ALERT_EMAIL`. Sau đó `pnpm stack:up` và kiểm tra:
+
+```powershell
+pnpm stack:check    # liệt kê mục đã ổn, nên làm, và PHẢI sửa (mã thoát 1 nếu còn mục phải sửa); không in bí mật
+```
+
+`stack:check` kiểm tra: khóa JWT và khóa nội bộ, mật khẩu hạ tầng không phải mặc định, `PUBLIC_BASE_URL` là https tên miền, SMTP không phải Mailpit, VNPay đủ hai khóa và không còn cổng sandbox, `ALERT_EMAIL`, tài khoản nào còn mật khẩu mẫu `Dev@123456`, mật khẩu Postgres trong `.env` có khớp database không, và bản sao lưu gần nhất.
+
+**Đổi mật khẩu Postgres trên volume đã có:** Postgres chỉ đọc `POSTGRES_PASSWORD` lúc tạo volume lần đầu. Đã chạy rồi mà đổi trong `.env` thì service không kết nối được; đổi luôn trong database:
+
+```powershell
+docker exec -it phucvi-postgres psql -U postgres -c "ALTER USER postgres WITH PASSWORD 'mat-khau-moi';"
+pnpm stack:up
+```
+
+### Tài khoản
+
+Bộ seed tạo tài khoản mẫu với mật khẩu `Dev@123456` (admin, CTV). Trước khi mở cho người ngoài, đổi mật khẩu từng tài khoản còn dùng, khóa hoặc xóa tài khoản không dùng ở trang admin Tài khoản:
+
+```powershell
+pnpm stack:set-password admin@phucvifoods.vn    # hỏi mật khẩu hai lần, không hiện ký tự; đăng xuất mọi phiên của tài khoản đó
+```
+
+Mật khẩu đi qua stdin vào container user (không nằm trong tham số lệnh hay lịch sử lệnh), phải đạt chính sách: từ 8 ký tự, có chữ và số.
+
+### Sao lưu
+
+Container `backup` sao lưu 6 database (`pg_dump`, dạng custom) và ảnh tải lên **mỗi ngày sau `BACKUP_HOUR` giờ** (giờ Việt Nam, mặc định 2 giờ) vào thư mục `backups/` ở gốc repo (đổi bằng `BACKUP_DIR`), giữ `BACKUP_KEEP_DAYS` ngày (mặc định 14). Máy tắt lúc 2 giờ thì bật lên sẽ sao lưu bù. Mỗi bản là một thư mục `yyyymmdd-HHMMSS`; bản chưa xong có đuôi `.partial` và không bao giờ được dùng để khôi phục.
+
+```powershell
+pnpm stack:backup                               # sao lưu ngay
+pnpm stack:backup-verify 20261201-103804        # mở thử từng file vào database tạm rồi xóa: bản sao lưu dùng được không
+pnpm stack:restore 20261201-103804              # kiểm tra bản đó, dừng service, GHI ĐÈ dữ liệu hiện tại, bật lại service
+```
+
+Thư mục `backups/` nằm cùng ổ với dữ liệu: hỏng ổ là mất cả hai. Nên đặt `BACKUP_DIR` vào thư mục được đồng bộ lên Google Drive hoặc OneDrive, hoặc chép định kỳ sang nơi khác. Thư mục này có dữ liệu khách nên đã nằm trong `.gitignore`.
+
+Đã thử: sao lưu thật (6 database, 8 ảnh, 0,5 MB), `verify` mở lại đủ, và khôi phục toàn bộ vào một Postgres tạm riêng (đủ 6 database, số đơn khớp, ảnh cũ được thay đúng).
+
+### Theo dõi
+
+Container `watchdog` (chung image với gateway) hỏi `/api/health/services` mỗi phút; lỗi `WATCH_FAILURES` lần liên tiếp (mặc định 3) thì gửi thư "Hệ thống đang gặp sự cố" kèm tên service hỏng tới `ALERT_EMAIL`, hồi phục thì gửi thư kèm thời gian gián đoạn. Mỗi sự cố chỉ một cặp thư. Mỗi giờ nó cũng xem bản sao lưu gần nhất, quá 36 giờ chưa có bản mới thì báo một lần. Chưa đặt `ALERT_EMAIL` thì chỉ ghi log (`pnpm stack:logs`).
+
+Watchdog chạy trên cùng máy nên **không báo được khi cả máy tắt hoặc mất mạng**. Thêm một dịch vụ theo dõi từ bên ngoài, miễn phí, ví dụ UptimeRobot hoặc Better Stack: theo dõi `https://<tên-miền>/healthz` (Caddy trả `ok`) mỗi 5 phút và gửi thư hoặc thông báo điện thoại khi không vào được.
+
+### Mở ra Internet từ máy cá nhân (Cloudflare Tunnel)
+
+Không cần IP tĩnh hay mở cổng modem. Cần tên miền quản lý DNS bằng Cloudflare (tài khoản miễn phí). Cài `cloudflared`, tạo đường hầm trỏ tên miền về `http://localhost:80`, giữ `SITE_ADDRESS=:80` (Cloudflare lo HTTPS). Máy tắt, ngủ hoặc mất mạng thì web không vào được; hợp để demo, chưa hợp để bán thật.

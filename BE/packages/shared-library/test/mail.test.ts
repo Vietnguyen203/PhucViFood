@@ -8,6 +8,11 @@ describe('cấu hình thư', () => {
   it('mặc định: ghi log, SMTP localhost:1025, địa chỉ cửa hàng localhost', () => {
     const problems: string[] = [];
     const c = readMailConfig({}, problems);
+    // Trong Docker: localhost trỏ sang tên dịch vụ; máy chủ SMTP thật thì giữ nguyên.
+    expect(readMailConfig({ SMTP_HOST: 'localhost', SMTP_LOCALHOST_ALIAS: 'mailpit' }, []).host).toBe('mailpit');
+    expect(readMailConfig({ SMTP_HOST: '127.0.0.1', SMTP_LOCALHOST_ALIAS: 'mailpit' }, []).host).toBe('mailpit');
+    expect(readMailConfig({ SMTP_HOST: 'smtp.zoho.com', SMTP_LOCALHOST_ALIAS: 'mailpit' }, []).host).toBe('smtp.zoho.com');
+    expect(readMailConfig({ SMTP_HOST: 'localhost' }, []).host).toBe('localhost');
     expect(problems).toEqual([]);
     expect(c).toMatchObject({ transport: 'log', host: 'localhost', port: 1025, secure: false, user: null, publicBaseUrl: 'http://localhost:8443' });
     expect(c.from).toContain('Phúc Vị Foods');
