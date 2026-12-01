@@ -2,6 +2,8 @@ import { useState } from "react";
 import { formatVnd } from "../lib/money";
 import { PAYOUT_REQUEST_STATUS_LABEL, bankLine, payoutRequestTone, type PayoutRequest } from "../lib/payoutRequest";
 import { useAdmin } from "./AdminContext";
+import { ExportButton } from "./ExportButton";
+import { payoutRequestColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Pager, fmtDateTime, useList, useListFilters } from "./ui";
 
 function ApproveModal({ request, onClose, onDone }: { request: PayoutRequest; onClose: () => void; onDone: () => void }) {
@@ -32,7 +34,8 @@ function ApproveModal({ request, onClose, onDone }: { request: PayoutRequest; on
 /** Admin xử lý yêu cầu rút hoa hồng của CTV: duyệt (chi trả) hoặc từ chối kèm lý do. Mức tối thiểu cài ở Cấu hình bán hàng. */
 export default function PayoutRequestsPage() {
   const fl = useListFilters({ status: "PENDING" });
-  const list = useList<PayoutRequest>("/payout-requests", { page: fl.page, pageSize: fl.pageSize, sort: "-createdAt", filters: { status: fl.applied.status } });
+  const query = { sort: "-createdAt", filters: { status: fl.applied.status } };
+  const list = useList<PayoutRequest>("/payout-requests", { ...query, page: fl.page, pageSize: fl.pageSize });
   const { adm } = useAdmin();
   const [approve, setApprove] = useState<PayoutRequest | null>(null);
   const [reject, setReject] = useState<PayoutRequest | null>(null);
@@ -40,7 +43,7 @@ export default function PayoutRequestsPage() {
 
   return (
     <>
-      <div className="ad-head"><h1>Yêu cầu rút tiền</h1></div>
+      <div className="ad-head"><h1>Yêu cầu rút tiền</h1><ExportButton path="/payout-requests" query={query} sheet="Yêu cầu rút tiền" filePrefix="yeu-cau-rut-tien" columns={payoutRequestColumns} /></div>
       <p className="ad-muted">CTV gửi yêu cầu khi hoa hồng đã xác nhận đạt mức tối thiểu (cài ở Cấu hình bán hàng). Duyệt = tạo đợt chi trả cho CTV; từ chối phải ghi lý do để CTV biết.</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Trạng thái">

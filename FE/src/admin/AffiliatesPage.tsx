@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AFFILIATE_STATUS_LABEL, type AdminAffiliate } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
+import { ExportButton } from "./ExportButton";
+import { affiliateColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtBps, fmtDate, useList, useListFilters } from "./ui";
 
 const tone = (s: string) => (s === "ACTIVE" ? "green" : s === "PENDING" ? "amber" : s === "SUSPENDED" ? "blue" : "red") as "green" | "amber" | "blue" | "red";
@@ -74,7 +76,8 @@ function EditModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () => v
 export default function AffiliatesPage() {
   const { adm } = useAdmin();
   const fl = useListFilters({ q: "", status: "" });
-  const list = useList<AdminAffiliate>("/affiliates", { page: fl.page, pageSize: fl.pageSize, sort: fl.sort ?? "-createdAt", q: fl.applied.q, filters: { status: fl.applied.status } });
+  const query = { sort: fl.sort ?? "-createdAt", q: fl.applied.q, filters: { status: fl.applied.status } };
+  const list = useList<AdminAffiliate>("/affiliates", { ...query, page: fl.page, pageSize: fl.pageSize });
   const [approve, setApprove] = useState<AdminAffiliate | null>(null);
   const [edit, setEdit] = useState<AdminAffiliate | null>(null);
   const [detail, setDetail] = useState<AdminAffiliate | null>(null);
@@ -83,7 +86,7 @@ export default function AffiliatesPage() {
 
   return (
     <>
-      <div className="ad-head"><h1>Cộng tác viên</h1></div>
+      <div className="ad-head"><h1>Cộng tác viên</h1><ExportButton path="/affiliates" query={query} sheet="Cộng tác viên" filePrefix="cong-tac-vien" columns={affiliateColumns} /></div>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm kiếm"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="Tên, SĐT, mã giới thiệu..." /></Field>
         <Field label="Trạng thái">

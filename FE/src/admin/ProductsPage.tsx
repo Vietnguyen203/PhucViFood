@@ -6,6 +6,8 @@ import { ApiError } from "../lib/api";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { ImageField } from "./ImageField";
+import { ExportButton } from "./ExportButton";
+import { productColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
 const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true };
@@ -152,10 +154,11 @@ export default function ProductsPage() {
   const fl = useListFilters({ q: "", categoryId: "", isVisible: "", lowStock: "" });
   const cats = useList<AdminCategory>("/categories", { pageSize: 100, sort: "sortOrder" });
   const categories = cats.data?.items ?? [];
-  const list = useList<AdminProduct>("/products", {
-    page: fl.page, pageSize: fl.pageSize, sort: fl.sort ?? "-createdAt", q: fl.applied.q,
+  const query = {
+    sort: fl.sort ?? "-createdAt", q: fl.applied.q,
     filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, stockQuantity: fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
-  });
+  };
+  const list = useList<AdminProduct>("/products", { ...query, page: fl.page, pageSize: fl.pageSize });
   const act = useAction(list.reload);
   const [edit, setEdit] = useState<AdminProduct | "new" | null>(null);
   const [adjust, setAdjust] = useState<AdminProduct | null>(null);
@@ -166,7 +169,10 @@ export default function ProductsPage() {
     <>
       <div className="ad-head">
         <h1>Sản phẩm</h1>
-        <button className="ad-btn primary" onClick={() => setEdit("new")}>+ Thêm sản phẩm</button>
+        <div className="ad-row-actions">
+          <ExportButton path="/products" query={query} sheet="Sản phẩm" filePrefix="san-pham" columns={productColumns} />
+          <button className="ad-btn primary" onClick={() => setEdit("new")}>+ Thêm sản phẩm</button>
+        </div>
       </div>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm kiếm"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="Tên sản phẩm..." /></Field>

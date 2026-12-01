@@ -5,6 +5,8 @@ import { COMMISSION_STATUS_LABEL, type AdminCommission } from "../lib/admin/type
 import { useAdmin } from "./AdminContext";
 import { useAffiliateNames } from "./AffiliatesPage";
 import { IconButton } from "./icons";
+import { ExportButton } from "./ExportButton";
+import { commissionColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtBps, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
 const tone = (s: string) => (s === "PAID" ? "green" : s === "CONFIRMED" ? "blue" : s === "CANCELLED" ? "red" : "amber") as "green" | "blue" | "red" | "amber";
@@ -14,16 +16,17 @@ export default function CommissionsPage() {
   const names = useAffiliateNames();
   const fl = useListFilters({ q: "", status: "", affiliateId: "", from: "", to: "" });
   const a = fl.applied;
-  const list = useList<AdminCommission>("/commissions", {
-    page: fl.page, pageSize: fl.pageSize, sort: fl.sort ?? "-createdAt", q: a.q,
+  const query = {
+    sort: fl.sort ?? "-createdAt", q: a.q,
     filters: { status: a.status, affiliateId: a.affiliateId, createdAt: { gte: dayStart(a.from), lte: dayEnd(a.to) } },
-  });
+  };
+  const list = useList<AdminCommission>("/commissions", { ...query, page: fl.page, pageSize: fl.pageSize });
   const act = useAction(list.reload);
   const [confirm, setConfirm] = useState<AdminCommission | null>(null);
 
   return (
     <>
-      <div className="ad-head"><h1>Hoa hồng</h1></div>
+      <div className="ad-head"><h1>Hoa hồng</h1><ExportButton path="/commissions" query={query} sheet="Hoa hồng" filePrefix="hoa-hong" columns={commissionColumns(names.nameOf)} /></div>
       <p className="ad-muted">Hoa hồng tạm tính tự chuyển sang "Đã xác nhận" sau thời gian giữ; admin có thể xác nhận sớm. Chi trả theo đợt ở mục "Đợt chi trả".</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Mã đơn"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="PV-..." /></Field>

@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { formatVnd } from "../lib/money";
 import { dayEnd, dayStart } from "../lib/admin/query";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, type AdminOrder, type OrderStatus, type PaymentStatus } from "../lib/admin/types";
+import { ExportButton } from "./ExportButton";
+import { orderColumns } from "../lib/admin/exportColumns";
 import { Badge, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtDateTime, useList, useListFilters } from "./ui";
 
 export const statusTone = (s: OrderStatus) => (s === "COMPLETED" || s === "DELIVERED" ? "green" : s === "CANCELLED" || s === "RETURNED" ? "red" : s === "PLACED" ? "amber" : "blue") as "green" | "red" | "amber" | "blue";
@@ -10,14 +12,15 @@ export const paymentTone = (s: PaymentStatus) => (s === "PAID" ? "green" : s ===
 export default function OrdersPage() {
   const fl = useListFilters({ q: "", status: "", paymentStatus: "", paymentMethod: "", from: "", to: "" });
   const a = fl.applied;
-  const list = useList<AdminOrder>("/orders", {
-    page: fl.page, pageSize: fl.pageSize, sort: fl.sort ?? "-placedAt", q: a.q,
+  const query = {
+    sort: fl.sort ?? "-placedAt", q: a.q,
     filters: { status: a.status, paymentStatus: a.paymentStatus, paymentMethod: a.paymentMethod, placedAt: { gte: dayStart(a.from), lte: dayEnd(a.to) } },
-  });
+  };
+  const list = useList<AdminOrder>("/orders", { ...query, page: fl.page, pageSize: fl.pageSize });
 
   return (
     <>
-      <div className="ad-head"><h1>Đơn hàng</h1></div>
+      <div className="ad-head"><h1>Đơn hàng</h1><ExportButton path="/orders" query={query} sheet="Đơn hàng" filePrefix="don-hang" columns={orderColumns} /></div>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm kiếm"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="Mã đơn, tên, SĐT..." /></Field>
         <Field label="Trạng thái">

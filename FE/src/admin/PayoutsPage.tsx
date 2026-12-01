@@ -4,6 +4,8 @@ import type { AdminAdjustment, AdminCommission, AdminPayout } from "../lib/admin
 import { useAdmin } from "./AdminContext";
 import { useAffiliateNames } from "./AffiliatesPage";
 import { IconButton } from "./icons";
+import { ExportButton } from "./ExportButton";
+import { payoutColumns } from "../lib/admin/exportColumns";
 import { Badge, ErrorBox, Field, FormModal, Loading, Modal, Pager, fmtDateTime, useList } from "./ui";
 
 function CreatePayoutModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
@@ -77,7 +79,7 @@ export default function PayoutsPage() {
 
   return (
     <>
-      <div className="ad-head"><h1>Đợt chi trả</h1><button className="ad-btn primary" onClick={() => setCreate(true)}>+ Tạo đợt chi trả</button></div>
+      <div className="ad-head"><h1>Đợt chi trả</h1><div className="ad-row-actions"><ExportButton path="/payouts" query={{ sort: "-paidAt" }} sheet="Đợt chi trả" filePrefix="dot-chi-tra" columns={payoutColumns(names.nameOf)} /><button className="ad-btn primary" onClick={() => setCreate(true)}>+ Tạo đợt chi trả</button></div></div>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />
       {list.data && list.data.items.length > 0 && (

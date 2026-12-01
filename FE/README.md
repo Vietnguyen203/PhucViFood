@@ -36,6 +36,10 @@ Khi khách vào qua link CTV, FE gửi cookie kèm đơn hàng (backend quyết 
 
 **Chưa làm:** tài khoản khách hàng, yêu thích (nút trái tim chỉ là hình), lọc theo giá, gợi ý khi gõ tìm kiếm.
 
+## Xuất Excel
+
+Các trang admin Đơn hàng, Hoa hồng, Đợt chi trả, Cộng tác viên, Sản phẩm, Yêu cầu rút tiền có nút "Xuất Excel": lấy mọi trang theo đúng bộ lọc và sắp xếp đang xem (tối đa 10.000 dòng) rồi dựng file `.xlsx` ngay trên trình duyệt (`src/lib/admin/xlsx.ts`, cột ở `src/lib/admin/exportColumns.ts`). Thư viện exceljs chỉ tải khi bấm xuất. Ô chữ bắt đầu bằng `= + - @` được thêm dấu nháy để Excel không hiểu thành công thức. Riêng Khách hàng xuất ở máy chủ (service customer) và có ghi nhật ký xuất.
+
 ## Rút hoa hồng
 
 CTV xem số dư rút được, mức tối thiểu và gửi yêu cầu rút ở `/affiliate/account/payouts` (`partner/WithdrawSection.tsx`); admin duyệt (chi trả) hoặc từ chối kèm lý do ở `/admin/payout-requests`, mức tối thiểu đặt ở `/admin/settings` (`min_payout_amount`).
