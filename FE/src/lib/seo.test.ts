@@ -67,6 +67,6 @@ describe('thẻ meta', () => {
   });
   it('trang chủ không tên riêng vẫn có tiêu đề mặc định của cửa hàng', () => {
     const t = buildTags({ title: '' }, 'https://phucvi.vn');
-    expect(t).toContainEqual({ kind: 'property', key: 'og:title', content: 'Phúc Vị Foods - Đặc sản Việt giao tận nhà' });
+    expect(t).toContainEqual({ kind: 'property', key: 'og:title', content: 'Phúc Vị Foods - Hương Vị Của Hạnh Phúc' });
   });
 });
