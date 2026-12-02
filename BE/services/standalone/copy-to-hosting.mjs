@@ -79,7 +79,10 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for d, _, files in os.walk(root):
         for f in files:
             p = os.path.join(d, f)
-            z.write(p, os.path.relpath(p, root).replace(os.sep, '/'))
+            zi = zipfile.ZipInfo.from_file(p, os.path.relpath(p, root).replace(os.sep, '/'))
+            zi.external_attr = 0o100644 << 16  # quyền 644 khi giải nén trên Linux
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            with open(p, 'rb') as fh: z.writestr(zi, fh.read())
 `;
   const r = spawnSync('python', ['-c', py, tmp, zip], { stdio: 'inherit' });
   fs.rmSync(tmp, { recursive: true, force: true });

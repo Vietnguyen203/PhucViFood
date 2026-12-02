@@ -121,6 +121,9 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for d, _, files in os.walk(root):
         for f in files:
             p = os.path.join(d, f)
-            z.write(p, os.path.relpath(p, root).replace(os.sep, '/'))
+            zi = zipfile.ZipInfo.from_file(p, os.path.relpath(p, root).replace(os.sep, '/'))
+            zi.external_attr = 0o100644 << 16  # quyền 644 khi giải nén trên Linux (mặc định zip từ Windows ra 666)
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            with open(p, 'rb') as fh: z.writestr(zi, fh.read())
 `, dist, zip]);
 console.log(`Đã đóng gói (${target}): ${path.relative(process.cwd(), zip)} (${(fs.statSync(zip).size / 1e6).toFixed(1)} MB)`);
