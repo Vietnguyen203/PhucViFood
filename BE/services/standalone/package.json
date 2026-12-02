@@ -1,0 +1,26 @@
+{
+  "name": "@phucvi/standalone",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chạy cả 7 service trong một tiến trình Node (hosting cPanel không có Docker, RabbitMQ).",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=../../../.env src/main.ts",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.11",
+    "@nestjs/core": "^11.2.11",
+    "@nestjs/platform-express": "^11.2.11",
+    "@phucvi/shared-library": "workspace:*",
+    "@prisma/client": "6.19.3",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "prisma": "6.19.3",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

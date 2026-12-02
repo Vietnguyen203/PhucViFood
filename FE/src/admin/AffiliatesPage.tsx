@@ -139,6 +139,7 @@ export default function AffiliatesPage() {
         <Modal title={detail.fullName} onClose={() => setDetail(null)}>
           <dl className="ad-dl">
             <dt>Mã giới thiệu</dt><dd>{detail.referralCode}</dd><dt>SĐT</dt><dd>{detail.phone}</dd>
+            <dt>Người giới thiệu</dt><dd>{detail.referrer ? `${detail.referrer.fullName} (${detail.referrer.referralCode})` : "—"}</dd>
             <dt>Số CCCD</dt><dd>{detail.idNumber ?? "—"}</dd>
             <dt>Mạng xã hội</dt><dd>{detail.socialUrl ? <a className="ad-link" href={detail.socialUrl} target="_blank" rel="noopener noreferrer">{detail.socialUrl}</a> : "—"}</dd>
             <dt>Ngân hàng</dt><dd>{detail.bankName ?? "—"}</dd><dt>Số tài khoản</dt><dd>{detail.bankAccountNo ?? "—"}</dd><dt>Chủ tài khoản</dt><dd>{detail.bankAccountHolder ?? "—"}</dd>

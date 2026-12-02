@@ -49,6 +49,8 @@ react(),
       watch: {
         ignored: [
           '**/.figma/**',
+          // Gói build để đưa lên hosting (FE/release), không phải mã nguồn: không theo dõi để khỏi tải lại trang.
+          '**/release/**',
 ],
       },
     },

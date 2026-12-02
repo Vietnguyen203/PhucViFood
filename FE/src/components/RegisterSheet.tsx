@@ -10,7 +10,7 @@ import "../admin/admin.css";
 const store = safeStorage();
 
 /**
- * Phiếu đăng ký tài khoản (cùng kiểu với phiếu hồ sơ CTV): khách mua hàng có thêm họ tên; người đăng ký CTV tạo tài khoản khách
+ * Đăng ký tài khoản (cùng kiểu với phiếu hồ sơ CTV): khách mua hàng có thêm họ tên; người đăng ký CTV tạo tài khoản khách
  * trước rồi mới điền phiếu hồ sơ. Đăng ký xong thì lưu phiên khách và gọi onDone với trang đích.
  */
 export function RegisterSheet({ kind, onDone }: { kind: "customer" | "partner"; onDone: (to: string) => void }) {
@@ -47,10 +47,10 @@ export function RegisterSheet({ kind, onDone }: { kind: "customer" | "partner"; 
     <form className="ad-card ad-sheet" onSubmit={submit} noValidate>
       <header className="ad-sheet-head">
         <span>Phúc Vị Foods{partner ? " · Chương trình cộng tác viên" : ""}</span>
-        <h2>{partner ? "Phiếu đăng ký cộng tác viên" : "Phiếu đăng ký tài khoản"}</h2>
+        <h2>{partner ? "Phiếu đăng ký cộng tác viên" : "Đăng ký tài khoản"}</h2>
         <p>{partner
           ? "Bước 1/2: tạo tài khoản. Bước 2: điền thông tin cá nhân và ảnh CCCD. Trong lúc chờ duyệt, bạn mua hàng như khách; được duyệt thì tài khoản chuyển thành cộng tác viên và bạn nhận thư báo."
-          : "Lưu thông tin giao hàng và xem lại lịch sử đơn hàng của bạn."}</p>
+          : ""}</p>
       </header>
       <section className="ad-sheet-sec">
         <h3><b>1</b>Tài khoản đăng nhập</h3>

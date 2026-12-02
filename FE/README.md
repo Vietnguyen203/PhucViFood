@@ -36,6 +36,14 @@ Khi khách vào qua link CTV, FE gửi cookie kèm đơn hàng (backend quyết 
 
 **Chưa làm:** tài khoản khách hàng, yêu thích (nút trái tim chỉ là hình), lọc theo giá, gợi ý khi gõ tìm kiếm.
 
+## Đưa giao diện lên hosting (cPanel)
+
+Giao diện là các file tĩnh nên đặt được trên hosting thường; backend chạy ở nơi khác (VPS, Docker). Đóng gói: build vào `FE/release/phucvi-fe` rồi nén thành `FE/release/phucvi-fe.zip` (thư mục này không đưa lên git). Gói có sẵn `.htaccess` (chuyển HTTPS, trang con trả `index.html`, cache tệp `assets`).
+
+- Địa chỉ backend đặt trong `app-config.js` ở thư mục gốc của web: `window.__PHUCVI_API_BASE__ = "https://<địa chỉ backend>/api";`. Sửa trên hosting là có hiệu lực, không cần build lại. Để trống thì gọi `/api` cùng nguồn (bản Docker, Vite).
+- Khi API khác nguồn, ảnh tải lên (`/api/public/uploads/...`) tự được đổi thành địa chỉ đầy đủ của backend lúc hiển thị và đổi ngược về tương đối khi gửi lên (`src/lib/api.ts`), nên database luôn lưu đường dẫn tương đối.
+- Backend phải có HTTPS và cho phép nguồn của giao diện trong `CORS_ORIGINS`.
+
 ## Xuất Excel
 
 Các trang admin Đơn hàng, Hoa hồng, Đợt chi trả, Cộng tác viên, Sản phẩm, Yêu cầu rút tiền có nút "Xuất Excel": lấy mọi trang theo đúng bộ lọc và sắp xếp đang xem (tối đa 10.000 dòng) rồi dựng file `.xlsx` ngay trên trình duyệt (`src/lib/admin/xlsx.ts`, cột ở `src/lib/admin/exportColumns.ts`). Thư viện exceljs chỉ tải khi bấm xuất. Ô chữ bắt đầu bằng `= + - @` được thêm dấu nháy để Excel không hiểu thành công thức. Riêng Khách hàng xuất ở máy chủ (service customer) và có ghi nhật ký xuất.

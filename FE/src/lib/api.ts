@@ -48,8 +48,34 @@ function withTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortS
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+/** Đường dẫn ảnh tải lên do backend trả (tương đối, phục vụ cùng nguồn với API). */
+const UPLOAD_PREFIX = '/api/public/uploads/';
+
+/** Đổi mọi chuỗi ảnh tải lên dạng tương đối thành địa chỉ đầy đủ của backend (khi giao diện và API khác nguồn). */
+export function absolutizeUploads<T>(value: T, origin: string): T {
+  if (typeof value === 'string') return (value.startsWith(UPLOAD_PREFIX) ? `${origin}${value}` : value) as T;
+  if (Array.isArray(value)) return value.map((v) => absolutizeUploads(v, origin)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, absolutizeUploads(v, origin)])) as T;
+  return value;
+}
+
+/** Chiều ngược lại khi gửi lên: lưu vào database luôn là đường dẫn tương đối, đổi địa chỉ backend sau này ảnh vẫn đúng. */
+export function relativizeUploads<T>(value: T, origin: string): T {
+  const full = `${origin}${UPLOAD_PREFIX}`;
+  if (typeof value === 'string') return (value.startsWith(full) ? value.slice(origin.length) : value) as T;
+  if (Array.isArray(value)) return value.map((v) => relativizeUploads(v, origin)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, relativizeUploads(v, origin)])) as T;
+  return value;
+}
+
+/** Nguồn (scheme + host) của API khi API ở địa chỉ khác giao diện; cùng nguồn (/api) thì null. */
+export function apiOrigin(baseUrl: string): string | null {
+  return /^https?:\/\//i.test(baseUrl) ? new URL(baseUrl).origin : null;
+}
+
 export function createApi({ baseUrl, fetch: fetchImpl }: ApiOptions) {
   const root = baseUrl.replace(/\/+$/, '');
+  const origin = apiOrigin(root);
 
   return async function api<T>(path: string, req: ApiRequest = {}): Promise<ApiResult<T>> {
     const headers: Record<string, string> = { accept: 'application/json', ...req.headers };
@@ -62,7 +88,7 @@ export function createApi({ baseUrl, fetch: fetchImpl }: ApiOptions) {
       res = await fetchImpl(`${root}${path}`, {
         method: req.method ?? (req.body !== undefined ? 'POST' : 'GET'),
         headers,
-        body: req.body === undefined ? undefined : raw ? (req.body as Blob) : JSON.stringify(req.body),
+        body: req.body === undefined ? undefined : raw ? (req.body as Blob) : JSON.stringify(origin ? relativizeUploads(req.body, origin) : req.body),
         signal: withTimeout(req.signal, req.timeoutMs ?? 15_000),
       });
     } catch (e) {
@@ -86,11 +112,16 @@ export function createApi({ baseUrl, fetch: fetchImpl }: ApiOptions) {
       );
     }
     if (!json || json.success !== true) throw new ApiError(res.status, 'BAD_RESPONSE', 'Phản hồi từ máy chủ không đúng định dạng.');
-    return { data: json.data as T, meta: json.meta };
+    return { data: (origin ? absolutizeUploads(json.data, origin) : json.data) as T, meta: json.meta };
   };
 }
 
-export const API_BASE: string = (import.meta.env?.VITE_API_BASE as string | undefined) ?? '/api';
+/**
+ * Địa chỉ API. Ưu tiên file /app-config.js (sửa trên hosting mà không cần build lại, xem FE/README.md mục "Đưa giao diện lên hosting"),
+ * rồi biến VITE_API_BASE lúc build, mặc định /api (cùng nguồn qua Caddy hoặc proxy của Vite).
+ */
+const runtimeBase = typeof window !== 'undefined' ? (window as { __PHUCVI_API_BASE__?: unknown }).__PHUCVI_API_BASE__ : undefined;
+export const API_BASE: string = (typeof runtimeBase === 'string' && runtimeBase.trim()) || (import.meta.env?.VITE_API_BASE as string | undefined) || '/api';
 
 /** Client dùng chung của ứng dụng. */
 export const api = createApi({ baseUrl: API_BASE, fetch: (...args) => fetch(...args) });

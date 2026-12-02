@@ -42,12 +42,17 @@ model Affiliate {
   /// Tên tệp ảnh CCCD hai mặt trong thư mục riêng tư (PRIVATE_DIR/id-cards/<userId>/), không có đường dẫn công khai.
   idCardFront       String?         @map("id_card_front")
   idCardBack        String?         @map("id_card_back")
+  /// CTV đã giới thiệu người này (nhập mã giới thiệu của người đó lúc đăng ký); NULL = tự đăng ký.
+  referredById      String?         @map("referred_by_id") @db.Uuid
   approvedAt        DateTime?       @map("approved_at") @db.Timestamptz(6)
   note              String?
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   links             AffiliateLink[]
+  referredBy        Affiliate?      @relation("AffiliateReferrals", fields: [referredById], references: [id])
+  referrals         Affiliate[]     @relation("AffiliateReferrals")
 
+  @@index([referredById])
   @@map("affiliates")
   @@schema("affiliate")
 }

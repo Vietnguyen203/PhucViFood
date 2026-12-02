@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "include": [
+    "src/**/*.ts",
+    "../*/src/**/*.ts",
+    "../*/generated/**/*.d.ts",
+    "../../packages/shared-library/src/**/*.ts"
+  ],
+  "exclude": ["../*/src/**/*.test.ts"]
+}

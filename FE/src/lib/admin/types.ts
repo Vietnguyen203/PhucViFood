@@ -35,6 +35,8 @@ export interface AdminAffiliate {
   bankName: string | null; bankAccountNo: string | null; bankAccountHolder: string | null; approvedAt: string | null; note: string | null; createdAt: string;
   /** Số CCCD, link mạng xã hội, đã có ảnh CCCD hai mặt chưa (hồ sơ cũ có thể thiếu). */
   idNumber?: string | null; socialUrl?: string | null; idCard?: { front: boolean; back: boolean };
+  /** CTV đã giới thiệu người này (null = tự đăng ký). */
+  referrer?: { fullName: string; referralCode: string } | null;
 }
 
 export type CommissionStatus = "ESTIMATED" | "CONFIRMED" | "PAID" | "CANCELLED" | string;

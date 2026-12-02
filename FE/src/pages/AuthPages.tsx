@@ -84,7 +84,7 @@ function AuthForm({ mode }: { mode: Mode }) {
           <img className="shop-auth-logo" src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
           <h1 className="shop-title">{isPartner ? "Đăng ký cộng tác viên" : mode === "register" ? "Đăng ký tài khoản" : "Đăng nhập"}</h1>
           <p className="shop-muted">
-            {isPartner ? "Tạo tài khoản để nhận link giới thiệu và hoa hồng 10% cho mỗi đơn." : mode === "register" ? "Lưu thông tin giao hàng và xem lại lịch sử đơn hàng của bạn." : ""}
+            {isPartner ? "Tạo tài khoản để nhận link giới thiệu và hoa hồng 10% cho mỗi đơn." : mode === "register" ? "" : ""}
           </p>
           {mode === "register" && (
             <Field label="Họ và tên" error={errors.fullName}>

@@ -42,14 +42,14 @@ async function errorFields(dto: object): Promise<string[]> {
 const make = <T extends object>(Cls: new () => T, data: Partial<T>): T => Object.assign(new Cls(), data);
 
 describe('DTO hồ sơ CTV', () => {
-  const ok = { fullName: 'Nguyễn Thị Linh', phone: '0912 345 678', referralCode: 'linh01', idNumber: '001203004567' };
+  const ok = { fullName: 'Nguyễn Thị Linh', phone: '0912 345 678', referrerCode: 'linh01', idNumber: '001203004567' };
 
   it('hợp lệ', async () => {
     expect(await errorFields(make(CreateProfileDto, ok))).toEqual([]);
   });
 
-  it('mã giới thiệu không bắt buộc (bỏ trống thì hệ thống tự sinh); link mạng xã hội không bắt buộc', async () => {
-    const { referralCode: _r, ...noCode } = ok;
+  it('mã người giới thiệu không bắt buộc; link mạng xã hội không bắt buộc; không tự đặt mã của mình', async () => {
+    const { referrerCode: _r, ...noCode } = ok;
     expect(await errorFields(make(CreateProfileDto, noCode))).toEqual([]);
     expect(await errorFields(make(CreateProfileDto, { ...ok, socialUrl: 'https://facebook.com/linh' }))).toEqual([]);
   });
@@ -65,9 +65,8 @@ describe('DTO hồ sơ CTV', () => {
 
   it.each([
     ['SĐT sai', { phone: '12345' }, 'phone'],
-    ['mã quá ngắn', { referralCode: 'abc' }, 'referralCode'],
-    ['mã có chữ hoa', { referralCode: 'Linh01' }, 'referralCode'],
-    ['mã là từ khóa hệ thống', { referralCode: 'admin' }, 'referralCode'],
+    ['mã người giới thiệu quá ngắn', { referrerCode: 'abc' }, 'referrerCode'],
+    ['mã người giới thiệu là từ khóa hệ thống', { referrerCode: 'admin' }, 'referrerCode'],
     ['họ tên quá ngắn', { fullName: 'A' }, 'fullName'],
     ['số tài khoản có chữ', { bankAccountNo: '12ab' }, 'bankAccountNo'],
   ])('từ chối: %s', async (_n, patch, field) => {

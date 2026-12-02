@@ -25,3 +25,6 @@ BE/services/affiliate/private-uploads/
 
 # Bản sao lưu database và ảnh (pnpm stack:backup); chứa dữ liệu khách, không đưa lên git
 backups/
+
+# Gói giao diện để tải lên hosting (build ra, không đưa lên git)
+FE/release/

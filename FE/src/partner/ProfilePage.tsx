@@ -39,11 +39,11 @@ function IdCardPicker({ side, onUploaded, version }: { side: Side; onUploaded: (
   );
 }
 
-/** Lập hồ sơ (chưa có) hoặc sửa thông tin (đã có). Mã giới thiệu bỏ trống thì hệ thống tự sinh; mã, SĐT, số CCCD không đổi được sau khi gửi. */
+/** Lập hồ sơ (chưa có) hoặc sửa thông tin (đã có). Mã giới thiệu của CTV do hệ thống tự sinh; mã người giới thiệu (không bắt buộc), SĐT, số CCCD không đổi được sau khi gửi. */
 export function ProfileForm({ profile, onSaved }: { profile?: PartnerProfile; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
   const [f, setF] = useState({
-    fullName: profile?.fullName ?? "", phone: profile?.phone ?? "", referralCode: profile?.referralCode ?? "",
+    fullName: profile?.fullName ?? "", phone: profile?.phone ?? "", referrerCode: profile?.referrer?.referralCode ?? "",
     idNumber: profile?.idNumber ?? "", socialUrl: profile?.socialUrl ?? "",
     bankName: profile?.bankName ?? "", bankAccountNo: profile?.bankAccountNo ?? "", bankAccountHolder: profile?.bankAccountHolder ?? "",
   });
@@ -71,7 +71,7 @@ export function ProfileForm({ profile, onSaved }: { profile?: PartnerProfile; on
       if (profile) await adm("/me/affiliate", { method: "PATCH", body: { fullName: f.fullName.trim(), socialUrl: f.socialUrl.trim(), ...bank } });
       else await adm("/me/affiliate", { method: "POST", body: {
         fullName: f.fullName.trim(), phone: f.phone.trim(), idNumber: f.idNumber.trim(), ...(f.socialUrl.trim() ? { socialUrl: f.socialUrl.trim() } : {}),
-        ...(f.referralCode.trim() ? { referralCode: f.referralCode.trim().toLowerCase() } : {}), ...bank,
+        ...(f.referrerCode.trim() ? { referrerCode: f.referrerCode.trim().toLowerCase() } : {}), ...bank,
       } });
       notify(profile ? "Đã lưu hồ sơ" : "Đã gửi hồ sơ, chờ Phúc Vị duyệt");
       onSaved();
@@ -87,7 +87,7 @@ export function ProfileForm({ profile, onSaved }: { profile?: PartnerProfile; on
       <header className="ad-sheet-head">
         <span>Phúc Vị Foods · Chương trình cộng tác viên</span>
         <h2>{profile ? "Phiếu thông tin cộng tác viên" : "Phiếu đăng ký cộng tác viên"}</h2>
-        {!profile && <p>Điền đủ các mục có dấu * để Phúc Vị duyệt. Số điện thoại, số CCCD và mã giới thiệu không đổi được sau khi gửi.</p>}
+        {!profile && <p>Điền đủ các mục có dấu * để Phúc Vị duyệt. Số điện thoại, số CCCD và mã người giới thiệu không đổi được sau khi gửi.</p>}
       </header>
 
       <section className="ad-sheet-sec">
@@ -96,7 +96,7 @@ export function ProfileForm({ profile, onSaved }: { profile?: PartnerProfile; on
           <Field label="Họ và tên *" error={errors.fullName}><input value={f.fullName} onChange={(e) => set("fullName", e.target.value)} maxLength={100} placeholder="Như trên CCCD" /></Field>
           <Field label="Số điện thoại *" error={errors.phone}><input value={f.phone} disabled={!!profile} onChange={(e) => set("phone", e.target.value)} inputMode="tel" placeholder="0912 345 678" /></Field>
           <Field label="Số CCCD *" error={errors.idNumber} hint={profile ? undefined : "12 chữ số trên thẻ căn cước."}><input value={f.idNumber} disabled={!!profile} onChange={(e) => set("idNumber", e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={12} /></Field>
-          <Field label="Mã giới thiệu" error={errors.referralCode} hint={profile ? undefined : "Bỏ trống để hệ thống tự tạo; tự đặt thì 4-12 chữ thường và số."}><input value={f.referralCode} disabled={!!profile} onChange={(e) => set("referralCode", e.target.value)} autoCapitalize="none" maxLength={12} placeholder={profile ? undefined : "Tự tạo"} /></Field>
+          <Field label="Mã người giới thiệu" error={errors.referrerCode} hint={profile ? (profile.referrer ? profile.referrer.fullName : "Không có") : "Không bắt buộc."}><input value={f.referrerCode} disabled={!!profile} onChange={(e) => set("referrerCode", e.target.value)} autoCapitalize="none" maxLength={12} placeholder={profile ? undefined : "Vd linh4821"} /></Field>
           <div className="ad-span2">
             <Field label="Link Facebook / TikTok" error={errors.socialUrl} hint="Không bắt buộc. Trang bạn dùng để bán hàng."><input value={f.socialUrl} onChange={(e) => set("socialUrl", e.target.value)} maxLength={300} placeholder="https://facebook.com/..." /></Field>
           </div>

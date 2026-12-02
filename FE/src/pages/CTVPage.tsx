@@ -168,39 +168,6 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 
-const videos = [
-  {
-    platform: "TikTok",
-    icon: "tiktok" as IconName,
-    title: "Mở hộp set quà Phúc Lộc",
-    views: "128K lượt xem",
-    image:
-      "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=700&q=88",
-    product: "Set quà Phúc Lộc",
-    commission: "75.900₫",
-  },
-  {
-    platform: "Facebook",
-    icon: "facebook" as IconName,
-    title: "Lạp xưởng chiên nước siêu ngon",
-    views: "86K lượt xem",
-    image:
-      "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=700&q=88",
-    product: "Lạp xưởng tươi",
-    commission: "18.900₫",
-  },
-  {
-    platform: "YouTube",
-    icon: "youtube" as IconName,
-    title: "Thử vị khô gà lá chanh",
-    views: "64K lượt xem",
-    image:
-      "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=88",
-    product: "Khô gà lá chanh",
-    commission: "14.500₫",
-  },
-];
-
 const testimonials = [
   {
     name: "Linh Nguyễn",
@@ -273,9 +240,6 @@ function Header() {
         </a>
         <a href="#tiers" onClick={() => setOpen(false)}>
           Hoa hồng
-        </a>
-        <a href="#videos" onClick={() => setOpen(false)}>
-          Video
         </a>
         <a href="#faq" onClick={() => setOpen(false)}>
           Hỏi đáp
@@ -569,48 +533,6 @@ function Products() {
   );
 }
 
-function Videos() {
-  return (
-    <section className="section video-section" id="videos">
-      <SectionHeading
-        eyebrow="Nội dung đã có sẵn"
-        title="Video được chia sẻ nhiều"
-        description="Lấy cảm hứng từ những video đang tạo ra nhiều lượt xem và đơn hàng cho cộng đồng."
-      />
-      <div className="video-grid">
-        {videos.map((video) => (
-          <article className="video-card" key={video.title}>
-            <div className="video-cover">
-              <img src={video.image} alt={video.title} />
-              <span className="platform-badge">
-                <Icon name={video.icon} size={14} />
-                {video.platform}
-              </span>
-              <button aria-label={`Phát ${video.title}`}>
-                <Icon name="play" size={25} />
-              </button>
-              <div className="video-overlay">
-                <strong>{video.title}</strong>
-                <span>{video.views}</span>
-              </div>
-            </div>
-            <div className="linked-product">
-              <div>
-                <span>Sản phẩm liên kết</span>
-                <strong>{video.product}</strong>
-              </div>
-              <div>
-                <span>Hoa hồng</span>
-                <strong>{video.commission}</strong>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function DashboardPreview() {
   const [copied, setCopied] = useState(false);
   return (
@@ -887,7 +809,6 @@ function Footer() {
           <strong>Dành cho đối tác</strong>
           <a href="#steps">Cách hoạt động</a>
           <a href="#tiers">Chính sách hoa hồng</a>
-          <a href="#videos">Kho nội dung</a>
           <a href="/affiliate/register">Đăng ký CTV</a>
         </div>
         <div className="footer-column">
@@ -923,7 +844,6 @@ export default function App() {
         <Hero />
         <Steps />
         <Products />
-        <Videos />
         <DashboardPreview />
         <Tiers />
         <Testimonials />

@@ -10,9 +10,9 @@ export class CreateProfileDto {
   @IsString() @IsVnPhone()
   phone!: string;
 
-  /** Bỏ trống thì hệ thống tự sinh từ họ tên (vd linh4821). */
+  /** Mã giới thiệu của CTV đã giới thiệu người này (không bắt buộc). Mã của chính CTV luôn do hệ thống tự sinh. */
   @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() || undefined : value)) @IsString() @IsReferralCode()
-  referralCode?: string;
+  referrerCode?: string;
 
   /** Số CCCD 12 chữ số. */
   @Transform(trim) @IsString() @Matches(/^[0-9]{12}$/, { message: 'số CCCD gồm 12 chữ số' })

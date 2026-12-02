@@ -122,7 +122,8 @@ export class OutboxRelay {
         }
         return { published, failed };
       },
-      { timeout: 30_000 },
+      // maxWait: chờ lấy kết nối lâu hơn mặc định 2 giây (nhiều relay và consumer cùng dùng một pool, nhất là khi chạy gộp).
+      { timeout: 30_000, maxWait: 10_000 },
     );
   }
 
@@ -135,7 +136,7 @@ export class OutboxRelay {
         const { published } = await this.runOnce();
         if (published > 0) next = 0; // còn việc thì quét tiếp ngay
       } catch (err) {
-        this.logger.error('Relay outbox lỗi', err instanceof Error ? err.stack : String(err));
+        this.logger.error(`Relay outbox ${qualifiedTable(this.table, OUTBOX_TABLE)} lỗi`, err instanceof Error ? err.stack : String(err));
       }
       if (!this.stopped) this.timer = setTimeout(() => { this.running = loop(); }, next);
     };

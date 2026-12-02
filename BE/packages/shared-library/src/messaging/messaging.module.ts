@@ -5,6 +5,7 @@ import type { ServiceName } from '../contracts/events';
 import { Inbox } from './inbox';
 import { MessagingMaintenance, purgeOptionsFromEnv, type PurgeOptions } from './maintenance';
 import { OutboxEventInput, OutboxRelay, OutboxWriter, RelayOptions } from './outbox';
+import { InProcessBus, InProcessClient, isInProcessUrl } from './in-process';
 import { RabbitMqClient } from './rabbitmq';
 import type { RawExecutor, TransactionalClient } from './sql';
 import type { EventType } from '../contracts/events';
@@ -15,6 +16,7 @@ export const RABBITMQ_CLIENT = Symbol('RABBITMQ_CLIENT');
 
 export interface MessagingModuleOptions {
   serviceName: ServiceName;
+  /** `amqp://...` dùng RabbitMQ; `memory://` dùng bus trong tiến trình (bản chạy gộp, xem in-process.ts). */
   rabbitUrl: string;
   /** Token provider của PrismaClient của service (đã đăng ký trong module). */
   prismaToken: InjectionToken;
@@ -67,6 +69,7 @@ export class InboxService {
 class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger('Messaging');
   private relays: OutboxRelay[] = [];
+  private waitOpen: NodeJS.Timeout | null = null;
   private maintenance: MessagingMaintenance | null = null;
 
   constructor(
@@ -79,10 +82,26 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     await this.rabbit.connect();
     this.startMaintenance();
     if (this.options.relay?.enabled === false) return;
+    // Bus trong tiến trình xử lý consumer ngay trong lúc relay giữ transaction: lô nhỏ để không chạm hạn 30 giây.
+    const relay = isInProcessUrl(this.options.rabbitUrl) ? { batchSize: 10, ...this.options.relay } : this.options.relay;
     this.relays = this.options.outboxSchemas.map(
-      (schema) => new OutboxRelay(this.prisma, { schema }, this.rabbit, this.options.relay, this.logger),
+      (schema) => new OutboxRelay(this.prisma, { schema }, this.rabbit, relay, this.logger),
     );
-    this.relays.forEach((r) => r.start());
+    if (!isInProcessUrl(this.options.rabbitUrl)) {
+      this.relays.forEach((r) => r.start());
+      return;
+    }
+    // Bus trong tiến trình: chỉ chạy relay khi mọi service đã khởi động xong (bus mở), tránh quét outbox lúc tiến trình
+    // còn bận khởi động các service khác (dễ quá hạn mở transaction) và tránh gửi khi consumer chưa đăng ký.
+    const bus = InProcessBus.shared();
+    const startWhenOpen = () => {
+      if (!bus.isOpen) return;
+      if (this.waitOpen) clearInterval(this.waitOpen);
+      this.waitOpen = null;
+      this.relays.forEach((r) => r.start());
+    };
+    this.waitOpen = setInterval(startWhenOpen, 500);
+    startWhenOpen();
   }
 
   private startMaintenance(): void {
@@ -97,6 +116,7 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   async onApplicationShutdown(): Promise<void> {
+    if (this.waitOpen) clearInterval(this.waitOpen);
     await this.maintenance?.stop();
     await Promise.all(this.relays.map((r) => r.stop()));
     await this.rabbit.close();
@@ -114,7 +134,10 @@ export class MessagingModule {
         { provide: MESSAGING_PRISMA, useExisting: options.prismaToken },
         {
           provide: RABBITMQ_CLIENT,
-          useFactory: () => new RabbitMqClient({ url: options.rabbitUrl, serviceName: options.serviceName, logger: new Logger('RabbitMQ') }),
+          // Cùng giao diện connect/publish/subscribe/close nên consumer không cần biết đang chạy kiểu nào.
+          useFactory: () => isInProcessUrl(options.rabbitUrl)
+            ? (new InProcessClient(undefined, new Logger('EventBus')) as unknown as RabbitMqClient)
+            : new RabbitMqClient({ url: options.rabbitUrl, serviceName: options.serviceName, logger: new Logger('RabbitMQ') }),
         },
         OutboxService,
         InboxService,
