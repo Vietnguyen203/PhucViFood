@@ -20,7 +20,7 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | POST | `/internal/referrals/context` | Tracking hỏi: mã (và kênh) có dùng được không. Trả `{valid:false}` hoặc `{valid:true, affiliateId, referralCode, linkId, cookieDays}`. Chỉ đọc; luôn 200 |
 | GET | `/internal/affiliates/by-user/:userId` | Tra hồ sơ CTV theo tài khoản đăng nhập (ordering dùng cho màn hình đơn của CTV); 404 nếu chưa có hồ sơ |
 
-**CTV (vai trò AFFILIATE)**
+**CTV (vai trò AFFILIATE)**: riêng `/me/affiliate` (và ảnh CCCD `/me/affiliate/id-card/:side`) mở cho cả vai trò `CUSTOMER`, vì người đăng ký CTV dùng tài khoản khách cho tới khi được duyệt.
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|

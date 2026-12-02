@@ -22,6 +22,7 @@ export class AppModule {
           rabbitUrl: config.rabbitUrl,
           prismaToken: PrismaService,
           outboxSchemas: ['user'],
+          inboxSchemas: ['user'],
           relay: { enabled: config.relayEnabled },
         }),
         AuthModule,

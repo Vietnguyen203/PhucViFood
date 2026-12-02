@@ -11,6 +11,8 @@ import { AppModule } from '../../src/app.module';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 import { loadConfig } from '../../src/config/app-config';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { AffiliateStatusConsumer } from '../../src/users/affiliate-status.consumer';
+import { randomUUID } from 'node:crypto';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
 
@@ -54,6 +56,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       JWT_PRIVATE_KEY: generateJwtKeyPair().privateKey,
       JWT_ISSUER: 'phucvi-it', BCRYPT_ROUNDS: '4', MAX_FAILED_LOGINS: '3', LOGIN_LOCK_MINUTES: '15',
       OUTBOX_RELAY_ENABLED: 'false', MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
+      USER_EVENT_QUEUE: `user.it.${randomUUID()}`, // queue riêng, không giành sự kiện thật của bản đang chạy
     });
     process.env.USER_DATABASE_URL ??= 'postgresql://postgres:postgres@localhost:5433/user_db';
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
@@ -66,16 +69,17 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
   afterAll(async () => {
     await prisma.$executeRawUnsafe(`DELETE FROM "user".outbox_events WHERE payload->'payload'->>'email' LIKE 'it-%@example.com'`);
     await prisma.$executeRawUnsafe(`DELETE FROM "user".users WHERE email LIKE 'it-%@example.com'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM "user".inbox_events WHERE consumer = 'user-affiliate-status' AND processed_at > now() - interval '1 hour'`);
     await app.close();
   });
 
   describe('đăng ký', () => {
-    it('tạo tài khoản AFFILIATE, trả token, không lộ băm mật khẩu, ghi sự kiện vào outbox', async () => {
+    it('đăng ký để làm CTV tạo tài khoản KHÁCH (chờ duyệt mới thành CTV), trả token, không lộ băm mật khẩu, ghi sự kiện vào outbox', async () => {
       const email = uniq().toUpperCase(); // email được chuẩn hóa về chữ thường
       const r = await call('POST', '/auth/register', { email: `  ${email} `, password: PASSWORD });
       expect(r.status).toBe(201);
       const d = r.body.data;
-      expect(d.user).toMatchObject({ email: email.toLowerCase(), role: 'AFFILIATE', status: 'ACTIVE' });
+      expect(d.user).toMatchObject({ email: email.toLowerCase(), role: 'CUSTOMER', status: 'ACTIVE' });
       expect(d.accessToken.split('.')).toHaveLength(3);
       expect(d.refreshToken.length).toBeGreaterThan(40);
       expect(d.tokenType).toBe('Bearer');
@@ -329,7 +333,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       const s = await register();
       const results = await Promise.all([1, 2, 3].map(() => call('POST', '/auth/refresh', { refreshToken: s.refreshToken })));
       expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-      expect(results.filter((r) => r.status === 401)).toHaveLength(2);
+      expect(results.filter((r) => r.status === 401), JSON.stringify(results.map((r) => [r.status, r.body.error?.code]))).toHaveLength(2);
     });
 
     it('refresh token sai hoặc hết hạn => 401', async () => {
@@ -343,15 +347,15 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
     it('DB lưu role và status dạng số, API và JWT vẫn trả tên chuỗi', async () => {
       const s = await register();
       const row = await prisma.user.findUniqueOrThrow({ where: { id: s.user.id } });
-      expect(row.role).toBe(UserRoleCode.AFFILIATE); // 2
+      expect(row.role).toBe(UserRoleCode.CUSTOMER); // 3
       expect(row.status).toBe(UserStatusCode.ACTIVE); // 1
       const raw = await prisma.$queryRawUnsafe<Array<{ role: number; status: number }>>(
         `SELECT role, status FROM "user".users WHERE id = $1::uuid`, s.user.id,
       );
-      expect(raw[0]).toEqual({ role: 2, status: 1 });
-      expect(s.user).toMatchObject({ role: 'AFFILIATE', status: 'ACTIVE' });
+      expect(raw[0]).toEqual({ role: 3, status: 1 });
+      expect(s.user).toMatchObject({ role: 'CUSTOMER', status: 'ACTIVE' });
       const claims = JSON.parse(Buffer.from(s.accessToken.split('.')[1], 'base64url').toString());
-      expect(claims.role).toBe('AFFILIATE');
+      expect(claims.role).toBe('CUSTOMER');
     });
 
     it('chỉ lưu băm SHA-256 của refresh token, không lưu token gốc', async () => {
@@ -469,6 +473,60 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       const admin = await adminSession();
       const s = await register();
       expect((await call('DELETE', `/users/${s.user.id}`, undefined, admin.token)).status).toBe(404);
+    });
+  });
+
+  describe('duyệt hồ sơ CTV: tài khoản khách thành CTV và nhận thư', () => {
+    const consumer = () => app.get(AffiliateStatusConsumer);
+    const mailbox = () => app.get<MemoryMailer>(MAILER);
+    const roleOf = async (id: string) => (await prisma.user.findUniqueOrThrow({ where: { id } })).role;
+    const event = (userId: string, fromStatus: any, toStatus: any) => ({ id: randomUUID(), payload: { affiliateId: randomUUID(), userId, fromStatus, toStatus } });
+
+    it('được duyệt: thành CTV, đăng xuất phiên cũ, nhận thư; đăng nhập lại có vai trò CTV; sự kiện lặp không gửi thư lần hai', async () => {
+      const s = await register();
+      const before = mailbox().sent.length;
+      const e = event(s.user.id, 'PENDING', 'ACTIVE');
+      await consumer().handle(e.id, e.payload);
+      expect(await roleOf(s.user.id)).toBe(UserRoleCode.AFFILIATE);
+      expect((await call('POST', '/auth/refresh', { refreshToken: s.refreshToken })).status).toBe(401); // token cũ (vai trò khách) hết dùng
+      await new Promise((r) => setTimeout(r, 50));
+      const mails = mailbox().sent.slice(before).filter((m) => m.to === s.email.toLowerCase());
+      expect(mails).toHaveLength(1);
+      expect(mails[0].subject).toContain('đã được duyệt');
+      expect(mails[0].text).toContain('https://shop.example.vn/login');
+      const again = await login(s.email);
+      expect(again.body.data.user.role).toBe('AFFILIATE');
+
+      await consumer().handle(e.id, e.payload); // RabbitMQ gửi lặp
+      await new Promise((r) => setTimeout(r, 50));
+      expect(mailbox().sent.slice(before).filter((m) => m.to === s.email.toLowerCase())).toHaveLength(1);
+    });
+
+    it('bị từ chối: vẫn là khách, nhận thư báo; tạm khóa hay mở lại không đổi vai trò, không gửi thư', async () => {
+      const s = await register();
+      const before = mailbox().sent.length;
+      const rej = event(s.user.id, 'PENDING', 'REJECTED');
+      await consumer().handle(rej.id, rej.payload);
+      expect(await roleOf(s.user.id)).toBe(UserRoleCode.CUSTOMER);
+      expect((await call('POST', '/auth/refresh', { refreshToken: s.refreshToken })).status).toBe(200); // không bị đăng xuất
+      await new Promise((r) => setTimeout(r, 50));
+      expect(mailbox().sent.slice(before).filter((m) => m.to === s.email.toLowerCase()).map((m) => m.subject)).toEqual(['Phúc Vị Foods: kết quả duyệt hồ sơ cộng tác viên']);
+
+      const other = await register();
+      const n = mailbox().sent.length;
+      for (const [from, to] of [['ACTIVE', 'SUSPENDED'], ['SUSPENDED', 'ACTIVE']]) { const e = event(other.user.id, from, to); await consumer().handle(e.id, e.payload); }
+      expect(await roleOf(other.user.id)).toBe(UserRoleCode.CUSTOMER);
+      expect(mailbox().sent.length).toBe(n);
+    });
+
+    it('không đụng tới tài khoản ADMIN; tài khoản không tồn tại thì bỏ qua', async () => {
+      const admin = await adminSession();
+      const adminId = (await prisma.user.findUniqueOrThrow({ where: { email: admin.email } })).id;
+      const e = event(adminId, 'PENDING', 'ACTIVE');
+      await consumer().handle(e.id, e.payload);
+      expect(await roleOf(adminId)).toBe(UserRoleCode.ADMIN);
+      const ghost = event(randomUUID(), 'PENDING', 'ACTIVE');
+      await expect(consumer().handle(ghost.id, ghost.payload)).resolves.toBeUndefined();
     });
   });
 });

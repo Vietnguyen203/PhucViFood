@@ -46,13 +46,16 @@ export class AuthService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** Đăng ký tài khoản CTV. Hồ sơ CTV (họ tên, SĐT) do service affiliate tạo sau khi nhận sự kiện user.user.created. */
+  /**
+   * Đăng ký tài khoản để làm CTV: tạo tài khoản KHÁCH (mua hàng được ngay). Người dùng điền phiếu hồ sơ CTV ở service affiliate;
+   * admin duyệt thì tài khoản tự chuyển thành CTV (xem users/affiliate-status.consumer.ts).
+   */
   async register(dto: RegisterDto, ctx: RequestContext): Promise<{ user: PublicUser } & TokenPair> {
     const passwordHash = await this.passwords.hash(dto.password);
     let user: User;
     try {
       user = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.user.create({ data: { email: dto.email, passwordHash, role: UserRoleCode.AFFILIATE } });
+        const created = await tx.user.create({ data: { email: dto.email, passwordHash, role: UserRoleCode.CUSTOMER } });
         await this.outbox.add('user', tx, {
           type: EventTypes.USER_CREATED, aggregateType: 'User', aggregateId: created.id,
           payload: { userId: created.id, email: created.email, role: UserRoleCodec.toName(created.role) },

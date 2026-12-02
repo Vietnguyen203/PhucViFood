@@ -27,6 +27,12 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 const trim = (value: string | undefined, max: number) => (value ? value.slice(0, max) : undefined);
 const invalidSession = () => AppException.unauthorized('Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
 
+/** Lỗi do các transaction song song va nhau (Prisma P2034, Postgres deadlock 40P01, serialization 40001). */
+const isConcurrencyError = (e: unknown): boolean => {
+  const err = e as { code?: string; message?: string; meta?: { code?: string } };
+  return err.code === 'P2034' || ['40P01', '40001'].includes(err.meta?.code ?? '') || /deadlock|could not serialize/i.test(err.message ?? '');
+};
+
 /**
  * Cấp và xoay vòng refresh token.
  * - Chỉ lưu băm SHA-256; token gốc chỉ trả cho client một lần.
@@ -82,18 +88,26 @@ export class TokenService implements OnModuleInit, OnModuleDestroy {
     if (row.expiresAt.getTime() <= Date.now()) throw invalidSession();
     if (row.user.status !== UserStatusCode.ACTIVE) throw invalidSession();
 
-    const issued = await this.prisma.$transaction(async (tx) => {
-      // Thu hồi nguyên tử: nếu hai yêu cầu dùng cùng một token song song, chỉ một yêu cầu thắng.
-      const claimed = await tx.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
-      if (claimed.count === 0) {
-        await tx.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
-        return null;
-      }
-      const authUser: AuthUser = { id: row.user.id, email: row.user.email, role: UserRoleCodec.toName(row.user.role) };
-      const next = await this.issue(tx, authUser, ctx, row.familyId);
-      await tx.refreshToken.update({ where: { id: row.id }, data: { replacedById: next.refreshTokenId } });
-      return next;
-    });
+    let issued;
+    try {
+      issued = await this.prisma.$transaction(async (tx) => {
+        // Thu hồi nguyên tử: nếu hai yêu cầu dùng cùng một token song song, chỉ một yêu cầu thắng.
+        const claimed = await tx.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        if (claimed.count === 0) {
+          await tx.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+          return null;
+        }
+        const authUser: AuthUser = { id: row.user.id, email: row.user.email, role: UserRoleCodec.toName(row.user.role) };
+        const next = await this.issue(tx, authUser, ctx, row.familyId);
+        await tx.refreshToken.update({ where: { id: row.id }, data: { replacedById: next.refreshTokenId } });
+        return next;
+      }, { maxWait: 10_000 }); // nhiều yêu cầu cùng lúc phải chờ nhau lấy kết nối; mặc định 2 giây của Prisma dễ hết giờ thành lỗi 500
+    } catch (e) {
+      // Nhiều yêu cầu song song cùng một token có thể va khóa nhau trong database (deadlock, xung đột ghi).
+      // Bên thua coi như dùng token đã bị dùng: 401 như thiết kế, không để lọt lỗi 500.
+      if (isConcurrencyError(e)) throw invalidSession();
+      throw e;
+    }
     if (!issued) throw invalidSession();
 
     const { refreshTokenId: _omit, ...pair } = issued;

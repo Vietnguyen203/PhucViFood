@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
+import { RegisterSheet } from "../components/RegisterSheet";
 import { signedInTo, signIn } from "../lib/account";
 import { api, ApiError, describeError } from "../lib/api";
 import { useDocumentTitle } from "../lib/pageTitle";
@@ -122,5 +123,19 @@ function AuthForm({ mode }: { mode: Mode }) {
 }
 
 export const LoginPage = () => <AuthForm mode="login" />;
-export const RegisterPage = () => <AuthForm mode="register" />;
-export const RegisterPartnerPage = () => <AuthForm mode="register-partner" />;
+/** Khách mua hàng đăng ký tài khoản (/register): cùng dạng phiếu đăng ký với cộng tác viên. */
+export function RegisterPage() {
+  useDocumentTitle("Đăng ký tài khoản");
+  const navigate = useNavigate();
+  const already = signedInTo(store);
+  if (already) return <Navigate to={already} replace />;
+  return (
+    <div className="home-page">
+      <HomeHeader />
+      <main className="shop-page ad-vars ad-sheet-page">
+        <RegisterSheet kind="customer" onDone={(to) => navigate(to, { replace: true })} />
+      </main>
+      <HomeFooter />
+    </div>
+  );
+}

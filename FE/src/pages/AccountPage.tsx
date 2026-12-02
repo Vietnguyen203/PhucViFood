@@ -50,6 +50,28 @@ function ProfileCard({ email, fullName, onSaved }: { email: string; fullName: st
 }
 
 /** Đổi mật khẩu: các thiết bị khác bị đăng xuất, thiết bị này giữ nguyên phiên. */
+/** Trạng thái hồ sơ cộng tác viên của tài khoản khách: chưa đăng ký, đang chờ duyệt, bị từ chối, hoặc đã duyệt (đăng nhập lại). */
+function PartnerCard() {
+  const state = useAsync(async (signal) => {
+    try { return (await customerAuth.authed<{ status: string; referralCode: string }>("/me/affiliate", { signal })).data; } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  }, []);
+  if (state.loading || state.error) return null;
+  const p = state.data;
+  return (
+    <section className="shop-card">
+      <h2>Cộng tác viên</h2>
+      {!p && <p className="shop-muted">Giới thiệu sản phẩm Phúc Vị và nhận hoa hồng cho mỗi đơn. <Link to="/affiliate/register">Điền phiếu đăng ký cộng tác viên</Link></p>}
+      {p?.status === "PENDING" && <p className="shop-muted">Hồ sơ cộng tác viên đang <b>chờ duyệt</b>. Phúc Vị sẽ gửi thư cho bạn khi có kết quả. <Link to="/affiliate/register">Xem hoặc sửa phiếu</Link></p>}
+      {p?.status === "ACTIVE" && <p className="shop-muted">Hồ sơ đã được <b>duyệt</b>. Đăng xuất rồi đăng nhập lại để vào khu cộng tác viên.</p>}
+      {p?.status === "REJECTED" && <p className="shop-muted">Hồ sơ cộng tác viên <b>chưa được duyệt</b>. Liên hệ Phúc Vị nếu cần biết thêm.</p>}
+      {p?.status === "SUSPENDED" && <p className="shop-muted">Tài khoản cộng tác viên đang <b>tạm ngưng</b>.</p>}
+    </section>
+  );
+}
+
 function PasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -188,6 +210,7 @@ export default function AccountPage() {
         <div className="shop-account-grid">
           <div className="shop-account-side">
             <ProfileCard email={session.user.email} fullName={session.user.fullName ?? ""} onSaved={() => setSession(customerAuth.session())} />
+            <PartnerCard />
             <PasswordCard />
           </div>
           <OrdersCard onUnauthorized={() => { setSession(null); }} />

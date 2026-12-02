@@ -5,6 +5,7 @@ import { createCrudController } from '@phucvi/shared-library/crud';
 import { AuthModule } from '../auth/auth.module';
 import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './dto';
 import { USERS_SERVICE, UsersService } from './users.service';
+import { AffiliateStatusConsumer } from './affiliate-status.consumer';
 
 const UsersController = createCrudController({
   path: 'users',
@@ -30,6 +31,6 @@ class UserActionsController {
 @Module({
   imports: [AuthModule],
   controllers: [UsersController as never, UserActionsController],
-  providers: [UsersService, { provide: USERS_SERVICE, useExisting: UsersService }],
+  providers: [UsersService, AffiliateStatusConsumer, { provide: USERS_SERVICE, useExisting: UsersService }],
 })
 export class UsersModule {}

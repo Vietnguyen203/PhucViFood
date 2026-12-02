@@ -52,6 +52,16 @@ export function playableVideo(raw: string | null | undefined): Extract<VideoSour
   return s && s.kind !== 'link' ? s : null;
 }
 
+/**
+ * Khung xem trước cho thẻ video chưa có ảnh bìa (Facebook, TikTok, Vimeo): cùng khung nhúng nhưng TẮT tự phát,
+ * nên chỉ hiện khung hình đầu của video. YouTube đã có ảnh bìa; tệp video dùng khung đầu của thẻ video; link lạ không có.
+ */
+export function previewEmbed(raw: string | null | undefined): string | null {
+  const s = resolveVideo(raw);
+  if (!s || s.kind !== 'iframe' || s.provider === 'youtube') return null;
+  return s.src.replace('autoplay=1', 'autoplay=0').replace('autoplay=true', 'autoplay=false');
+}
+
 /** Ảnh bìa YouTube (không tải khung phát cho tới khi khách bấm). */
 export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 

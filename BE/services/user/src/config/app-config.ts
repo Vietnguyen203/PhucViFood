@@ -15,6 +15,8 @@ export interface AppConfig {
   lockMinutes: number;
   /** Tắt relay outbox (dùng khi test hoặc chạy relay ở tiến trình riêng). */
   relayEnabled: boolean;
+  /** Queue nhận sự kiện đổi trạng thái hồ sơ CTV (duyệt thì chuyển tài khoản khách thành CTV và gửi thư). */
+  eventQueue: string;
   /** Gửi thư (đặt lại mật khẩu). */
   mail: MailConfig;
   /** Hiệu lực của liên kết đặt lại mật khẩu (phút). */
@@ -54,6 +56,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     maxFailedLogins: int(env, 'MAX_FAILED_LOGINS', 5, problems, 1, 100),
     lockMinutes: int(env, 'LOGIN_LOCK_MINUTES', 15, problems, 1, 1440),
     relayEnabled: env.OUTBOX_RELAY_ENABLED !== 'false',
+    eventQueue: env.USER_EVENT_QUEUE ?? 'user.affiliate-status',
     mail: readMailConfig(env, problems),
     resetTtlMinutes: int(env, 'PASSWORD_RESET_TTL_MINUTES', 60, problems, 5, 1440),
     resetMaxPerHour: int(env, 'PASSWORD_RESET_MAX_PER_HOUR', 3, problems, 1, 20),

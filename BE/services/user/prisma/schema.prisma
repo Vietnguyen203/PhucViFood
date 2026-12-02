@@ -75,6 +75,18 @@ model PasswordResetToken {
   @@schema("user")
 }
 
+// Inbox: consumer ghi message_id để xử lý idempotent khi RabbitMQ gửi lặp (sự kiện đổi trạng thái hồ sơ CTV).
+model InboxEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  messageId   String   @map("message_id") @db.Uuid
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  @@unique([messageId, consumer])
+  @@map("inbox_events")
+  @@schema("user")
+}
+
 // Transactional outbox: ghi cùng transaction nghiệp vụ, relay đẩy lên RabbitMQ.
 model OutboxEvent {
   id            String    @id @default(uuid(7)) @db.Uuid

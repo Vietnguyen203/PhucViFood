@@ -6,8 +6,8 @@ import { AffiliatesService } from './affiliates.service';
 import { IdCardService, parseSide } from './id-card.service';
 import { ApproveDto, CreateProfileDto, NoteDto, UpdateProfileDto } from './dto';
 
-/** CTV tự quản lý hồ sơ của mình. */
-@Roles('AFFILIATE')
+/** Người đăng ký CTV tự quản lý hồ sơ của mình: lúc chờ duyệt là tài khoản KHÁCH, được duyệt thì thành tài khoản CTV. */
+@Roles('AFFILIATE', 'CUSTOMER')
 @Controller('me/affiliate')
 export class AffiliateMeController {
   constructor(

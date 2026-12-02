@@ -13,6 +13,6 @@ import { TokenService } from './token.service';
     AuthService, PasswordService, TokenService, PasswordResetService,
     { provide: MAILER, useFactory: (config: AppConfig) => createMailer(config.mail), inject: [APP_CONFIG] },
   ],
-  exports: [PasswordService, TokenService],
+  exports: [PasswordService, TokenService, MAILER],
 })
 export class AuthModule {}

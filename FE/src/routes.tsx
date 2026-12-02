@@ -1,7 +1,8 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import RootLayout from "./components/RootLayout";
 import AccountPage from "./pages/AccountPage";
-import { LoginPage, RegisterPage, RegisterPartnerPage } from "./pages/AuthPages";
+import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import PartnerSignupPage from "./pages/PartnerSignupPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/ForgotPages";
 import { NewsDetailPage, NewsListPage } from "./pages/NewsPages";
 import CartPage from "./pages/CartPage";
@@ -48,7 +49,7 @@ const router = createBrowserRouter([
       { path: "/register", Component: RegisterPage },
       { path: "/forgot-password", Component: ForgotPasswordPage },
       { path: "/reset-password", Component: ResetPasswordPage },
-      { path: "/affiliate/register", Component: RegisterPartnerPage },
+      { path: "/affiliate/register", Component: PartnerSignupPage },
       { path: "/account", Component: AccountPage },
       { path: "/info/:page", Component: InfoPage },
       { path: "/checkout", Component: CheckoutPage },
