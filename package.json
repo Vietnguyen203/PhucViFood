@@ -16,7 +16,7 @@
     "stack:logs": "docker compose --env-file .env -f BE/infra/docker-compose.yml --profile app logs -f --tail=50",
     "jwt:keygen": "node BE/infra/docker/keygen-jwt.mjs",
     "stack:seed": "node BE/infra/docker/seed-stack.mjs",
-    "hosting:fe": "pnpm --dir FE exec vite build --outDir release/phucvi-fe --emptyOutDir && python FE/scripts/pack_release.py",
+    "hosting:fe": "node FE/scripts/build-hosting.mjs",
     "hosting:build": "pnpm --filter @phucvi/standalone build --",
     "hosting:copy-db": "node BE/services/standalone/copy-to-hosting.mjs db",
     "hosting:files": "node BE/services/standalone/copy-to-hosting.mjs files",

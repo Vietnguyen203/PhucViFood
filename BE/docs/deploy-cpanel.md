@@ -16,7 +16,9 @@ Hosting dùng chung (cPanel) không có Docker, RabbitMQ, PostgreSQL. Bản ch�
 4. **Đóng gói backend**: `pnpm hosting:build --target=<engine>`, chọn engine theo máy chủ (Terminal của cPanel: `openssl version; cat /etc/redhat-release`): RedHat/CloudLinux thì `rhel-openssl-1.1.x` hoặc `rhel-openssl-3.0.x`, Ubuntu (không có tệp redhat-release) thì `debian-openssl-3.0.x` (hosting hiện tại). Kết quả `BE/services/standalone/release/phucvi-api.zip`, khoảng 10 MB, không cần `npm install`.
 5. **Tạo Node.js App**: Node 22, mode Production, Application root `phucvi-api`, Application URL `<tên miền>/api`, startup file `app.js`. Tải zip vào thư mục `phucvi-api` rồi giải nén.
 6. **Cấu hình**: `pnpm hosting:env` tạo `BE/services/standalone/release/hosting.env` (điền sẵn database từ `.env.hosting` và khóa từ `.env`). Tải lên `phucvi-api`, đổi tên thành `.env`, đặt quyền 600 (hoặc tự điền từ `.env.example`). Bấm *Restart* app.
-7. **Giữ app thức** (Cron Jobs, 5 phút một lần): `curl -fsS https://<tên miền>/api/health > /dev/null`.
+7. **Giữ app thức và báo lỗi** (Cron Jobs, 5 phút một lần; ô *Cron Email* đặt hộp thư nhận báo lỗi):
+   `curl -fsS --max-time 30 https://<tên miền>/api/health/services > /dev/null 2>&1 || echo "API khong phan hoi"`.
+   Cron chỉ gửi thư khi lệnh in ra chữ, tức là khi API lỗi hoặc không trả lời.
 8. **Giao diện**: `window.__PHUCVI_API_BASE__` trong `app-config.js` để trống (API cùng tên miền). `.htaccess` của giao diện đã bỏ qua `/api`.
 
 Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
@@ -25,4 +27,16 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
 
 - Backend: build lại, tải zip đè vào `phucvi-api` (giữ `.env`), *Restart*.
 - Migration mới: chạy `prisma migrate deploy` của service đó với URL Neon, trước khi restart.
-- Giao diện: giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
+- Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
+
+## Thư
+
+Gửi qua hộp thư của hosting (SMTP cổng 465, `MAIL_TRANSPORT=smtp` và các dòng `SMTP_*` trong `.env`). Tên miền gửi thư phải có bản ghi TXT SPF, DKIM, DMARC ở nơi giữ DNS (lấy giá trị ở cPanel > Email Deliverability). Nếu DNS không nằm trên hosting thì nút Repair của cPanel không có tác dụng, phải thêm ở nhà cung cấp DNS. Thiếu SPF/DKIM thì Gmail từ chối thư.
+
+## Sao lưu
+
+- **Database**: workflow `.github/workflows/backup-hosting-db.yml` chạy 02:00 mỗi ngày trên GitHub, `pg_dump` 6 database Neon, nén và mã hóa (AES-256, mật khẩu `BACKUP_PASSPHRASE`), lưu artifact 30 ngày. Cần thêm secret `NEON_<SERVICE>_DATABASE_URL` (6 cái, địa chỉ không có `-pooler`) và `BACKUP_PASSPHRASE`. Neon tự giữ thêm lịch sử 6 giờ (khôi phục theo thời điểm trong giao diện Neon).
+- **Ảnh** (`phucvi-data`): nằm trong thư mục tài khoản hosting, được JetBackup của hosting sao lưu (cPanel > JetBackup 5).
+- **Khôi phục database**: tải artifact về, giải mã rồi khôi phục từng database:
+  `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in phucvi-db-<ngày>.tar.gz.enc -out db.tar.gz` (nhập mật khẩu), giải nén ra `<service>_db.dump`, rồi
+  `pg_restore --no-owner --no-acl --clean --if-exists -d "<URL Neon của database đó>" user_db.dump`.

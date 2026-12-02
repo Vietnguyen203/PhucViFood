@@ -10,6 +10,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 # /api do Node.js App (backend chạy gộp) xử lý: không trả index.html cho đường dẫn này.
 RewriteRule ^api(/|$) - [L]
 
+# robots.txt và sitemap.xml do backend (catalog) dựng từ dữ liệu thật, giống bản Docker (Caddy).
+RewriteRule ^robots\.txt$ /api/public/seo/robots.txt [L]
+RewriteRule ^sitemap\.xml$ /api/public/seo/sitemap.xml [L]
+
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]

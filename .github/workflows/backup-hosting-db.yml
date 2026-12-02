@@ -1,0 +1,66 @@
+# Sao lưu hằng ngày 6 database của bản chạy thật (Neon) thành artifact đã MÃ HÓA, giữ 30 ngày. Chạy trên máy của
+# GitHub nên không cần máy nào bật. Ảnh tải lên nằm trên hosting, được JetBackup của hosting sao lưu.
+#
+# Cần các secret của repo (Settings > Secrets and variables > Actions):
+#   NEON_USER_DATABASE_URL, NEON_AFFILIATE_DATABASE_URL, NEON_CATALOG_DATABASE_URL,
+#   NEON_ORDERING_DATABASE_URL, NEON_CUSTOMER_DATABASE_URL, NEON_TRACKING_DATABASE_URL   (địa chỉ KHÔNG có "-pooler")
+#   BACKUP_PASSPHRASE   mật khẩu mã hóa bản sao lưu (giữ ở nơi an toàn; mất là không mở được bản sao lưu)
+# Thiếu secret thì job bỏ qua, không báo lỗi.
+#
+# Khôi phục: tải artifact, giải mã rồi pg_restore (xem BE/docs/deploy-cpanel.md, mục Sao lưu).
+name: Sao lưu database hosting
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 02:00 giờ Việt Nam
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: pg_dump Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      USER_URL: ${{ secrets.NEON_USER_DATABASE_URL }}
+      AFFILIATE_URL: ${{ secrets.NEON_AFFILIATE_DATABASE_URL }}
+      CATALOG_URL: ${{ secrets.NEON_CATALOG_DATABASE_URL }}
+      ORDERING_URL: ${{ secrets.NEON_ORDERING_DATABASE_URL }}
+      CUSTOMER_URL: ${{ secrets.NEON_CUSTOMER_DATABASE_URL }}
+      TRACKING_URL: ${{ secrets.NEON_TRACKING_DATABASE_URL }}
+    steps:
+      - name: Kiểm tra secret
+        id: check
+        run: |
+          missing=""
+          for v in PASSPHRASE USER_URL AFFILIATE_URL CATALOG_URL ORDERING_URL CUSTOMER_URL TRACKING_URL; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "Thiếu secret:$missing. Bỏ qua sao lưu."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Dump và mã hóa
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%d-%H%M)
+          mkdir -p out dump
+          for svc in user affiliate catalog ordering customer tracking; do
+            var="$(echo "$svc" | tr a-z A-Z)_URL"
+            # pg_dump đúng phiên bản Postgres 17 của Neon (qua image chính thức)
+            docker run --rm -e PGCONNECT_TIMEOUT=30 postgres:17-alpine pg_dump -Fc --no-owner --no-acl "${!var}" > "dump/${svc}_db.dump"
+            echo "$svc: $(du -h "dump/${svc}_db.dump" | cut -f1)"
+          done
+          tar -C dump -czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PASSPHRASE -out "out/phucvi-db-${stamp}.tar.gz.enc"
+          ls -la out
+
+      - name: Lưu artifact (30 ngày)
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phucvi-db-backup
+          path: out/*.enc
+          retention-days: 30
+          if-no-files-found: error

@@ -923,6 +923,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
         await uploadCards(t);
         const created = await api('POST', '/me/affiliate', { token: t, body: { fullName: 'Test Mặc Định', phone: `09${digits(8)}`, idNumber: idNo() } });
         expect(created.status).toBe(201);
+        affiliateIds.push(created.body.data.id); // dọn sau test, không để lại CTV "Test Mặc Định" trong database
         expect(created.body.data.commissionRateBps).toBe(700);
         await api('PATCH', '/affiliate-settings/default_rate_bps', { token: admin, body: { value: 800 } });
         const approved = await api('POST', `/affiliates/${created.body.data.id}/approve`, { token: admin, body: { contractStart: '2026-01-01' } });

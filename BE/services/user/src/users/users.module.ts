@@ -1,5 +1,5 @@
 import { Controller, HttpCode, Inject, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { ValidBody } from '@phucvi/shared-library/api';
+import { ParamTypes, ValidBody } from '@phucvi/shared-library/api';
 import { CurrentUser, Roles, type AuthUser } from '@phucvi/shared-library/auth';
 import { createCrudController } from '@phucvi/shared-library/crud';
 import { AuthModule } from '../auth/auth.module';
@@ -22,7 +22,7 @@ const UsersController = createCrudController({
 class UserActionsController {
   constructor(@Inject(UsersService) private readonly users: UsersService) {}
 
-  @Post(':id/reset-password') @HttpCode(200)
+  @Post(':id/reset-password') @HttpCode(200) @ParamTypes(Object, String, Object)
   resetPassword(@CurrentUser() admin: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ValidBody(ResetPasswordDto) dto: ResetPasswordDto) {
     return this.users.resetPassword(admin.id, id, dto);
   }
