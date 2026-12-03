@@ -114,7 +114,8 @@
 .shop-voucher-row { display: flex; gap: 8px; }
 .shop-voucher-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--shop-line); border-radius: 10px; font: inherit; text-transform: uppercase; background: #fff; }
 .shop-voucher-row input::placeholder { text-transform: none; }
-.shop-voucher-row .shop-btn { width: auto; flex: none; padding: 10px 16px; }
+/* Nút Áp dụng gọn bên phải, ô nhập chiếm phần còn lại (cụ thể hơn ".shop-summary .shop-btn { width: 100% }" ở dưới). */
+.shop-summary .shop-voucher-row .shop-btn, .shop-voucher-row .shop-btn { width: auto; flex: none; padding: 10px 18px; white-space: nowrap; }
 .shop-voucher-applied { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef7ee; color: #1f6b34; font-size: 14px; }
 .shop-voucher-applied button { border: 0; background: none; color: var(--shop-red); font: inherit; text-decoration: underline; cursor: pointer; padding: 4px; }
 .shop-voucher em { color: var(--shop-red); font-size: 13px; font-style: normal; }
