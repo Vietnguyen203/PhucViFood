@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { HomeIcon } from "./Icon";
+import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
+
+const SOCIALS: Array<[SocialKey, string]> = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"]];
 
 /** Từ cỡ này trở lên (máy tính bảng, máy tính) các cột chân trang luôn mở; nhỏ hơn thì thu gọn thành mục bấm mở. */
 const WIDE_QUERY = "(min-width: 600px)";
@@ -45,18 +48,11 @@ export function HomeFooter() {
           <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
           <p>Gìn giữ hương vị Việt, trao gửi niềm vui trong từng sản phẩm.</p>
           <div>
-            <a href="#facebook" aria-label="Facebook">
-              <HomeIcon name="facebook" size={16} />
-            </a>
-            <a href="#instagram" aria-label="Instagram">
-              <HomeIcon name="instagram" size={16} />
-            </a>
-            <a href="#tiktok" aria-label="TikTok">
-              <HomeIcon name="tiktok" size={16} />
-            </a>
-            <a href="#youtube" aria-label="YouTube">
-              <HomeIcon name="youtube" size={16} />
-            </a>
+            {SOCIALS.filter(([key]) => SOCIAL_LINKS[key]).map(([key, label]) => (
+              <a key={key} href={SOCIAL_LINKS[key]} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                <HomeIcon name={key as "facebook" | "instagram" | "tiktok" | "youtube"} size={16} />
+              </a>
+            ))}
           </div>
         </div>
         <FooterSection title="Khám phá" wide={wide}>

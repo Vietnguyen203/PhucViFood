@@ -1,0 +1,10 @@
+/** Kênh mạng xã hội chính thức của Phúc Vị (chân trang trang chủ và trang CTV). Kênh chưa có link thì để rỗng: nút bị ẩn. */
+export const SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com/phucvifoods",
+  instagram: "",
+  tiktok: "",
+  youtube: "",
+  zalo: "",
+} as const;
+
+export type SocialKey = keyof typeof SOCIAL_LINKS;
