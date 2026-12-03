@@ -176,8 +176,8 @@
   margin: 17px 0 15px;
   color: var(--home-dark-red);
   font:
-    400 43px/1.07 "DM Serif Display",
-    serif;
+    700 43px/1.07 "Be Vietnam Pro",
+    sans-serif;
   letter-spacing: -0.02em;
 }
 .home-hero-content h1 > span {
@@ -301,8 +301,8 @@
   margin: 11px 0 8px;
   color: var(--home-dark-red);
   font:
-    400 31px/1.2 "DM Serif Display",
-    serif;
+    700 31px/1.2 "Be Vietnam Pro",
+    sans-serif;
 }
 .home-section-heading p {
   margin: 0;
@@ -316,11 +316,30 @@
 .home-product-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 22px 10px;
+  gap: 18px 12px;
 }
+/* Thẻ sản phẩm nổi trên nền: viền bo mềm, bóng nhẹ; rê chuột thì nhấc lên, bóng đậm, ảnh phóng nhẹ. Hiện dần khi tải. */
 .home-product-card {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 12px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 2px 10px #4a0a0d12, 0 0 0 1px #4a0a0d0d;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  animation: homeCardRise 0.6s ease both;
 }
+.home-product-card:nth-child(2) { animation-delay: 0.06s; }
+.home-product-card:nth-child(3) { animation-delay: 0.12s; }
+.home-product-card:nth-child(4) { animation-delay: 0.18s; }
+.home-product-card:nth-child(n+5) { animation-delay: 0.24s; }
+.home-product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 36px #4a0a0d26, 0 0 0 1px #d9a74a66;
+}
+@keyframes homeCardRise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: none; } }
+@media (prefers-reduced-motion: reduce) { .home-product-card { animation: none; transition: none; } .home-product-card:hover { transform: none; } }
 .home-product-image {
   aspect-ratio: 0.82;
   position: relative;
@@ -328,14 +347,30 @@
   border-radius: 14px;
   background: #eee3d6;
 }
-.home-product-image > img {
+.home-product-image > a { display: block; width: 100%; height: 100%; }
+/* Ảnh nằm trong link: phủ kín khung (trước đây chỉ khớp ảnh con trực tiếp nên ảnh vuông để thừa nền phía dưới). */
+.home-product-image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: 0.5s;
+  transition: transform 0.6s ease;
 }
-.home-product-card:hover .home-product-image > img {
-  transform: scale(1.04);
+.home-product-card:hover .home-product-image img {
+  transform: scale(1.07);
+}
+/* Vệt sáng lướt qua ảnh khi rê chuột. */
+.home-product-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, #ffffff59 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.home-product-card:hover .home-product-image::after {
+  transform: translateX(110%);
+  transition: transform 0.9s ease;
 }
 .home-product-image > span {
   position: absolute;
@@ -362,7 +397,10 @@
   color: var(--home-red);
 }
 .home-product-info {
-  padding: 12px 2px 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 12px 6px 0;
 }
 .home-rating {
   display: flex;
@@ -389,6 +427,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  margin-bottom: 11px;
 }
 .home-price strong {
   color: var(--home-red);
@@ -405,7 +444,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  margin-top: 11px;
+  margin-top: auto; /* nút luôn nằm đáy thẻ, các thẻ trong hàng thẳng nhau */
   border: 1px solid #dfd0c6;
   border-radius: 9px;
   background: #fff;
@@ -461,7 +500,7 @@
 }
 .home-story-visual strong {
   color: #f0cb71;
-  font: 400 30px "DM Serif Display";
+  font: 700 30px "Be Vietnam Pro";
 }
 .home-story-visual span {
   font-size: 12px;
@@ -479,7 +518,7 @@
 .home-story-copy h2 {
   margin: 13px 0 17px;
   color: var(--home-dark-red);
-  font: 400 34px/1.15 "DM Serif Display";
+  font: 700 34px/1.15 "Be Vietnam Pro";
 }
 .home-story-copy > p {
   color: #7c6763;
@@ -560,7 +599,7 @@
 }
 .home-partner-cta h2 {
   margin: 8px 0 10px;
-  font: 400 32px/1.13 "DM Serif Display";
+  font: 700 32px/1.13 "Be Vietnam Pro";
 }
 .home-partner-cta p {
   max-width: 560px;
@@ -650,7 +689,7 @@
 .home-article-card h3 {
   margin: 0;
   color: #462628;
-  font: 400 19px/1.4 "DM Serif Display";
+  font: 700 19px/1.4 "Be Vietnam Pro";
 }
 .home-article-card > p {
   margin: 8px 0;
@@ -896,9 +935,11 @@
   .home-section-heading p {
     font-size: 15px;
   }
+  /* Cột cỡ cố định và căn giữa: ít sản phẩm vẫn nằm giữa trang, nhiều thì tối đa 4 cột. */
   .home-product-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 270px));
+    justify-content: center;
+    gap: 24px;
   }
   .home-product-info h3 {
     font-size: 16px;
@@ -990,18 +1031,19 @@
 
 /* ───────── Banner trang chủ: chỉ ảnh, khung lớn bên trái và ô khuyến mãi bên phải ───────── */
 .home-banner {
-  max-width: 1240px;
+  /* Rộng gần hết màn hình (chừa lề 24px), cao theo bề ngang để ảnh không bị bẹt trên màn rộng. */
+  max-width: 1680px;
   margin: 18px auto 0;
-  padding: 0 18px;
+  padding: 0 24px;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); /* banner chính rộng gấp 3 cột ô nhỏ bên phải */
   /* Một hàng đúng bằng chiều cao khung: không có dòng này thì ảnh cao hơn khung làm hàng giãn ra, banner tràn xuống đè lên hàng ô tròn bên dưới. */
   grid-template-rows: minmax(0, 1fr);
-  gap: 16px;
-  height: 520px;
+  gap: 18px;
+  height: clamp(400px, 29vw, 560px);
 }
 .home-banner.no-side { grid-template-columns: minmax(0, 1fr); }
-.home-banner-main { position: relative; min-width: 0; border-radius: 18px; overflow: hidden; background: #efe1c9; }
+.home-banner-main { position: relative; min-width: 0; border-radius: 28px; overflow: hidden; background: #efe1c9; }
 .home-banner-skeleton { animation: homePulse 1.4s ease-in-out infinite; }
 @keyframes homePulse { 50% { opacity: 0.6; } }
 .home-banner-link { display: block; width: 100%; height: 100%; }
@@ -1009,7 +1051,7 @@
 .home-banner-main img { animation: homeFade 0.55s ease; }
 a.home-banner-link, a.home-banner-tile { cursor: pointer; }
 .home-banner-link:focus-visible, .home-banner-tile:focus-visible { outline: 3px solid var(--home-gold); outline-offset: -3px; }
-.home-banner-controls { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 999px; background: #4a0a0d66; }
+.home-banner-controls { position: absolute; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 999px; background: #4a0a0d66; }
 .home-banner-controls > button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fffde8; color: var(--home-red); cursor: pointer; }
 .home-banner-controls > button:first-child svg { transform: rotate(90deg); }
 .home-banner-controls > button:last-child svg { transform: rotate(-90deg); }
@@ -1019,7 +1061,7 @@ a.home-banner-link, a.home-banner-tile { cursor: pointer; }
 .home-banner-side { display: grid; gap: 16px; min-width: 0; }
 .home-banner-side.count-2 { grid-template-rows: 1fr 1fr; }
 .home-banner-side.count-1 { grid-template-rows: 1fr; }
-.home-banner-tile { display: block; min-height: 0; border-radius: 18px; overflow: hidden; background: #efe1c9; transition: transform 0.2s, box-shadow 0.2s; }
+.home-banner-tile { display: block; min-height: 0; border-radius: 24px; overflow: hidden; background: #efe1c9; transition: transform 0.2s, box-shadow 0.2s; }
 a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #4a0a0d26; }
 @media (max-width: 899px) {
   .home-banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; margin-top: 12px; }
@@ -1028,8 +1070,10 @@ a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px 
   .home-banner-side.count-1 { grid-template-columns: 1fr; }
   .home-banner-tile { aspect-ratio: 2 / 1; }
   .home-banner-side { gap: 10px; }
+  .home-banner { padding: 0 16px; gap: 10px; }
+  .home-banner-main { border-radius: 22px; }
+  .home-banner-tile { border-radius: 18px; }
 }
-@media (min-width: 1300px) { .home-banner { height: 580px; } }
 
 /* ───────── KOL & KOC ───────── */
 .home-creator-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }

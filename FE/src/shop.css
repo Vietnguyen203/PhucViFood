@@ -79,7 +79,7 @@
 
 /* ───────── Trang thanh toán, tra cứu ───────── */
 .shop-page { max-width: 1120px; margin: 0 auto; padding: 36px 18px 70px; font-size: 14px; }
-.shop-title { margin: 0 0 22px; color: var(--shop-dark-red); font: 400 32px/1.2 "DM Serif Display", serif; }
+.shop-title { margin: 0 0 22px; color: var(--shop-dark-red); font: 700 32px/1.2 "Be Vietnam Pro", sans-serif; }
 .shop-card { padding: 22px; border: 1px solid var(--shop-line); border-radius: 16px; background: #fff; box-shadow: 0 8px 26px #4a0a0d0d; }
 .shop-card h2 { margin: 26px 0 12px; color: var(--shop-dark-red); font-size: 16px; }
 .shop-card h2:first-child { margin-top: 0; }

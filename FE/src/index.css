@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Serif+Display&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -196,8 +196,8 @@ img {
   margin: 19px 0 16px;
   color: var(--dark-red);
   font:
-    400 40px/1.09 "DM Serif Display",
-    serif;
+    700 40px/1.09 "Be Vietnam Pro",
+    sans-serif;
   letter-spacing: -0.02em;
 }
 .hero h1 span {
@@ -467,8 +467,8 @@ img {
   margin: 12px 0 10px;
   color: var(--dark-red);
   font:
-    400 31px/1.2 "DM Serif Display",
-    serif;
+    700 31px/1.2 "Be Vietnam Pro",
+    sans-serif;
 }
 .section-heading p {
   margin: 0;
@@ -1026,7 +1026,7 @@ img {
 }
 .tier-rate strong {
   color: var(--red);
-  font: 400 44px "DM Serif Display";
+  font: 700 44px "Be Vietnam Pro";
 }
 .tier-rate span {
   color: #6d5753;
@@ -1089,7 +1089,7 @@ img {
   right: 18px;
   top: 12px;
   color: #e3b04b35;
-  font: 70px/1 "DM Serif Display";
+  font: 700 70px/1 "Be Vietnam Pro";
 }
 .testimonial-card > p {
   min-height: 80px;
@@ -1253,7 +1253,7 @@ img {
 }
 .final-cta h2 {
   margin: 8px 0;
-  font: 400 31px "DM Serif Display";
+  font: 700 31px "Be Vietnam Pro";
 }
 .final-cta p {
   margin: 0;
