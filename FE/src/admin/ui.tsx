@@ -21,6 +21,14 @@ export function useList<T>(path: string, query: ListQuery) {
   return state;
 }
 
+function fromUrl<F extends Record<string, string>>(initial: F): F {
+  if (typeof window === "undefined") return initial;
+  const p = new URLSearchParams(window.location.search);
+  const out = { ...initial };
+  for (const k of Object.keys(initial)) { const v = p.get(k); if (v !== null) (out as Record<string, string>)[k] = v; }
+  return out;
+}
+
 /** Trạng thái bộ lọc + trang cho một màn danh sách. Đổi bộ lọc thì về trang 1. */
 export function useListFilters<F extends Record<string, string>>(initial: F, pageSize = 20) {
   const [filters, setFilters] = useState<F>(initial);
