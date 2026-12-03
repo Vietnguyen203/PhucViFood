@@ -27,6 +27,8 @@ export interface AppConfig {
   mail: MailConfig;
   /** Thanh toán VNPay; null = chưa cấu hình (khách không chọn được VNPay). */
   vnpay: VnpayConfig | null;
+  /** Khóa API SePay gửi kèm webhook (header "Authorization: Apikey ..."); null = chưa bật xác nhận chuyển khoản tự động. */
+  sepayWebhookKey: string | null;
 }
 
 export interface VnpayConfig {
@@ -90,6 +92,10 @@ export function loadConfig(env: Env = process.env): AppConfig {
     if (tmnCode && hashSecret) vnpay = { tmnCode, hashSecret, payUrl, returnUrl };
   }
 
+  // SePay: khóa do mình tự đặt và khai báo ở trang Webhooks của SePay. Không đặt = tắt (admin đối soát tay như cũ).
+  const sepayWebhookKey = (env.SEPAY_WEBHOOK_KEY ?? '').trim() || null;
+  if (sepayWebhookKey && sepayWebhookKey.length < 16) problems.push('SEPAY_WEBHOOK_KEY phải dài ít nhất 16 ký tự');
+
   if (problems.length) throw new Error(`Cấu hình không hợp lệ:\n - ${problems.join('\n - ')}`);
 
   return {
@@ -106,5 +112,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     orderExpiryIntervalMs: expiryInterval,
     mail,
     vnpay,
+    sepayWebhookKey,
   };
 }

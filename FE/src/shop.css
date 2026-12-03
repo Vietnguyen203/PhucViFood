@@ -151,6 +151,11 @@
 .shop-transfer dt { color: var(--shop-muted); }
 .shop-transfer dd { margin: 0; text-align: right; }
 .shop-transfer p { margin: 0; font-size: 13px; }
+.shop-transfer-qr { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; }
+.shop-transfer-qr img { flex: none; width: 160px; height: 160px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px #4a0a0d14; object-fit: contain; }
+.shop-transfer-qr span { font-size: 13px; color: var(--shop-muted); line-height: 1.5; }
+@media (max-width: 520px) { .shop-transfer-qr { flex-direction: column; text-align: center; } .shop-transfer-qr img { width: 200px; height: 200px; } }
+.shop-paid-banner { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #e8f6ec; color: #1d6b36; font-weight: 600; }
 .shop-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .shop-table th { padding: 8px 6px; border-bottom: 1px solid var(--shop-line); color: var(--shop-muted); font-weight: 600; text-align: left; }
 .shop-table td { padding: 10px 6px; border-bottom: 1px solid var(--shop-line); }

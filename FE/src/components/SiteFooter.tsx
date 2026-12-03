@@ -81,7 +81,7 @@ export function HomeFooter() {
           </p>
           <p>
             <HomeIcon name="mail" size={16} />
-            hello@phucvifoods.vn
+            hwingroup.hn@gmail.com
           </p>
         </FooterSection>
       </div>

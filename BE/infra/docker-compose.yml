@@ -191,6 +191,8 @@ services:
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       VNPAY_URL: ${VNPAY_URL:-}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
+      # SePay (tùy chọn): khóa API của webhook xác nhận chuyển khoản tự động; bỏ trống = admin đối soát tay.
+      SEPAY_WEBHOOK_KEY: ${SEPAY_WEBHOOK_KEY:-}
     depends_on: *depends-infra
     healthcheck: *healthcheck
 

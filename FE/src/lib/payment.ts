@@ -20,3 +20,13 @@ export function isPaymentGatewayUrl(url: string): boolean {
 export function hasVnpayParams(search: string): boolean {
   return new URLSearchParams(search).has('vnp_SecureHash');
 }
+
+/**
+ * Ảnh mã VietQR (dịch vụ ảnh QR của SePay) điền sẵn tài khoản, số tiền và nội dung. Nội dung bỏ dấu gạch (một số ngân hàng
+ * không nhận ký tự đặc biệt trong QR); backend vẫn nhận ra mã đơn có hoặc không có gạch. `bank` là tên ngân hàng admin cấu hình
+ * (vd Vietcombank, MBBank, ACB), cần đúng tên viết tắt trong danh sách ngân hàng của SePay.
+ */
+export function transferQrUrl(t: { bankName: string; accountNo: string; amount: number; content: string }): string {
+  const q = new URLSearchParams({ acc: t.accountNo.replace(/\s/g, ''), bank: t.bankName.trim(), amount: String(t.amount), des: t.content.replace(/[^A-Za-z0-9]/g, ''), template: 'compact' });
+  return `https://qr.sepay.vn/img?${q.toString()}`;
+}

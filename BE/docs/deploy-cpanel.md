@@ -26,7 +26,7 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
 ## Cập nhật
 
 - Backend: build lại, tải zip đè vào `phucvi-api` (giữ `.env`), *Restart*.
-- Migration mới: chạy `prisma migrate deploy` của service đó với URL Neon, trước khi restart.
+- Migration mới: `pnpm hosting:migrate` (áp migration còn thiếu lên 6 database Neon theo `.env.hosting`), trước khi tải backend mới và restart.
 - Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
 
 ## Thư
@@ -40,3 +40,11 @@ Gửi qua hộp thư của hosting (SMTP cổng 465, `MAIL_TRANSPORT=smtp` và c
 - **Khôi phục database**: tải artifact về, giải mã rồi khôi phục từng database:
   `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in phucvi-db-<ngày>.tar.gz.enc -out db.tar.gz` (nhập mật khẩu), giải nén ra `<service>_db.dump`, rồi
   `pg_restore --no-owner --no-acl --clean --if-exists -d "<URL Neon của database đó>" user_db.dump`.
+
+## Chuyển khoản tự động (SePay)
+
+SePay theo dõi tài khoản ngân hàng nhận tiền và gọi webhook khi có giao dịch; backend tìm mã đơn trong nội dung, đủ tiền thì tự ghi nhận đã thanh toán (giao dịch nào cũng được lưu, xem ở Admin > Giao dịch ngân hàng).
+
+1. Đặt `SEPAY_WEBHOOK_KEY` (chuỗi ngẫu nhiên >= 16 ký tự) trong `.env` của app, Restart.
+2. my.sepay.vn: liên kết tài khoản ngân hàng (trùng tài khoản trong Admin > Cấu hình bán hàng). Mục Webhooks > Thêm: sự kiện *Có tiền vào*, URL `https://<tên miền>/api/public/payments/sepay`, kiểu chứng thực *API Key* với đúng chuỗi ở bước 1.
+3. Tên ngân hàng trong cấu hình bán hàng phải là tên viết tắt SePay nhận (vd Vietcombank, MBBank, ACB, Techcombank) để ảnh QR ở trang đơn hiện đúng.

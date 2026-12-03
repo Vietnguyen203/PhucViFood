@@ -13,7 +13,7 @@ export const ROUTE_PREFIXES: Record<ServiceName, readonly string[]> = {
   ],
   tracking: ['/public/tracking', '/me/stats'],
   catalog: ['/public/categories', '/public/products', '/public/uploads', '/public/banners', '/public/creators', '/public/videos', '/public/shortcuts', '/public/articles', '/public/seo', '/categories', '/products', '/banners', '/creators', '/videos', '/shortcuts', '/articles'],
-  ordering: ['/public/orders', '/public/payments', '/public/vouchers', '/vouchers', '/orders', '/me/orders', '/my-orders', '/order-settings'],
+  ordering: ['/public/orders', '/public/payments', '/public/vouchers', '/vouchers', '/orders', '/me/orders', '/my-orders', '/order-settings', '/bank-transactions'],
   customer: ['/customers', '/customer-settings'],
 };
 

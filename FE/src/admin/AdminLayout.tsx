@@ -8,7 +8,7 @@ import "./admin.css";
 
 const NAV: NavGroup[] = [
   { group: "Tổng quan", items: [["/admin", "Tổng quan"], ["/admin/reports", "Báo cáo"]] },
-  { group: "Bán hàng", items: [["/admin/orders", "Đơn hàng"], ["/admin/vouchers", "Mã giảm giá"], ["/admin/care-queue", "Hàng chờ CSKH"], ["/admin/customers", "Khách hàng"]] },
+  { group: "Bán hàng", items: [["/admin/orders", "Đơn hàng"], ["/admin/vouchers", "Mã giảm giá"], ["/admin/bank-transactions", "Giao dịch ngân hàng"], ["/admin/care-queue", "Hàng chờ CSKH"], ["/admin/customers", "Khách hàng"]] },
   { group: "Sản phẩm", items: [["/admin/products", "Sản phẩm"], ["/admin/categories", "Danh mục"]] },
   { group: "Nội dung", items: [["/admin/banners", "Banner trang chủ"], ["/admin/shortcuts", "Ô tròn trang chủ"], ["/admin/articles", "Bài viết"], ["/admin/creators", "KOL / KOC"], ["/admin/videos", "Video trang chủ"]] },
   { group: "Cộng tác viên", items: [["/admin/affiliates", "Cộng tác viên"], ["/admin/commissions", "Hoa hồng"], ["/admin/payout-requests", "Yêu cầu rút tiền"], ["/admin/payouts", "Đợt chi trả"], ["/admin/adjustments", "Khoản trừ"]] },

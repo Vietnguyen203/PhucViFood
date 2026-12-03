@@ -35,7 +35,7 @@ const PAGES: Record<string, Info> = {
         <dl className="shop-info-dl">
           <dt>Địa chỉ</dt><dd>Khu đồ thị The Manor Central Park, Xã Thanh Liệt, Huyện Thanh Trì, TP Hà Nội, Hanoi, Vietnam, Hanoi, Vietnam, Hanoi, Vietnam</dd>
           <dt>Điện thoại</dt><dd>097 265 82 93</dd>
-          <dt>Email</dt><dd>hello@phucvifoods.vn</dd>
+          <dt>Email</dt><dd>hwingroup.hn@gmail.com</dd>
         </dl>
         <p>Khi hỏi về đơn hàng, vui lòng cung cấp mã đơn và số điện thoại đặt hàng để chúng tôi hỗ trợ nhanh hơn. Bạn cũng có thể tự <Link to="/orders">tra cứu đơn hàng</Link>.</p>
       </>

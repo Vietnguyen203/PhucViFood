@@ -5,7 +5,7 @@ import { HomeHeader } from "../components/SiteHeader";
 import { ApiError, describeError } from "../lib/api";
 import { formatVnd } from "../lib/money";
 import { cancelOrder, confirmReceived, lookupOrder, requestPayUrl } from "../lib/orders";
-import { isPaymentGatewayUrl, paymentStatusLabel } from "../lib/payment";
+import { isPaymentGatewayUrl, paymentStatusLabel, transferQrUrl } from "../lib/payment";
 import type { OrderStatus, PaymentStatus, PublicOrder } from "../lib/types";
 import { LAST_ORDER_KEY } from "./CheckoutPage";
 import { useDocumentTitle } from "../lib/pageTitle";
@@ -48,6 +48,23 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
   const canConfirm = order.status === "DELIVERED";
   const stepIndex = STEPS.indexOf(order.status);
   const online = order.onlinePayment && canCancel ? order.onlinePayment : null; // đơn VNPay chưa trả và còn giữ hàng
+  const [justPaid, setJustPaid] = useState(false);
+
+  // Đang chờ chuyển khoản: hỏi lại trạng thái mỗi 5 giây (khi tab đang mở) để vừa nhận tiền là trang đổi ngay sang "Đã thanh toán"
+  // (cửa hàng bật xác nhận tự động qua SePay). Dừng khi đơn hết chờ hoặc rời trang.
+  useEffect(() => {
+    if (!t || !canCancel) return;
+    let stopped = false;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void lookupOrder(order.code, phone).then((fresh) => {
+        if (stopped || fresh.paymentStatus === order.paymentStatus) return;
+        if (fresh.paymentStatus === "PAID") setJustPaid(true);
+        onChange(fresh);
+      }).catch(() => { /* lỗi mạng tạm thời: lần sau hỏi lại */ });
+    }, 5000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [t, canCancel, order.code, order.paymentStatus, phone, onChange]);
 
   /** Lấy link mới (có chữ ký, hết hạn theo đơn) rồi đưa khách sang cổng thanh toán. */
   async function payNow() {
@@ -100,9 +117,15 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
         </section>
       )}
 
+      {justPaid && <p className="shop-paid-banner" role="status">Đã nhận thanh toán. Cảm ơn bạn! Phúc Vị sẽ chuẩn bị và giao hàng sớm nhất.</p>}
+
       {t && (
         <section className="shop-transfer">
           <h3>Thông tin chuyển khoản</h3>
+          <div className="shop-transfer-qr">
+            <img src={transferQrUrl(t)} alt={`Mã QR chuyển khoản ${formatVnd(t.amount)} cho đơn ${order.code}`} width={220} height={220} loading="lazy" />
+            <span>Mở ứng dụng ngân hàng, quét mã để chuyển đúng số tiền và nội dung. Trang này tự cập nhật khi nhận được tiền.</span>
+          </div>
           <dl>
             <div><dt>Ngân hàng</dt><dd>{t.bankName}</dd></div>
             <div><dt>Số tài khoản</dt><dd>{t.accountNo}</dd></div>

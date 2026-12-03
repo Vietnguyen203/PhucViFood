@@ -39,6 +39,12 @@ export enum ContactChannelCode { CALL = 1, ZALO = 2, SMS = 3 }
 export enum CreatorKindCode { KOL = 1, KOC = 2 }
 export enum BannerSlotCode { MAIN = 1, SIDE = 2 }
 export enum StockMovementReasonCode { ORDER_PLACED = 1, ORDER_CANCELLED = 2, ADMIN_ADJUSTMENT = 3 }
+/**
+ * Kết quả đối chiếu giao dịch ngân hàng (ordering.bank_transactions.result, webhook SePay): MATCHED tự ghi nhận đã thanh toán;
+ * NO_ORDER không tìm thấy mã đơn; AMOUNT_MISMATCH chuyển thiếu; NOT_PAYABLE đơn không chờ chuyển khoản (đã trả, đã hủy...);
+ * IGNORED tiền ra hoặc khác tài khoản nhận. Ba loại giữa cần admin xem.
+ */
+export enum BankTransactionResultCode { MATCHED = 1, NO_ORDER = 2, AMOUNT_MISMATCH = 3, NOT_PAYABLE = 4, IGNORED = 5 }
 
 /** Chuyển qua lại giữa tên chuỗi (dùng ngoài DB) và mã số (lưu trong DB). */
 export interface EnumCodec<Name extends string> {
@@ -106,3 +112,4 @@ export const ContactChannelCodec = createCodec(ContactChannelCode);
 export const StockMovementReasonCodec = createCodec(StockMovementReasonCode);
 export const BannerSlotCodec = createCodec(BannerSlotCode);
 export const CreatorKindCodec = createCodec(CreatorKindCode);
+export const BankTransactionResultCodec = createCodec(BankTransactionResultCode);

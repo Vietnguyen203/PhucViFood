@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasVnpayParams, isPaymentGatewayUrl, paymentStatusLabel } from './payment';
+import { hasVnpayParams, isPaymentGatewayUrl, paymentStatusLabel, transferQrUrl } from './payment';
 
 describe('nhãn thanh toán', () => {
   it('chưa trả: VNPay là chờ thanh toán online, chuyển khoản là chờ chuyển khoản', () => {
@@ -26,5 +26,13 @@ describe('trang kết quả', () => {
     expect(hasVnpayParams('?vnp_Amount=100&vnp_SecureHash=abc')).toBe(true);
     expect(hasVnpayParams('?vnp_Amount=100')).toBe(false);
     expect(hasVnpayParams('')).toBe(false);
+  });
+});
+
+describe('mã QR chuyển khoản', () => {
+  it('điền tài khoản, số tiền, nội dung không dấu gạch', () => {
+    const u = new URL(transferQrUrl({ bankName: ' Vietcombank ', accountNo: '0123 456 789', amount: 270000, content: 'PV-261127-AB12' }));
+    expect(u.origin + u.pathname).toBe('https://qr.sepay.vn/img');
+    expect(Object.fromEntries(u.searchParams)).toEqual({ acc: '0123456789', bank: 'Vietcombank', amount: '270000', des: 'PV261127AB12', template: 'compact' });
   });
 });

@@ -3,6 +3,7 @@
 //   node BE/services/standalone/copy-to-hosting.mjs files   đóng gói ảnh tải lên và ảnh CCCD thành zip để tải lên hosting
 //   node BE/services/standalone/copy-to-hosting.mjs env     tạo release/hosting.env (tải lên thư mục app, đổi tên thành .env):
 //        điền sẵn từ hosting.env.example + 6 database của .env.hosting + khóa JWT/INTERNAL_API_KEY của .env ở gốc repo
+//   node BE/services/standalone/copy-to-hosting.mjs migrate áp migration mới lên 6 database của hosting (trước khi tải backend mới)
 //
 // Bước "db" đọc địa chỉ database đích từ BE/services/standalone/.env.hosting (tự tạo, KHÔNG đưa lên git), gồm 6 dòng:
 //   USER_DATABASE_URL=postgresql://...  AFFILIATE_DATABASE_URL=...  CATALOG_DATABASE_URL=...
@@ -113,12 +114,29 @@ function buildHostingEnv() {
   console.log(`Đã tạo ${path.relative(process.cwd(), out)}: tải lên thư mục app trên hosting, đổi tên thành .env, quyền 600.`);
 }
 
+/**
+ * Áp các migration còn thiếu lên 6 database của hosting (prisma migrate deploy của từng service, địa chỉ từ .env.hosting).
+ * Chỉ chạy migration mới (đã áp rồi thì bỏ qua); chạy trước khi tải bản backend mới lên.
+ */
+function migrateHosting() {
+  const env = readEnvFile(path.join(here, '.env.hosting'));
+  for (const svc of Object.keys(DBS)) {
+    const key = `${svc.toUpperCase()}_DATABASE_URL`;
+    if (!env[key]) throw new Error(`.env.hosting thiếu ${key}`);
+    const cli = path.resolve(here, '..', svc, 'node_modules', 'prisma', 'build', 'index.js');
+    console.log(`\n== ${svc}`);
+    const r = spawnSync(process.execPath, [cli, 'migrate', 'deploy'], { cwd: path.resolve(here, '..', svc), stdio: 'inherit', env: { ...process.env, [key]: directUrl(env[key]) } });
+    if (r.status !== 0) throw new Error(`Migration của ${svc} lỗi`);
+  }
+}
+
 const cmd = process.argv[2];
 try {
   if (cmd === 'db') await copyDatabases();
   else if (cmd === 'files') exportFiles();
   else if (cmd === 'env') buildHostingEnv();
-  else { console.error('Dùng: node copy-to-hosting.mjs db | files | env'); process.exit(1); }
+  else if (cmd === 'migrate') migrateHosting();
+  else { console.error('Dùng: node copy-to-hosting.mjs db | files | env | migrate'); process.exit(1); }
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);

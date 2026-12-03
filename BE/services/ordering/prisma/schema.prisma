@@ -25,6 +25,7 @@ datasource db {
 //   orders.received_by:      1 CUSTOMER, 2 ADMIN
 //   order_status_history.actor_type: 1 SYSTEM, 2 CUSTOMER, 3 ADMIN
 //   care_notes.contact_channel: 1 CALL, 2 ZALO, 3 SMS
+//   bank_transactions.result: 1 MATCHED, 2 NO_ORDER, 3 AMOUNT_MISMATCH, 4 NOT_PAYABLE, 5 IGNORED
 
 model Order {
   id                String               @id @default(uuid(7)) @db.Uuid
@@ -177,5 +178,30 @@ model Voucher {
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("vouchers")
+  @@schema("ordering")
+}
+
+/// Giao dịch ngân hàng SePay báo về (webhook). Mỗi giao dịch một dòng (sepay_id duy nhất: SePay gửi lại không ghi trùng).
+/// Kết quả đối chiếu với đơn ở cột result; dòng chưa khớp để admin xử lý tay.
+model BankTransaction {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  sepayId         BigInt    @unique @map("sepay_id")
+  gateway         String
+  accountNumber   String    @map("account_number")
+  transferType    String    @map("transfer_type") // in | out
+  amount          BigInt
+  content         String
+  referenceCode   String?   @map("reference_code")
+  transactionAt   DateTime  @map("transaction_at") @db.Timestamptz(6)
+  /// Mã đơn tìm được trong nội dung (kể cả khi không khớp đơn nào) và đơn tương ứng nếu có.
+  orderCode       String?   @map("order_code")
+  orderId         String?   @map("order_id") @db.Uuid
+  result          Int       @db.SmallInt // BankTransactionResultCode
+  note            String?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([result, createdAt])
+  @@index([orderId])
+  @@map("bank_transactions")
   @@schema("ordering")
 }

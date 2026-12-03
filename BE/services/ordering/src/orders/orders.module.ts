@@ -8,7 +8,8 @@ import { SettingsService } from '../settings/settings.service';
 import { AdminStatsService } from '../stats/admin-stats.service';
 import { OrderStatsService } from '../stats/order-stats.service';
 import { CustomerStatsController, InternalOrdersController } from '../stats/stats.controller';
-import { PaymentOptionsController, VnpayController } from '../payments/payments.controller';
+import { BankTransactionsController, PaymentOptionsController, SepayController, VnpayController } from '../payments/payments.controller';
+import { SepayService } from '../payments/sepay.service';
 import { VnpayService } from '../payments/vnpay.service';
 import { AdminOrdersController, AffiliateOrdersController, MyOrdersController, PublicOrdersController } from './orders.controller';
 import { OrderExpiryService } from './order-expiry.service';
@@ -16,9 +17,9 @@ import { OrderPlacementService } from './order-placement.service';
 import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
 
 @Module({
-  controllers: [PaymentOptionsController, VnpayController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, MyOrdersController, CustomerStatsController, InternalOrdersController, OrderSettingsController],
+  controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, MyOrdersController, CustomerStatsController, InternalOrdersController, OrderSettingsController],
   providers: [
-    AdminStatsService, VnpayService,
+    AdminStatsService, VnpayService, SepayService,
     OrderPlacementService, OrdersService, AffiliateOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
     CatalogClient, AffiliateClient, CustomerClient, InternalKeyGuard,
     { provide: MAILER, useFactory: (config: AppConfig) => createMailer(config.mail), inject: [APP_CONFIG] },

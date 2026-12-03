@@ -20,6 +20,7 @@ import { FakeDownstream, type FakeProduct } from './fake-downstream';
 
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
 const KEYS = generateJwtKeyPair();
+const SEPAY_KEY = 'it-sepay-webhook-key-1234567890';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
 const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/ordering_db';
@@ -90,7 +91,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       ORDER_EXPIRY_ENABLED: 'false', // test gọi runOnce() trực tiếp, không để job tự chạy xen vào
       DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '2', DOWNSTREAM_RETRY_BASE_MS: '10',
       MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
-      VNPAY_TMN_CODE: 'ITTMN001', VNPAY_HASH_SECRET: VNPAY_SECRET,
+      VNPAY_TMN_CODE: 'ITTMN001', VNPAY_HASH_SECRET: VNPAY_SECRET, SEPAY_WEBHOOK_KEY: SEPAY_KEY,
       CATALOG_URL: `${fake.url}/catalog/api`, AFFILIATE_URL: `${fake.url}/affiliate/api`, CUSTOMER_URL: `${fake.url}/customer/api`,
     });
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
@@ -108,6 +109,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   beforeEach(() => fake.reset());
 
   afterAll(async () => {
+    await prisma.$executeRawUnsafe(`DELETE FROM ordering.bank_transactions WHERE content LIKE '%ITSEPAY%'`);
     await prisma.$executeRawUnsafe(`DELETE FROM ordering.outbox_events WHERE aggregate_id IN (SELECT id FROM ordering.orders WHERE ship_name LIKE 'IT %')`);
     await prisma.$executeRawUnsafe(`DELETE FROM ordering.orders WHERE ship_name LIKE 'IT %'`);
     await app.close();
@@ -1107,7 +1109,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     });
 
     it('tùy chọn thanh toán cho giao diện: VNPay đang bật', async () => {
-      expect((await api('GET', '/public/payments/options')).body.data).toEqual({ vnpay: true });
+      expect((await api('GET', '/public/payments/options')).body.data).toEqual({ vnpay: true, autoBankConfirm: true });
     });
   });
 
@@ -1252,6 +1254,79 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const r = await place({ items: item(150_000) });
       expect(r.body.data).toMatchObject({ voucherCode: null, discountAmount: 0 });
       expect(Number(r.body.data.totalAmount)).toBe(150_000 + Number(r.body.data.shippingFee));
+    });
+  });
+  // ═════════════════════════ Chuyển khoản tự động qua SePay ═════════════════════════
+  describe('xác nhận chuyển khoản qua SePay', () => {
+    let nextId = 9_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
+    /** Giao dịch như SePay gửi. Nội dung có "ITSEPAY" để dọn sau test. */
+    const txn = (content: string, amount: number, over: Record<string, unknown> = {}) => ({
+      id: nextId++, gateway: 'Vietcombank', transactionDate: '2026-12-03 14:02:37', accountNumber: '0011000000000', code: null,
+      content: `ITSEPAY ${content}`, transferType: 'in', transferAmount: amount, accumulated: 0, subAccount: null, referenceCode: 'FT26337', description: '', ...over,
+    });
+    const hook = (body: unknown, key: string | null = SEPAY_KEY) => api('POST', '/public/payments/sepay', { body, headers: key === null ? {} : { authorization: `Apikey ${key}` } });
+    const placeQr = async (price = 200_000) => {
+      const r = await place({ payment: 'BANK_QR', items: [{ productId: product({ price }).id, quantity: 1 }] });
+      expect(r.status).toBe(201);
+      const o = await dbOrder(r.body.data.code);
+      return { code: o.code, id: o.id, total: Number(o.totalAmount) };
+    };
+    const payStatus = async (code: string) => PaymentStatusCodec.toName((await dbOrder(code)).paymentStatus);
+    const saved = async (sepayId: number) => prisma.bankTransaction.findUnique({ where: { sepayId: BigInt(sepayId) } });
+
+    it('đủ tiền, mã đơn trong nội dung (ngân hàng bỏ dấu gạch): tự ghi nhận đã thanh toán, có lịch sử, lưu giao dịch', async () => {
+      const o = await placeQr();
+      const body = txn(`MBVCB.123 ${o.code.replace(/-/g, '')} CHUYEN TIEN`, o.total);
+      const r = await hook(body);
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ success: true, data: { result: 'MATCHED', orderCode: o.code } });
+      expect(await payStatus(o.code)).toBe('PAID');
+      const t = await saved(body.id);
+      expect(t).toMatchObject({ orderId: o.id, orderCode: o.code, amount: BigInt(o.total), result: 1 });
+      expect(t!.transactionAt.toISOString()).toBe('2026-12-03T07:02:37.000Z');
+      const history = await prisma.orderStatusHistory.findMany({ where: { orderId: o.id }, orderBy: { createdAt: 'asc' } });
+      expect(history.at(-1)!.note).toContain('SePay');
+      // SePay gửi lại cùng giao dịch: vẫn 200, không ghi thêm
+      const again = await hook(body);
+      expect(again.status).toBe(200);
+      expect(again.body.data.result).toBe('DUPLICATE');
+      expect(await prisma.bankTransaction.count({ where: { sepayId: BigInt(body.id) } })).toBe(1);
+    });
+
+    it('chuyển thiếu, không có mã đơn, mã đơn không tồn tại: không đổi đơn, lưu để admin xử lý', async () => {
+      const o = await placeQr();
+      const short = txn(o.code, o.total - 1000);
+      expect((await hook(short)).body.data.result).toBe('AMOUNT_MISMATCH');
+      expect(await payStatus(o.code)).toBe('UNPAID');
+      expect((await hook(txn('chuyen tien an trua', 50_000))).body.data.result).toBe('NO_ORDER');
+      expect((await hook(txn('PV-991231-ZZZZ', 50_000))).body.data).toMatchObject({ result: 'NO_ORDER', orderCode: 'PV-991231-ZZZZ' });
+      // Admin lọc danh sách cần xử lý
+      const list = await api('GET', '/bank-transactions?result=NO_ORDER,AMOUNT_MISMATCH,NOT_PAYABLE&pageSize=50', { token: admin() });
+      expect(list.status).toBe(200);
+      expect(list.body.data.map((x: any) => x.sepayId)).toContain(short.id);
+      expect(list.body.data.every((x: any) => x.result !== 'MATCHED')).toBe(true);
+      expect((await api('GET', '/bank-transactions?result=SAI', { token: admin() })).status).toBe(400);
+    });
+
+    it('đơn đã thanh toán, COD, tiền ra hoặc khác tài khoản nhận: không ghi nhận', async () => {
+      const o = await placeQr();
+      expect((await hook(txn(o.code, o.total))).body.data.result).toBe('MATCHED');
+      expect((await hook(txn(o.code, o.total))).body.data.result).toBe('NOT_PAYABLE'); // khách chuyển hai lần
+      const cod = await place();
+      expect((await hook(txn(cod.body.data.code, Number(cod.body.data.totalAmount)))).body.data.result).toBe('NOT_PAYABLE');
+      const o2 = await placeQr();
+      expect((await hook(txn(o2.code, o2.total, { transferType: 'out' }))).body.data.result).toBe('IGNORED');
+      expect((await hook(txn(o2.code, o2.total, { accountNumber: '999999999' }))).body.data.result).toBe('IGNORED');
+      expect(await payStatus(o2.code)).toBe('UNPAID');
+    });
+
+    it('bảo vệ webhook: sai hoặc thiếu khóa 401, dữ liệu sai 400; admin mới xem được danh sách', async () => {
+      const o = await placeQr();
+      expect((await hook(txn(o.code, o.total), null)).status).toBe(401);
+      expect((await hook(txn(o.code, o.total), 'sai-khoa-sai-khoa-sai-khoa')).status).toBe(401);
+      expect(await payStatus(o.code)).toBe('UNPAID');
+      expect((await hook({ id: 'x' })).status).toBe(400);
+      expect((await api('GET', '/bank-transactions')).status).toBe(401);
     });
   });
 });
