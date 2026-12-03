@@ -7,10 +7,10 @@ import { signedInTo, signIn } from "../lib/account";
 import { api, ApiError, describeError } from "../lib/api";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { passwordIssues } from "../lib/partnerAuth";
-import { safeStorage } from "../lib/storage";
+import { authStorage } from "../lib/storage";
 import "../home.css";
 
-const store = safeStorage();
+const store = authStorage();
 
 function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
@@ -64,7 +64,9 @@ function AuthForm({ mode }: { mode: Mode }) {
     try {
       const path = mode === "login" ? "/auth/login" : isPartner ? "/auth/register" : "/auth/register-customer";
       const extra: Record<string, string> = mode === "register" ? { fullName: fullName.trim().replace(/\s+/g, " ") } : {};
-      navigate(await signIn(api, store, path, email.trim(), password, extra), { replace: true });
+      const area = await signIn(api, store, path, email.trim(), password, extra);
+      // Đăng nhập xong về trang chủ (vào khu quản trị/CTV/tài khoản qua biểu tượng tài khoản ở đầu trang); đăng ký thì vào khu của mình.
+      navigate(mode === "login" ? "/" : area, { replace: true });
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 401 ? "Email hoặc mật khẩu không đúng."

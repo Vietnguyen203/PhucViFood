@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { signedInTo } from "../lib/account";
-import { safeStorage } from "../lib/storage";
+import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { HomeIcon } from "./Icon";
@@ -12,7 +12,7 @@ export function HomeHeader() {
   const [searching, setSearching] = useState(false);
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
-  const account = signedInTo(safeStorage());
+  const account = signedInTo(authStorage());
 
   return (
     <>

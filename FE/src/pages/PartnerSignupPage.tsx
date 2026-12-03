@@ -11,12 +11,12 @@ import { CUSTOMER_KEY, PARTNER_KEY } from "../lib/account";
 import { ApiError } from "../lib/api";
 import type { PartnerProfile } from "../lib/partner";
 import { useDocumentTitle } from "../lib/pageTitle";
-import { safeStorage } from "../lib/storage";
+import { authStorage } from "../lib/storage";
 import { useAsync } from "../lib/useAsync";
 import { ProfileForm } from "../partner/ProfilePage";
 import "../home.css";
 
-const store = safeStorage();
+const store = authStorage();
 
 /** Bước 2: tài khoản khách điền phiếu hồ sơ CTV; đã gửi thì xem trạng thái và sửa thông tin nhận tiền. */
 function ProfileStep() {

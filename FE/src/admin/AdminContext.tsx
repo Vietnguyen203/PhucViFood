@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type ApiRequest, type ApiResult } from "../lib/api";
 import { createAdminAuth, type AdminAuth, type Session } from "../lib/admin/auth";
-import { safeStorage } from "../lib/storage";
+import { authStorage } from "../lib/storage";
 
 export interface Toast { id: number; kind: "ok" | "error"; text: string }
 
@@ -24,8 +24,8 @@ const Ctx = createContext<AdminContextValue | null>(null);
 /** Dùng chung cho khu quản trị và khu CTV: khác nhau ở vai trò được vào và khóa lưu phiên. */
 export function AdminProvider({ children, role, sessionKey }: { children: ReactNode; role?: string; sessionKey?: string }) {
   const lost = useRef<() => void>(() => {});
-  // Khởi tạo một lần: phiên đọc từ localStorage; mất phiên (refresh bị từ chối) thì về trạng thái chưa đăng nhập.
-  const [auth] = useState(() => createAdminAuth({ api, store: safeStorage(), onSessionLost: () => lost.current(), role, sessionKey }));
+  // Khởi tạo một lần: phiên đọc từ sessionStorage (mất khi đóng trình duyệt); mất phiên (refresh bị từ chối) thì về trạng thái chưa đăng nhập.
+  const [auth] = useState(() => createAdminAuth({ api, store: authStorage(), onSessionLost: () => lost.current(), role, sessionKey }));
   const [session, setSession] = useState<Session | null>(() => auth.session());
   lost.current = () => setSession(null);
   const [toasts, setToasts] = useState<Toast[]>([]);

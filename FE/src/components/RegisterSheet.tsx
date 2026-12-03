@@ -4,10 +4,10 @@ import { Field } from "../admin/ui";
 import { signIn } from "../lib/account";
 import { api, ApiError, describeError } from "../lib/api";
 import { passwordIssues } from "../lib/partnerAuth";
-import { safeStorage } from "../lib/storage";
+import { authStorage } from "../lib/storage";
 import "../admin/admin.css";
 
-const store = safeStorage();
+const store = authStorage();
 
 /**
  * Đăng ký tài khoản (cùng kiểu với phiếu hồ sơ CTV): khách mua hàng có thêm họ tên; người đăng ký CTV tạo tài khoản khách
