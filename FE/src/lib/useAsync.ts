@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onContentChange } from "./contentVersion";
 
 export interface AsyncState<T> {
   data: T | undefined;
@@ -12,10 +13,15 @@ export interface AsyncOptions {
   refreshMs?: number;
   /** Tải lại ngầm khi người dùng quay lại tab/cửa sổ (mặc định bật). */
   revalidateOnFocus?: boolean;
+  /** Tải lại ngầm ngay khi nội dung cửa hàng đổi trên máy chủ (xem contentVersion.ts). */
+  live?: boolean;
 }
 
-/** Nội dung cửa hàng (bài viết, sản phẩm, banner...): tự làm mới mỗi phút và khi quay lại tab, khách không phải F5. */
-export const LIVE: AsyncOptions = { refreshMs: 60_000 };
+/**
+ * Nội dung cửa hàng (bài viết, sản phẩm, banner...): tải lại ngay khi máy chủ báo nội dung đổi (hỏi mỗi 8 giây), khi quay lại
+ * tab, và dự phòng 5 phút một lần (vd bài hẹn giờ đăng). Khách không phải F5.
+ */
+export const LIVE: AsyncOptions = { live: true, refreshMs: 300_000 };
 
 /** Hai lần tải lại ngầm do quay lại tab cách nhau ít nhất chừng này, tránh gọi dồn khi chuyển tab liên tục. */
 const FOCUS_MIN_GAP_MS = 10_000;
@@ -32,7 +38,7 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
-  const { refreshMs, revalidateOnFocus = true } = options;
+  const { refreshMs, revalidateOnFocus = true, live = false } = options;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,7 +53,7 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
 
   // Tải lại ngầm: chỉ thay dữ liệu khi thành công.
   useEffect(() => {
-    if (!refreshMs && !revalidateOnFocus) return;
+    if (!refreshMs && !revalidateOnFocus && !live) return;
     let current: AbortController | null = null;
     let last = Date.now();
     const silent = () => {
@@ -63,6 +69,7 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
     };
     const onFocus = () => { if (Date.now() - last >= FOCUS_MIN_GAP_MS) silent(); };
     const timer = refreshMs ? window.setInterval(silent, refreshMs) : undefined;
+    const unsubscribe = live ? onContentChange(silent) : undefined;
     if (revalidateOnFocus) {
       window.addEventListener("focus", onFocus);
       document.addEventListener("visibilitychange", onFocus);
@@ -70,11 +77,12 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
     return () => {
       current?.abort();
       if (timer) window.clearInterval(timer);
+      unsubscribe?.();
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, refreshMs, revalidateOnFocus]);
+  }, [...deps, refreshMs, revalidateOnFocus, live]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { ...state, reload };

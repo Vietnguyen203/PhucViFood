@@ -4,6 +4,7 @@ import { AuthGuardsModule } from '@phucvi/shared-library/auth';
 import { MessagingModule } from '@phucvi/shared-library/messaging';
 import { APP_CONFIG, AppConfig } from './config/app-config';
 import { BannersModule } from './banners/banners.module';
+import { ContentVersionModule } from './content/content-version.module';
 import { CreatorsModule } from './creators/creators.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ArticlesModule } from './articles/articles.module';
@@ -35,6 +36,7 @@ export class AppModule {
         ProductsModule,
         StockModule,
         UploadsModule,
+        ContentVersionModule,
         BannersModule,
         CreatorsModule,
         ShortcutsModule,

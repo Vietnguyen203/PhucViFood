@@ -362,6 +362,27 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       await cleanup();
     });
 
+    it('phiên bản nội dung đổi khi thêm, sửa, xóa (giao diện dựa vào đây để tự cập nhật)', async () => {
+      await cleanup();
+      const t = admin();
+      const ver = async () => (await api('GET', '/public/content-version')).body.data.version as string;
+      const wait = () => new Promise((r) => setTimeout(r, 2_100)); // máy chủ dùng lại kết quả trong 2 giây
+      const v0 = await ver();
+      expect(v0).toMatch(/^[0-9a-f]{16}$/);
+      const c = await api('POST', '/shortcuts', { token: t, body: mk() });
+      await wait();
+      const v1 = await ver();
+      expect(v1).not.toBe(v0);
+      await api('PATCH', `/shortcuts/${c.body.data.id}`, { token: t, body: { title: `IT tắt ${rand(5)}` } });
+      await wait();
+      const v2 = await ver();
+      expect(v2).not.toBe(v1);
+      await api('DELETE', `/shortcuts/${c.body.data.id}`, { token: t });
+      await wait();
+      expect(await ver()).not.toBe(v2);
+      await cleanup();
+    });
+
     it('khách chỉ nhận tối đa 10 ô', async () => {
       await cleanup();
       const t = admin();
