@@ -407,7 +407,7 @@ function Steps() {
     {
       icon: "user" as IconName,
       title: "Đăng ký miễn phí",
-      text: "Tạo tài khoản trong 1 phút. Không cần vốn, không cần nhập hàng.",
+      text: "Tạo tài khoản nhanh chóng",
     },
     {
       icon: "link" as IconName,
