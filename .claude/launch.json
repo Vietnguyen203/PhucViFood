@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fe-live-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "FE", "exec", "vite", "--port", "8450", "--strictPort"],
+      "env": { "GATEWAY_URL": "https://phucvi.hwingroup.com", "PORT": "8450" },
+      "port": 8450
+    }
+  ]
+}
