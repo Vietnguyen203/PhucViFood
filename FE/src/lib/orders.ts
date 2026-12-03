@@ -29,9 +29,9 @@ export async function confirmReceived(code: string, phone: string): Promise<Publ
   return (await api<PublicOrder>(`/public/orders/${encodeURIComponent(code)}/confirm-received`, { method: 'POST', body: { phone: phone.trim() } })).data;
 }
 
-/** Cách thanh toán online cửa hàng đang bật (VNPay chỉ bật khi có cấu hình ở máy chủ). */
-export async function fetchPaymentOptions(signal?: AbortSignal): Promise<{ vnpay: boolean }> {
-  return (await api<{ vnpay: boolean }>('/public/payments/options', { signal })).data;
+/** Cách thanh toán cửa hàng đang bật: VNPay (có cấu hình ở máy chủ), chuyển khoản (admin bật trong cấu hình bán hàng). */
+export async function fetchPaymentOptions(signal?: AbortSignal): Promise<{ vnpay: boolean; bankTransfer: boolean }> {
+  return (await api<{ vnpay: boolean; bankTransfer?: boolean }>('/public/payments/options', { signal })).data as { vnpay: boolean; bankTransfer: boolean };
 }
 
 /** Khách thanh toán (lại) đơn VNPay chưa trả: lấy link sang cổng thanh toán. */

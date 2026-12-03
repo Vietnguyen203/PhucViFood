@@ -10,6 +10,7 @@ type Source = "order" | "affiliate";
 type Row = ShopSetting & { source: Source };
 
 const show = (s: Row): string => {
+  if (s.kind === "bool") return s.value === true ? "Bật" : "Tắt";
   if (s.value === null) return s.kind === "text" ? "Chưa cấu hình" : "Mặc định";
   const unit = SETTING_LABEL[s.key]?.unit;
   if (unit === "%" && typeof s.value === "number") return fmtBps(s.value);
@@ -22,12 +23,13 @@ function EditModal({ s, onClose, onSaved }: { s: Row; onClose: () => void; onSav
   const { adm, notify } = useAdmin();
   const meta = SETTING_LABEL[s.key];
   const isText = s.kind === "text";
+  const isBool = s.kind === "bool";
   const isPercent = meta?.unit === "%";
-  const [value, setValue] = useState(s.value === null ? "" : String(isPercent ? Number(s.value) / 100 : s.value));
+  const [value, setValue] = useState(isBool ? String(s.value === true) : s.value === null ? "" : String(isPercent ? Number(s.value) / 100 : s.value));
   return (
     <FormModal title={meta?.label ?? s.key} onClose={onClose}
       onSubmit={async () => {
-        const body = { value: isText ? value : isPercent ? Math.round(Number(value.replace(",", ".")) * 100) : parseMoney(value) ?? NaN };
+        const body = { value: isBool ? value === "true" : isText ? value : isPercent ? Math.round(Number(value.replace(",", ".")) * 100) : parseMoney(value) ?? NaN };
         await adm(`/${s.source === "order" ? "order-settings" : "affiliate-settings"}/${encodeURIComponent(s.key)}`, { method: "PATCH", body });
         notify("Đã lưu cấu hình");
         onSaved();
@@ -36,7 +38,14 @@ function EditModal({ s, onClose, onSaved }: { s: Row; onClose: () => void; onSav
         <>
           {meta?.hint && <p className="ad-muted">{meta.hint}</p>}
           <Field label={`Giá trị${meta?.unit === "vnd" ? " (VND)" : meta?.unit ? ` (${meta.unit})` : ""}`} error={err.value}>
-            <input value={value} onChange={(e) => setValue(e.target.value)} inputMode={isText ? undefined : isPercent ? "decimal" : "numeric"} autoFocus />
+            {isBool ? (
+              <select value={value} onChange={(e) => setValue(e.target.value)} autoFocus>
+                <option value="false">Tắt</option>
+                <option value="true">Bật</option>
+              </select>
+            ) : (
+              <input value={value} onChange={(e) => setValue(e.target.value)} inputMode={isText ? undefined : isPercent ? "decimal" : "numeric"} autoFocus />
+            )}
           </Field>
         </>
       )}

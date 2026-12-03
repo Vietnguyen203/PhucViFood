@@ -44,9 +44,10 @@ export default function CheckoutPage() {
   const account = customerAuth.session()?.user;
   const [form, setForm] = useState<CheckoutForm>(() => ({ ...EMPTY_CHECKOUT, fullName: account?.fullName ?? "", email: account?.email ?? "" }));
   const [errors, setErrors] = useState<CheckoutErrors>({});
-  // VNPay chỉ hiện khi máy chủ đã cấu hình; lỗi tải thì coi như chưa bật.
+  // VNPay và chuyển khoản chỉ hiện khi cửa hàng đã bật; lỗi tải thì coi như chưa bật (còn COD).
   const { data: payOptions } = useAsync((signal) => fetchPaymentOptions(signal), []);
   const vnpayOn = payOptions?.vnpay === true;
+  const bankOn = payOptions?.bankTransfer === true;
   const [submitting, setSubmitting] = useState(false);
   const [serverMessage, setServerMessage] = useState<string | null>(null);
   const [stockProblems, setStockProblems] = useState<string[]>([]);
@@ -192,10 +193,12 @@ export default function CheckoutPage() {
                   <input type="radio" name="payment" checked={form.paymentMethod === "COD"} onChange={() => set("paymentMethod", "COD")} />
                   <span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Trả tiền mặt cho nhân viên giao hàng.</small></span>
                 </label>
-                <label className={form.paymentMethod === "BANK_QR" ? "active" : ""}>
-                  <input type="radio" name="payment" checked={form.paymentMethod === "BANK_QR"} onChange={() => set("paymentMethod", "BANK_QR")} />
-                  <span><strong>Chuyển khoản ngân hàng</strong><small>Sau khi đặt, bạn nhận thông tin chuyển khoản. Đơn chưa thanh toán đúng hạn sẽ tự hủy.</small></span>
-                </label>
+                {bankOn && (
+                  <label className={form.paymentMethod === "BANK_QR" ? "active" : ""}>
+                    <input type="radio" name="payment" checked={form.paymentMethod === "BANK_QR"} onChange={() => set("paymentMethod", "BANK_QR")} />
+                    <span><strong>Chuyển khoản ngân hàng</strong><small>Sau khi đặt, bạn nhận mã QR chuyển khoản. Đơn chưa thanh toán đúng hạn sẽ tự hủy.</small></span>
+                  </label>
+                )}
                 {vnpayOn && (
                   <label className={form.paymentMethod === "VNPAY" ? "active" : ""}>
                     <input type="radio" name="payment" checked={form.paymentMethod === "VNPAY"} onChange={() => set("paymentMethod", "VNPAY")} />

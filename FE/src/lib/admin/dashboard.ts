@@ -15,8 +15,8 @@ export interface OrderOverview {
 
 export interface ShopSetting {
   key: string;
-  kind?: 'int' | 'text';
-  value: number | string | null;
+  kind?: 'int' | 'text' | 'bool';
+  value: number | string | boolean | null;
   description: string | null;
   updatedBy: string | null;
   updatedAt: string | null;
@@ -50,6 +50,7 @@ export function bankConfigured(settings: ShopSetting[]): boolean {
 export const SETTING_LABEL: Record<string, { label: string; unit?: 'vnd' | 'phút' | 'ngày' | '%'; hint?: string }> = {
   'shipping.flat_fee': { label: 'Phí giao hàng đồng giá', unit: 'vnd', hint: 'Áp dụng cho đơn chưa đủ mức miễn phí.' },
   'shipping.free_threshold': { label: 'Miễn phí giao hàng từ', unit: 'vnd', hint: 'Tổng tiền sản phẩm (chưa gồm phí ship) từ mức này thì miễn phí giao hàng.' },
+  'payment.bank_transfer_enabled': { label: 'Nhận thanh toán chuyển khoản', hint: 'Tắt thì khách chỉ chọn được thanh toán khi nhận hàng (COD). Bật khi đã cấu hình tài khoản nhận tiền bên dưới.' },
   'payment.hold_minutes': { label: 'Giữ hàng cho đơn chuyển khoản', unit: 'phút', hint: '' },
   'payment.bank_name': { label: 'Ngân hàng nhận tiền' },
   'payment.bank_account_no': { label: 'Số tài khoản nhận tiền', hint: '6-30 chữ số.' },

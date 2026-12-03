@@ -44,6 +44,9 @@ export class PublicOrdersController {
     @Req() req: Request,
   ) {
     if (dto.paymentMethod === 'VNPAY' && !this.vnpay.enabled) throw AppException.businessRule('Thanh toán VNPay chưa được bật, vui lòng chọn cách thanh toán khác');
+    if (dto.paymentMethod === 'BANK_QR' && !(await this.settings.bankTransferEnabled())) {
+      throw AppException.businessRule('Cửa hàng tạm thời chưa nhận chuyển khoản, vui lòng chọn thanh toán khi nhận hàng');
+    }
     if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY_REGEX.test(idempotencyKey)) {
       throw AppException.validation([{ field: 'Idempotency-Key', messages: ['gồm 8-100 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch ngang'] }]);
     }

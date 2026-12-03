@@ -35,6 +35,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   let prisma: PrismaService;
   let config: AppConfig;
   let base: string;
+  let transferBefore: { value: unknown } | null = null;
   const fake = new FakeDownstream(INTERNAL_KEY);
 
   // ───────── Hỗ trợ ─────────
@@ -104,11 +105,16 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     for (const [key, value] of [['payment.bank_name', 'Vietcombank'], ['payment.bank_account_no', '0011000000000'], ['payment.bank_account_holder', 'CONG TY PHUC VI FOODS']] as const) {
       await prisma.setting.upsert({ where: { key }, create: { key, value }, update: {} });
     }
+    // Chuyển khoản mặc định tắt (cửa hàng chỉ nhận COD): bật cho các test đơn chuyển khoản, trả lại như cũ sau khi chạy.
+    transferBefore = await prisma.setting.findUnique({ where: { key: 'payment.bank_transfer_enabled' } });
+    await prisma.setting.upsert({ where: { key: 'payment.bank_transfer_enabled' }, create: { key: 'payment.bank_transfer_enabled', value: true }, update: { value: true } });
   });
 
   beforeEach(() => fake.reset());
 
   afterAll(async () => {
+    if (transferBefore) await prisma.setting.update({ where: { key: 'payment.bank_transfer_enabled' }, data: { value: transferBefore.value as never } });
+    else await prisma.setting.deleteMany({ where: { key: 'payment.bank_transfer_enabled' } });
     await prisma.$executeRawUnsafe(`DELETE FROM ordering.bank_transactions WHERE content LIKE '%ITSEPAY%'`);
     await prisma.$executeRawUnsafe(`DELETE FROM ordering.outbox_events WHERE aggregate_id IN (SELECT id FROM ordering.orders WHERE ship_name LIKE 'IT %')`);
     await prisma.$executeRawUnsafe(`DELETE FROM ordering.orders WHERE ship_name LIKE 'IT %'`);
@@ -919,7 +925,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
 
     it('cấu hình: liệt kê đủ khóa sửa được, đổi phí ship có hiệu lực ngay và ghi người sửa', async () => {
       const list = (await api('GET', '/order-settings', { token: admin() })).body.data as Array<{ key: string; kind: string }>;
-      expect(list.map((x) => x.key).sort()).toEqual(['payment.bank_account_holder', 'payment.bank_account_no', 'payment.bank_name', 'payment.hold_minutes', 'shipping.flat_fee', 'shipping.free_threshold']);
+      expect(list.map((x) => x.key).sort()).toEqual(['payment.bank_account_holder', 'payment.bank_account_no', 'payment.bank_name', 'payment.bank_transfer_enabled', 'payment.hold_minutes', 'shipping.flat_fee', 'shipping.free_threshold']);
       const original = (await api('GET', '/order-settings', { token: admin() })).body.data.find((x: { key: string }) => x.key === 'shipping.flat_fee').value;
       const adminId = uuidv7();
       const r = await api('PATCH', '/order-settings/shipping.flat_fee', { token: token('ADMIN', adminId), body: { value: 45_000 } });
@@ -937,6 +943,23 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
         expect(r.status, `${key}=${JSON.stringify(value)}`).toBe(400);
       }
       expect((await api('PATCH', '/order-settings/shipping.flat_fee', { token: admin(), body: {} })).status).toBe(400);
+    });
+
+    it('tắt chuyển khoản: khách chỉ chọn được COD (đơn chuyển khoản bị từ chối, giao diện được báo tắt); bật lại thì dùng được', async () => {
+      const toggle = (value: unknown) => api('PATCH', '/order-settings/payment.bank_transfer_enabled', { token: admin(), body: { value } });
+      expect((await toggle('true')).status).toBe(400); // phải là true/false, không phải chuỗi
+      expect((await toggle(false)).body.data).toMatchObject({ key: 'payment.bank_transfer_enabled', kind: 'bool', value: false });
+      try {
+        expect((await api('GET', '/public/payments/options')).body.data.bankTransfer).toBe(false);
+        const r = await place({ payment: 'BANK_QR' });
+        expect(r.status).toBe(422);
+        expect(r.body.error.message).toContain('thanh toán khi nhận hàng');
+        expect((await place()).status).toBe(201); // COD vẫn đặt được
+      } finally {
+        expect((await toggle(true)).body.data.value).toBe(true);
+      }
+      expect((await api('GET', '/public/payments/options')).body.data.bankTransfer).toBe(true);
+      expect((await place({ payment: 'BANK_QR' })).status).toBe(201);
     });
 
     it('cấu hình tài khoản nhận tiền: lưu có cắt khoảng trắng, hướng dẫn chuyển khoản dùng ngay', async () => {
@@ -1109,7 +1132,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     });
 
     it('tùy chọn thanh toán cho giao diện: VNPay đang bật', async () => {
-      expect((await api('GET', '/public/payments/options')).body.data).toEqual({ vnpay: true, autoBankConfirm: true });
+      expect((await api('GET', '/public/payments/options')).body.data).toEqual({ vnpay: true, bankTransfer: true, autoBankConfirm: true });
     });
   });
 

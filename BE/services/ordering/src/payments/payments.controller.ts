@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, Logger, Post, Query, 
 import { ParamTypes } from '@phucvi/shared-library/api';
 import { Public, Roles } from '@phucvi/shared-library/auth';
 import type { Response } from 'express';
+import { SettingsService } from '../settings/settings.service';
 import { SepayService } from './sepay.service';
 import { VnpayService } from './vnpay.service';
 
@@ -12,11 +13,12 @@ export class PaymentOptionsController {
   constructor(
     @Inject(VnpayService) private readonly vnpay: VnpayService,
     @Inject(SepayService) private readonly sepay: SepayService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
   ) {}
 
   @Get('options')
-  options() {
-    return { vnpay: this.vnpay.enabled, autoBankConfirm: this.sepay.enabled };
+  async options() {
+    return { vnpay: this.vnpay.enabled, bankTransfer: await this.settings.bankTransferEnabled(), autoBankConfirm: this.sepay.enabled };
   }
 }
 
