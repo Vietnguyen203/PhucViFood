@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
@@ -36,7 +36,14 @@ function Field({ label, error, children, hint }: { label: string; error?: string
   );
 }
 
+/** Đặt hàng chỉ dành cho người đã đăng nhập (giỏ hàng gắn với tài khoản). */
 export default function CheckoutPage() {
+  const { signedIn } = useCart();
+  if (!signedIn) return <Navigate to="/login" replace state={{ needLogin: true }} />;
+  return <Checkout />;
+}
+
+function Checkout() {
   useDocumentTitle("Thanh toán");
   const { cart, subtotal, clear } = useCart();
   const navigate = useNavigate();

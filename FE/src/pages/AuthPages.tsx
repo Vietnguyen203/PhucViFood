@@ -33,7 +33,9 @@ function AuthForm({ mode }: { mode: Mode }) {
   const isPartner = mode === "register-partner";
   useDocumentTitle(isPartner ? "Đăng ký cộng tác viên" : mode === "register" ? "Đăng ký tài khoản" : "Đăng nhập");
   const navigate = useNavigate();
-  const passwordReset = Boolean((useLocation().state as { passwordReset?: boolean } | null)?.passwordReset);
+  const routeState = useLocation().state as { passwordReset?: boolean; needLogin?: boolean } | null;
+  const passwordReset = Boolean(routeState?.passwordReset);
+  const needLogin = Boolean(routeState?.needLogin);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,6 +107,7 @@ function AuthForm({ mode }: { mode: Mode }) {
             </Field>
           )}
           {passwordReset && mode === "login" && <p className="shop-note" role="status">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>}
+          {needLogin && mode === "login" && <p className="shop-note" role="status">Vui lòng đăng nhập (hoặc đăng ký) để thêm sản phẩm vào giỏ hàng và đặt hàng.</p>}
           {error && <p className="shop-error" role="alert">{error}</p>}
           <button className="shop-btn primary" type="submit" disabled={busy}>{busy ? "Đang xử lý..." : isRegister ? "Tạo tài khoản" : "Đăng nhập"}</button>
           <p className="shop-auth-links">

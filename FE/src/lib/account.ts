@@ -37,3 +37,12 @@ export function signedInTo(store: KeyValueStore): string | null {
   }
   return null;
 }
+
+/** Id tài khoản đang đăng nhập trên tab này (ưu tiên quản trị, rồi CTV, rồi khách); chưa đăng nhập thì null. */
+export function signedInUserId(store: KeyValueStore): string | null {
+  for (const role of ['ADMIN', 'AFFILIATE', 'CUSTOMER']) {
+    const s = createSessionStore(store, AREAS[role].key).load();
+    if (s) return s.user.id;
+  }
+  return null;
+}
