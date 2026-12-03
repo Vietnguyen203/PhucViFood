@@ -48,8 +48,9 @@ export function HomeFooter() {
           <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
           <p>Gìn giữ hương vị Việt, trao gửi niềm vui trong từng sản phẩm.</p>
           <div>
-            {SOCIALS.filter(([key]) => SOCIAL_LINKS[key]).map(([key, label]) => (
-              <a key={key} href={SOCIAL_LINKS[key]} target="_blank" rel="noopener noreferrer" aria-label={label}>
+            {SOCIALS.map(([key, label]) => (
+              // Kênh chưa có link vẫn hiện biểu tượng nhưng không bấm được (thẻ a không có href).
+              <a key={key} href={SOCIAL_LINKS[key] || undefined} target={SOCIAL_LINKS[key] ? "_blank" : undefined} rel="noopener noreferrer" aria-label={label}>
                 <HomeIcon name={key as "facebook" | "instagram" | "tiktok" | "youtube"} size={16} />
               </a>
             ))}

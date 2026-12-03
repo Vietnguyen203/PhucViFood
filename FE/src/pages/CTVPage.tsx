@@ -794,8 +794,9 @@ function Footer() {
           <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
           <p>Chia sẻ món ngon Việt, tạo thêm thu nhập theo cách của bạn.</p>
           <div className="footer-socials">
-            {CTV_SOCIALS.filter(([key]) => SOCIAL_LINKS[key]).map(([key, label]) => (
-              <a key={key} href={SOCIAL_LINKS[key]} target="_blank" rel="noopener noreferrer" aria-label={label}>
+            {CTV_SOCIALS.map(([key, label]) => (
+              // Kênh chưa có link vẫn hiện biểu tượng nhưng không bấm được (thẻ a không có href).
+              <a key={key} href={SOCIAL_LINKS[key] || undefined} target={SOCIAL_LINKS[key] ? "_blank" : undefined} rel="noopener noreferrer" aria-label={label}>
                 <Icon name={key} size={17} />
               </a>
             ))}

@@ -1,4 +1,4 @@
-/** Kênh mạng xã hội chính thức của Phúc Vị (chân trang trang chủ và trang CTV). Kênh chưa có link thì để rỗng: nút bị ẩn. */
+/** Kênh mạng xã hội chính thức của Phúc Vị (chân trang trang chủ và trang CTV). Kênh chưa có link thì để rỗng: vẫn hiện biểu tượng nhưng không bấm được. */
 export const SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/phucvifoods",
   instagram: "",
