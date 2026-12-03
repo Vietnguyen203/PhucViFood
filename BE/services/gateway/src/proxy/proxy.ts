@@ -118,6 +118,9 @@ export function forward(req: IncomingMessage, res: ServerResponse, upstream: Ups
         if (value === undefined || DROP_FROM_UPSTREAM(name)) continue;
         res.setHeader(name, name === 'vary' ? (mergeVary(res.getHeader('vary'), value) ?? '') : value);
       }
+      // Dữ liệu API đổi liên tục (bài viết, sản phẩm, đơn...): trình duyệt luôn hỏi lại máy chủ, không dùng bản cũ đã lưu.
+      // Service tự đặt Cache-Control (ảnh tải lên, sitemap) thì giữ nguyên.
+      if (upRes.headers['cache-control'] === undefined) res.setHeader('cache-control', 'no-cache');
       upRes.on('error', () => { res.destroy(); done(status); });
       upRes.on('end', () => done(status));
       upRes.pipe(res);

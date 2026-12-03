@@ -13,7 +13,7 @@ export default function VnpayResultPage() {
   useDocumentTitle("Kết quả thanh toán");
   const { search } = useLocation();
   const valid = hasVnpayParams(search);
-  const { data, loading, error } = useAsync((signal) => (valid ? confirmVnpay(search, signal) : Promise.resolve(null)), [search]);
+  const { data, loading, error } = useAsync((signal) => (valid ? confirmVnpay(search, signal) : Promise.resolve(null)), [search], { revalidateOnFocus: false });
   const code = data?.orderCode ?? null;
   const orderLink = code ? `/orders/${encodeURIComponent(code)}` : "/orders";
 

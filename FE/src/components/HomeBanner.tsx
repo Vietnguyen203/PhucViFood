@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { bannerTarget, DEFAULT_MAIN_BANNERS, fetchBanners, MAX_SIDE_BANNERS, type PublicBanner } from "../lib/banner";
 import { fetchProducts } from "../lib/catalog";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import { HomeIcon } from "./Icon";
 
 /** Một ảnh trong khung lớn: banner admin cài, hoặc sản phẩm tự lấy (ảnh sản phẩm đặt giữa, nền là chính ảnh đó làm mờ). */
@@ -57,7 +57,7 @@ function MainBanner({ banners }: { banners: Slide[] }) {
  * Khung lớn: ảnh admin cài; chưa cài thì tự lấy sản phẩm mới nhất làm banner chạy (bấm ra trang sản phẩm); chưa có sản phẩm thì dùng ảnh mặc định. Bên phải để trống khi chưa cài ô khuyến mãi.
  */
 export function HomeBanner() {
-  const { data, loading } = useAsync((signal) => fetchBanners(signal), []);
+  const { data, loading } = useAsync((signal) => fetchBanners(signal), [], LIVE);
   // Admin chưa cài ảnh chính nào thì tự lấy sản phẩm mới nhất (có ảnh) làm banner chạy; chưa có sản phẩm thì dùng ảnh mặc định.
   const needAuto = !!data && data.main.length === 0;
   const auto = useAsync(async (signal) => {

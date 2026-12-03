@@ -8,7 +8,7 @@ import { fetchCategories, fetchProducts, type ProductPage, type ProductQuery } f
 import { usePageMeta } from "../lib/seo";
 import type { Product } from "../lib/types";
 import { findPriceRange, PRICE_RANGES } from "../lib/priceRange";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
 
 const PAGE_SIZE = 12;
@@ -33,7 +33,7 @@ export default function CategoryPage() {
   const [lastKey, setLastKey] = useState(`${slug}|${sort}|${priceKey}`);
   if (lastKey !== `${slug}|${sort}|${priceKey}`) { setLastKey(`${slug}|${sort}|${priceKey}`); setPages(1); }
 
-  const categories = useAsync((signal) => fetchCategories(signal), []);
+  const categories = useAsync((signal) => fetchCategories(signal), [], LIVE);
   const category = categories.data?.find((c) => c.slug === slug);
   usePageMeta({ title: category?.name, description: category ? `Các sản phẩm ${category.name} tuyển chọn, giao tận nhà từ Phúc Vị Foods.` : null });
 
@@ -49,6 +49,7 @@ export default function CategoryPage() {
       return { items, pagination: last!.pagination };
     },
     [category?.id, sort, pages, priceKey],
+    LIVE,
   );
   const hasMore = data ? data.pagination.page < data.pagination.totalPages : false;
   const missing = !!categories.data && !category;

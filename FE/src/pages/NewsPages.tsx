@@ -5,7 +5,7 @@ import { HomeIcon } from "../components/Icon";
 import { ApiError } from "../lib/api";
 import { fetchArticle, fetchArticles, formatArticleDate, parseBody } from "../lib/news";
 import { usePageMeta } from "../lib/seo";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import { NotFoundPage } from "./InfoPages";
 import "../home.css";
 
@@ -22,7 +22,7 @@ function Message({ children }: { children: string }) {
 /** Danh sách bài viết: /news */
 export function NewsListPage() {
   usePageMeta({ title: "Tin tức", description: "Chuyện ẩm thực, bí quyết vào bếp và cẩm nang chọn đặc sản từ Phúc Vị Foods." });
-  const { data, loading, error } = useAsync((signal) => fetchArticles(signal), []);
+  const { data, loading, error } = useAsync((signal) => fetchArticles(signal), [], LIVE);
   return (
     <div className="home-page">
       <HomeHeader />
@@ -54,8 +54,8 @@ export function NewsListPage() {
 /** Chi tiết bài viết: /news/:slug */
 export function NewsDetailPage() {
   const { slug = "" } = useParams();
-  const { data, loading, error } = useAsync((signal) => fetchArticle(slug, signal), [slug]);
-  const { data: all } = useAsync((signal) => fetchArticles(signal, 6), []);
+  const { data, loading, error } = useAsync((signal) => fetchArticle(slug, signal), [slug], LIVE);
+  const { data: all } = useAsync((signal) => fetchArticles(signal, 6), [], LIVE);
   // Đang chuyển từ bài này sang bài khác thì không hiện nội dung bài cũ.
   const article = data?.slug === slug ? data : undefined;
   usePageMeta({ title: article?.title, description: article?.excerpt, image: article?.coverImageUrl, type: "article" });

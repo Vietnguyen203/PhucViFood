@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { fetchVideos, previewEmbed, resolveVideo, videoThumb } from "../lib/video";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import { ReelViewer } from "./ReelViewer";
 
 /**
@@ -9,7 +9,7 @@ import { ReelViewer } from "./ReelViewer";
  * khung đầu của tệp video, hoặc khung xem trước (Facebook, TikTok, Vimeo, tắt tự phát). Chưa có video nào thì ẩn cả mục.
  */
 export function VideoSection() {
-  const { data } = useAsync((signal) => fetchVideos(signal), []);
+  const { data } = useAsync((signal) => fetchVideos(signal), [], LIVE);
   const [open, setOpen] = useState<number | null>(null);
   const rowRef = useRef<HTMLUListElement>(null);
   const items = (data ?? []).filter((v) => resolveVideo(v.videoUrl));

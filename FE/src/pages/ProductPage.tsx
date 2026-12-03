@@ -12,7 +12,7 @@ import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
 import { trackEvent } from "../lib/tracking";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
 
 const store = safeStorage();
@@ -24,7 +24,7 @@ export default function ProductPage() {
   const wish = useWishlist();
   const navigate = useNavigate();
   const [qty, setQty] = useState(1);
-  const product = useAsync((signal) => fetchProductBySlug(slug, signal), [slug]);
+  const product = useAsync((signal) => fetchProductBySlug(slug, signal), [slug], LIVE);
   const p = product.data;
   usePageMeta({ title: p?.name, description: p ? productDescription(p) : null, image: p?.imageUrl, type: "product" });
   const related = useAsync(async (signal) => (p ? fetchRelated(p, 4, signal) : []), [p?.id]);

@@ -7,7 +7,7 @@ import { useDocumentTitle } from "../lib/pageTitle";
 import { fetchProducts } from "../lib/catalog";
 import { formatVnd } from "../lib/money";
 import type { Product } from "../lib/types";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 
 type IconName =
   | "menu"
@@ -504,7 +504,7 @@ function ProductCard({ product, code }: { product: Product; code: string | null 
 
 function Products() {
   const code = useReferralCode();
-  const { data, loading, error } = useAsync((signal) => fetchProducts({ pageSize: 4, sort: "-createdAt" }, signal), []);
+  const { data, loading, error } = useAsync((signal) => fetchProducts({ pageSize: 4, sort: "-createdAt" }, signal), [], LIVE);
   return (
     <section className="products-section" id="products">
       <div className="section">

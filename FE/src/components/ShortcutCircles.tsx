@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchShortcuts, MOBILE_QUERY } from "../lib/shortcut";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import { TargetLink } from "./TargetLink";
 
 /** Đang ở màn hình điện thoại không (theo dõi khi xoay máy, đổi cỡ cửa sổ). */
@@ -23,7 +23,7 @@ function useIsMobile(): boolean {
  */
 export function ShortcutCircles() {
   const device = useIsMobile() ? "MOBILE" : "DESKTOP";
-  const { data } = useAsync((signal) => fetchShortcuts(device, signal), [device]);
+  const { data } = useAsync((signal) => fetchShortcuts(device, signal), [device], LIVE);
   if (!data || data.length === 0) return null;
   return (
     <nav className="home-circles" aria-label="Lối tắt">

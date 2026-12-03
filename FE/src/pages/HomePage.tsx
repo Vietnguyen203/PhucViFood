@@ -12,7 +12,7 @@ import { describeError } from "../lib/api";
 import { SITE_DESCRIPTION, usePageMeta } from "../lib/seo";
 import { fetchCategories, fetchProducts, type ProductPage } from "../lib/catalog";
 import type { Product } from "../lib/types";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
 
 const PAGE_SIZE = 8;
@@ -44,7 +44,7 @@ function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) 
 function ProductsSection() {
   const [pages, setPages] = useState(1);
   const [categoryId, setCategoryId] = useState<string | null>(null);
-  const { data: categories } = useAsync((signal) => fetchCategories(signal), []);
+  const { data: categories } = useAsync((signal) => fetchCategories(signal), [], LIVE);
   const { data, loading, error, reload } = useAsync(
     async (signal) => {
       const items: Product[] = [];
@@ -56,6 +56,7 @@ function ProductsSection() {
       return { items, pagination: last!.pagination };
     },
     [pages, categoryId],
+    LIVE,
   );
   const hasMore = data ? data.pagination.page < data.pagination.totalPages : false;
   // Chưa có sản phẩm nào (và đang không lọc theo danh mục) thì ẩn cả mục.

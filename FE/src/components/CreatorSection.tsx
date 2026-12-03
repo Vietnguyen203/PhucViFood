@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CREATOR_KIND_LABEL, fetchCreators } from "../lib/creator";
 import { playableVideo, type VideoSource } from "../lib/video";
-import { useAsync } from "../lib/useAsync";
+import { LIVE, useAsync } from "../lib/useAsync";
 import { TargetLink } from "./TargetLink";
 import { VideoModal } from "./VideoModal";
 
@@ -10,7 +10,7 @@ import { VideoModal } from "./VideoModal";
  * Nội dung do admin cài; chưa có thẻ nào (hoặc lỗi tải) thì ẩn cả mục để trang chủ không có khung trống.
  */
 export function CreatorSection() {
-  const { data } = useAsync((signal) => fetchCreators(signal), []);
+  const { data } = useAsync((signal) => fetchCreators(signal), [], LIVE);
   const [video, setVideo] = useState<{ source: Extract<VideoSource, { kind: "iframe" | "file" }>; title: string } | null>(null);
   if (!data || data.length === 0) return null;
   return (
