@@ -38,7 +38,9 @@ export function resolveVideo(raw: string | null | undefined): VideoSource | null
     const m = /^\/(?:@[\w.-]+\/video|embed\/v2)\/(\d{10,25})\/?$/.exec(u.pathname);
     if (m) return { kind: 'iframe', provider: 'tiktok', portrait: true, src: `https://www.tiktok.com/embed/v2/${m[1]}` };
   }
-  if (host === 'fb.watch' || (host === 'facebook.com' && /^\/(?:[^/]+\/videos\/|watch\/?$|reel\/|share\/[vr]\/)/.test(u.pathname))) {
+  // Link chia sẻ rút gọn (facebook.com/share/r/..., /share/v/...) khung nhúng của Facebook không đọc được ("Video không khả dụng"):
+  // coi như link thường (mở tab mới); admin được nhắc dán link đầy đủ facebook.com/reel/<số>.
+  if (host === 'fb.watch' || (host === 'facebook.com' && /^\/(?:[^/]+\/videos\/|watch\/?$|reel\/)/.test(u.pathname))) {
     const portrait = host === 'facebook.com' && u.pathname.startsWith('/reel/');
     return { kind: 'iframe', provider: 'facebook', portrait, src: `https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href=${encodeURIComponent(u.origin + u.pathname + (u.pathname.startsWith('/watch') ? u.search : ''))}` };
   }
@@ -77,4 +79,14 @@ export interface PublicVideo { id: string; title: string; videoUrl: string; thum
 
 export async function fetchVideos(signal?: AbortSignal): Promise<PublicVideo[]> {
   return (await api<PublicVideo[]>('/public/videos', { signal })).data;
+}
+
+/** Link chia sẻ rút gọn của Facebook (không nhúng được, cần đổi sang link đầy đủ). */
+export function isFacebookShareLink(raw: string | null | undefined): boolean {
+  try {
+    const u = new URL(String(raw ?? '').trim());
+    return u.hostname.replace(/^(www|m|web)\./, '') === 'facebook.com' && /^\/share\//.test(u.pathname);
+  } catch {
+    return false;
+  }
 }

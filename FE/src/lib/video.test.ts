@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playableVideo, previewEmbed, resolveVideo, videoThumb, youtubeId } from './video';
+import { isFacebookShareLink, playableVideo, previewEmbed, resolveVideo, videoThumb, youtubeId } from './video';
 
 describe('mã video YouTube', () => {
   it('đọc các dạng link', () => {
@@ -37,6 +37,10 @@ describe('cách phát link video', () => {
     expect(r.src).toContain('href=' + encodeURIComponent('https://www.facebook.com/phucvi/videos/123456789012345/'));
     expect((resolveVideo('https://fb.watch/abcDEF123/') as any).provider).toBe('facebook');
     expect((resolveVideo('https://www.facebook.com/reel/123456789') as any).portrait).toBe(true);
+    // Link chia sẻ rút gọn: Facebook không nhúng được -> mở tab mới, admin được nhắc đổi link
+    expect(resolveVideo('https://www.facebook.com/share/r/1CACa2XAty/')).toMatchObject({ kind: 'link' });
+    expect(isFacebookShareLink('https://www.facebook.com/share/r/1CACa2XAty/')).toBe(true);
+    expect(isFacebookShareLink('https://www.facebook.com/reel/123456789')).toBe(false);
     expect(resolveVideo('https://www.facebook.com/phucvi')).toMatchObject({ kind: 'link' }); // trang cá nhân không phải video
   });
   it('tệp video trực tiếp', () => {

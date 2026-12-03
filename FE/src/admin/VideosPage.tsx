@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resolveVideo, videoThumb } from "../lib/video";
+import { isFacebookShareLink, resolveVideo, videoThumb } from "../lib/video";
 import type { AdminVideo } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
@@ -33,6 +33,7 @@ function VideoForm({ video, onClose, onSaved }: { video?: AdminVideo; onClose: (
           <p className="ad-muted">
             {!f.videoUrl.trim() ? "Dán link video bất kỳ. YouTube, Vimeo, TikTok, Facebook và tệp .mp4/.webm phát ngay trên trang chủ."
               : !src ? "Link chưa hợp lệ (cần bắt đầu bằng http:// hoặc https://)."
+              : isFacebookShareLink(f.videoUrl) ? "Link chia sẻ rút gọn của Facebook không phát được trên trang chủ. Mở link này trong trình duyệt, đợi nó chuyển sang dạng facebook.com/reel/... (hoặc .../videos/...), rồi copy link đó dán vào đây."
               : src.kind === "link" ? "Link này không nhúng được: khách bấm sẽ mở ở tab mới."
               : src.kind === "file" ? "Tệp video: phát ngay trên trang chủ. Nên đặt thêm ảnh bìa bên dưới."
               : `Nhận ra ${src.provider === "youtube" ? "YouTube" : src.provider === "vimeo" ? "Vimeo" : src.provider === "tiktok" ? "TikTok" : "Facebook"}: phát ngay trên trang chủ.${src.provider === "youtube" ? "" : " Nên đặt thêm ảnh bìa bên dưới."}`}
