@@ -3,7 +3,7 @@ import {
   ActorType, ActorTypeCodec, AdjustmentStatus, AdjustmentStatusCodec, AffiliateStatus, AffiliateStatusCodec, AttributionSource, AttributionSourceCodec,
   CommissionStatus, CommissionStatusCodec, ContactChannelCodec, ConfirmSourceCodec, OrderStatus, OrderStatusCode,
   OrderStatusCodec, PayoutRequestStatusCodec, VoucherDiscountTypeCodec, PaymentMethod, PaymentMethodCodec, PaymentStatus, PaymentStatusCodec, ReceivedBy, ReceivedByCodec,
-  BankTransactionResultCodec, BannerSlotCodec, CreatorKindCodec, StockMovementReasonCodec, TrackingEventTypeCodec, UserRole, UserRoleCode, UserRoleCodec, UserStatus, UserStatusCodec, createCodec, type EnumCodec,
+  BankTransactionResultCodec, ShortcutDeviceCodec, BannerSlotCodec, CreatorKindCodec, StockMovementReasonCodec, TrackingEventTypeCodec, UserRole, UserRoleCode, UserRoleCodec, UserStatus, UserStatusCodec, createCodec, type EnumCodec,
 } from '../src/contracts';
 import { parseListQuery } from '../src/crud';
 
@@ -31,6 +31,7 @@ const FROZEN: Array<[string, EnumCodec<string>, Record<string, number>]> = [
   ['StockMovementReason', StockMovementReasonCodec, { ORDER_PLACED: 1, ORDER_CANCELLED: 2, ADMIN_ADJUSTMENT: 3 }],
   ['BannerSlot', BannerSlotCodec, { MAIN: 1, SIDE: 2 }],
   ['CreatorKind', CreatorKindCodec, { KOL: 1, KOC: 2 }],
+  ['ShortcutDevice', ShortcutDeviceCodec, { DESKTOP: 1, MOBILE: 2 }],
   ['BankTransactionResult', BankTransactionResultCodec, { MATCHED: 1, NO_ORDER: 2, AMOUNT_MISMATCH: 3, NOT_PAYABLE: 4, IGNORED: 5 }],
 ];
 

@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Module } from '@nestjs/common';
+import { Controller, Get, Inject, Module, Query } from '@nestjs/common';
+import { ParamTypes } from '@phucvi/shared-library/api';
 import { Public, Roles } from '@phucvi/shared-library/auth';
 import { createCrudController } from '@phucvi/shared-library/crud';
 import { CreateShortcutDto, UpdateShortcutDto } from './dto';
@@ -10,9 +11,10 @@ import { SHORTCUTS_SERVICE, ShortcutsService } from './shortcuts.service';
 class PublicShortcutsController {
   constructor(@Inject(ShortcutsService) private readonly shortcuts: ShortcutsService) {}
 
-  @Get()
-  list() {
-    return this.shortcuts.listPublic();
+  /** ?device=MOBILE: bộ cho điện thoại; bỏ trống hoặc giá trị khác: bộ máy tính. */
+  @Get() @ParamTypes(String)
+  list(@Query('device') device: string | undefined) {
+    return this.shortcuts.listPublic(String(device ?? '').toUpperCase() === 'MOBILE' ? 'MOBILE' : 'DESKTOP');
   }
 }
 

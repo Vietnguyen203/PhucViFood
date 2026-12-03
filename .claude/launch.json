@@ -4,9 +4,38 @@
     {
       "name": "fe-live-api",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "FE", "exec", "vite", "--port", "8450", "--strictPort"],
-      "env": { "GATEWAY_URL": "https://phucvi.hwingroup.com", "PORT": "8450" },
+      "runtimeArgs": [
+        "--dir",
+        "FE",
+        "exec",
+        "vite",
+        "--port",
+        "8450",
+        "--strictPort"
+      ],
+      "env": {
+        "GATEWAY_URL": "https://phucvi.hwingroup.com",
+        "PORT": "8450"
+      },
       "port": 8450
+    },
+    {
+      "name": "fe-docker-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "FE",
+        "exec",
+        "vite",
+        "--port",
+        "8451",
+        "--strictPort"
+      ],
+      "env": {
+        "GATEWAY_URL": "http://localhost",
+        "PORT": "8451"
+      },
+      "port": 8451
     }
   ]
 }

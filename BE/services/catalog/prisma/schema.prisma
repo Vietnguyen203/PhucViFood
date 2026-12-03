@@ -38,12 +38,14 @@ model Shortcut {
   title     String
   imageUrl  String   @map("image_url") // ảnh biểu tượng (nên vuông)
   linkUrl   String?  @map("link_url") // trang đích khi bấm (bài viết, danh mục, link ngoài...)
+  /// Bộ ô nào: 1 DESKTOP (máy tính), 2 MOBILE (điện thoại). ShortcutDeviceCode.
+  device    Int      @default(1) @db.SmallInt
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  @@index([isActive, sortOrder])
+  @@index([device, isActive, sortOrder])
   @@map("shortcuts")
   @@schema("catalog")
 }

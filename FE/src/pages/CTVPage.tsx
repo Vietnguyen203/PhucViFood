@@ -486,12 +486,6 @@ function ProductCard({ product, code }: { product: Product; code: string | null 
       <div className="product-content">
         <h3><a href={path} style={{ color: "inherit", textDecoration: "none" }}>{product.name}</a></h3>
         <strong className="price">{formatVnd(product.price)}</strong>
-        <div className="commission-badge">
-          <span>
-            <Icon name="gift" size={18} /> Hoa hồng dự kiến
-          </span>
-          <strong>{formatVnd(Math.floor((product.price * ESTIMATE_RATE) / 100))}</strong>
-        </div>
         <div className="product-actions">
           {code ? (
             <button className={copied ? "copied" : ""} onClick={copy}>

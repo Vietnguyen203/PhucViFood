@@ -328,6 +328,29 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       await cleanup();
     });
 
+    it('hai bộ ô: máy tính (mặc định) và điện thoại; điện thoại chưa có ô đang bật thì dùng bộ máy tính', async () => {
+      await cleanup();
+      const t = admin();
+      const key = rand(4);
+      const mine = (list: any[]) => list.filter((c) => c.title.startsWith(`IT tắt ${key}`)).map((c) => c.title);
+      const desk = await api('POST', '/shortcuts', { token: t, body: mk({ title: `IT tắt ${key} máy tính` }) });
+      expect(desk.body.data.device).toBe('DESKTOP');
+      // Điện thoại chưa có bộ riêng (không tính ô của test): nhận bộ máy tính.
+      const realMobile = await prisma.shortcut.count({ where: { device: 2, isActive: true, NOT: { title: { startsWith: 'IT tắt ' } } } });
+      if (realMobile === 0) expect(mine((await api('GET', '/public/shortcuts?device=MOBILE')).body.data)).toEqual([`IT tắt ${key} máy tính`]);
+      const mob = await api('POST', '/shortcuts', { token: t, body: mk({ title: `IT tắt ${key} điện thoại`, device: 'MOBILE' }) });
+      expect(mob.body.data.device).toBe('MOBILE');
+      expect(mine((await api('GET', '/public/shortcuts?device=MOBILE')).body.data)).toEqual([`IT tắt ${key} điện thoại`]);
+      expect(mine((await api('GET', '/public/shortcuts')).body.data)).toEqual([`IT tắt ${key} máy tính`]);
+      expect(mine((await api('GET', '/public/shortcuts?device=desktop')).body.data)).toEqual([`IT tắt ${key} máy tính`]);
+      // Admin lọc theo bộ, chuyển ô sang bộ khác
+      const listMobile = (await api('GET', '/shortcuts?filter[device]=MOBILE&pageSize=100', { token: t })).body.data;
+      expect(listMobile.every((c: any) => c.device === 'MOBILE')).toBe(true);
+      expect((await api('PATCH', `/shortcuts/${desk.body.data.id}`, { token: t, body: { device: 'MOBILE' } })).body.data.device).toBe('MOBILE');
+      expect((await api('POST', '/shortcuts', { token: t, body: mk({ device: 'TABLET' }) })).status).toBe(400);
+      await cleanup();
+    });
+
     it('chặn: không đăng nhập, không phải ADMIN, dữ liệu sai', async () => {
       expect((await api('POST', '/shortcuts', { body: mk() })).status).toBe(401);
       expect((await api('POST', '/shortcuts', { token: token('AFFILIATE'), body: mk() })).status).toBe(403);

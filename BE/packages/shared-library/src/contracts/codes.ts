@@ -38,6 +38,8 @@ export enum ContactChannelCode { CALL = 1, ZALO = 2, SMS = 3 }
 /** KOL: người có tầm ảnh hưởng (đông người theo dõi); KOC: khách hàng thật chia sẻ trải nghiệm. */
 export enum CreatorKindCode { KOL = 1, KOC = 2 }
 export enum BannerSlotCode { MAIN = 1, SIDE = 2 }
+/** Ô tròn lối tắt trang chủ (catalog.shortcuts.device): bộ cho máy tính và bộ riêng cho điện thoại. */
+export enum ShortcutDeviceCode { DESKTOP = 1, MOBILE = 2 }
 export enum StockMovementReasonCode { ORDER_PLACED = 1, ORDER_CANCELLED = 2, ADMIN_ADJUSTMENT = 3 }
 /**
  * Kết quả đối chiếu giao dịch ngân hàng (ordering.bank_transactions.result, webhook SePay): MATCHED tự ghi nhận đã thanh toán;
@@ -113,3 +115,4 @@ export const StockMovementReasonCodec = createCodec(StockMovementReasonCode);
 export const BannerSlotCodec = createCodec(BannerSlotCode);
 export const CreatorKindCodec = createCodec(CreatorKindCode);
 export const BankTransactionResultCodec = createCodec(BankTransactionResultCode);
+export const ShortcutDeviceCodec = createCodec(ShortcutDeviceCode);
