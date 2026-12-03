@@ -499,7 +499,7 @@ function ProductCard({ product, code }: { product: Product; code: string | null 
               {copied ? "Đã sao chép" : "Sao chép link giới thiệu"}
             </button>
           ) : (
-            <a className="button secondary-button" href="/affiliate/register">Đăng ký để lấy link giới thiệu</a>
+            <a className="button secondary-button" href="/affiliate/register">Chia sẻ</a>
           )}
           <ShareButtons url={url} onCopy={copy} />
         </div>
@@ -665,7 +665,7 @@ function Tiers() {
       <div className="section">
         <SectionHeading
           eyebrow="Đơn giản và minh bạch"
-          title="Hoa hồng cố định 10% cho mỗi đơn hàng"
+          title="Hoa hồng cố định cho mỗi đơn hàng"
           description="Một mức duy nhất cho mọi cộng tác viên. Không áp lực doanh số, không phí duy trì."
         />
         <div className="tier-grid single">

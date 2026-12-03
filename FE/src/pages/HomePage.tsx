@@ -116,10 +116,10 @@ function PartnerCTA() {
         </p>
       </div>
       <div className="home-cta-action">
-        <strong>Hoa hồng cố định 10%</strong>
-        <small>Thanh toán mỗi tuần</small>
+        <strong>Hoa hồng cố định</strong>
+        <small></small>
         <Link to="/affiliate">
-          Khám phá chương trình CTV <HomeIcon name="arrow" size={17} />
+          Khám Phá <HomeIcon name="arrow" size={17} />
         </Link>
       </div>
     </section>
