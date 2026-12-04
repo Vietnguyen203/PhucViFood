@@ -110,6 +110,12 @@ export class CustomersService {
     return { id: updated.id, phone, isNew: false };
   }
 
+  /** Liên hệ để ordering gửi thư báo trạng thái đơn: email khách nhập lúc đặt hàng gần nhất (có thể null). */
+  async contact(id: string): Promise<{ email: string | null; fullName: string }> {
+    const c = await this.byId(id);
+    return { email: c.email, fullName: c.fullName };
+  }
+
   // ───────── Admin ─────────
 
   private async byId(id: string): Promise<Customer> {

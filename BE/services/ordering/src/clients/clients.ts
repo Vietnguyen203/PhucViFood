@@ -127,4 +127,9 @@ export class CustomerClient extends BaseClient {
   upsert(req: CustomerUpsertRequest): Promise<CustomerRef> {
     return this.call('POST', '/internal/customers/upsert', req, true); // tạo-hoặc-cập-nhật theo SĐT
   }
+
+  /** Email (có thể null) và họ tên của khách, để gửi thư báo trạng thái đơn. */
+  contact(id: string): Promise<{ email: string | null; fullName: string }> {
+    return this.call('GET', `/internal/customers/${encodeURIComponent(id)}/contact`);
+  }
 }

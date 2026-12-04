@@ -10,6 +10,7 @@ import { daysBetween, normalizeVnPhone } from '@phucvi/shared-library/utils';
 import type { Order, Prisma } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { OrderNotifier } from './order-notifier.service';
 import type { CareNoteDto, PaymentDto } from './dto';
 import { toAdminView, toAffiliateView, toPublicView, type OrderFull } from './views';
 
@@ -32,6 +33,7 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OutboxService) private readonly outbox: OutboxService,
     @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(OrderNotifier) private readonly notifier: OrderNotifier,
   ) {
     super(prisma.order, {
       label: 'Đơn hàng',
@@ -73,7 +75,7 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
     if (to === 'CANCELLED') { data.cancelledAt = now; data.cancelReason = extra.reason ?? null; }
     if (to === 'RETURNED') { data.returnedAt = now; data.cancelReason = extra.reason ?? null; }
 
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({ where: { id: order.id, status: order.status }, data: { ...data, status: OrderStatusCodec.toCode(to) } });
       if (claimed.count === 0) throw AppException.conflict('Trạng thái đơn vừa được thay đổi, vui lòng tải lại');
       await tx.orderStatusHistory.create({
@@ -95,6 +97,9 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
       });
       return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: FULL });
     });
+    // Báo khách qua thư (sau khi đã lưu). Khách tự hủy hoặc tự xác nhận nhận hàng thì không cần báo lại.
+    if (actor.type !== 'CUSTOMER') this.notifier.notify(order, { kind: 'status', status: to, reason: extra.reason ?? null });
+    return updated;
   }
 
   private async byId(id: string): Promise<Order> {
@@ -125,7 +130,7 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
       throw AppException.businessRule(`Chỉ hoàn tiền được đơn đã thanh toán (hiện là ${from})`);
     }
 
-    return toAdminView(await this.prisma.$transaction(async (tx) => {
+    const view = toAdminView(await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({ where: { id, paymentStatus: order.paymentStatus }, data: { paymentStatus: PaymentStatusCodec.toCode(dto.status) } });
       if (claimed.count === 0) throw AppException.conflict('Trạng thái thanh toán vừa được thay đổi, vui lòng tải lại');
       await tx.orderStatusHistory.create({
@@ -136,6 +141,8 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
       });
       return tx.order.findUniqueOrThrow({ where: { id }, include: FULL });
     }));
+    if (dto.status === 'PAID') this.notifier.notify(order, { kind: 'paid' });
+    return view;
   }
 
   // ───────── CSKH ─────────
@@ -240,7 +247,8 @@ export class MyOrdersService extends PrismaCrudService<OrderFull> {
       defaultSort: '-placedAt',
       filterableFields: { status: { codec: OrderStatusCodec }, placedAt: 'date' },
       searchableFields: ['code'],
-      include: { items: true },
+      // Kèm lịch sử để chuông thông báo của khách biết lúc đơn đổi trạng thái và lúc đã nhận tiền.
+      include: { items: true, history: true },
     });
   }
 

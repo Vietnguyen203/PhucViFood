@@ -6,7 +6,7 @@ import { AFFILIATE_STATUS_LABEL } from "../lib/admin/types";
 import type { PartnerProfile } from "../lib/partner";
 import { AdminProvider, useAdmin } from "../admin/AdminContext";
 import { AppShell, type NavGroup } from "../admin/AppShell";
-import { loadPartnerNotices, NotificationBell } from "../admin/NotificationBell";
+import { PartnerBell } from "../admin/NotificationBell";
 import { formatTitle } from "../lib/pageTitle";
 import { useRobotsMeta } from "../lib/seo";
 import { ErrorBox, Loading } from "../admin/ui";
@@ -41,7 +41,7 @@ function Shell() {
   const profile = state.data;
   const active = profile?.status === "ACTIVE";
   return (
-    <AppShell area="Cộng tác viên" nav={active ? NAV : PENDING_NAV} rootPath="/affiliate/account" bell={active ? <NotificationBell load={loadPartnerNotices} scope="partner" heading="Thông báo" emptyText="Chưa có thông báo nào." /> : undefined}>
+    <AppShell area="Cộng tác viên" nav={active ? NAV : PENDING_NAV} rootPath="/affiliate/account" bell={active ? <PartnerBell /> : undefined}>
       <ErrorBox error={state.error} onRetry={state.reload} />
       {state.loading && profile === undefined ? <Loading loading /> : null}
       {profile === null && <ProfileForm onSaved={state.reload} />}

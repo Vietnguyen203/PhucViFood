@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildOrderConfirmation, type OrderMailData } from '../../src/orders/order-email';
+import { buildOrderStatusMail } from '../../src/orders/order-status-email';
 
 const base: OrderMailData = {
   code: 'PV-261127-AB12', paymentMethod: 'BANK_QR', subtotalAmount: 240_000n, shippingFee: 30_000n, totalAmount: 270_000n,
@@ -61,5 +62,20 @@ describe('thư xác nhận đơn', () => {
     expect(v.html).not.toContain('Vietcombank');
     const paid = buildOrderConfirmation({ ...base, paymentMethod: 'VNPAY', transferInstructions: undefined, onlinePayment: undefined }, 'khach@example.com', 'https://phucvifoods.vn');
     expect(paid.html).not.toContain('chưa thanh toán xong');
+  });
+});
+
+describe('thư báo trạng thái đơn', () => {
+  const o = { code: 'PV-261204-ZZ99', totalAmount: 270_000n, shipName: 'Lan <b>' };
+  it('mỗi trạng thái một tiêu đề, có link xem đơn, thoát HTML tên khách', () => {
+    const m = buildOrderStatusMail(o, { kind: 'status', status: 'SHIPPING' }, 'a@x.vn', 'https://shop.vn')!;
+    expect(m.subject).toBe('Phúc Vị Foods: đơn PV-261204-ZZ99 đang được giao');
+    expect(m.text).toContain('https://shop.vn/orders/PV-261204-ZZ99');
+    expect(m.html).toContain('Lan &lt;b&gt;');
+    expect(buildOrderStatusMail(o, { kind: 'status', status: 'CANCELLED', reason: 'Hết hàng' }, 'a@x.vn', 'https://shop.vn')!.text).toContain('Lý do: Hết hàng');
+    expect(buildOrderStatusMail(o, { kind: 'paid' }, 'a@x.vn', 'https://shop.vn')!.text).toContain('270.000');
+  });
+  it('trạng thái không cần báo thì không có thư', () => {
+    expect(buildOrderStatusMail(o, { kind: 'status', status: 'COMPLETED' }, 'a@x.vn', 'https://shop.vn')).toBeNull();
   });
 });

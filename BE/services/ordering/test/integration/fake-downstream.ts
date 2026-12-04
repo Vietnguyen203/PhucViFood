@@ -21,6 +21,7 @@ export class FakeDownstream {
   readonly affiliates = new Map<string, FakeAffiliate>(); // theo mã giới thiệu
   readonly userToAffiliate = new Map<string, string>();
   readonly customers = new Map<string, string>(); // SĐT -> id
+  readonly customerEmails = new Map<string, string | null>(); // id -> email nhập lúc đặt gần nhất
 
   /** Số lần tới sẽ trả 503 rồi mới hoạt động lại (giả lập lỗi tạm thời để thử retry). */
   failNext: Record<'catalog' | 'affiliate' | 'customer', number> = { catalog: 0, affiliate: 0, customer: 0 };
@@ -93,6 +94,8 @@ export class FakeDownstream {
     if (url.endsWith('/internal/attribution/resolve')) return this.resolve(res, body);
     if (url.includes('/internal/affiliates/by-user/')) return this.lookup(res, url.split('/').pop()!);
     if (url.endsWith('/internal/customers/upsert')) return this.upsert(res, body);
+    const contact = url.match(/\/internal\/customers\/([^/]+)\/contact$/);
+    if (contact) return this.customerEmails.has(contact[1]) ? this.ok(res, { email: this.customerEmails.get(contact[1]), fullName: 'Khách' }) : this.fail(res, 404, 'NOT_FOUND', 'Khách hàng không tồn tại');
     return this.fail(res, 404, 'NOT_FOUND', `Không có route ${url}`);
   }
 
@@ -160,11 +163,13 @@ export class FakeDownstream {
     return this.ok(res, { affiliateId: id, referralCode: 'x', status: 'ACTIVE' });
   }
 
-  private upsert(res: ServerResponse, body: { phone: string }) {
+  private upsert(res: ServerResponse, body: { phone: string; email?: string }) {
     this.calls.upsert++;
     this.lastUpsert = body;
     const isNew = !this.customers.has(body.phone);
     if (isNew) this.customers.set(body.phone, randomUUID());
+    const id = this.customers.get(body.phone)!;
+    if (body.email || isNew) this.customerEmails.set(id, body.email ?? null);
     return this.ok(res, { id: this.customers.get(body.phone), phone: body.phone, isNew });
   }
 }

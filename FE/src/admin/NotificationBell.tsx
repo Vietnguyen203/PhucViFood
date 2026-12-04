@@ -5,7 +5,9 @@ import type { PayoutRequest } from "../lib/payoutRequest";
 import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
 import { useAdmin } from "./AdminContext";
 import { AdIcon } from "./icons";
-import { fmtDateTime } from "./ui";
+import "./notification-bell.css";
+
+const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour12: false, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Hỏi máy chủ mỗi 15 giây khi tab đang mở. */
 const POLL_MS = 15_000;
@@ -57,13 +59,26 @@ export async function loadPartnerNotices(adm: Adm): Promise<NoticeData> {
   return buildPartnerNotices({ commissions: c.data, payouts: p.data, requests: r.data });
 }
 
+/** Chuông của admin (nằm trong AdminProvider). */
+export function AdminBell() {
+  const { adm, session } = useAdmin();
+  const load = useCallback(() => loadAdminNotices(adm), [adm]);
+  return <NotificationBell load={load} userId={session?.user.id ?? ""} scope="admin" heading="Việc cần xử lý" emptyText="Không có việc nào đang chờ." />;
+}
+
+/** Chuông của CTV (nằm trong AdminProvider của khu CTV). */
+export function PartnerBell() {
+  const { adm, session } = useAdmin();
+  const load = useCallback(() => loadPartnerNotices(adm), [adm]);
+  return <NotificationBell load={load} userId={session?.user.id ?? ""} scope="partner" heading="Thông báo" emptyText="Chưa có thông báo nào." />;
+}
+
 /**
- * Chuông thông báo (dùng chung admin và CTV). Admin: số trên chuông là tổng việc đang chờ, có ô tóm tắt từng nhóm.
+ * Chuông thông báo (dùng chung admin, CTV và khách). Admin: số trên chuông là tổng việc đang chờ, có ô tóm tắt từng nhóm.
  * CTV: số trên chuông là số thông báo mới kể từ lần mở chuông trước.
  */
-export function NotificationBell({ load: fetchNotices, scope, heading, emptyText }: { load: (adm: Adm) => Promise<NoticeData>; scope: string; heading: string; emptyText: string }) {
-  const { adm, session } = useAdmin();
-  const seenKey = `pv.${scope}.notif.seen.${session?.user.id ?? ""}`;
+export function NotificationBell({ load: fetchNotices, userId, scope, heading, emptyText, className = "" }: { load: () => Promise<NoticeData>; userId: string; scope: string; heading: string; emptyText: string; className?: string }) {
+  const seenKey = `pv.${scope}.notif.seen.${userId}`;
   const [data, setData] = useState<NoticeData | null>(null);
   const [lastSeen, setLastSeen] = useState<string | null>(() => localStorage.getItem(seenKey));
   const [open, setOpen] = useState(false);
@@ -71,12 +86,12 @@ export function NotificationBell({ load: fetchNotices, scope, heading, emptyText
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const next = await fetchNotices(adm);
+    const next = await fetchNotices();
     // Kêu "ting" khi có việc mới so với lần hỏi trước (không kêu ở lần tải đầu).
     if (known.current && next.items.some((i) => !known.current!.has(i.key))) ting();
     known.current = new Set(next.items.map((i) => i.key));
     setData(next);
-  }, [adm, fetchNotices]);
+  }, [fetchNotices]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -128,7 +143,7 @@ export function NotificationBell({ load: fetchNotices, scope, heading, emptyText
   };
 
   return (
-    <div className="ad-bell" ref={box}>
+    <div className={`ad-bell ${className}`.trim()} ref={box}>
       <button type="button" className={`ad-bell-btn${unread ? " has-new" : ""}`} onClick={toggle} aria-label={`Thông báo${unread ? `, ${unread} mới` : ""}`} aria-expanded={open} title="Thông báo">
         <AdIcon name="bell" size={20} />
         {badge > 0 && <span className={`ad-bell-count${unread ? " new" : ""}`}>{badge > 99 ? "99+" : badge}</span>}

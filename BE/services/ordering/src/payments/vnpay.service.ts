@@ -3,6 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { ActorTypeCodec, OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec } from '@phucvi/shared-library/contracts';
 import type { Order } from '../../generated/client';
 import { APP_CONFIG, AppConfig, type VnpayConfig } from '../config/app-config';
+import { OrderNotifier } from '../orders/order-notifier.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildPaymentUrl, isSuccessful, pickVnpParams, responseMessage, verifySignature } from './vnpay';
 
@@ -31,6 +32,7 @@ export class VnpayService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(OrderNotifier) private readonly notifier: OrderNotifier,
   ) {}
 
   get enabled(): boolean {
@@ -91,6 +93,7 @@ export class VnpayService {
       });
       return true;
     });
+    if (done && !cancelled) this.notifier.notify(order, { kind: 'paid' });
     if (cancelled && done) this.logger.warn(`Đơn ${order.code} đã hủy nhưng khách vừa thanh toán VNPay: cần hoàn tiền`);
     return { ipn: done ? '00' : '02', valid: true, paid: true, orderCode: code, message: responseMessage('00') };
   }

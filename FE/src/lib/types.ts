@@ -55,6 +55,8 @@ export interface PublicOrder {
   cancelledAt: string | null;
   items?: OrderItem[];
   history?: Array<{ status: OrderStatus; at: string }>;
+  /** Lúc Phúc Vị ghi nhận đã nhận tiền (chỉ có khi phản hồi kèm lịch sử). */
+  paidAt?: string | null;
   transferInstructions?: TransferInstructions;
   /** Đơn thanh toán VNPay chưa trả: khách thanh toán (lại) đến hết hạn. */
   onlinePayment?: { provider: 'VNPAY'; dueAt: string | null };

@@ -7,6 +7,7 @@ import type { BankTransaction } from '../../generated/client';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { OrderNotifier } from '../orders/order-notifier.service';
 import { decide, extractOrderCode, isValidApiKey, parseSepayPayload, parseVnTime, type MatchResult, type SepayPayload } from './sepay';
 
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -40,6 +41,7 @@ export class SepayService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(OrderNotifier) private readonly notifier: OrderNotifier,
   ) {}
 
   get enabled(): boolean {
@@ -55,7 +57,7 @@ export class SepayService {
     return this.process(p);
   }
 
-  private async decideFor(p: SepayPayload): Promise<{ result: MatchResult; note: string; orderCode: string | null; order: { id: string; status: number; paymentStatus: number; code: string } | null }> {
+  private async decideFor(p: SepayPayload): Promise<{ result: MatchResult; note: string; orderCode: string | null; order: { id: string; status: number; paymentStatus: number; code: string; customerId: string; totalAmount: bigint; shipName: string } | null }> {
     if (p.transferType !== 'in') return { result: 'IGNORED', note: 'Tiền ra', orderCode: null, order: null };
     const bank = await this.settings.bankAccount();
     if (bank && p.accountNumber && digits(bank.accountNo) !== digits(p.accountNumber)) {
@@ -113,7 +115,10 @@ export class SepayService {
         });
         return result;
       });
-      if (result === 'MATCHED') this.logger.log(`Đơn ${d.orderCode} đã thanh toán (SePay ${p.id}, ${p.transferAmount} đ)`);
+      if (result === 'MATCHED') {
+        this.logger.log(`Đơn ${d.orderCode} đã thanh toán (SePay ${p.id}, ${p.transferAmount} đ)`);
+        if (d.order) this.notifier.notify(d.order, { kind: 'paid' });
+      }
       else if (result !== 'IGNORED') this.logger.warn(`Giao dịch SePay ${p.id} cần admin xem: ${result}${d.orderCode ? ` ${d.orderCode}` : ''}`);
       return { result, orderCode: d.orderCode };
     } catch (e) {

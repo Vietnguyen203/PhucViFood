@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { ApiError, describeError } from "../lib/api";
@@ -143,7 +143,10 @@ function OrderDetail({ code }: { code: string }) {
 /** Danh sách đơn đã đặt khi đăng nhập, mới nhất trước. */
 function OrdersCard({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [pages, setPages] = useState(1);
-  const [open, setOpen] = useState<string | null>(null);
+  // Mở sẵn đơn khi đến từ chuông thông báo (/account?order=PV-...).
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get("order"));
+  useEffect(() => { const code = params.get("order"); if (code) setOpen(code); }, [params]);
   const { data, loading, error, reload } = useAsync(
     async (signal) => {
       const items: PublicOrder[] = [];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
+import { buildNotices, buildPartnerNotices, buildCustomerNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
 
 const src: NoticeSources = {
   orders: { total: 7, items: [{ id: 'o1', code: 'PV-261203-AB12', totalAmount: 500000, placedAt: '2026-12-03T08:00:00Z', shipping: { name: 'Lan' } }] },
@@ -49,5 +49,19 @@ describe('thông báo CTV', () => {
     expect(r.items.find((i) => i.key === 'order:c1')!.detail).not.toContain('20.000');
     expect(r.items.find((i) => i.key === 'rejected:r3')!.detail).toBe('Sai số tài khoản');
     expect(r.groups).toBeUndefined();
+  });
+});
+
+describe('thông báo khách', () => {
+  it('đơn đổi trạng thái và đã nhận tiền, không báo lúc đặt hay hoàn tất', () => {
+    const r = buildCustomerNotices([
+      { code: 'PV-1', totalAmount: 270000, paidAt: '2026-12-02T01:00:00Z', history: [
+        { status: 'PLACED', at: '2026-12-02T00:00:00Z' }, { status: 'CONFIRMED', at: '2026-12-02T02:00:00Z' }, { status: 'SHIPPING', at: '2026-12-03T00:00:00Z' },
+      ] },
+      { code: 'PV-2', totalAmount: 100000, paidAt: null, history: [{ status: 'DELIVERED', at: '2026-12-01T00:00:00Z' }, { status: 'COMPLETED', at: '2026-12-04T00:00:00Z' }] },
+    ]);
+    expect(r.items.map((i) => i.key)).toEqual(['SHIPPING:PV-1', 'CONFIRMED:PV-1', 'paid:PV-1', 'DELIVERED:PV-2']);
+    expect(r.items[2].detail).toContain('270.000');
+    expect(r.items[0].href).toBe('/account?order=PV-1');
   });
 });

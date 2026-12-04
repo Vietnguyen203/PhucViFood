@@ -4,6 +4,8 @@ import { signedInTo } from "../lib/account";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { customerAuth } from "../lib/customerAuth";
+import { CustomerBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { SearchBox } from "./SearchBox";
 
@@ -13,6 +15,8 @@ export function HomeHeader() {
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const account = signedInTo(authStorage());
+  // Chuông chỉ cho khách mua hàng; admin và CTV đã có chuông trong khu của mình.
+  const customer = account === "/account" ? customerAuth.session() : null;
 
   return (
     <>
@@ -59,6 +63,7 @@ export function HomeHeader() {
             <HomeIcon name="heart" size={18} />
             {wishCount > 0 && <span>{wishCount > 99 ? "99+" : wishCount}</span>}
           </Link>
+          {customer && <CustomerBell userId={customer.user.id} />}
           <Link className="home-account" to={account ?? "/login"} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} title={account ? "Tài khoản của tôi" : "Đăng nhập"}>
             <HomeIcon name="user" size={18} />
           </Link>

@@ -61,6 +61,12 @@ export function onlinePayment(o: Order) {
   return { provider: 'VNPAY' as const, dueAt: o.paymentDueAt };
 }
 
+/** Lúc cửa hàng ghi nhận đã nhận tiền (dòng lịch sử "Thanh toán: ... -> PAID" gần nhất); chưa có thì null. */
+export function paidAt(history: OrderStatusHistory[]): Date | null {
+  const rows = history.filter((h) => h.fromStatus === h.toStatus && /^Thanh toán: \S+ -> PAID/.test(h.note ?? ''));
+  return rows.length ? rows.reduce((a, b) => (b.createdAt > a.createdAt ? b : a)).createdAt : null;
+}
+
 /** Dữ liệu cho khách tra cứu bằng mã đơn + SĐT: chỉ những gì khách đã biết, không có ghi nhận CTV hay ghi chú nội bộ. */
 export function toPublicView(o: OrderFull, bank: BankAccount | null) {
   return {
@@ -75,6 +81,7 @@ export function toPublicView(o: OrderFull, bank: BankAccount | null) {
     ...(o.history
       ? { history: [...o.history].filter((h) => h.fromStatus !== h.toStatus).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map((h) => ({ status: OrderStatusCodec.toName(h.toStatus), at: h.createdAt })) }
       : {}),
+    ...(o.history ? { paidAt: paidAt(o.history) } : {}),
     transferInstructions: transferInstructions(o, bank),
     onlinePayment: onlinePayment(o),
   };

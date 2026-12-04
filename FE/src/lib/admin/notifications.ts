@@ -75,6 +75,37 @@ export function buildPartnerNotices(s: PartnerNoticeSources, limit = 15): Notice
   return { items: items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit) };
 }
 
+export interface CustomerNoticeOrder {
+  code: string;
+  totalAmount: number;
+  history?: Array<{ status: string; at: string }>;
+  /** Lúc cửa hàng ghi nhận đã nhận tiền (null: chưa). */
+  paidAt?: string | null;
+}
+
+/** Trạng thái đơn cần báo khách (đặt hàng và hoàn tất do chính khách làm nên không báo). */
+const CUSTOMER_STATUS_NOTICE: Record<string, { kind: string; title: (code: string) => string; detail: string }> = {
+  CONFIRMED: { kind: 'confirmed', title: (c) => `Đơn ${c} đã được xác nhận`, detail: 'Phúc Vị đang chuẩn bị hàng' },
+  SHIPPING: { kind: 'shipping', title: (c) => `Đơn ${c} đang được giao`, detail: 'Để ý điện thoại để nhận hàng nhé' },
+  DELIVERED: { kind: 'delivered', title: (c) => `Đơn ${c} đã giao tới bạn`, detail: 'Nhận đủ hàng thì bấm "Đã nhận hàng"' },
+  CANCELLED: { kind: 'cancelled', title: (c) => `Đơn ${c} đã bị hủy`, detail: 'Xem chi tiết trong đơn hàng' },
+  RETURNED: { kind: 'cancelled', title: (c) => `Đơn ${c} đã hoàn trả`, detail: 'Xem chi tiết trong đơn hàng' },
+};
+
+/** Thông báo của khách, mới nhất trước: đơn đổi trạng thái và lúc Phúc Vị đã nhận tiền. */
+export function buildCustomerNotices(orders: CustomerNoticeOrder[], limit = 15): NoticeData {
+  const items: AdminNotice[] = [];
+  for (const o of orders) {
+    const href = `/account?order=${encodeURIComponent(o.code)}`;
+    for (const h of o.history ?? []) {
+      const n = CUSTOMER_STATUS_NOTICE[h.status];
+      if (n) items.push({ key: `${h.status}:${o.code}`, kind: n.kind, title: n.title(o.code), detail: n.detail, at: h.at, href });
+    }
+    if (o.paidAt) items.push({ key: `paid:${o.code}`, kind: 'paid', title: `Đã nhận thanh toán đơn ${o.code}`, detail: formatVnd(o.totalAmount), at: o.paidAt, href });
+  }
+  return { items: items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit) };
+}
+
 /** Số thông báo mới: việc phát sinh sau lần cuối admin mở chuông (chưa mở lần nào thì tất cả đều mới). */
 export function countUnread(items: AdminNotice[], lastSeen: string | null): number {
   return lastSeen ? items.filter((i) => i.at > lastSeen).length : items.length;

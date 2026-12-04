@@ -19,6 +19,12 @@ export class InternalCustomersController {
   upsert(@ValidBody(UpsertCustomerDto) dto: UpsertCustomerDto) {
     return this.customers.upsert(dto);
   }
+
+  /** Email và họ tên của khách, để ordering gửi thư báo trạng thái đơn. */
+  @Get(':id/contact') @ParamTypes(String)
+  contact(@Param('id') id: string) {
+    return this.customers.contact(id);
+  }
 }
 
 /** Quản trị khách hàng. CHỈ ADMIN xem và xuất; CTV không có quyền với dữ liệu khách. */
