@@ -13,7 +13,7 @@ function Shell({ title, intro, children }: { title: string; intro?: string; chil
       <HomeHeader />
       <main className="shop-page shop-auth">
         <div className="shop-card shop-auth-card">
-          <img className="shop-auth-logo" src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+          <Link className="shop-auth-logo-link" to="/" aria-label="Phúc Vị Foods, về trang chủ"><img className="shop-auth-logo" src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" /></Link>
           <h1 className="shop-title">{title}</h1>
           {intro && <p className="shop-muted">{intro}</p>}
           {children}

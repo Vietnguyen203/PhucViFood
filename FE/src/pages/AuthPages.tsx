@@ -85,7 +85,7 @@ function AuthForm({ mode }: { mode: Mode }) {
       <HomeHeader />
       <main className="shop-page shop-auth">
         <form className="shop-card shop-auth-card" onSubmit={submit} noValidate>
-          <img className="shop-auth-logo" src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+          <Link className="shop-auth-logo-link" to="/" aria-label="Phúc Vị Foods, về trang chủ"><img className="shop-auth-logo" src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" /></Link>
           <h1 className="shop-title">{isPartner ? "Đăng ký cộng tác viên" : mode === "register" ? "Đăng ký tài khoản" : "Đăng nhập"}</h1>
           <p className="shop-muted">
             {isPartner ? "Tạo tài khoản để nhận link giới thiệu và hoa hồng 10% cho mỗi đơn." : mode === "register" ? "" : ""}

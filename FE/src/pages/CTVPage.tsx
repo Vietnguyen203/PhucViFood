@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { useCart } from "../context/CartContext";
@@ -226,9 +227,9 @@ function Header() {
   const { count, openCart } = useCart();
   return (
     <header className="site-header">
-      <a href="#home" className="logo-link">
+      <Link to="/" className="logo-link" aria-label="Phúc Vị Foods, về trang chủ">
         <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
-      </a>
+      </Link>
       <nav className={open ? "open" : ""}>
         <button className="nav-close" onClick={() => setOpen(false)} aria-label="Đóng menu">
           <Icon name="close" />
@@ -788,7 +789,9 @@ function Footer() {
     <footer>
       <div className="footer-main">
         <div className="footer-brand">
-          <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+          <Link className="footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">
+            <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+          </Link>
           <p>Chia sẻ món ngon Việt, tạo thêm thu nhập theo cách của bạn.</p>
           <div className="footer-socials">
             {CTV_SOCIALS.map(([key, label]) => (

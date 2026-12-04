@@ -1329,7 +1329,8 @@ footer {
   gap: 34px;
   padding: 48px 24px;
 }
-.footer-brand > img {
+.footer-logo { display: inline-block; }
+.footer-brand > img, .footer-logo > img {
   width: 90px;
   height: 90px;
 }

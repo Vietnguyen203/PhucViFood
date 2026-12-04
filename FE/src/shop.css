@@ -273,7 +273,8 @@ body.store-scale .home-page { min-height: calc(100vh / var(--store-zoom)); }
 /* ───────── Đăng nhập, đăng ký ───────── */
 .shop-auth { display: grid; place-items: start center; }
 .shop-auth-card { width: 100%; max-width: 420px; display: grid; gap: 14px; }
-.shop-auth-logo { width: 120px; margin: 0 auto; }
+.shop-auth-logo-link { display: block; width: fit-content; margin: 0 auto; }
+.shop-auth-logo { display: block; width: 120px; }
 .shop-auth-card .shop-title { margin: 0; font-size: 28px; text-align: center; }
 .shop-auth-card > .shop-muted { margin: 0; text-align: center; }
 .shop-auth-card .shop-btn { width: 100%; }
