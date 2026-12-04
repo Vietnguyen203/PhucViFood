@@ -51,14 +51,14 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
 
   beforeAll(async () => {
     const config = loadConfig({
-      USER_DATABASE_URL: process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/user_db',
-      RABBITMQ_URL: process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@localhost:5672',
+      USER_DATABASE_URL: process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/user_db',
+      RABBITMQ_URL: process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672',
       JWT_PRIVATE_KEY: generateJwtKeyPair().privateKey,
       JWT_ISSUER: 'phucvi-it', BCRYPT_ROUNDS: '4', MAX_FAILED_LOGINS: '3', LOGIN_LOCK_MINUTES: '15',
       OUTBOX_RELAY_ENABLED: 'false', MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
       USER_EVENT_QUEUE: `user.it.${randomUUID()}`, // queue riêng, không giành sự kiện thật của bản đang chạy
     });
-    process.env.USER_DATABASE_URL ??= 'postgresql://postgres:postgres@localhost:5433/user_db';
+    process.env.USER_DATABASE_URL ??= 'postgresql://postgres:postgres@127.0.0.1:5433/user_db';
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);

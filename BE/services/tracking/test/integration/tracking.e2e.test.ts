@@ -17,7 +17,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.TRACKING_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/tracking_db';
+const DB_URL = process.env.TRACKING_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/tracking_db';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
 const DAY = 86_400_000;

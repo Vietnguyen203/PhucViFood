@@ -12,9 +12,9 @@ import {
 import { uuidv7 } from '../../src/utils';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const USER_URL = process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/user_db';
-const AFFILIATE_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/affiliate_db';
-const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@localhost:5672';
+const USER_URL = process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/user_db';
+const AFFILIATE_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/affiliate_db';
+const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 
 const AGG = 'IntTestAggregate'; // đánh dấu dữ liệu test để dọn
 const TABLE = { schema: 'user' }; // user.outbox_events (từ khóa Postgres nên đã được quote)

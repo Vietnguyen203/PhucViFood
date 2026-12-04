@@ -22,8 +22,8 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/affiliate_db';
-const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@localhost:5672';
+const DB_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/affiliate_db';
+const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 
 const rand = (n: number) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');

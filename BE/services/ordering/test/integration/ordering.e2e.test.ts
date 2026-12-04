@@ -23,8 +23,8 @@ const KEYS = generateJwtKeyPair();
 const SEPAY_KEY = 'it-sepay-webhook-key-1234567890';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/ordering_db';
-const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@localhost:5672';
+const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/ordering_db';
+const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const VNPAY_SECRET = 'integration-vnpay-secret-0123456789';
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
