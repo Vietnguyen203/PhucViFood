@@ -5,7 +5,7 @@ import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { customerAuth } from "../lib/customerAuth";
-import { CustomerBell } from "./CustomerBell";
+import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { SearchBox } from "./SearchBox";
 
@@ -63,7 +63,7 @@ export function HomeHeader() {
             <HomeIcon name="heart" size={18} />
             {wishCount > 0 && <span>{wishCount > 99 ? "99+" : wishCount}</span>}
           </Link>
-          {customer && <CustomerBell userId={customer.user.id} />}
+          {customer ? <CustomerBell userId={customer.user.id} /> : <GuestBell />}
           <Link className="home-account" to={account ?? "/login"} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} title={account ? "Tài khoản của tôi" : "Đăng nhập"}>
             <HomeIcon name="user" size={18} />
           </Link>

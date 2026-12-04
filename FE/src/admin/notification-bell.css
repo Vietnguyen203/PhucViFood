@@ -45,3 +45,9 @@
 .ad-bell.shop .ad-bell-btn:hover, .ad-bell.shop .ad-bell-btn.has-new { background: transparent; color: var(--ad-primary, #9b1c22); }
 .ad-bell.shop .ad-bell-count { top: 1px; right: 0; box-shadow: 0 0 0 2px #fff; }
 .ad-bell.shop .ad-bell-panel { left: auto; right: -60px; top: 44px; text-align: left; }
+.ad-bell.shop .ad-bell-panel { z-index: 60; }
+/* Điện thoại: khung thông báo trải ngang màn hình ngay dưới đầu trang, không bị lệch ra ngoài. */
+@media (max-width: 640px) {
+  .ad-bell.shop { position: static; }
+  .ad-bell.shop .ad-bell-panel { position: fixed; top: 96px; left: 10px; right: 10px; width: auto; max-width: none; }
+}
