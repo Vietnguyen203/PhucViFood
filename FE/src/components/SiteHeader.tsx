@@ -15,8 +15,8 @@ export function HomeHeader() {
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const account = signedInTo(authStorage());
-  // Chuông chỉ cho khách mua hàng; admin và CTV đã có chuông trong khu của mình.
-  const customer = account === "/account" ? customerAuth.session() : null;
+  // Chuông cho khách mua hàng: có phiên khách là hiện, kể cả khi trình duyệt đang đăng nhập thêm admin hoặc CTV.
+  const customer = customerAuth.session();
 
   return (
     <>
