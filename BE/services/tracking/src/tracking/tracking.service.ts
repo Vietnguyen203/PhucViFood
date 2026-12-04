@@ -8,6 +8,44 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ClickDto, TrackEventDto } from './dto';
 
 const DAY_MS = 86_400_000;
+/** Ngày/tháng tính theo giờ Việt Nam để khớp với lịch CTV nhìn thấy. */
+const STATS_TIMEZONE = 'Asia/Ho_Chi_Minh';
+/** Khoảng dài hơn chừng này ngày thì mặc định gom theo tháng (cột theo ngày quá dày). */
+const DAILY_MAX_DAYS = 92;
+/** Số sản phẩm nhiều tương tác nhất trả về. */
+const TOP_PRODUCTS = 10;
+
+export type StatsInterval = 'day' | 'month';
+
+/** Đọc ?interval=day|month; bỏ trống thì theo độ dài khoảng thống kê. */
+export function parseInterval(raw: unknown, range: { from: Date; to: Date }): StatsInterval {
+  if (raw === undefined || raw === '') return range.to.getTime() - range.from.getTime() > DAILY_MAX_DAYS * DAY_MS ? 'month' : 'day';
+  if (raw === 'day' || raw === 'month') return raw;
+  throw AppException.validation([{ field: 'interval', messages: ['interval phải là day hoặc month'] }]);
+}
+
+type TimelineRow = { period: string; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number };
+
+/** Gộp số lượt bấm và tương tác theo từng mốc thời gian (chỉ các mốc có dữ liệu, sắp theo thời gian). */
+export function mergeTimeline(
+  clicks: Array<{ period: string; clicks: number; visitors: number }>,
+  events: Array<{ period: string; type: number; count: number }>,
+): TimelineRow[] {
+  const rows = new Map<string, TimelineRow>();
+  const row = (period: string) => {
+    let r = rows.get(period);
+    if (!r) rows.set(period, (r = { period, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 }));
+    return r;
+  };
+  for (const c of clicks) Object.assign(row(c.period), { clicks: c.clicks, visitors: c.visitors });
+  for (const e of events) {
+    const r = row(e.period);
+    if (e.type === TrackingEventTypeCodec.toCode('PRODUCT_VIEW')) r.productViews += e.count;
+    else if (e.type === TrackingEventTypeCodec.toCode('ADD_TO_CART')) r.addToCart += e.count;
+    else if (e.type === TrackingEventTypeCodec.toCode('CHECKOUT_START')) r.checkoutStarts += e.count;
+  }
+  return [...rows.values()].sort((a, b) => a.period.localeCompare(b.period));
+}
 
 /** Đọc ?from=&to= (ISO). Mặc định 30 ngày gần nhất; `to` không gồm mốc cuối. */
 export function parseRange(query: Record<string, unknown>, now = new Date()): { from: Date; to: Date } {
@@ -88,9 +126,13 @@ export class TrackingService {
     }
   }
 
-  /** Thống kê tương tác của CTV đang đăng nhập: lượt bấm, người xem duy nhất, sự kiện theo kênh. */
+  /**
+   * Thống kê tương tác của CTV đang đăng nhập: lượt bấm, người xem duy nhất, sự kiện theo kênh, diễn biến theo
+   * ngày/tháng (giờ Việt Nam) và các sản phẩm được xem/thêm giỏ nhiều nhất. Chỉ là hoạt động, không phải hoa hồng.
+   */
   async statsFor(userId: string, query: Record<string, unknown>) {
     const { from, to } = parseRange(query);
+    const interval = parseInterval(query.interval, { from, to });
     let me;
     try {
       me = await this.affiliate.byUser(userId);
@@ -120,8 +162,43 @@ export class TrackingService {
       me.affiliateId, from, to,
     );
 
+    // interval chỉ là 'day' | 'month' (đã kiểm tra), ghép vào SQL an toàn.
+    const fmt = interval === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM';
+    const bucket = `to_char(date_trunc('${interval}', created_at AT TIME ZONE '${STATS_TIMEZONE}'), '${fmt}')`;
+    const clickTimeline = await this.prisma.$queryRawUnsafe<Array<{ period: string; clicks: bigint; visitors: bigint }>>(
+      `SELECT ${bucket} AS period, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
+         FROM tracking.referral_clicks
+        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+        GROUP BY 1`,
+      me.affiliateId, from, to,
+    );
+    const eventTimeline = await this.prisma.$queryRawUnsafe<Array<{ period: string; type: number; count: bigint }>>(
+      `SELECT ${bucket} AS period, type, count(*) AS count
+         FROM tracking.tracking_events
+        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+        GROUP BY 1, type`,
+      me.affiliateId, from, to,
+    );
+    const products = await this.prisma.$queryRawUnsafe<Array<{ product_id: string; views: bigint; add_to_cart: bigint }>>(
+      `SELECT product_id,
+              count(*) FILTER (WHERE type = $4) AS views,
+              count(*) FILTER (WHERE type = $5) AS add_to_cart
+         FROM tracking.tracking_events
+        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3 AND product_id IS NOT NULL
+        GROUP BY product_id
+        ORDER BY count(*) FILTER (WHERE type IN ($4, $5)) DESC, count(*) FILTER (WHERE type = $5) DESC, product_id
+        LIMIT ${TOP_PRODUCTS}`,
+      me.affiliateId, from, to, TrackingEventTypeCodec.toCode('PRODUCT_VIEW'), TrackingEventTypeCodec.toCode('ADD_TO_CART'),
+    );
+
     return {
       range: { from, to },
+      interval,
+      timeline: mergeTimeline(
+        clickTimeline.map((r) => ({ period: r.period, clicks: Number(r.clicks), visitors: Number(r.visitors) })),
+        eventTimeline.map((r) => ({ period: r.period, type: Number(r.type), count: Number(r.count) })),
+      ),
+      topProducts: products.map((r) => ({ productId: r.product_id, views: Number(r.views), addToCart: Number(r.add_to_cart) })),
       clicks: {
         total: Number(total[0]?.clicks ?? 0),
         uniqueVisitors: Number(total[0]?.visitors ?? 0),

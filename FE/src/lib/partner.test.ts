@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commissionsByDay } from './partner';
+import { chunk, channelBreakdown, channelName, commissionsByDay, fillTimeline, periodLabel, rangeToQuery } from './partner';
 
 // 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -25,5 +25,47 @@ describe('hoa hồng theo ngày', () => {
   it('bỏ khoản nằm ngoài khoảng', () => {
     const d = commissionsByDay([{ createdAt: '2026-01-01T00:00:00Z', amount: 5, status: 'PAID' }], 7, NOW);
     expect(d.reduce((n, p) => n + p.revenue, 0)).toBe(0);
+  });
+});
+
+describe('hoạt động của link', () => {
+  it('lấp đủ ngày theo giờ Việt Nam, giữ số liệu có sẵn', () => {
+    const rows = [{ period: '2026-03-15', clicks: 2, visitors: 1, productViews: 3, addToCart: 1, checkoutStarts: 0 }];
+    // 13/03 00:00 tới 16/03 00:00 giờ Việt Nam
+    const t = fillTimeline(rows, { from: '2026-03-12T17:00:00Z', to: '2026-03-15T17:00:00Z' }, 'day');
+    expect(t.map((p) => p.period)).toEqual(['2026-03-13', '2026-03-14', '2026-03-15']);
+    expect(t[2].clicks).toBe(2);
+    expect(t[0].clicks).toBe(0);
+  });
+  it('lấp đủ tháng qua năm mới', () => {
+    const t = fillTimeline([], { from: '2025-11-20T00:00:00Z', to: '2026-02-03T00:00:00Z' }, 'month');
+    expect(t.map((p) => p.period)).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
+    expect(periodLabel('2026-01')).toBe('01/2026');
+    expect(periodLabel('2026-01-05')).toBe('05/01');
+  });
+  it('gộp theo kênh, kênh nhiều lượt bấm trước, kênh chỉ có tương tác vẫn hiện', () => {
+    const rows = channelBreakdown({
+      clicks: { total: 7, uniqueVisitors: 5, byChannel: [{ channelCode: 'zalo', clicks: 2, visitors: 2 }, { channelCode: 'facebook', clicks: 5, visitors: 3 }] },
+      events: [{ channelCode: 'facebook', type: 'ADD_TO_CART', count: 2 }, { channelCode: null, type: 'PRODUCT_VIEW', count: 1 }],
+    });
+    expect(rows.map((r) => r.channelCode)).toEqual(['facebook', 'zalo', null]);
+    expect(rows[0].addToCart).toBe(2);
+    expect(channelName('facebook')).toBe('Facebook');
+    expect(channelName('nhom-me-bim')).toBe('nhom-me-bim');
+    expect(channelName(null)).toBe('Không rõ kênh');
+  });
+  it('khoảng tự chọn: gồm cả ngày cuối, báo lỗi khi ngược hoặc quá dài', () => {
+    expect(rangeToQuery({ kind: 'custom', from: '2026-03-01', to: '2026-03-01' })).toEqual({ from: '2026-02-28T17:00:00.000Z', to: '2026-03-01T17:00:00.000Z' });
+    expect(rangeToQuery({ kind: 'custom', from: '2026-03-02', to: '2026-03-01' })).toHaveProperty('error');
+    expect(rangeToQuery({ kind: 'custom', from: '2025-01-01', to: '2026-03-01' })).toHaveProperty('error');
+    expect(rangeToQuery({ kind: 'custom', from: '', to: '2026-03-01' })).toHaveProperty('error');
+    expect(rangeToQuery({ kind: 'days', days: 7 }, NOW)).toEqual({ from: '2026-03-08T22:00:00.000Z', to: '2026-03-15T22:00:00.000Z' });
+  });
+});
+
+describe('chia lô mã sản phẩm', () => {
+  it('bỏ trùng, giữ thứ tự, mỗi lô không quá size', () => {
+    expect(chunk(['a', 'b', 'a', 'c', 'd', 'e'], 2)).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
+    expect(chunk([], 100)).toEqual([]);
   });
 });

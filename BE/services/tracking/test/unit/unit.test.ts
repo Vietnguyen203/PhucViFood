@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ContextCache, type ReferralContext } from '../../src/clients/affiliate.client';
 import { loadConfig } from '../../src/config/app-config';
 import { ClickDto, TrackEventDto } from '../../src/tracking/dto';
-import { parseRange } from '../../src/tracking/tracking.service';
+import { mergeTimeline, parseInterval, parseRange } from '../../src/tracking/tracking.service';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
@@ -106,5 +106,31 @@ describe('DTO', () => {
     ['productId không phải UUID', { code: 'linh01', visitorId, type: 'PRODUCT_VIEW', productId: '1' }, 'productId'],
   ])('sự kiện từ chối: %s', async (_n, plain, field) => {
     expect(await errors(TrackEventDto, plain)).toContain(field);
+  });
+});
+
+describe('parseInterval', () => {
+  const range = (days: number) => ({ from: new Date(0), to: new Date(days * 86_400_000) });
+  it('mặc định theo ngày khi khoảng ngắn, theo tháng khi dài', () => {
+    expect(parseInterval(undefined, range(30))).toBe('day');
+    expect(parseInterval('', range(92))).toBe('day');
+    expect(parseInterval(undefined, range(93))).toBe('month');
+  });
+  it('nhận day/month, từ chối giá trị khác', () => {
+    expect(parseInterval('month', range(7))).toBe('month');
+    expect(() => parseInterval('week', range(7))).toThrow();
+  });
+});
+
+describe('mergeTimeline', () => {
+  it('gộp lượt bấm và sự kiện theo mốc, sắp theo thời gian', () => {
+    const rows = mergeTimeline(
+      [{ period: '2026-12-02', clicks: 5, visitors: 3 }],
+      [{ period: '2026-12-01', type: 1, count: 4 }, { period: '2026-12-02', type: 2, count: 2 }, { period: '2026-12-02', type: 3, count: 1 }],
+    );
+    expect(rows).toEqual([
+      { period: '2026-12-01', clicks: 0, visitors: 0, productViews: 4, addToCart: 0, checkoutStarts: 0 },
+      { period: '2026-12-02', clicks: 5, visitors: 3, productViews: 0, addToCart: 2, checkoutStarts: 1 },
+    ]);
   });
 });

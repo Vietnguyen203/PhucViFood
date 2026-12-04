@@ -5,7 +5,8 @@ import { useAsync } from "../lib/useAsync";
 import { COMMISSION_STATUS_LABEL } from "../lib/admin/types";
 import { chartBars } from "../lib/admin/dashboard";
 import type { AdminCommission } from "../lib/admin/types";
-import { commissionsByDay, EVENT_LABEL, type CommissionSummary, type PartnerStats } from "../lib/partner";
+import { commissionsByDay, type CommissionSummary } from "../lib/partner";
+import { ActivitySection } from "./ActivitySection";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
 import { usePartner } from "./partnerContext";
@@ -17,11 +18,6 @@ export default function OverviewPage() {
   const { adm } = useAdmin();
   const [days, setDays] = useState(30);
   const summary = useAsync(async (signal) => (await adm<CommissionSummary>("/me/commissions/summary", { signal })).data, []);
-  const stats = useAsync(async (signal) => {
-    const to = new Date();
-    const from = new Date(to.getTime() - days * 86_400_000);
-    return (await adm<PartnerStats>(`/me/stats?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`, { signal })).data;
-  }, [days]);
 
   // Hoa hồng phát sinh trong khoảng (tối đa 100 khoản mới nhất trong khoảng; đủ cho biểu đồ của một CTV).
   const daily = useAsync(async (signal) => {
@@ -31,7 +27,6 @@ export default function OverviewPage() {
   const bars = daily.data ? chartBars(commissionsByDay(daily.data, days)) : [];
   const step = Math.max(1, Math.ceil(bars.length / 14));
   const s = summary.data;
-  const ev = (type: string) => stats.data?.events.filter((e) => e.type === type).reduce((n, e) => n + e.count, 0) ?? 0;
 
   return (
     <>
@@ -74,31 +69,7 @@ export default function OverviewPage() {
         <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ hiển thị 100 khoản mới nhất." : ""}</small>
       </div>
 
-      <div className="ad-head" style={{ marginTop: 20 }}>
-        <h2 style={{ margin: 0 }}>Lượt truy cập link</h2>
-        <div className="ad-row-actions">{RANGES.map((r) => <button key={r.days} className={`ad-btn small${days === r.days ? " primary" : ""}`} onClick={() => setDays(r.days)}>{r.label}</button>)}</div>
-      </div>
-      <ErrorBox error={stats.error} onRetry={stats.reload} />
-      <Loading loading={stats.loading && !stats.data} />
-      {stats.data && (
-        <>
-          <div className="ad-cols" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-            <div className="ad-card"><div className="ad-muted">Lượt bấm</div><h1 style={{ margin: "4px 0" }}>{stats.data.clicks.total}</h1></div>
-            <div className="ad-card"><div className="ad-muted">Người truy cập</div><h1 style={{ margin: "4px 0" }}>{stats.data.clicks.uniqueVisitors}</h1></div>
-            <div className="ad-card"><div className="ad-muted">{EVENT_LABEL.ADD_TO_CART}</div><h1 style={{ margin: "4px 0" }}>{ev("ADD_TO_CART")}</h1></div>
-            <div className="ad-card"><div className="ad-muted">{EVENT_LABEL.CHECKOUT_START}</div><h1 style={{ margin: "4px 0" }}>{ev("CHECKOUT_START")}</h1></div>
-          </div>
-          {stats.data.clicks.byChannel.length > 0 && (
-            <div className="ad-table-wrap" style={{ marginTop: 12 }}>
-              <table className="ad-table">
-                <thead><tr><th>Kênh</th><th className="num">Lượt bấm</th><th className="num">Người truy cập</th></tr></thead>
-                <tbody>{stats.data.clicks.byChannel.map((c) => <tr key={c.channelCode ?? "-"}><td>{c.channelCode ?? "Không rõ"}</td><td className="num">{c.clicks}</td><td className="num">{c.visitors}</td></tr>)}</tbody>
-              </table>
-            </div>
-          )}
-          {stats.data.clicks.total === 0 && <p className="ad-muted">Chưa có lượt bấm trong khoảng này. Chia sẻ <Link className="ad-link" to="/affiliate/account/links">link giới thiệu</Link> để bắt đầu.</p>}
-        </>
-      )}
+      <ActivitySection />
     </>
   );
 }

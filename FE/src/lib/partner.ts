@@ -13,7 +13,16 @@ export interface PartnerStats {
   range: { from: string; to: string };
   clicks: { total: number; uniqueVisitors: number; byChannel: Array<{ channelCode: string | null; clicks: number; visitors: number }> };
   events: Array<{ channelCode: string | null; type: 'PRODUCT_VIEW' | 'ADD_TO_CART' | 'CHECKOUT_START'; count: number }>;
+  /** Gom theo ngày hay tháng (giờ Việt Nam). */
+  interval: StatsInterval;
+  /** Chỉ các mốc có dữ liệu; dùng `fillTimeline` để có đủ mốc liên tiếp. */
+  timeline: ActivityPoint[];
+  /** Tối đa 10 sản phẩm được xem/thêm giỏ nhiều nhất qua link của CTV. */
+  topProducts: Array<{ productId: string; views: number; addToCart: number }>;
 }
+export type StatsInterval = 'day' | 'month';
+export interface ActivityPoint { period: string; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number }
+export type ActivityMetric = Exclude<keyof ActivityPoint, 'period'>;
 export interface PartnerOrder {
   id: string; code: string; status: string; customer: string; channelCode: string | null; isSelfPurchase: boolean;
   subtotalAmount: number; shippingFee: number; totalAmount: number; placedAt: string; deliveredAt: string | null; completedAt: string | null;
@@ -46,4 +55,93 @@ export function commissionsByDay(items: Array<{ createdAt: string; amount: numbe
     if (p) { p.orders += 1; p.revenue += c.amount; }
   }
   return [...points.values()];
+}
+
+/** Tên các chỉ số hoạt động (đều là lượt, không phải tiền). */
+export const ACTIVITY_METRIC_LABEL: Record<ActivityMetric, string> = {
+  clicks: 'Lượt bấm', visitors: 'Người truy cập', productViews: 'Xem sản phẩm', addToCart: 'Thêm vào giỏ', checkoutStarts: 'Bắt đầu thanh toán',
+};
+
+/** Tên kênh (mạng xã hội) dễ đọc; kênh CTV tự đặt thì giữ nguyên mã. */
+const CHANNEL_NAME: Record<string, string> = { facebook: 'Facebook', tiktok: 'TikTok', zalo: 'Zalo', youtube: 'YouTube', instagram: 'Instagram', threads: 'Threads', shopee: 'Shopee' };
+export const channelName = (code: string | null): string => (code ? CHANNEL_NAME[code] ?? code : 'Không rõ kênh');
+
+export interface ChannelRow { channelCode: string | null; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number }
+
+/** Gộp lượt bấm và tương tác theo từng kênh, kênh nhiều lượt bấm (rồi nhiều tương tác) đứng trước. */
+export function channelBreakdown(stats: Pick<PartnerStats, 'clicks' | 'events'>): ChannelRow[] {
+  const rows = new Map<string | null, ChannelRow>();
+  const row = (code: string | null) => {
+    let r = rows.get(code);
+    if (!r) rows.set(code, (r = { channelCode: code, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 }));
+    return r;
+  };
+  for (const c of stats.clicks.byChannel) Object.assign(row(c.channelCode), { clicks: c.clicks, visitors: c.visitors });
+  const key = { PRODUCT_VIEW: 'productViews', ADD_TO_CART: 'addToCart', CHECKOUT_START: 'checkoutStarts' } as const;
+  for (const e of stats.events) if (key[e.type]) row(e.channelCode)[key[e.type]] += e.count;
+  const interactions = (r: ChannelRow) => r.productViews + r.addToCart + r.checkoutStarts;
+  return [...rows.values()].sort((a, b) => b.clicks - a.clicks || interactions(b) - interactions(a) || channelName(a.channelCode).localeCompare(channelName(b.channelCode)));
+}
+
+/** Nhãn mốc trên trục: ngày "dd/mm", tháng "mm/yyyy". */
+export const periodLabel = (period: string): string => (period.length === 7 ? `${period.slice(5, 7)}/${period.slice(0, 4)}` : `${period.slice(8, 10)}/${period.slice(5, 7)}`);
+
+/**
+ * Đủ các mốc ngày/tháng liên tiếp (giờ Việt Nam) từ `from` tới trước `to`, mốc không có dữ liệu là 0, để biểu đồ
+ * không bỏ trống ngày nào.
+ */
+export function fillTimeline(rows: ActivityPoint[], range: { from: string; to: string }, interval: StatsInterval): ActivityPoint[] {
+  const byPeriod = new Map(rows.map((r) => [r.period, r]));
+  const first = vnDay(new Date(range.from));
+  const last = vnDay(new Date(Date.parse(range.to) - 1));
+  const periods: string[] = [];
+  if (interval === 'day') {
+    for (let t = Date.parse(`${first}T00:00:00Z`); t <= Date.parse(`${last}T00:00:00Z`); t += DAY_MS) periods.push(new Date(t).toISOString().slice(0, 10));
+  } else {
+    let [y, m] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))];
+    const end = last.slice(0, 7);
+    for (;;) {
+      const p = `${y}-${String(m).padStart(2, '0')}`;
+      periods.push(p);
+      if (p >= end) break;
+      if (++m > 12) { m = 1; y++; }
+    }
+  }
+  return periods.map((period) => byPeriod.get(period) ?? { period, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 });
+}
+
+/** Khoảng thống kê CTV chọn: số ngày gần nhất, hoặc từ ngày tới ngày (giờ Việt Nam, gồm cả ngày cuối). */
+export type StatsRange = { kind: 'days'; days: number } | { kind: 'custom'; from: string; to: string };
+/** Backend chỉ cho tối đa 366 ngày. */
+export const MAX_RANGE_DAYS = 366;
+
+/** Đổi khoảng đã chọn thành mốc ISO gửi API; `error` khi ngày không hợp lệ. */
+export function rangeToQuery(range: StatsRange, now: Date = new Date()): { from: string; to: string } | { error: string } {
+  if (range.kind === 'days') return { from: new Date(now.getTime() - range.days * DAY_MS).toISOString(), to: now.toISOString() };
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(range.from) || !re.test(range.to)) return { error: 'Chọn đủ ngày bắt đầu và ngày kết thúc.' };
+  const from = Date.parse(`${range.from}T00:00:00+07:00`);
+  const to = Date.parse(`${range.to}T00:00:00+07:00`) + DAY_MS;
+  if (Number.isNaN(from) || Number.isNaN(to)) return { error: 'Ngày không hợp lệ.' };
+  if (from >= to) return { error: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' };
+  if (to - from > MAX_RANGE_DAYS * DAY_MS) return { error: `Chỉ xem được tối đa ${MAX_RANGE_DAYS} ngày một lần.` };
+  return { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+}
+
+/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD), dùng làm mặc định và giới hạn ô chọn ngày. */
+export const vnToday = (now: Date = new Date()): string => vnDay(now);
+
+/** Tên và trạng thái sản phẩm theo mã (API /product-summaries, gồm cả sản phẩm đã ẩn hoặc đã xóa). */
+export type ProductAvailability = 'ACTIVE' | 'HIDDEN' | 'DELETED';
+export interface ProductSummary { id: string; name: string; slug: string; imageUrl: string | null; availability: ProductAvailability }
+export const PRODUCT_AVAILABILITY_LABEL: Record<ProductAvailability, string> = { ACTIVE: 'Đang bán', HIDDEN: 'Đang ẩn', DELETED: 'Đã xóa' };
+/** Backend nhận tối đa chừng này mã mỗi lần. */
+export const PRODUCT_SUMMARY_BATCH = 100;
+
+/** Chia danh sách thành các lô không quá `size` phần tử (bỏ trùng, giữ thứ tự). */
+export function chunk<T>(items: T[], size: number): T[][] {
+  const unique = [...new Set(items)];
+  const out: T[][] = [];
+  for (let i = 0; i < unique.length; i += size) out.push(unique.slice(i, i + size));
+  return out;
 }

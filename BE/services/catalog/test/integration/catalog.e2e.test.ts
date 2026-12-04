@@ -837,6 +837,30 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
   });
 
+  describe('tra tên sản phẩm theo mã (product-summaries)', () => {
+    it('trả cả sản phẩm ẩn, thuộc danh mục tắt và đã xóa kèm trạng thái; mã không có thì bỏ qua', async () => {
+      const off = await dbCategory({ isActive: false });
+      const [active, hidden, inOffCat, deleted] = await Promise.all([dbProduct(), dbProduct({ visible: false }), dbProduct({ categoryId: off.id }), dbProduct({ deleted: true })]);
+      const ids = [active.id, hidden.id, inOffCat.id, deleted.id, uuidv7()].join(',');
+      const r = await api('GET', `/product-summaries?ids=${ids}`, { token: token('AFFILIATE') });
+      expect(r.status).toBe(200);
+      const byId = Object.fromEntries((r.body.data as Array<{ id: string; availability: string; name: string }>).map((p) => [p.id, p]));
+      expect(Object.keys(byId)).toHaveLength(4);
+      expect(byId[active.id]).toMatchObject({ name: active.name, slug: active.slug, availability: 'ACTIVE' });
+      expect(byId[hidden.id].availability).toBe('HIDDEN');
+      expect(byId[inOffCat.id].availability).toBe('HIDDEN');
+      expect(byId[deleted.id].availability).toBe('DELETED');
+      expect(byId[active.id]).not.toHaveProperty('price');
+      expect((await api('GET', `/product-summaries?ids=${active.id}`, { token: admin() })).status).toBe(200);
+    });
+
+    it('cần đăng nhập ADMIN hoặc CTV; ids sai thì 400', async () => {
+      expect((await api('GET', `/product-summaries?ids=${uuidv7()}`)).status).toBe(401);
+      expect((await api('GET', '/product-summaries?ids=khong-phai-uuid', { token: admin() })).status).toBe(400);
+      expect((await api('GET', '/product-summaries', { token: admin() })).status).toBe(400);
+    });
+  });
+
   describe('admin: sản phẩm', () => {
     it('sản phẩm không bắt buộc có danh mục: tạo không kèm danh mục, hiện ở cửa hàng, giữ hàng được; gán rồi bỏ danh mục', async () => {
       const t = admin();

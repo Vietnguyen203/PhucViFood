@@ -4,6 +4,7 @@ import { createCrudController } from '@phucvi/shared-library/crud';
 import { CATEGORIES_SERVICE, CategoriesService } from '../categories/categories.service';
 import { CreateCategoryDto, UpdateCategoryDto } from '../categories/dto';
 import { CreateProductDto, UpdateProductDto } from './dto';
+import { ProductSummariesController, ProductSummariesService } from './product-summaries';
 import { PublicCatalogController } from './products.controller';
 import { PRODUCTS_SERVICE, ProductsService, PublicProductsService } from './products.service';
 
@@ -16,9 +17,9 @@ const ProductsAdminCrud = createCrudController({
 });
 
 @Module({
-  controllers: [PublicCatalogController, CategoriesAdminCrud as never, ProductsAdminCrud as never],
+  controllers: [PublicCatalogController, ProductSummariesController, CategoriesAdminCrud as never, ProductsAdminCrud as never],
   providers: [
-    CategoriesService, ProductsService, PublicProductsService,
+    CategoriesService, ProductsService, PublicProductsService, ProductSummariesService,
     { provide: CATEGORIES_SERVICE, useExisting: CategoriesService },
     { provide: PRODUCTS_SERVICE, useExisting: ProductsService },
   ],

@@ -304,6 +304,28 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
       expect(stats.body.data.events).toEqual([{ channelCode: 'facebook', type: 'ADD_TO_CART', count: 1 }]);
     });
 
+    it('diễn biến theo ngày (giờ Việt Nam) hoặc tháng và sản phẩm được quan tâm nhất', async () => {
+      const a = track();
+      const visitorId = uuidv7();
+      const [hot, cold] = [uuidv7(), uuidv7()];
+      await click({ code: a.code, channel: 'facebook', visitorId, landingPath: '/r/x' });
+      for (const type of ['PRODUCT_VIEW', 'PRODUCT_VIEW', 'ADD_TO_CART']) await event({ code: a.code, visitorId, type, productId: hot });
+      await event({ code: a.code, visitorId, type: 'PRODUCT_VIEW', productId: cold });
+      await event({ code: a.code, visitorId, type: 'CHECKOUT_START' });
+      const t = token('AFFILIATE', a.userId);
+      const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+
+      const daily = (await api('GET', '/me/stats', { token: t })).body.data;
+      expect(daily.interval).toBe('day');
+      expect(daily.timeline).toEqual([{ period: today, clicks: 1, visitors: 1, productViews: 3, addToCart: 1, checkoutStarts: 1 }]);
+      expect(daily.topProducts).toEqual([{ productId: hot, views: 2, addToCart: 1 }, { productId: cold, views: 1, addToCart: 0 }]);
+
+      const monthly = (await api('GET', `/me/stats?from=${encodeURIComponent(day(-200))}`, { token: t })).body.data;
+      expect(monthly.interval).toBe('month');
+      expect(monthly.timeline).toEqual([expect.objectContaining({ period: today.slice(0, 7), clicks: 1 })]);
+      expect((await api('GET', '/me/stats?interval=week', { token: t })).status).toBe(400);
+    });
+
     it('lọc theo khoảng ngày; khoảng sai thì 400', async () => {
       const a = track();
       await click({ code: a.code, landingPath: '/r/x' });
