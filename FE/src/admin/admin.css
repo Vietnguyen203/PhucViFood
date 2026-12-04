@@ -306,3 +306,8 @@
   .ad-main { position: relative; }
   .ad-bell-panel { left: auto; right: -4px; }
 }
+.ad-bell-dot.confirmed, .ad-bell-dot.approved { background: #2f7d4f; }
+.ad-bell-dot.cancelled { background: #9a8a84; }
+.ad-bell-dot.paid { background: var(--ad-gold); }
+.ad-bell-dot.rejected { background: var(--ad-danger); }
+.ad-shell:has(.ad-bell-dock) .ad-brand { padding-right: 58px; }

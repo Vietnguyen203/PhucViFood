@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import type { AdminOrder, AdminAffiliate } from "../lib/admin/types";
+import type { AdminAffiliate, AdminCommission, AdminOrder, AdminPayout } from "../lib/admin/types";
 import type { PayoutRequest } from "../lib/payoutRequest";
-import { buildNotices, countUnread, titleWithCount, type AdminNotice, type NoticeGroup } from "../lib/admin/notifications";
+import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
 import { useAdmin } from "./AdminContext";
 import { AdIcon } from "./icons";
 import { fmtDateTime } from "./ui";
@@ -31,33 +31,52 @@ function ting() {
   } catch { /* bỏ qua */ }
 }
 
-/** Chuông thông báo của admin: đơn chờ xác nhận, CTV chờ duyệt, yêu cầu rút tiền. */
-export function NotificationBell() {
+type Adm = ReturnType<typeof useAdmin>["adm"];
+
+/** Admin: đơn chờ xác nhận, CTV chờ duyệt, yêu cầu rút tiền chờ xử lý. */
+export async function loadAdminNotices(adm: Adm): Promise<NoticeData> {
+  const [o, a, p] = await Promise.all([
+    adm<AdminOrder[]>("/orders?filter[status]=PLACED&sort=-placedAt&pageSize=5"),
+    adm<AdminAffiliate[]>("/affiliates?filter[status]=PENDING&sort=-createdAt&pageSize=5"),
+    adm<PayoutRequest[]>("/payout-requests?filter[status]=PENDING&sort=-createdAt&pageSize=5"),
+  ]);
+  return buildNotices({
+    orders: { total: o.meta?.pagination?.total ?? o.data.length, items: o.data },
+    affiliates: { total: a.meta?.pagination?.total ?? a.data.length, items: a.data },
+    payouts: { total: p.meta?.pagination?.total ?? p.data.length, items: p.data },
+  });
+}
+
+/** CTV: hoa hồng vừa phát sinh / đổi trạng thái, lần chi trả, yêu cầu rút tiền đã xử lý. */
+export async function loadPartnerNotices(adm: Adm): Promise<NoticeData> {
+  const [c, p, r] = await Promise.all([
+    adm<AdminCommission[]>("/me/commissions?sort=-updatedAt&pageSize=15"),
+    adm<AdminPayout[]>("/me/payouts?sort=-createdAt&pageSize=5"),
+    adm<PayoutRequest[]>("/me/payout-requests?sort=-createdAt&pageSize=5"),
+  ]);
+  return buildPartnerNotices({ commissions: c.data, payouts: p.data, requests: r.data });
+}
+
+/**
+ * Chuông thông báo (dùng chung admin và CTV). Admin: số trên chuông là tổng việc đang chờ, có ô tóm tắt từng nhóm.
+ * CTV: số trên chuông là số thông báo mới kể từ lần mở chuông trước.
+ */
+export function NotificationBell({ load: fetchNotices, scope, heading, emptyText }: { load: (adm: Adm) => Promise<NoticeData>; scope: string; heading: string; emptyText: string }) {
   const { adm, session } = useAdmin();
-  const seenKey = `pv.admin.notif.seen.${session?.user.id ?? ""}`;
-  const [data, setData] = useState<{ items: AdminNotice[]; groups: NoticeGroup[]; total: number } | null>(null);
+  const seenKey = `pv.${scope}.notif.seen.${session?.user.id ?? ""}`;
+  const [data, setData] = useState<NoticeData | null>(null);
   const [lastSeen, setLastSeen] = useState<string | null>(() => localStorage.getItem(seenKey));
   const [open, setOpen] = useState(false);
   const known = useRef<Set<string> | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const page = "sort=-{f}&pageSize=5";
-    const [o, a, p] = await Promise.all([
-      adm<AdminOrder[]>(`/orders?filter[status]=PLACED&${page.replace("{f}", "placedAt")}`),
-      adm<AdminAffiliate[]>(`/affiliates?filter[status]=PENDING&${page.replace("{f}", "createdAt")}`),
-      adm<PayoutRequest[]>(`/payout-requests?filter[status]=PENDING&${page.replace("{f}", "createdAt")}`),
-    ]);
-    const next = buildNotices({
-      orders: { total: o.meta?.pagination?.total ?? o.data.length, items: o.data },
-      affiliates: { total: a.meta?.pagination?.total ?? a.data.length, items: a.data },
-      payouts: { total: p.meta?.pagination?.total ?? p.data.length, items: p.data },
-    });
+    const next = await fetchNotices(adm);
     // Kêu "ting" khi có việc mới so với lần hỏi trước (không kêu ở lần tải đầu).
     if (known.current && next.items.some((i) => !known.current!.has(i.key))) ting();
     known.current = new Set(next.items.map((i) => i.key));
     setData(next);
-  }, [adm]);
+  }, [adm, fetchNotices]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,6 +92,8 @@ export function NotificationBell() {
   }, [load]);
 
   const unread = data ? countUnread(data.items, lastSeen) : 0;
+  // Admin: tổng việc đang chờ; CTV: số mới.
+  const badge = data?.total ?? unread;
 
   // Số mới hiện ở đầu tiêu đề tab; theo dõi tiêu đề vì trang con có thể đổi nó.
   useEffect(() => {
@@ -110,19 +131,19 @@ export function NotificationBell() {
     <div className="ad-bell" ref={box}>
       <button type="button" className={`ad-bell-btn${unread ? " has-new" : ""}`} onClick={toggle} aria-label={`Thông báo${unread ? `, ${unread} mới` : ""}`} aria-expanded={open} title="Thông báo">
         <AdIcon name="bell" size={20} />
-        {(data?.total ?? 0) > 0 && <span className={`ad-bell-count${unread ? " new" : ""}`}>{data!.total > 99 ? "99+" : data!.total}</span>}
+        {badge > 0 && <span className={`ad-bell-count${unread ? " new" : ""}`}>{badge > 99 ? "99+" : badge}</span>}
       </button>
       {open && (
         <div className="ad-bell-panel" role="dialog" aria-label="Thông báo">
-          <div className="ad-bell-head">Việc cần xử lý</div>
-          <div className="ad-bell-groups">
-            {data?.groups.map((g) => (
+          <div className="ad-bell-head">{heading}</div>
+          {data?.groups && <div className="ad-bell-groups">
+            {data.groups.map((g) => (
               <Link key={g.kind} to={g.href} onClick={() => setOpen(false)} className={g.total ? "" : "zero"}>
                 <b>{g.total}</b><span>{g.label}</span>
               </Link>
             ))}
-          </div>
-          {!data ? <p className="ad-bell-empty">Đang tải…</p> : data.items.length === 0 ? <p className="ad-bell-empty">Không có việc nào đang chờ.</p> : (
+          </div>}
+          {!data ? <p className="ad-bell-empty">Đang tải…</p> : data.items.length === 0 ? <p className="ad-bell-empty">{emptyText}</p> : (
             <ul className="ad-bell-list">
               {data.items.map((i) => (
                 <li key={i.key} className={!highlightFrom || i.at > highlightFrom ? "new" : ""}>

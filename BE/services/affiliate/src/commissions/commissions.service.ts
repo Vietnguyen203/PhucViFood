@@ -44,7 +44,8 @@ export class CommissionsService extends PrismaCrudService<CommissionWithAdjustme
   ) {
     super(prisma.commission, {
       label: 'Hoa hồng',
-      sortableFields: ['createdAt', 'amount', 'status', 'orderCode'],
+      // updatedAt: chuông thông báo của CTV lấy các hoa hồng vừa đổi trạng thái (xác nhận, hủy) trước.
+      sortableFields: ['createdAt', 'updatedAt', 'amount', 'status', 'orderCode'],
       filterableFields: {
         status: { codec: CommissionStatusCodec }, affiliateId: 'uuid', orderCode: 'string', channelCode: 'string', createdAt: 'date',
       },

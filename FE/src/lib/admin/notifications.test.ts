@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
+import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
 
 const src: NoticeSources = {
   orders: { total: 7, items: [{ id: 'o1', code: 'PV-261203-AB12', totalAmount: 500000, placedAt: '2026-12-03T08:00:00Z', shipping: { name: 'Lan' } }] },
@@ -28,5 +28,26 @@ describe('thông báo admin', () => {
     expect(titleWithCount('Đơn hàng | Phúc Vị', 3)).toBe('(3) Đơn hàng | Phúc Vị');
     expect(titleWithCount('(3) Đơn hàng | Phúc Vị', 0)).toBe('Đơn hàng | Phúc Vị');
     expect(titleWithCount('(2) X', 150)).toBe('(99+) X');
+  });
+});
+
+describe('thông báo CTV', () => {
+  it('mỗi hoa hồng sinh sự kiện theo mốc thời gian của nó, đơn mới không lộ số tiền', () => {
+    const r = buildPartnerNotices({
+      commissions: [
+        { id: 'c1', orderCode: 'PV-1', amount: 20000, createdAt: '2026-12-01T00:00:00Z', confirmedAt: '2026-12-03T00:00:00Z', cancelledAt: null, cancelReason: null },
+        { id: 'c2', orderCode: 'PV-2', amount: 30000, createdAt: '2026-12-02T00:00:00Z', confirmedAt: null, cancelledAt: '2026-12-02T05:00:00Z', cancelReason: null },
+      ],
+      payouts: [{ id: 'p1', totalAmount: 120000, createdAt: '2026-12-04T00:00:00Z' }],
+      requests: [
+        { id: 'r1', amount: 120000, status: 'APPROVED', handledAt: '2026-12-03T12:00:00Z', rejectReason: null },
+        { id: 'r2', amount: 50000, status: 'PENDING', handledAt: null, rejectReason: null },
+        { id: 'r3', amount: 50000, status: 'REJECTED', handledAt: '2026-11-30T00:00:00Z', rejectReason: 'Sai số tài khoản' },
+      ],
+    });
+    expect(r.items.map((i) => i.key)).toEqual(['paid:p1', 'approved:r1', 'confirmed:c1', 'cancelled:c2', 'order:c2', 'order:c1', 'rejected:r3']);
+    expect(r.items.find((i) => i.key === 'order:c1')!.detail).not.toContain('20.000');
+    expect(r.items.find((i) => i.key === 'rejected:r3')!.detail).toBe('Sai số tài khoản');
+    expect(r.groups).toBeUndefined();
   });
 });

@@ -3,7 +3,6 @@ import { Link, NavLink } from "react-router";
 import { useAdmin } from "./AdminContext";
 import { ChangePasswordModal } from "./ChangePasswordModal";
 import { IconButton } from "./icons";
-import { NotificationBell } from "./NotificationBell";
 import { Toasts, useTableLabels } from "./ui";
 
 export interface NavGroup { group: string; items: Array<[to: string, label: string]> }
@@ -12,7 +11,7 @@ export interface NavGroup { group: string; items: Array<[to: string, label: stri
  * Khung chung của khu quản trị và khu cộng tác viên (cùng một thiết kế): tên khu, menu theo nhóm, link về cửa hàng,
  * tài khoản đang đăng nhập (đổi mật khẩu, đăng xuất), thanh trên cùng có nút mở menu trên điện thoại.
  */
-export function AppShell({ area, nav, rootPath, children, bell = false }: { area: string; nav: NavGroup[]; rootPath: string; children: ReactNode; bell?: boolean }) {
+export function AppShell({ area, nav, rootPath, children, bell }: { area: string; nav: NavGroup[]; rootPath: string; children: ReactNode; bell?: ReactNode }) {
   const { session, logout } = useAdmin();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(false);
@@ -41,7 +40,7 @@ export function AppShell({ area, nav, rootPath, children, bell = false }: { area
       </aside>
       <div className="ad-main">
         <header className="ad-top"><button className="ad-btn ad-menu" onClick={() => setOpen((o) => !o)} aria-label="Mở menu">☰</button><span>Phúc Vị Foods · {area}</span></header>
-        {bell && session && <div className="ad-bell-dock"><NotificationBell /></div>}
+        {bell && session && <div className="ad-bell-dock">{bell}</div>}
         <main className="ad-content" ref={mainRef}>{children}</main>
       </div>
       {pw && <ChangePasswordModal onClose={() => setPw(false)} />}
