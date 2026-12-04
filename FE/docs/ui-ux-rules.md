@@ -23,6 +23,8 @@ Mâu thuẫn chạm tới nghiệp vụ, bảo mật hay dữ liệu thì dừng
 - Chưa có thư viện biểu đồ, thư viện form hay bộ component UI. Không cài thêm khi chưa được người dùng đồng ý.
 - Kiểm tra: `pnpm exec tsc --noEmit -p .` và `pnpm test` (vitest) trong `FE/`. Chưa có lint.
 - Logic thuần (không React) để ở `src/lib/` kèm test; component chỉ lo hiển thị.
+- `index.css` đã có sẵn cho mọi trang: viền focus khi dùng bàn phím, tắt hiệu ứng khi bật "giảm chuyển động", chữ số đều cho giá và số tiền (thêm class mới vào danh sách đó khi tạo chỗ hiện tiền mới). Hiệu ứng chạy bằng JavaScript (vd banner tự trượt) phải tự kiểm tra `prefers-reduced-motion`.
+- Khung giả lập giao diện có số liệu ví dụ (trang giới thiệu CTV) phải có nhãn "Hình minh họa" và `aria-hidden`.
 
 ## 3. Token màu, chữ, khoảng cách
 

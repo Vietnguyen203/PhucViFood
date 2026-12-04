@@ -28,7 +28,9 @@ function MainBanner({ banners }: { banners: Slide[] }) {
   const count = banners.length;
   useEffect(() => { if (active >= count) setActive(0); }, [count, active]);
   useEffect(() => {
-    if (count < 2 || paused) return;
+    // Không tự trượt khi người dùng bật "giảm chuyển động"; vẫn đổi ảnh bằng mũi tên và chấm.
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    if (count < 2 || paused || reduce) return;
     const t = window.setInterval(() => setActive((i) => (i + 1) % count), AUTO_MS);
     return () => window.clearInterval(t);
   }, [count, paused]);

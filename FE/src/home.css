@@ -951,15 +951,6 @@
   .home-product-info h3 {
     font-size: 16px;
   }
-  .home-product-info > button {
-    opacity: 0;
-    transform: translateY(4px);
-    transition: 0.2s;
-  }
-  .home-product-card:hover .home-product-info > button {
-    opacity: 1;
-    transform: none;
-  }
   .home-story {
     grid-template-columns: 1.08fr 0.92fr;
     align-items: center;
@@ -1135,7 +1126,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-circles li { scroll-snap-align: start; }
   .home-circle-link { width: auto; gap: 5px; }
   .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 12.2%, transparent); }
-  .home-circle-name { font-size: 11.5px; }
+  .home-circle-name { font-size: 12.5px; }
 }
 /* Lọc sản phẩm theo danh mục */
 .home-category-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; }

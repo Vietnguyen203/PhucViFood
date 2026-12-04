@@ -270,7 +270,9 @@ function Header() {
 
 function PhoneMockup() {
   return (
-    <div className="phone-wrap">
+    // Hình minh họa giao diện CTV: số liệu là ví dụ, không phải dữ liệu thật nên ẩn với trình đọc màn hình.
+    <div className="phone-wrap" aria-hidden="true">
+      <span className="mock-label">Hình minh họa</span>
       <div className="hero-bubble bubble-one">
         <Icon name="wallet" size={17} />
         <span>
@@ -558,11 +560,12 @@ function DashboardPreview() {
           Trở thành đối tác <Icon name="arrow" size={17} />
         </a>
       </div>
-      <div className="dashboard-card">
+      <div className="dashboard-card" aria-hidden="true">
+        <span className="mock-label">Hình minh họa</span>
         <div className="dash-head">
           <div>
             <span>Tổng quan thu nhập</span>
-            <strong>Tháng 5, 2025</strong>
+            <strong>Ví dụ một tháng</strong>
           </div>
           <div className="dash-avatar">LN</div>
         </div>

@@ -18,6 +18,28 @@
   --color-danger: #b3261e; /* lỗi, thao tác xóa/hủy */
 }
 
+/* Viền focus khi dùng bàn phím cho mọi trang (độ ưu tiên thấp: từng khu có thể đặt kiểu riêng). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Người dùng bật "giảm chuyển động" trong hệ điều hành: tắt hiệu ứng chạy, cuộn mượt và chuyển cảnh. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Số tiền và số liệu: chữ số cùng bề rộng để cột số thẳng hàng, giá không "nhảy" khi đổi. */
+.home-price, .price, .shop-detail-price, .shop-totals dd, .shop-summary dd, .shop-drawer dd,
+.ad-table .num, .ad-withdraw-amount {
+  font-variant-numeric: tabular-nums;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -283,6 +305,20 @@ img {
   height: 458px;
   position: relative;
   margin: 45px auto 0;
+}
+/* Nhãn "Hình minh họa" trên các khung giả lập giao diện CTV: số liệu trong đó là ví dụ. */
+.mock-label {
+  position: absolute;
+  z-index: 3;
+  top: -12px;
+  right: 14px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-dark);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .phone {
   width: 250px;
@@ -808,6 +844,7 @@ img {
   color: var(--color-accent);
 }
 .dashboard-card {
+  position: relative;
   max-width: 670px;
   margin: auto;
   padding: 17px;
