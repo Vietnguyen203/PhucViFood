@@ -1,0 +1,133 @@
+# Quy tắc giao diện (UI/UX)
+
+Hợp đồng về hình thức và tương tác cho cả ba khu: **khách** (cửa hàng), **CTV** (`/affiliate/account`) và **admin** (`/admin`).
+Đi kèm skill `.claude/skills/frontend-design/SKILL.md` (quy trình làm việc) và mục "Giao diện" trong `CLAUDE.md` gốc.
+
+Thứ tự ưu tiên khi mâu thuẫn: yêu cầu của người dùng > tài liệu nghiệp vụ, kiến trúc > code và token đang có > tài liệu này > skill > cảm nhận cá nhân.
+Mâu thuẫn chạm tới nghiệp vụ, bảo mật hay dữ liệu thì dừng lại hỏi, không đoán.
+
+## 1. Nguyên tắc
+
+1. **Rõ trước, đẹp sau:** người dùng hiểu ngay trang dùng để làm gì và bước tiếp theo là gì.
+2. **Nhất quán trước, mới lạ sau:** dùng lại mẫu đã có; mẫu mới phải có lý do.
+3. **Dữ liệu đúng trước, trau chuốt sau:** không bao giờ hiển thị sai doanh thu, đơn hay hoa hồng.
+4. **Hé lộ dần:** thông tin quan trọng nhất hiện trước, chi tiết để ở tab, mở rộng hoặc trang chi tiết.
+5. **Điện thoại là giao diện thật**, không phải bản máy tính bị bóp lại.
+6. **Dễ tiếp cận mặc định:** bàn phím, độ tương phản, ngữ nghĩa HTML, giảm chuyển động.
+
+## 2. Hiện trạng kỹ thuật (kiểm tra lại trước khi làm)
+
+- React 19 + TypeScript + Vite, router `react-router`. Tailwind v4 có cài nhưng giao diện chủ yếu viết **CSS thuần** theo tiền tố:
+  `index.css` (chung), `home.css` (`home-*`, đầu/chân trang, trang chủ), `shop.css` (`shop-*`, các trang cửa hàng), `admin/admin.css` (`ad-*`, admin và CTV dùng chung `AppShell`).
+- Icon tự vẽ: `HomeIcon` (`components/Icon.tsx`) cho cửa hàng, `AdIcon` (`admin/icons.tsx`) cho admin/CTV. Không thêm thư viện icon khác.
+- Chưa có thư viện biểu đồ, thư viện form hay bộ component UI. Không cài thêm khi chưa được người dùng đồng ý.
+- Kiểm tra: `pnpm exec tsc --noEmit -p .` và `pnpm test` (vitest) trong `FE/`. Chưa có lint.
+- Logic thuần (không React) để ở `src/lib/` kèm test; component chỉ lo hiển thị.
+
+## 3. Token màu, chữ, khoảng cách
+
+Token hiện có (giá trị giống nhau, đang lặp ở 4 chỗ):
+
+| Ý nghĩa | `index.css` | `home.css` | `shop.css` | `admin.css` |
+|---|---|---|---|---|
+| Đỏ thương hiệu (nút chính) | `--red` #9b1c22 | `--home-red` | `--shop-red` | `--ad-primary` |
+| Đỏ đậm (nền đầu trang) | `--dark-red` #4a0a0d | `--home-dark-red` | `--shop-dark-red` | `--ad-primary-dark` |
+| Vàng nhấn | `--gold` #e3b04b | `--home-gold` | `--shop-gold` | `--ad-gold` |
+| Nền kem | `--cream` #f8f4ec | `--home-cream` | `--shop-cream` | `--ad-bg` |
+| Chữ | `--ink` #38191b | | `--shop-ink` | `--ad-text` |
+| Viền, chữ phụ | | | `--shop-line`, `--shop-muted` | `--ad-line`, `--ad-muted` |
+
+- **Việc còn nợ:** gộp về một bộ token ngữ nghĩa (`--color-primary`, `--color-text`, `--color-surface`...) trong `index.css`. Trong lúc chờ, dùng biến của đúng khu mình đang sửa, không viết mã hex mới.
+- Font: **Be Vietnam Pro** cho mọi khu. Số tiền và số liệu dùng `font-variant-numeric: tabular-nums`.
+- Không tự đặt màu thương hiệu, font hay bo góc mới khi đang sửa một trang.
+
+## 4. Màu và trạng thái
+
+- Đỏ thương hiệu cho hành động chính và mục đang chọn; vàng chỉ để nhấn, không làm nút chính.
+- Trạng thái không bao giờ chỉ dựa vào màu: luôn có chữ (vd "Đã hủy") hoặc biểu tượng đi kèm.
+- Mỗi màn hình tránh nhiều màu nhấn cạnh tranh nhau.
+
+## 5. Bố cục, nút, form
+
+- Mỗi khu vực chính có tối đa một nút nổi bật; nút phụ nhẹ hơn; nút xóa/hủy phân biệt rõ và phải xác nhận, nói rõ hậu quả.
+- Nhãn nút nói kết quả ("Lưu thay đổi", "Gửi yêu cầu rút tiền"), không nói chung chung ("OK").
+- Nút có đủ trạng thái: rê chuột, focus, đang bấm, vô hiệu, đang xử lý; chặn bấm lặp khi đang gửi.
+- Dùng `<button>` cho hành động, `<Link>`/`<a>` cho điều hướng; không bắt sự kiện bấm trên `div`/`span`.
+- Ô nhập luôn có nhãn; lỗi hiện ngay cạnh ô; giữ lại giá trị đã nhập khi lỗi; báo rõ khi lưu xong.
+- Không bọc mọi thứ trong thẻ (card); không lồng thẻ trong thẻ khi không cần.
+
+## 6. Bảng và màn hình nhiều dữ liệu (admin, CTV)
+
+- Tên cột cụ thể; số căn phải, dùng chữ số đều.
+- Bộ lọc và khoảng thời gian luôn nhìn thấy; danh sách đọc bộ lọc từ link (`?status=...`, xem `useListFilters`).
+- Chỉ có sắp xếp, phân trang, thao tác hàng loạt khi backend thật sự hỗ trợ.
+- Không bịa tổng số hay số liệu giữ chỗ trông như dữ liệu thật.
+- Trên điện thoại: chọn cách hiển thị bảng có chủ đích (cuộn ngang trong khung, hoặc thẻ khóa-giá trị), không để tràn ngang cả trang.
+
+## 7. Số liệu CTV và hoa hồng (bắt buộc)
+
+| Nhóm | Ví dụ | Ý nghĩa |
+|---|---|---|
+| Hoạt động | Lượt bấm link, lượt xem sản phẩm | Mức quan tâm, **không** phải tiền |
+| Chuyển đổi | Đơn qua link, tỷ lệ chuyển đổi | Tiến tới bán hàng |
+| Tiền | Doanh thu, hoa hồng đã xác nhận, đã chi trả | Kết quả tiền theo quy tắc nghiệp vụ |
+
+- Lượt bấm hay lượt xem không tự sinh hoa hồng.
+- Hoa hồng chỉ được xác nhận khi đơn hoàn tất theo quy tắc (xem tài liệu nghiệp vụ). **"Hoa hồng dự kiến" đang ẩn với CTV**: không hiện số tiền cho đơn chưa hoàn tất.
+- Phân biệt rõ các trạng thái hoa hồng: Tạm tính, Đã xác nhận, Đã chi trả, Đã hủy.
+- Luôn ghi đơn vị (₫), khoảng thời gian; biểu đồ phải trả lời một câu hỏi cụ thể, có tóm tắt bằng chữ và trạng thái trống.
+- Bảng điều khiển gọn: vài số quan trọng trước, chi tiết để ở tab hoặc trang con.
+
+## 8. Thẻ sản phẩm và trang sản phẩm
+
+- Ảnh cùng tỷ lệ trong một danh sách; tên, giá, giảm giá theo thứ tự dễ đoán.
+- Còn/hết hàng, đang giảm giá phải hiện rõ; không giấu thông tin chính sau hiệu ứng rê chuột.
+- Mọi hành động trên thẻ dùng được trên điện thoại (không phụ thuộc rê chuột); hiệu ứng rê chuột không làm thẻ giật hay che thông tin.
+- Phân biệt rõ link sản phẩm, link CTV và link ra nền tảng ngoài.
+
+## 9. Video, bài đăng nhúng (Facebook, TikTok, YouTube...)
+
+- Ghi rõ nguồn (nền tảng); kiểm tra và chuẩn hóa link theo các nền tảng hỗ trợ (`src/lib/video.ts`).
+- Không mặc định link nào cũng nhúng được: link không nhúng được (vd `facebook.com/share/...`) thì mở tab mới.
+- Tách "Xem bài gốc" khỏi "Xem sản phẩm"; link ngoài mở an toàn (`rel="noopener noreferrer"`).
+- Admin nhập link: kiểm tra và xem trước trước khi lưu, nhắc khi link không nhúng được.
+
+## 10. Chuyển động
+
+- Chỉ dùng để thể hiện nguyên nhân và kết quả (rê chuột, mở/đóng, đang tải, xong); ngắn, nhất quán, không chặn thao tác.
+- Luôn có `@media (prefers-reduced-motion: reduce)` tắt hoặc giảm hiệu ứng.
+- Không làm nhảy bố cục khi rê chuột; không hiệu ứng nảy, lấp lánh tùy tiện.
+
+## 11. Kích thước màn hình
+
+Breakpoint hiện đang rải rác (600, 760, 860, 900px...). Khi sửa, dùng lại breakpoint mà file CSS đó đang dùng; chưa gộp thì không đặt thêm số mới.
+
+Kiểm tra tối thiểu: **375px** (điện thoại), **768px** (máy tính bảng), **1280px** (máy tính). Ở mỗi cỡ:
+- Không tràn ngang ngoài ý muốn.
+- Menu, khung thông báo, hộp thoại vừa màn hình và cuộn được.
+- Thứ tự nội dung hợp lý; nút chính vẫn với tới được.
+
+## 12. Tiếp cận (accessibility)
+
+- Thẻ ngữ nghĩa (`header`, `nav`, `main`, `footer`), thứ tự tiêu đề đúng.
+- Dùng được hoàn toàn bằng bàn phím, viền focus luôn thấy được.
+- Nút chỉ có biểu tượng phải có `aria-label`; ảnh có nghĩa có `alt`, ảnh trang trí `alt=""`.
+- Độ tương phản đạt WCAG AA ở mức hợp lý; thông báo kết quả bất đồng bộ bằng `role="status"`/`role="alert"`.
+
+## 13. Các trạng thái bắt buộc
+
+| Trạng thái | Cách làm |
+|---|---|
+| Đang tải | Khung giữ chỗ ổn định, không giật bố cục |
+| Trống | Nói vì sao trống và gợi ý bước tiếp theo |
+| Lỗi | Nói cái gì hỏng, có nút "Thử lại" khi được |
+| Thành công | Xác nhận việc đã xong |
+| Vô hiệu | Nói lý do khi không hiển nhiên |
+| Thiếu quyền | Giải thích giới hạn, không lộ dữ liệu được bảo vệ |
+
+## 14. Trước khi coi là xong
+
+- Hợp với các trang khác; nghiệp vụ và hợp đồng API giữ nguyên.
+- Đủ trạng thái ở mục 13; đã xem ở 375 / 768 / 1280px; dùng được bằng bàn phím.
+- Đã chạy typecheck và test; ghi rõ những gì **chưa** kiểm tra.
+- Không bao giờ nói đã kiểm tra trên trình duyệt khi chưa thật sự mở và xem.

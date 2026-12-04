@@ -25,3 +25,11 @@ NestJS + DDD + microservice (pnpm + Turborepo), Next.js, PostgreSQL (mỗi servi
 - `BE/infra/`: Docker Compose (Postgres, RabbitMQ; profile `app` chạy cả 7 service + Caddy), Dockerfile dùng chung, Caddyfile.
 - `BE/docs/`: tài liệu database (`database.md`), shared-library (`shared-library.md`) và truy vấn mẫu.
 - Thư mục gốc giữ cấu hình chung của monorepo (pnpm, Turborepo, tsconfig, `.env.example`).
+
+## Giao diện
+Mọi việc tạo, sửa hay rà soát giao diện (khách, CTV, admin) dùng skill `.claude/skills/frontend-design/SKILL.md` và theo `FE/docs/ui-ux-rules.md`. Bắt buộc:
+- Giữ nguyên nghiệp vụ và hợp đồng API; không bịa trường API, số liệu hay quy tắc.
+- Lượt bấm, lượt xem không phải hoa hồng; hoa hồng dự kiến đang ẩn với CTV. Tách rõ hoạt động, đơn, tiền.
+- Dùng biến CSS và component sẵn có, không đặt màu hay thư viện mới khi chưa được đồng ý.
+- Đủ trạng thái đang tải, trống, lỗi; dùng được bằng bàn phím; tôn trọng `prefers-reduced-motion`.
+- Xem ở 375 / 768 / 1280px, chạy typecheck và test; báo rõ những gì chưa kiểm tra, không nói đã xem trên trình duyệt khi chưa xem.
