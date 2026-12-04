@@ -23,7 +23,7 @@ function Shell() {
   const section = NAV.flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
   useEffect(() => { document.title = formatTitle(`${section ? section[1] : "Quản trị"} (quản trị)`); }, [section]);
   if (!session) return <Navigate to="/login" replace />;
-  return <AppShell area="Quản trị" nav={NAV} rootPath="/admin" bell={<AdminBell />}><Outlet /></AppShell>;
+  return <AppShell area="Quản trị" nav={NAV} rootPath="/admin" bell={<AdminBell />} collapsible><Outlet /></AppShell>;
 }
 
 /** Gốc của khu quản trị: cấp ngữ cảnh đăng nhập cho cả trang đăng nhập lẫn các trang trong khung. */
