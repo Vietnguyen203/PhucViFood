@@ -22,7 +22,7 @@
 .ad-bell-list a:hover { background: #fbf6ef; }
 .ad-bell-list li.new a { background: #fff6e0; }
 .ad-bell-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--color-primary); }
-.ad-bell-dot.affiliate { background: #2f7d4f; }
+.ad-bell-dot.affiliate { background: var(--color-success); }
 .ad-bell-dot.payout { background: var(--color-accent); }
 .ad-bell-text { display: flex; flex-direction: column; min-width: 0; }
 .ad-bell-text b { font-size: 14px; }
@@ -33,12 +33,12 @@
   .ad-main { position: relative; }
   .ad-bell-panel { left: auto; right: -4px; }
 }
-.ad-bell-dot.confirmed, .ad-bell-dot.approved { background: #2f7d4f; }
+.ad-bell-dot.confirmed, .ad-bell-dot.approved { background: var(--color-success); }
 .ad-bell-dot.cancelled { background: #9a8a84; }
 .ad-bell-dot.paid { background: var(--color-accent); }
 .ad-bell-dot.rejected { background: var(--color-danger); }
 .ad-bell-dot.shipping { background: #2f6db5; }
-.ad-bell-dot.delivered { background: #2f7d4f; }
+.ad-bell-dot.delivered { background: var(--color-success); }
 /* Chuông của khách trên đầu trang cửa hàng: cùng cỡ các nút biểu tượng bên cạnh. */
 .ad-bell.shop { font: 14px/1.5 "Be Vietnam Pro", system-ui, sans-serif; }
 .ad-bell.shop .ad-bell-btn { width: 37px; height: 37px; border: 0; color: #4e3030; }

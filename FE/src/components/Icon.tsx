@@ -19,7 +19,10 @@ export type HomeIconName =
   | "instagram"
   | "phone"
   | "mail"
-  | "pin";
+  | "pin"
+  | "check"
+  | "wallet"
+  | "refresh";
 
 const homeIconPaths: Record<HomeIconName, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
@@ -99,6 +102,20 @@ const homeIconPaths: Record<HomeIconName, ReactNode> = {
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
       <path d="m4 7 8 6 8-6" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  wallet: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M3 10h18M16 14.5h2" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" />
+      <path d="M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16" />
+      <path d="M20 20v-4h-4" />
     </>
   ),
   pin: (

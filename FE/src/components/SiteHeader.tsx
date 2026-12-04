@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { signedInTo } from "../lib/account";
 import { authStorage } from "../lib/storage";
@@ -12,6 +12,14 @@ import { SearchBox } from "./SearchBox";
 export function HomeHeader() {
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  // Cuộn xuống thì đầu trang thu gọn và có bóng; có khoảng đệm (bật ở 40px, tắt dưới 8px) để không nhấp nháy quanh mốc.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled((was) => (was ? window.scrollY > 8 : window.scrollY > 40));
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const account = signedInTo(authStorage());
@@ -24,7 +32,7 @@ export function HomeHeader() {
         <span>Miễn phí giao hàng cho đơn từ 500.000₫</span>
         <span>Hotline: 097 265 82 93</span>
       </div>
-      <header className="home-header">
+      <header className={`home-header${scrolled ? " is-scrolled" : ""}`}>
         <Link className="home-logo" to="/">
           <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
         </Link>

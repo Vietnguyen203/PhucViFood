@@ -1,6 +1,9 @@
 .home-page {
   min-height: 100vh;
+  /* clip (không phải hidden) để không biến khung trang thành vùng cuộn riêng: đầu trang "dính" (sticky) mới hoạt động.
+     Trình duyệt cũ không hiểu clip thì dùng hidden như trước. */
   overflow-x: hidden;
+  overflow-x: clip;
   background: var(--color-bg);
   color: var(--color-text);
 }
@@ -370,14 +373,29 @@
 }
 .home-product-image > span {
   position: absolute;
+  z-index: 2;
   left: 9px;
   top: 9px;
-  padding: 6px 8px;
-  border-radius: 7px;
+  padding: 5px 9px;
+  border-radius: 999px;
   background: var(--color-primary);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 25%, transparent);
+}
+.home-product-image > .home-product-badge.sold-out {
+  background: var(--color-text);
   font-weight: 700;
+}
+/* Hết hàng: ảnh nhạt đi để nhìn lướt cũng biết, nhãn "Hết hàng" vẫn có chữ (không chỉ dựa vào màu). */
+.home-product-card.is-sold-out .home-product-image img {
+  filter: grayscale(0.7);
+  opacity: 0.65;
+}
+.home-product-card.is-sold-out .home-price strong {
+  color: var(--color-muted);
 }
 .home-product-image > button {
   width: 32px;
@@ -427,10 +445,11 @@
 }
 .home-price strong {
   color: var(--color-primary);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 800;
 }
 .home-price del {
-  color: #75625d;
+  color: var(--color-muted);
   font-size: 13px;
 }
 .home-product-info > button {
@@ -1176,4 +1195,92 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .reel-stage .video-frame.portrait { height: 100vh; height: 100dvh; width: 100vw; max-width: none; max-height: none; border-radius: 0; }
   .reel-nav { right: 10px; top: auto; bottom: 22px; transform: none; }
   .reel-close { top: 12px; left: 12px; right: auto; } /* góc phải trùng nút Chia sẻ của khung Facebook/TikTok */
+}
+
+/* Nút "Thêm vào giỏ" vừa bấm: đổi sang "Đã thêm" màu xanh trong chốc lát. */
+.home-product-info > button.is-added,
+.home-product-info > button.is-added:hover {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #fff;
+}
+.home-product-info > button { transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.home-product-info > button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* ───────── Dải cam kết dưới banner ───────── */
+.home-trust { max-width: 1680px; margin: 18px auto 0; padding: 0 24px; }
+.home-trust ul {
+  list-style: none; margin: 0; padding: 6px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-surface);
+}
+.home-trust li { min-width: 0; }
+.home-trust a {
+  display: flex; align-items: center; gap: 12px; height: 100%;
+  padding: 12px 14px; border-radius: 14px; color: var(--color-text); text-decoration: none;
+  transition: background 0.2s;
+}
+.home-trust a:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.home-trust-icon {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent); color: var(--color-primary);
+}
+.home-trust-text { display: flex; flex-direction: column; min-width: 0; }
+.home-trust-text b { font-size: 14px; color: var(--color-primary-dark); }
+.home-trust-text small { font-size: 13px; color: var(--color-muted); }
+@media (max-width: 899px) {
+  /* Điện thoại, máy tính bảng: một hàng vuốt ngang, mỗi cam kết một ô gọn, ô cuối lấp ló để biết còn nữa. */
+  .home-trust { margin-top: 12px; padding: 0 16px; }
+  .home-trust ul {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    border-radius: 16px; padding: 4px;
+  }
+  .home-trust ul::-webkit-scrollbar { display: none; }
+  .home-trust li { flex: 0 0 auto; scroll-snap-align: start; }
+  .home-trust a { gap: 9px; padding: 8px 12px 8px 8px; }
+  .home-trust-icon { width: 34px; height: 34px; }
+  .home-trust-text b, .home-trust-text small { white-space: nowrap; }
+  .home-trust-text b { font-size: 13px; }
+  .home-trust-text small { font-size: 12px; }
+}
+
+/* ───────── Tiêu đề mục (SectionHeading): nhãn nhỏ, tiêu đề, câu phụ; link "Xem tất cả" bên phải khi có ───────── */
+.home-section-heading.has-eyebrow {
+  max-width: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px;
+  margin: 0 0 32px; text-align: left;
+}
+.home-section-heading.has-eyebrow > div { max-width: 680px; }
+.home-section-heading.has-eyebrow > div > span {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0; background: none; border-radius: 0;
+  color: var(--color-primary); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.home-section-heading.has-eyebrow > div > span::before {
+  content: ""; width: 22px; height: 2px; border-radius: 2px; background: var(--color-accent);
+}
+.home-section-heading.has-eyebrow h2 { margin: 8px 0 6px; }
+.home-section-action {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border: 1px solid var(--color-line); border-radius: 999px;
+  color: var(--color-primary); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.home-section-action:hover { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+@media (max-width: 599px) {
+  .home-section-heading.has-eyebrow { flex-direction: column; align-items: flex-start; margin-bottom: 22px; }
+  .home-section-heading.has-eyebrow h2 { font-size: 26px; }
+}
+
+/* ───────── Hiệu ứng khi cuộn ───────── */
+/* Mục hiện dần (class do useRevealOnScroll gắn; không có JS hoặc bật giảm chuyển động thì không có class, mục hiện bình thường). */
+.home-page main > .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.home-page main > .reveal.is-visible { opacity: 1; transform: none; }
+/* Đầu trang thu gọn khi cuộn xuống. */
+.home-header { transition: height 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease; }
+.home-header.is-scrolled { height: 60px; box-shadow: 0 6px 20px color-mix(in srgb, var(--color-primary-dark) 10%, transparent); }
+.home-header .home-logo img { transition: transform 0.25s ease; transform-origin: left center; }
+.home-header.is-scrolled .home-logo img { transform: scale(0.85); }
+@media (min-width: 900px) {
+  .home-header.is-scrolled { height: 66px; }
 }

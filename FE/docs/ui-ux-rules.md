@@ -41,6 +41,7 @@ Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, d
 | `--color-muted` | #6d5753 | Chữ phụ |
 | `--color-line` | #eadfd2 | Viền, đường kẻ |
 | `--color-danger` | #b3261e | Lỗi, thao tác xóa/hủy |
+| `--color-success` | #2f7d4f | Thành công, đã xong (kèm chữ) |
 
 - Không viết mã hex của các màu trên trong CSS: dùng `var(--color-...)`. Cần màu trong suốt thì `color-mix(in srgb, var(--color-primary-dark) 10%, transparent)`.
 - Màu mới (vd xanh "thành công") phải thêm thành token ở `:root` trước, đặt tên theo ý nghĩa, rồi mới dùng.

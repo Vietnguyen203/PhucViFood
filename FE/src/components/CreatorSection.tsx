@@ -1,3 +1,4 @@
+import { SectionHeading } from "./SectionHeading";
 import { useState } from "react";
 import { CREATOR_KIND_LABEL, fetchCreators } from "../lib/creator";
 import { playableVideo, type VideoSource } from "../lib/video";
@@ -15,10 +16,7 @@ export function CreatorSection() {
   if (!data || data.length === 0) return null;
   return (
     <section className="home-section home-creators" id="kol-koc" aria-labelledby="kol-koc-title">
-      <div className="home-section-heading">
-        <h2 id="kol-koc-title">Người thật, trải nghiệm thật</h2>
-        <p>Những gương mặt và khách hàng đã thử và chia sẻ cảm nhận về đặc sản Phúc Vị.</p>
-      </div>
+      <SectionHeading eyebrow="KOL & KOC" id="kol-koc-title" title="Người thật, trải nghiệm thật" description="Những gương mặt và khách hàng đã thử và chia sẻ cảm nhận về đặc sản Phúc Vị." />
       <ul className="home-creator-row">
         {data.map((c) => {
           const label = `${c.name}${c.headline ? `: ${c.headline}` : ""}`;

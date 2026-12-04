@@ -1,3 +1,4 @@
+import { SectionHeading } from "./SectionHeading";
 import { useRef, useState } from "react";
 import { fetchVideos, previewEmbed, resolveVideo, videoThumb } from "../lib/video";
 import { LIVE, useAsync } from "../lib/useAsync";
@@ -18,9 +19,7 @@ export function VideoSection() {
 
   return (
     <section className="home-section home-reels" id="video" aria-labelledby="video-title">
-      <div className="home-section-heading">
-        <h2 id="video-title">Phúc Vị qua từng thước phim</h2>
-      </div>
+      <SectionHeading eyebrow="Video" id="video-title" title="Phúc Vị qua từng thước phim" description="Video giới thiệu, chế biến và thưởng thức đặc sản Phúc Vị." />
       <div className="reels-wrap">
         {items.length > 4 && <button className="reels-arrow prev" onClick={() => scroll(-1)} aria-label="Xem video trước">‹</button>}
         <ul className="reels-row" ref={rowRef}>

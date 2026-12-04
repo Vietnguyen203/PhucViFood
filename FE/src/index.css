@@ -16,6 +16,7 @@
   --color-muted: #6d5753; /* chữ phụ */
   --color-line: #eadfd2; /* viền, đường kẻ */
   --color-danger: #b3261e; /* lỗi, thao tác xóa/hủy */
+  --color-success: #2f7d4f; /* thành công, đã xong (luôn kèm chữ, không chỉ dựa vào màu) */
 }
 
 /* Viền focus khi dùng bàn phím cho mọi trang (độ ưu tiên thấp: từng khu có thể đặt kiểu riêng). */

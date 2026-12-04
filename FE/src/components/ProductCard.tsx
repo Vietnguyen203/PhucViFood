@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
@@ -6,19 +7,29 @@ import type { Product } from "../lib/types";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { HomeIcon } from "./Icon";
 
+/** Thời gian nút hiện "Đã thêm" sau khi bấm thêm vào giỏ. */
+const ADDED_MS = 1600;
+
 /** Thẻ sản phẩm dùng ở trang chủ, tìm kiếm và gợi ý. Ảnh và tên dẫn tới trang chi tiết. */
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
   const wish = useWishlist();
   const liked = wish.has(product.id);
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const t = window.setTimeout(() => setAdded(false), ADDED_MS);
+    return () => window.clearTimeout(t);
+  }, [added]);
   const to = `/products/${encodeURIComponent(product.slug)}`;
+  const onSale = product.inStock && product.discountPercent > 0;
   return (
-    <article className="home-product-card">
+    <article className={`home-product-card${product.inStock ? "" : " is-sold-out"}`}>
       <div className="home-product-image">
         <Link to={to} aria-label={product.name}>
-          <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt={product.name} />
+          <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt={product.name} loading="lazy" />
         </Link>
-        {!product.inStock ? <span>Hết hàng</span> : product.discountPercent > 0 ? <span>{formatDiscount(product.discountPercent)}</span> : null}
+        {!product.inStock ? <span className="home-product-badge sold-out">Hết hàng</span> : onSale ? <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span> : null}
         <button className={liked ? "liked" : ""} aria-pressed={liked} aria-label={liked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"} onClick={() => wish.toggle({ productId: product.id, slug: product.slug })}>
           <HomeIcon name="heart" size={17} />
         </button>
@@ -30,9 +41,10 @@ export function ProductCard({ product }: { product: Product }) {
           <strong>{formatVnd(product.price)}</strong>
           {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
         </div>
-        <button disabled={!product.inStock} onClick={() => add(product)}>
-          {product.inStock ? "Thêm vào giỏ" : "Hết hàng"} <HomeIcon name="cart" size={16} />
+        <button className={added ? "is-added" : ""} disabled={!product.inStock} onClick={() => { if (add(product)) setAdded(true); }}>
+          {!product.inStock ? "Hết hàng" : added ? <>Đã thêm <HomeIcon name="check" size={16} /></> : <>Thêm vào giỏ <HomeIcon name="cart" size={16} /></>}
         </button>
+        <span className="sr-only" role="status">{added ? `Đã thêm ${product.name} vào giỏ` : ""}</span>
       </div>
     </article>
   );

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { CreatorSection } from "../components/CreatorSection";
+import { SectionHeading } from "../components/SectionHeading";
 import { ShortcutCircles } from "../components/ShortcutCircles";
+import { TrustStrip } from "../components/TrustStrip";
 import { HomeBanner } from "../components/HomeBanner";
 import { VideoSection } from "../components/VideoSection";
 import { HomeIcon } from "../components/Icon";
+import { useRevealOnScroll } from "../components/useRevealOnScroll";
 import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
@@ -16,21 +19,6 @@ import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
 
 const PAGE_SIZE = 8;
-
-function HomeSectionHeading({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="home-section-heading">
-      <h2>{title}</h2>
-      {description && <p>{description}</p>}
-    </div>
-  );
-}
 
 function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
@@ -62,13 +50,17 @@ function ProductsSection() {
   // Chưa có sản phẩm nào (và đang không lọc theo danh mục) thì ẩn cả mục.
   if (!error && !loading && data && data.items.length === 0 && categoryId === null) return null;
   const pick = (id: string | null) => { setCategoryId(id); setPages(1); };
+  // Đang lọc một danh mục thì có link sang trang đầy đủ của danh mục đó (lọc giá, sắp xếp).
+  const selected = categoryId ? categories?.find((c) => c.id === categoryId) : undefined;
 
   return (
     <section className="home-products-wrap" id="best-sellers">
       <div className="home-section">
-        <HomeSectionHeading
+        <SectionHeading
+          eyebrow="Đặc sản tuyển chọn"
           title="Sản phẩm của Phúc Vị"
           description="Những đặc sản được Phúc Vị tuyển chọn kỹ lưỡng, sẵn sàng giao đến tận nhà bạn."
+          action={selected ? { to: `/categories/${encodeURIComponent(selected.slug)}`, label: `Xem tất cả ${selected.name}` } : undefined}
         />
         {categories && categories.length > 1 && (
           <div className="home-category-tabs" id="categories" role="group" aria-label="Lọc theo danh mục">
@@ -129,11 +121,14 @@ function PartnerCTA() {
 
 export default function HomePage() {
   usePageMeta({ title: "", description: SITE_DESCRIPTION }, true);
+  const main = useRef<HTMLElement>(null);
+  useRevealOnScroll(main);
   return (
     <div className="home-page">
       <HomeHeader />
-      <main>
+      <main ref={main}>
         <HomeBanner />
+        <TrustStrip />
         <ShortcutCircles />
         <CreatorSection />
         <VideoSection />
