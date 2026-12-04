@@ -1,0 +1,73 @@
+/* ───────── Landing page (trang chiến dịch admin ghép từ khối): tiền tố lp-, dùng token chung --color-* ───────── */
+.lp-page { max-width: 1180px; margin: 0 auto; padding: 0 18px 70px; }
+.lp-title { margin-top: 36px; text-align: center; }
+.lp-section { padding: 56px 0 0; }
+.lp-heading { margin-bottom: 28px; }
+.lp-empty { padding: 28px 0; color: var(--color-muted); text-align: center; }
+
+/* Đầu trang: chữ một bên, ảnh một bên (điện thoại: ảnh trên, chữ dưới). */
+.lp-hero { display: grid; gap: 24px; align-items: center; padding: 32px 0 8px; }
+.lp-hero-text { text-align: center; }
+.lp-eyebrow { display: inline-block; padding: 6px 12px; border-radius: 18px; background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); font-size: 13px; font-weight: 700; }
+.lp-hero h1, .lp-hero h2 { margin: 14px 0 12px; color: var(--color-primary-dark); font: 700 30px/1.2 "Be Vietnam Pro", sans-serif; }
+.lp-hero p { margin: 0 0 12px; color: var(--color-muted); font-size: 15px; line-height: 1.7; }
+.lp-hero-image { order: -1; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; }
+.lp-cta-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 22px; font-size: 15px; }
+
+/* Đoạn giới thiệu, có thể kèm ảnh. */
+.lp-text { display: grid; gap: 24px; align-items: center; }
+.lp-text h2, .lp-cta h2 { margin: 0 0 12px; color: var(--color-primary-dark); font: 700 26px/1.25 "Be Vietnam Pro", sans-serif; }
+.lp-text p { margin: 0 0 12px; color: var(--color-text); font-size: 15px; line-height: 1.8; }
+.lp-text:not(.has-image) .lp-text-body { max-width: 760px; margin: 0 auto; }
+.lp-text-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; }
+
+/* Ô dẫn đường. */
+.lp-links { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lp-link-card { display: flex; align-items: center; gap: 14px; height: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); color: var(--color-text); text-decoration: none; transition: border-color 0.18s, box-shadow 0.18s; }
+.lp-link-card:hover { border-color: var(--color-primary); box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primary-dark) 8%, transparent); }
+.lp-link-card img { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+.lp-link-card > svg { flex: none; margin-left: auto; color: var(--color-primary); }
+.lp-link-text { display: grid; gap: 3px; }
+.lp-link-text b { color: var(--color-primary-dark); font-size: 15px; }
+.lp-link-text small { color: var(--color-muted); font-size: 13px; line-height: 1.5; }
+
+/* Cam kết. */
+.lp-features { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lp-features li { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 14px; background: var(--color-surface); }
+.lp-features b { display: block; color: var(--color-primary-dark); font-size: 15px; }
+.lp-features small { display: block; margin-top: 4px; color: var(--color-muted); font-size: 13px; line-height: 1.6; }
+.lp-feature-icon { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success); }
+
+/* Cảm nhận khách hàng. */
+.lp-quotes { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lp-quotes figure { height: 100%; margin: 0; padding: 20px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }
+.lp-quotes blockquote { margin: 0 0 14px; }
+.lp-quotes blockquote p { margin: 0; color: var(--color-text); font-size: 15px; line-height: 1.7; }
+.lp-quotes figcaption b { display: block; color: var(--color-primary-dark); }
+.lp-quotes figcaption span { color: var(--color-muted); font-size: 13px; }
+
+/* Kêu gọi liên hệ cuối trang. */
+.lp-cta { margin-top: 56px; padding: 40px 22px; border-radius: 20px; background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); text-align: center; }
+.lp-cta p { max-width: 640px; margin: 0 auto 12px; color: var(--color-muted); font-size: 15px; line-height: 1.7; }
+
+@media (min-width: 600px) {
+  .lp-links, .lp-features, .lp-quotes { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 900px) {
+  .lp-page { padding: 0 30px 90px; }
+  .lp-section { padding-top: 76px; }
+  .lp-hero { padding-top: 48px; }
+  .lp-hero.has-image { grid-template-columns: 1fr 1fr; gap: 48px; }
+  .lp-hero.has-image .lp-hero-text { text-align: left; }
+  .lp-hero-image { order: 0; }
+  .lp-hero h1, .lp-hero h2 { font-size: 42px; }
+  .lp-text.has-image { grid-template-columns: 1fr 1fr; gap: 48px; }
+  .lp-text.is-left .lp-text-image { order: -1; }
+  .lp-links { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .lp-features { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .lp-quotes { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .lp-cta { padding: 56px 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .lp-link-card { transition: none; } }

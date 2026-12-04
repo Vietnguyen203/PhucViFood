@@ -1,0 +1,178 @@
+import { isURL } from 'class-validator';
+import { SLUG_REGEX } from '@phucvi/shared-library/utils';
+import { UPLOAD_URL_RE } from '../uploads/image-files';
+import { BANNER_LINK_RE } from '../common/validators';
+
+/**
+ * Khối nội dung của landing page (trang chiến dịch: Tết, Noel...). Admin xếp các khối theo thứ tự muốn hiện.
+ * Lưu trong cột JSON nên kiểm tra kỹ ở đây: chỉ giữ trường đã biết, cắt khoảng trắng, giới hạn độ dài.
+ */
+export type LandingBlock =
+  /** Đầu trang: tiêu đề lớn, ảnh và một nút. */
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  /** Đoạn kể chuyện, có thể kèm ảnh bên trái hoặc phải. */
+  | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
+  /** Lưới sản phẩm: chọn từng sản phẩm (theo slug, giữ thứ tự) hoặc lấy theo danh mục. */
+  | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
+  /** Các ô dẫn đường (vd theo khoảng giá, theo người nhận). */
+  | { type: 'links'; title?: string; text?: string; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string }> }
+  /** Cam kết, lý do chọn (chỉ ghi điều đúng với chính sách thật). */
+  | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
+  /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). */
+  | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
+  /** Lời kêu gọi cuối trang (vd đặt quà doanh nghiệp: gọi hotline, nhắn Zalo). */
+  | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
+
+export type LandingBlockType = LandingBlock['type'];
+export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'products', 'links', 'features', 'testimonials', 'cta'];
+export const MAX_BLOCKS = 30;
+export const MAX_PRODUCTS = 24;
+
+/** Số điện thoại để gọi (tel:0972658293). */
+const TEL_RE = /^tel:\+?[0-9]{6,15}$/;
+const isLink = (v: string) => v.length <= 300 && (BANNER_LINK_RE.test(v) || TEL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
+const isImage = (v: string) => v.length <= 500 && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Đọc từng trường, gom lỗi theo đường dẫn (vd blocks[2].items[0].label) để admin biết sửa chỗ nào. */
+class Reader {
+  constructor(private readonly errors: string[]) {}
+
+  str(o: Obj, key: string, path: string, max: number, required: boolean): string | undefined {
+    const v = o[key];
+    if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '' && !required)) {
+      if (required) this.errors.push(`${path}.${key}: bắt buộc`);
+      return undefined;
+    }
+    if (typeof v !== 'string') { this.errors.push(`${path}.${key}: phải là chuỗi`); return undefined; }
+    const s = v.trim();
+    if (required && !s) { this.errors.push(`${path}.${key}: bắt buộc`); return undefined; }
+    if (s.length > max) { this.errors.push(`${path}.${key}: tối đa ${max} ký tự`); return undefined; }
+    return s;
+  }
+
+  link(o: Obj, key: string, path: string, required: boolean): string | undefined {
+    const s = this.str(o, key, path, 300, required);
+    if (s !== undefined && !isLink(s)) { this.errors.push(`${path}.${key}: phải là trang trong cửa hàng (bắt đầu bằng /), link http(s) hoặc tel:số`); return undefined; }
+    return s;
+  }
+
+  image(o: Obj, key: string, path: string): string | undefined {
+    const s = this.str(o, key, path, 500, false);
+    if (s !== undefined && !isImage(s)) { this.errors.push(`${path}.${key}: phải là link ảnh http(s) hoặc ảnh đã tải lên`); return undefined; }
+    return s;
+  }
+
+  list(o: Obj, key: string, path: string, min: number, max: number): Obj[] {
+    const v = o[key];
+    if (!Array.isArray(v)) { this.errors.push(`${path}.${key}: phải là danh sách`); return []; }
+    if (v.length < min || v.length > max) { this.errors.push(`${path}.${key}: cần từ ${min} đến ${max} mục`); return []; }
+    return v.map((x, i) => {
+      if (!isObj(x)) { this.errors.push(`${path}.${key}[${i}]: dữ liệu không hợp lệ`); return {}; }
+      return x;
+    });
+  }
+}
+
+/** Bỏ các trường undefined để JSON lưu gọn. */
+const clean = <T extends Obj>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): LandingBlock | null {
+  if (!isObj(raw)) { errors.push(`${path}: dữ liệu không hợp lệ`); return null; }
+  const before = errors.length;
+  let block: LandingBlock | null = null;
+  switch (raw.type) {
+    case 'hero': {
+      const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
+      const ctaUrl = r.link(raw, 'ctaUrl', path, false);
+      if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
+      block = clean({
+        type: 'hero' as const, eyebrow: r.str(raw, 'eyebrow', path, 60, false), title: r.str(raw, 'title', path, 150, true) ?? '',
+        text: r.str(raw, 'text', path, 600, false), imageUrl: r.image(raw, 'imageUrl', path), ctaLabel, ctaUrl,
+      });
+      break;
+    }
+    case 'text': {
+      const side = raw.imageSide;
+      if (side !== undefined && side !== 'left' && side !== 'right') errors.push(`${path}.imageSide: chỉ nhận left hoặc right`);
+      block = clean({
+        type: 'text' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 3000, true) ?? '',
+        imageUrl: r.image(raw, 'imageUrl', path), imageSide: side === 'left' ? 'left' as const : side === 'right' ? 'right' as const : undefined,
+      });
+      break;
+    }
+    case 'products': {
+      const beforeSlugs = errors.length;
+      let productSlugs: string[] | undefined;
+      if (raw.productSlugs !== undefined) {
+        const v = raw.productSlugs;
+        if (!Array.isArray(v) || v.length > MAX_PRODUCTS || v.some((s) => typeof s !== 'string' || s.length > 100 || !SLUG_REGEX.test(s.trim().toLowerCase()))) {
+          errors.push(`${path}.productSlugs: danh sách tối đa ${MAX_PRODUCTS} slug sản phẩm hợp lệ`);
+        } else {
+          productSlugs = [...new Set(v.map((s: string) => s.trim().toLowerCase()))];
+        }
+      }
+      let categorySlug = r.str(raw, 'categorySlug', path, 100, false)?.toLowerCase();
+      if (categorySlug !== undefined && !SLUG_REGEX.test(categorySlug)) { errors.push(`${path}.categorySlug: slug danh mục không hợp lệ`); categorySlug = undefined; }
+      if (!productSlugs?.length && !categorySlug && errors.length === beforeSlugs) errors.push(`${path}: chọn ít nhất một sản phẩm hoặc một danh mục`);
+      let limit: number | undefined;
+      if (raw.limit !== undefined) {
+        if (!Number.isInteger(raw.limit) || (raw.limit as number) < 1 || (raw.limit as number) > MAX_PRODUCTS) errors.push(`${path}.limit: từ 1 đến ${MAX_PRODUCTS}`);
+        else limit = raw.limit as number;
+      }
+      block = clean({
+        type: 'products' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        productSlugs: productSlugs?.length ? productSlugs : undefined, categorySlug, limit,
+      });
+      break;
+    }
+    case 'links':
+      block = clean({
+        type: 'links' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
+          const p = `${path}.items[${i}]`;
+          return clean({ label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false), linkUrl: r.link(it, 'linkUrl', p, true) ?? '', imageUrl: r.image(it, 'imageUrl', p) });
+        }),
+      });
+      break;
+    case 'features':
+      block = clean({
+        type: 'features' as const, title: r.str(raw, 'title', path, 150, false),
+        items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
+          const p = `${path}.items[${i}]`;
+          return clean({ title: r.str(it, 'title', p, 80, true) ?? '', text: r.str(it, 'text', p, 300, false) });
+        }),
+      });
+      break;
+    case 'testimonials':
+      block = clean({
+        type: 'testimonials' as const, title: r.str(raw, 'title', path, 150, false),
+        items: r.list(raw, 'items', path, 1, 12).map((it, i) => {
+          const p = `${path}.items[${i}]`;
+          return clean({ name: r.str(it, 'name', p, 60, true) ?? '', role: r.str(it, 'role', p, 80, false), text: r.str(it, 'text', p, 600, true) ?? '' });
+        }),
+      });
+      break;
+    case 'cta':
+      block = clean({
+        type: 'cta' as const, title: r.str(raw, 'title', path, 150, true) ?? '', text: r.str(raw, 'text', path, 600, false),
+        ctaLabel: r.str(raw, 'ctaLabel', path, 40, true) ?? '', ctaUrl: r.link(raw, 'ctaUrl', path, true) ?? '',
+      });
+      break;
+    default:
+      errors.push(`${path}.type: phải thuộc ${LANDING_BLOCK_TYPES.join(', ')}`);
+  }
+  return errors.length === before ? block : null;
+}
+
+/** Kiểm tra và chuẩn hóa danh sách khối. Có lỗi thì trả danh sách lỗi (không lưu gì). */
+export function parseLandingBlocks(input: unknown): { ok: true; blocks: LandingBlock[] } | { ok: false; errors: string[] } {
+  const errors: string[] = [];
+  if (!Array.isArray(input)) return { ok: false, errors: ['blocks: phải là danh sách khối'] };
+  if (input.length > MAX_BLOCKS) return { ok: false, errors: [`blocks: tối đa ${MAX_BLOCKS} khối`] };
+  const r = new Reader(errors);
+  const blocks = input.map((b, i) => parseBlock(b, `blocks[${i}]`, r, errors));
+  return errors.length ? { ok: false, errors } : { ok: true, blocks: blocks as LandingBlock[] };
+}

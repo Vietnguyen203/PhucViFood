@@ -460,6 +460,53 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
   });
 
+  describe('Landing page', () => {
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
+
+    it('admin ghép khối, xem trước bản nháp; khách chỉ thấy trang đang bật, sản phẩm đúng thứ tự và đang bán', async () => {
+      await cleanup();
+      const t = admin();
+      const cat = await dbCategory();
+      const a = await dbProduct({ categoryId: cat.id });
+      const b = await dbProduct({ categoryId: cat.id });
+      const hidden = await dbProduct({ categoryId: cat.id, visible: false });
+      const blocks = [
+        { type: 'hero', title: 'Quà Tết', ctaLabel: 'Xem quà', ctaUrl: '/search' },
+        { type: 'products', productSlugs: [b.slug, hidden.slug, a.slug] },
+        { type: 'products', categorySlug: cat.slug, limit: 1 },
+      ];
+      const created = await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks } });
+      expect(created.status).toBe(201);
+      const page = created.body.data;
+      expect(page.isPublished).toBe(false);
+      expect(page.blocks).toHaveLength(3);
+      expect((await api('GET', `/public/landing-pages/${page.slug}`)).status).toBe(404); // nháp không lộ ra
+
+      const preview = (await api('GET', `/landing-pages/${page.id}/preview`, { token: t })).body.data;
+      expect(preview.blocks[1].products.map((p: any) => p.slug)).toEqual([b.slug, a.slug]); // bỏ sản phẩm ẩn, giữ thứ tự
+      expect(preview.blocks[2].products).toHaveLength(1);
+      expect(preview.blocks[1].products[0]).not.toHaveProperty('stockQuantity');
+
+      await api('PATCH', `/landing-pages/${page.id}`, { token: t, body: { isPublished: true } });
+      const pub = await api('GET', `/public/landing-pages/${page.slug}`);
+      expect(pub.status).toBe(200);
+      expect(pub.body.data.blocks[0]).toEqual(blocks[0]);
+      expect(pub.body.data).not.toHaveProperty('id');
+      await cleanup();
+    });
+
+    it('chặn: không phải ADMIN, khối sai báo lỗi theo vị trí', async () => {
+      const body = { title: `IT trang ${rand(5)}`, blocks: [] };
+      expect((await api('POST', '/landing-pages', { body })).status).toBe(401);
+      expect((await api('POST', '/landing-pages', { token: token('AFFILIATE'), body })).status).toBe(403);
+      const bad = await api('POST', '/landing-pages', { token: admin(), body: { ...body, blocks: [{ type: 'cta', title: 'x', ctaLabel: 'x', ctaUrl: 'javascript:alert(1)' }] } });
+      expect(bad.status).toBe(400);
+      expect(JSON.stringify(bad.body)).toContain('blocks[0].ctaUrl');
+      expect((await api('GET', '/public/landing-pages/khong-co-trang-nay')).status).toBe(404);
+      await cleanup();
+    });
+  });
+
   describe('tìm kiếm sản phẩm không phân biệt dấu', () => {
     const mk = async (name: string, over: { description?: string; sku?: string; unit?: string; visible?: boolean; categoryId?: string } = {}) => {
       const key = rand();

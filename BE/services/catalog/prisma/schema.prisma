@@ -69,6 +69,23 @@ model Article {
   @@schema("catalog")
 }
 
+/// Landing page (trang chiến dịch: Tết, Noel, quà doanh nghiệp...) admin tự ghép từ các khối, hiện ở /landing/<slug>.
+model LandingPage {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  slug           String    @unique
+  title          String
+  seoDescription String?   @map("seo_description")
+  coverImageUrl  String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
+  blocks         Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
+  isPublished    Boolean   @default(false) @map("is_published")
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("landing_pages")
+  @@schema("catalog")
+}
+
 /// Video hiển thị ở khung video trang chủ.
 model Video {
   id        String   @id @default(uuid(7)) @db.Uuid

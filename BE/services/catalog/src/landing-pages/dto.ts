@@ -1,0 +1,48 @@
+import { Transform } from 'class-transformer';
+import { IsArray, IsBoolean, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
+import { IsImageRef, IsSlug, trim, trimLower } from '../common/validators';
+
+/** Danh sách khối kiểm tra chi tiết ở blocks.ts (parseLandingBlocks), lỗi trả về theo vị trí khối. */
+export class CreateLandingPageDto {
+  @Transform(trim) @IsString() @Length(1, 200)
+  title!: string;
+
+  /** Bỏ trống thì tự sinh từ tiêu đề (không dấu). Trang hiện ở /landing/<slug>. */
+  @IsOptional() @Transform(trimLower) @IsString() @IsSlug()
+  slug?: string;
+
+  /** Mô tả ngắn cho Google và khi chia sẻ link. */
+  @IsOptional() @Transform(trim) @IsString() @Length(0, 300)
+  seoDescription?: string;
+
+  /** Ảnh khi chia sẻ link; chuỗi rỗng để bỏ. */
+  @IsOptional() @ValidateIf((_, v) => v !== '') @IsImageRef()
+  coverImageUrl?: string;
+
+  @IsArray()
+  blocks!: unknown[];
+
+  /** Bật = khách thấy; ngày đăng được đặt lần đầu bật. */
+  @IsOptional() @IsBoolean()
+  isPublished?: boolean;
+}
+
+export class UpdateLandingPageDto {
+  @IsOptional() @Transform(trim) @IsString() @Length(1, 200)
+  title?: string;
+
+  @IsOptional() @Transform(trimLower) @IsString() @IsSlug()
+  slug?: string;
+
+  @IsOptional() @Transform(trim) @IsString() @Length(0, 300)
+  seoDescription?: string;
+
+  @IsOptional() @ValidateIf((_, v) => v !== '') @IsImageRef()
+  coverImageUrl?: string;
+
+  @IsOptional() @IsArray()
+  blocks?: unknown[];
+
+  @IsOptional() @IsBoolean()
+  isPublished?: boolean;
+}

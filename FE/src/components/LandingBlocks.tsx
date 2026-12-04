@@ -1,0 +1,137 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { landingTarget, paragraphs, type ResolvedBlock } from "../lib/landing";
+import { HomeIcon } from "./Icon";
+import { ProductCard } from "./ProductCard";
+import "../landing.css";
+
+/** Nút hoặc link theo đích admin đặt: trang trong cửa hàng, link ngoài (tab mới), gọi điện; đích lạ thì không hiện nút. */
+function LandingLink({ url, className, children }: { url: string | undefined; className?: string; children: ReactNode }) {
+  const t = landingTarget(url);
+  if (t.kind === "internal") return <Link className={className} to={t.to}>{children}</Link>;
+  if (t.kind === "external") return <a className={className} href={t.href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  if (t.kind === "tel") return <a className={className} href={t.href}>{children}</a>;
+  return null;
+}
+
+function Paragraphs({ text }: { text?: string }) {
+  return <>{paragraphs(text).map((p, i) => <p key={i}>{p}</p>)}</>;
+}
+
+/** Tiêu đề mục (dùng chung kiểu trang chủ); không có tiêu đề lẫn mô tả thì không hiện. */
+function Heading({ title, text }: { title?: string; text?: string }) {
+  if (!title && !text) return null;
+  return (
+    <div className="home-section-heading lp-heading">
+      {title && <h2>{title}</h2>}
+      {text && <p>{text}</p>}
+    </div>
+  );
+}
+
+function Block({ block, isFirstHero }: { block: ResolvedBlock; isFirstHero: boolean }) {
+  switch (block.type) {
+    case "hero": {
+      const Title = isFirstHero ? "h1" : "h2";
+      return (
+        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}`}>
+          <div className="lp-hero-text">
+            {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
+            <Title>{block.title}</Title>
+            <Paragraphs text={block.text} />
+            {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
+          </div>
+          {block.imageUrl && <img className="lp-hero-image" src={block.imageUrl} alt="" />}
+        </section>
+      );
+    }
+    case "text":
+      return (
+        <section className={`lp-section lp-text${block.imageUrl ? ` has-image is-${block.imageSide ?? "right"}` : ""}`}>
+          <div className="lp-text-body">
+            {block.title && <h2>{block.title}</h2>}
+            <Paragraphs text={block.text} />
+          </div>
+          {block.imageUrl && <img className="lp-text-image" src={block.imageUrl} alt="" loading="lazy" />}
+        </section>
+      );
+    case "products":
+      return (
+        <section className="lp-section">
+          <Heading title={block.title} text={block.text} />
+          {block.products.length > 0 ? (
+            <div className="home-product-grid">{block.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+          ) : (
+            <p className="lp-empty">Sản phẩm đang được cập nhật. <Link to="/search">Xem tất cả sản phẩm</Link></p>
+          )}
+        </section>
+      );
+    case "links":
+      return (
+        <section className="lp-section">
+          <Heading title={block.title} text={block.text} />
+          <ul className="lp-links">
+            {block.items.map((it, i) => (
+              <li key={i}>
+                <LandingLink className="lp-link-card" url={it.linkUrl}>
+                  {it.imageUrl && <img src={it.imageUrl} alt="" loading="lazy" />}
+                  <span className="lp-link-text"><b>{it.label}</b>{it.text && <small>{it.text}</small>}</span>
+                  <HomeIcon name="arrow" size={16} />
+                </LandingLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    case "features":
+      return (
+        <section className="lp-section">
+          <Heading title={block.title} />
+          <ul className="lp-features">
+            {block.items.map((it, i) => (
+              <li key={i}>
+                <span className="lp-feature-icon"><HomeIcon name="check" size={18} /></span>
+                <span><b>{it.title}</b>{it.text && <small>{it.text}</small>}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    case "testimonials":
+      return (
+        <section className="lp-section">
+          <Heading title={block.title} />
+          <ul className="lp-quotes">
+            {block.items.map((it, i) => (
+              <li key={i}>
+                <figure>
+                  <blockquote><p>{it.text}</p></blockquote>
+                  <figcaption><b>{it.name}</b>{it.role && <span>{it.role}</span>}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    case "cta":
+      return (
+        <section className="lp-section lp-cta">
+          <h2>{block.title}</h2>
+          <Paragraphs text={block.text} />
+          <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel}</LandingLink>
+        </section>
+      );
+  }
+}
+
+/** Hiển thị các khối của landing page theo thứ tự admin xếp. Không có khối đầu trang thì dùng tên trang làm tiêu đề. */
+export function LandingBlocks({ title, blocks }: { title: string; blocks: ResolvedBlock[] }) {
+  const firstHero = blocks.findIndex((b) => b.type === "hero");
+  return (
+    <div className="lp-page">
+      {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
+      {blocks.map((b, i) => <Block key={i} block={b} isFirstHero={i === firstHero} />)}
+      {blocks.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
+    </div>
+  );
+}

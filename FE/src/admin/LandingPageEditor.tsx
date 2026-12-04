@@ -1,0 +1,188 @@
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { ApiError, describeError } from "../lib/api";
+import type { AdminLandingPage } from "../lib/admin/types";
+import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, moveItem, type LandingBlock, type LandingBlockType, type PublicLandingPage } from "../lib/landing";
+import { useAdmin } from "./AdminContext";
+import { ImageField } from "./ImageField";
+import { AdIcon, IconButton } from "./icons";
+import { BlockFields } from "./LandingBlockFields";
+import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
+
+/** Xem trước dùng giao diện cửa hàng: tải riêng khi bấm, để trang admin không phải tải CSS cửa hàng. */
+const LandingPreview = lazy(() => import("./LandingPreview"));
+
+interface Form { title: string; slug: string; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
+
+const toForm = (p?: AdminLandingPage): Form => ({
+  title: p?.title ?? "", slug: p?.slug ?? "", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
+  isPublished: p?.isPublished ?? false, blocks: p?.blocks ?? [emptyBlock("hero")],
+});
+
+/** Ghép landing page: thông tin trang, rồi các khối theo thứ tự hiện (thêm, sửa, đổi chỗ, xóa). /admin/landing-pages/:id ("new" = tạo mới). */
+export default function LandingPageEditor() {
+  const { id = "new" } = useParams();
+  const isNew = id === "new";
+  const navigate = useNavigate();
+  const { adm, notify } = useAdmin();
+  const [saved, setSaved] = useState<AdminLandingPage | null>(null);
+  const [form, setForm] = useState<Form>(() => toForm());
+  const [loading, setLoading] = useState(!isNew);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [blockErrors, setBlockErrors] = useState<ReturnType<typeof groupBlockErrors>>({ general: [], byBlock: {} });
+  const [message, setMessage] = useState<string | null>(null);
+  const [addType, setAddType] = useState<LandingBlockType>("text");
+  const [removing, setRemoving] = useState<number | null>(null);
+  const [preview, setPreview] = useState<PublicLandingPage | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [copying, setCopying] = useState(false);
+  // Khóa ổn định cho từng khối (đổi chỗ khối không làm lẫn trạng thái ô nhập giữa các khối).
+  const [keys, setKeys] = useState<number[]>([]);
+  const nextKey = useRef(0);
+  const freshKeys = (n: number) => Array.from({ length: n }, () => nextKey.current++);
+  useEffect(() => { setKeys((k) => (k.length === form.blocks.length ? k : freshKeys(form.blocks.length))); }, [form.blocks.length]);
+
+  useEffect(() => {
+    if (isNew) { setSaved(null); setForm(toForm()); setLoading(false); return; }
+    let live = true;
+    setLoading(true); setLoadError(null);
+    adm<AdminLandingPage>(`/landing-pages/${id}`)
+      .then((r) => { if (live) { setSaved(r.data); setForm(toForm(r.data)); } })
+      .catch((e) => { if (live) setLoadError(e); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [adm, id, isNew, reloadKey]);
+
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const setBlock = (i: number, b: LandingBlock) => setForm((f) => ({ ...f, blocks: f.blocks.map((x, j) => (j === i ? b : x)) }));
+  const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (busy) return;
+    setBusy(true); setMessage(null); setErrors({}); setBlockErrors({ general: [], byBlock: {} });
+    const body = {
+      title: form.title.trim(), seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
+      ...(form.slug.trim() ? { slug: form.slug.trim().toLowerCase() } : {}),
+    };
+    try {
+      const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });
+      setSaved(r.data); setForm(toForm(r.data));
+      notify("Đã lưu");
+      if (isNew) navigate(`/admin/landing-pages/${r.data.id}`, { replace: true });
+    } catch (e) {
+      setErrors(fieldErrors(e));
+      if (e instanceof ApiError && Array.isArray(e.details)) {
+        const d = (e.details as Array<{ field?: string; messages?: string[] }>).find((x) => x.field === "blocks");
+        if (d?.messages) setBlockErrors(groupBlockErrors(d.messages));
+      }
+      setMessage(e instanceof ApiError && e.status === 400 ? "Chưa lưu: vui lòng kiểm tra các chỗ được đánh dấu." : describeError(e));
+    } finally { setBusy(false); }
+  }
+
+  async function openPreview() {
+    if (!saved) return;
+    try { setPreview((await adm<PublicLandingPage>(`/landing-pages/${saved.id}/preview`)).data); }
+    catch (e) { notify(describeError(e), "error"); }
+  }
+
+  if (loading) return <Loading loading />;
+  if (loadError) return <><p><Link to="/admin/landing-pages">← Landing page</Link></p><ErrorBox error={loadError} onRetry={() => setReloadKey((k) => k + 1)} /></>;
+
+  return (
+    <>
+    <form className="ad-lp-editor" onSubmit={submit} noValidate>
+      <p className="ad-muted"><Link to="/admin/landing-pages">← Landing page</Link></p>
+      <div className="ad-head">
+        <h1>{isNew ? "Tạo landing page" : saved?.title || "Landing page"}</h1>
+        <div className="ad-row-actions">
+          {saved && <button type="button" className="ad-btn" onClick={() => void openPreview()}>Xem trước{dirty ? " (bản đã lưu)" : ""}</button>}
+          {saved && <button type="button" className="ad-btn" onClick={() => setCopying(true)}>Nhân bản</button>}
+          {saved?.isPublished && <a className="ad-btn" href={`/landing/${saved.slug}`} target="_blank" rel="noopener noreferrer">Mở trang <AdIcon name="external" size={15} /></a>}
+        </div>
+      </div>
+
+      <section className="ad-card ad-lp-section" aria-labelledby="lp-info">
+        <h2 id="lp-info">Thông tin trang</h2>
+        <div className="ad-grid2">
+          <Field label="Tên trang *" error={errors.title}><input value={form.title} maxLength={200} onChange={(e) => set("title", e.target.value)} placeholder="Vd Quà Tết 2027" /></Field>
+          <Field label="Đường dẫn (slug)" error={errors.slug} hint="Bỏ trống để tự tạo từ tên trang. Đổi sau khi đã chia sẻ thì link cũ hỏng.">
+            <input value={form.slug} maxLength={100} onChange={(e) => set("slug", e.target.value)} placeholder="qua-tet-2027" />
+          </Field>
+        </div>
+        <Field label="Mô tả khi chia sẻ" error={errors.seoDescription} hint="Hiện trên Google, Facebook, Zalo khi gửi link (tối đa 300 ký tự).">
+          <textarea rows={2} value={form.seoDescription} maxLength={300} onChange={(e) => set("seoDescription", e.target.value)} />
+        </Field>
+        <ImageField label="Ảnh khi chia sẻ" value={form.coverImageUrl} onChange={(v) => set("coverImageUrl", v)} error={errors.coverImageUrl} maxSide={1200} aspect="16:9" hint="Không bắt buộc. Ảnh ngang 16:9." />
+        <label className="ad-check"><input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang hiện (khách mở được link)</label>
+      </section>
+
+      <h2 className="ad-lp-blocks-title">Các khối ({form.blocks.length})</h2>
+      {blockErrors.general.length > 0 && <p className="ad-error" role="alert">{blockErrors.general.join(" · ")}</p>}
+      {form.blocks.length === 0 && <p className="ad-muted">Chưa có khối nào. Thêm khối ở bên dưới.</p>}
+      {form.blocks.map((b, i) => {
+        const errs = blockErrors.byBlock[i];
+        return (
+          <section key={keys[i] ?? `i${i}`} className={`ad-card ad-lp-section${errs ? " invalid" : ""}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}>
+            <div className="ad-lp-block-head">
+              <div>
+                <h3>{i + 1}. {BLOCK_INFO[b.type].label}</h3>
+                <small className="ad-muted">{BLOCK_INFO[b.type].hint}</small>
+              </div>
+              <div className="ad-row-actions">
+                <IconButton icon="up" label={`Đưa khối ${i + 1} lên`} disabled={i === 0} onClick={() => { set("blocks", moveItem(form.blocks, i, -1)); setKeys((k) => moveItem(k, i, -1)); }} />
+                <IconButton icon="down" label={`Đưa khối ${i + 1} xuống`} disabled={i === form.blocks.length - 1} onClick={() => { set("blocks", moveItem(form.blocks, i, 1)); setKeys((k) => moveItem(k, i, 1)); }} />
+                <IconButton icon="trash" label={`Xóa khối ${i + 1}`} tone="danger" onClick={() => setRemoving(i)} />
+              </div>
+            </div>
+            {errs && <ul className="ad-error ad-lp-errors" role="alert">{errs.map((m, j) => <li key={j}>{m}</li>)}</ul>}
+            <BlockFields block={b} onChange={(nb) => setBlock(i, nb)} />
+          </section>
+        );
+      })}
+
+      <div className="ad-lp-add">
+        <Field label="Thêm khối">
+          <select value={addType} onChange={(e) => setAddType(e.target.value as LandingBlockType)}>
+            {BLOCK_TYPES.map((t) => <option key={t} value={t}>{BLOCK_INFO[t].label}</option>)}
+          </select>
+        </Field>
+        <button type="button" className="ad-btn" disabled={form.blocks.length >= 30} onClick={() => { set("blocks", [...form.blocks, emptyBlock(addType)]); setKeys((k) => [...k, ...freshKeys(1)]); }}>+ Thêm khối</button>
+      </div>
+
+      <div className="ad-lp-savebar">
+        {message && <p className="ad-error" role="alert">{message}</p>}
+        <span className="ad-muted" role="status">{dirty ? "Có thay đổi chưa lưu" : "Đã lưu"}</span>
+        <button type="submit" className="ad-btn primary" disabled={busy}>{busy ? "Đang lưu..." : isNew ? "Tạo trang" : "Lưu thay đổi"}</button>
+      </div>
+    </form>
+
+      {removing !== null && form.blocks[removing] && (
+        <ConfirmModal title={`Xóa khối ${removing + 1}: ${BLOCK_INFO[form.blocks[removing].type].label}`} danger confirmLabel="Xóa khối" onClose={() => setRemoving(null)}
+          message="Khối bị bỏ khỏi trang sau khi bạn bấm Lưu thay đổi."
+          onConfirm={async () => {
+            const i = removing;
+            set("blocks", form.blocks.filter((_, j) => j !== i));
+            setKeys((k) => k.filter((_, j) => j !== i));
+            setBlockErrors({ general: [], byBlock: {} });
+          }} />
+      )}
+      {copying && saved && (
+        <ConfirmModal title={`Nhân bản: ${saved.title}`} confirmLabel="Tạo bản sao" onClose={() => setCopying(false)}
+          message={dirty ? "Bản sao lấy theo bản đã lưu; thay đổi chưa lưu ở trang này không được chép. Trang mới là bản nháp, tên thêm (bản sao)." : "Tạo trang mới (bản nháp) với cùng các khối và ảnh, tên thêm (bản sao). Sau đó sửa cho dịp mới rồi bật hiển thị."}
+          onConfirm={async () => {
+            const r = await adm<AdminLandingPage>("/landing-pages", { method: "POST", body: duplicateBody(saved) });
+            notify("Đã tạo bản sao");
+            navigate(`/admin/landing-pages/${r.data.id}`);
+          }} />
+      )}
+      {preview && (
+        <Suspense fallback={<Loading loading />}>
+          <LandingPreview page={preview} onClose={() => setPreview(null)} />
+        </Suspense>
+      )}
+    </>
+  );
+}

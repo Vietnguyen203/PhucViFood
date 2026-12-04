@@ -1,0 +1,234 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { fetchCategories, fetchProducts } from "../lib/catalog";
+import { moveItem, type LandingBlock } from "../lib/landing";
+import type { Category, Product } from "../lib/types";
+import { ImageField } from "./ImageField";
+import { IconButton } from "./icons";
+import { Field } from "./ui";
+
+type Of<T extends LandingBlock["type"]> = Extract<LandingBlock, { type: T }>;
+type Props<T extends LandingBlock["type"]> = { block: Of<T>; onChange: (b: Of<T>) => void };
+
+/** Ô chữ một dòng; xóa hết thì bỏ trường (trường không bắt buộc). */
+function Text({ label, value, onChange, max, hint, placeholder }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; placeholder?: string }) {
+  return <Field label={label} hint={hint}><input value={value ?? ""} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} /></Field>;
+}
+function Area({ label, value, onChange, max, hint, rows = 3 }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; rows?: number }) {
+  return <Field label={label} hint={hint}><textarea rows={rows} value={value ?? ""} maxLength={max} onChange={(e) => onChange(e.target.value)} /></Field>;
+}
+
+const LINK_HINT = "Trang trong cửa hàng (vd /search?gia=100-200, /categories/kho-ca), link http(s) như Zalo, hoặc tel:0972658293.";
+
+function HeroFields({ block: b, onChange }: Props<"hero">) {
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Nhãn nhỏ" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Quà Tết 2027" />
+        <Text label="Tiêu đề *" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+      </div>
+      <Area label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect="4:3" hint="Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà." />
+      <div className="ad-grid2">
+        <Text label="Chữ trên nút" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
+        <Text label="Đích bấm của nút" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+      </div>
+    </>
+  );
+}
+
+function TextFields({ block: b, onChange }: Props<"text">) {
+  return (
+    <>
+      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+      <Area label="Nội dung *" value={b.text} max={3000} rows={6} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1400} aspect="4:3" />
+      {b.imageUrl && (
+        <Field label="Vị trí ảnh (máy tính)">
+          <select value={b.imageSide ?? "right"} onChange={(e) => onChange({ ...b, imageSide: e.target.value === "left" ? "left" : "right" })}>
+            <option value="right">Bên phải</option>
+            <option value="left">Bên trái</option>
+          </select>
+        </Field>
+      )}
+    </>
+  );
+}
+
+/** Chọn sản phẩm bằng ô tìm kiếm (lưu slug, giữ thứ tự) hoặc lấy theo danh mục. */
+function ProductsFields({ block: b, onChange }: Props<"products">) {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<Product[]>([]);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetchCategories(ctl.signal).then(setCategories).catch(() => setCategories([]));
+    return () => ctl.abort();
+  }, []);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setFound([]); return; }
+    const ctl = new AbortController();
+    const t = window.setTimeout(() => {
+      setSearching(true);
+      fetchProducts({ q: term, pageSize: 8 }, ctl.signal).then((r) => setFound(r.items)).catch(() => setFound([])).finally(() => setSearching(false));
+    }, 300);
+    return () => { window.clearTimeout(t); ctl.abort(); };
+  }, [q]);
+  const slugs = b.productSlugs ?? [];
+  const setSlugs = (next: string[]) => onChange({ ...b, productSlugs: next });
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      </div>
+      <Field label="Thêm sản phẩm" hint="Gõ ít nhất 2 chữ để tìm. Chỉ sản phẩm đang bán mới hiện cho khách.">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên sản phẩm"
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); /* Enter ở ô tìm không lưu cả trang */ }} />
+      </Field>
+      {searching && <p className="ad-muted" role="status">Đang tìm...</p>}
+      {found.length > 0 && (
+        <ul className="ad-lp-picks">
+          {found.map((p) => (
+            <li key={p.id}>
+              <span>{p.name}</span>
+              <button type="button" className="ad-btn small" disabled={slugs.includes(p.slug) || slugs.length >= 24} onClick={() => setSlugs([...slugs, p.slug])}>
+                {slugs.includes(p.slug) ? "Đã chọn" : "Thêm"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {slugs.length > 0 && (
+        <ol className="ad-lp-chosen" aria-label="Sản phẩm đã chọn">
+          {slugs.map((s, i) => (
+            <li key={s}>
+              <code>{s}</code>
+              <span className="ad-row-actions">
+                <IconButton icon="up" label="Lên" disabled={i === 0} onClick={() => setSlugs(moveItem(slugs, i, -1))} />
+                <IconButton icon="down" label="Xuống" disabled={i === slugs.length - 1} onClick={() => setSlugs(moveItem(slugs, i, 1))} />
+                <IconButton icon="close" label={`Bỏ ${s}`} tone="danger" onClick={() => setSlugs(slugs.filter((x) => x !== s))} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="ad-grid2">
+        <Field label="Hoặc lấy theo danh mục" hint={slugs.length ? "Đã chọn sản phẩm cụ thể nên danh mục không dùng." : "Hiện sản phẩm mới nhất của danh mục."}>
+          <select value={b.categorySlug ?? ""} onChange={(e) => onChange({ ...b, categorySlug: e.target.value || undefined })}>
+            <option value="">Không chọn</option>
+            {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Số sản phẩm tối đa" hint="Bỏ trống: hết danh sách đã chọn, hoặc 8 nếu theo danh mục.">
+          <input type="number" min={1} max={24} value={b.limit ?? ""} onChange={(e) => onChange({ ...b, limit: e.target.value ? Number(e.target.value) : undefined })} />
+        </Field>
+      </div>
+    </>
+  );
+}
+
+/** Danh sách mục (ô dẫn đường, cam kết, cảm nhận): thêm, bớt, đổi thứ tự. */
+function ItemList<T>({ items, max, onChange, make, render, addLabel }: {
+  items: T[]; max: number; onChange: (items: T[]) => void; make: () => T; render: (item: T, set: (v: T) => void) => ReactNode; addLabel: string;
+}) {
+  return (
+    <div className="ad-lp-items">
+      {items.map((it, i) => (
+        <fieldset key={i} className="ad-lp-item">
+          <legend>Mục {i + 1}</legend>
+          <div className="ad-lp-item-actions ad-row-actions">
+            <IconButton icon="up" label="Lên" disabled={i === 0} onClick={() => onChange(moveItem(items, i, -1))} />
+            <IconButton icon="down" label="Xuống" disabled={i === items.length - 1} onClick={() => onChange(moveItem(items, i, 1))} />
+            <IconButton icon="trash" label={`Xóa mục ${i + 1}`} tone="danger" disabled={items.length <= 1} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+          </div>
+          {render(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))))}
+        </fieldset>
+      ))}
+      <button type="button" className="ad-btn small" disabled={items.length >= max} onClick={() => onChange([...items, make()])}>+ {addLabel}</button>
+    </div>
+  );
+}
+
+function LinksFields({ block: b, onChange }: Props<"links">) {
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn quà theo ngân sách" />
+        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      </div>
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm ô" make={() => ({ label: "", linkUrl: "" })} onChange={(items) => onChange({ ...b, items })}
+        render={(it, set) => (
+          <>
+            <div className="ad-grid2">
+              <Text label="Tên ô *" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Dưới 100.000₫" />
+              <Text label="Đích bấm *" value={it.linkUrl} max={300} onChange={(v) => set({ ...it, linkUrl: v })} placeholder="/search?gia=duoi-100" />
+            </div>
+            <Text label="Mô tả ngắn" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
+            <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />
+          </>
+        )} />
+      <p className="ad-muted">{LINK_HINT}</p>
+    </>
+  );
+}
+
+function FeaturesFields({ block: b, onChange }: Props<"features">) {
+  return (
+    <>
+      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Vì sao chọn Phúc Vị" />
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm cam kết" make={() => ({ title: "" })} onChange={(items) => onChange({ ...b, items })}
+        render={(it, set) => (
+          <div className="ad-grid2">
+            <Text label="Cam kết *" value={it.title} max={80} onChange={(v) => set({ ...it, title: v })} />
+            <Text label="Giải thích" value={it.text} max={300} onChange={(v) => set({ ...it, text: v })} />
+          </div>
+        )} />
+    </>
+  );
+}
+
+function TestimonialsFields({ block: b, onChange }: Props<"testimonials">) {
+  return (
+    <>
+      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Khách hàng nói gì" />
+      <ItemList<(typeof b.items)[number]> items={b.items} max={12} addLabel="Thêm cảm nhận" make={() => ({ name: "", text: "" })} onChange={(items) => onChange({ ...b, items })}
+        render={(it, set) => (
+          <>
+            <div className="ad-grid2">
+              <Text label="Tên khách *" value={it.name} max={60} onChange={(v) => set({ ...it, name: v })} />
+              <Text label="Mô tả khách" value={it.role} max={80} onChange={(v) => set({ ...it, role: v })} placeholder="Vd Khách ở Hà Nội" />
+            </div>
+            <Area label="Cảm nhận *" value={it.text} max={600} onChange={(v) => set({ ...it, text: v })} />
+          </>
+        )} />
+    </>
+  );
+}
+
+function CtaFields({ block: b, onChange }: Props<"cta">) {
+  return (
+    <>
+      <Text label="Tiêu đề *" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Đặt quà cho doanh nghiệp" />
+      <Area label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      <div className="ad-grid2">
+        <Text label="Chữ trên nút *" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
+        <Text label="Đích bấm của nút *" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+      </div>
+    </>
+  );
+}
+
+/** Các ô nhập của một khối, theo loại khối. */
+export function BlockFields({ block, onChange }: { block: LandingBlock; onChange: (b: LandingBlock) => void }) {
+  switch (block.type) {
+    case "hero": return <HeroFields block={block} onChange={onChange} />;
+    case "text": return <TextFields block={block} onChange={onChange} />;
+    case "products": return <ProductsFields block={block} onChange={onChange} />;
+    case "links": return <LinksFields block={block} onChange={onChange} />;
+    case "features": return <FeaturesFields block={block} onChange={onChange} />;
+    case "testimonials": return <TestimonialsFields block={block} onChange={onChange} />;
+    case "cta": return <CtaFields block={block} onChange={onChange} />;
+  }
+}

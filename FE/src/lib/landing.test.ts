@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { BLOCK_TYPES, emptyBlock, groupBlockErrors, landingTarget, moveItem, paragraphs } from './landing';
+
+describe('landing page', () => {
+  it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
+    expect(landingTarget('/search?gia=duoi-100')).toEqual({ kind: 'internal', to: '/search?gia=duoi-100' });
+    expect(landingTarget('https://zalo.me/0972658293')).toEqual({ kind: 'external', href: 'https://zalo.me/0972658293' });
+    expect(landingTarget('tel:0972658293')).toEqual({ kind: 'tel', href: 'tel:0972658293' });
+    for (const bad of ['javascript:alert(1)', '//evil.com', 'tel:abc', '', undefined]) expect(landingTarget(bad).kind).toBe('none');
+  });
+
+  it('chia đoạn theo dòng trống, nối dòng trong cùng đoạn', () => {
+    expect(paragraphs('Một\nhai\n\n\nBa\r\n')).toEqual(['Một hai', 'Ba']);
+    expect(paragraphs(undefined)).toEqual([]);
+  });
+
+  it('đổi chỗ phần tử, không ra ngoài danh sách', () => {
+    expect(moveItem(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moveItem(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('mỗi loại khối có khối trống đúng loại', () => {
+    for (const t of BLOCK_TYPES) expect(emptyBlock(t).type).toBe(t);
+  });
+
+  it('lỗi backend chia theo khối, tên trường dễ đọc', () => {
+    const r = groupBlockErrors(['blocks: tối đa 30 khối', 'blocks[0].title: bắt buộc', 'blocks[2].items[1].linkUrl: sai', 'blocks[2]: nút cần đủ cả chữ trên nút và đích bấm']);
+    expect(r.general).toEqual(['tối đa 30 khối']);
+    expect(r.byBlock[0]).toEqual(['Tiêu đề: bắt buộc']);
+    expect(r.byBlock[2]).toEqual(['Mục 2 · Đích bấm: sai', 'nút cần đủ cả chữ trên nút và đích bấm']);
+  });
+});
+
+describe('nhân bản landing page', () => {
+  it('giữ khối, thêm "(bản sao)", luôn là bản nháp, không mang theo đường dẫn', async () => {
+    const { duplicateBody } = await import('./landing');
+    const blocks = [{ type: 'cta' as const, title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }];
+    const b = duplicateBody({ title: 'Quà Tết', seoDescription: null, coverImageUrl: '/a.png', blocks });
+    expect(b).toEqual({ title: 'Quà Tết (bản sao)', seoDescription: '', coverImageUrl: '/a.png', blocks, isPublished: false });
+    expect(duplicateBody({ title: 'x'.repeat(200), seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);
+  });
+});

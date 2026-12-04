@@ -45,6 +45,8 @@ const router = createBrowserRouter([
       { path: "/wishlist", Component: WishlistPage },
       { path: "/news", Component: NewsListPage },
       { path: "/news/:slug", Component: NewsDetailPage },
+      // Landing page chiến dịch (Tết, Noel...) admin ghép từ khối; tải theo yêu cầu.
+      { path: "/landing/:slug", ...admin(() => import("./pages/LandingPage")) },
       { path: "/login", Component: LoginPage },
       { path: "/register", Component: RegisterPage },
       { path: "/forgot-password", Component: ForgotPasswordPage },
@@ -95,6 +97,8 @@ const router = createBrowserRouter([
           { path: "videos", ...admin(() => import("./admin/VideosPage")) },
           { path: "shortcuts", ...admin(() => import("./admin/ShortcutsPage")) },
           { path: "articles", ...admin(() => import("./admin/ArticlesPage")) },
+          { path: "landing-pages", ...admin(() => import("./admin/LandingPagesPage")) },
+          { path: "landing-pages/:id", ...admin(() => import("./admin/LandingPageEditor")) },
           { path: "vouchers", ...admin(() => import("./admin/VouchersPage")) },
           { path: "products", ...admin(() => import("./admin/ProductsPage")) },
           { path: "categories", ...admin(() => import("./admin/CategoriesPage")) },

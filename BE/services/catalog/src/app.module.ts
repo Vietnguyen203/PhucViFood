@@ -8,6 +8,7 @@ import { ContentVersionModule } from './content/content-version.module';
 import { CreatorsModule } from './creators/creators.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ArticlesModule } from './articles/articles.module';
+import { LandingPagesModule } from './landing-pages/landing-pages.module';
 import { SeoModule } from './seo/seo.controller';
 import { ShortcutsModule } from './shortcuts/shortcuts.module';
 import { VideosModule } from './videos/videos.module';
@@ -41,6 +42,7 @@ export class AppModule {
         CreatorsModule,
         ShortcutsModule,
         ArticlesModule,
+        LandingPagesModule,
         SeoModule,
         VideosModule,
       ],

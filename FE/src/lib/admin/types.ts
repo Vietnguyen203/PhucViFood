@@ -1,4 +1,5 @@
 // Kiểu dữ liệu của API quản trị (tiền là số nguyên VND; enum là tên chuỗi).
+import type { LandingBlock } from "../landing";
 export interface AdminCategory { id: string; name: string; slug: string; imageUrl: string | null; sortOrder: number; isActive: boolean; createdAt: string }
 
 export interface AdminProduct {
@@ -110,3 +111,4 @@ export type ShortcutDevice = "DESKTOP" | "MOBILE";
 export interface AdminShortcut { id: string; title: string; imageUrl: string; linkUrl: string | null; device: ShortcutDevice; sortOrder: number; isActive: boolean; createdAt: string }
 
 export interface AdminArticle { id: string; slug: string; title: string; category: string; excerpt: string; coverImageUrl: string; body: string; isPublished: boolean; publishedAt: string | null; createdAt: string }
+export interface AdminLandingPage { id: string; slug: string; title: string; seoDescription: string | null; coverImageUrl: string | null; blocks: LandingBlock[]; isPublished: boolean; publishedAt: string | null; createdAt: string; updatedAt: string }

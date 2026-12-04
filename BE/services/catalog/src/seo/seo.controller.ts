@@ -21,16 +21,18 @@ class SeoController {
 
   @Get('sitemap.xml') @ParamTypes(Object)
   async sitemap(@Res() res: Response) {
-    const [products, categories, articles] = await Promise.all([
+    const [products, categories, articles, landings] = await Promise.all([
       this.prisma.product.findMany({ where: { deletedAt: null, ...PublicProductsService.VISIBLE }, select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' }, take: 40_000 }),
       this.prisma.category.findMany({ where: { isActive: true, deletedAt: null }, select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' }, take: 2_000 }),
       this.prisma.article.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' }, take: 5_000 }),
+      this.prisma.landingPage.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' }, take: 1_000 }),
     ]);
     const entries: SitemapEntry[] = [
       ...STATIC_PATHS.map((path) => ({ path })),
       ...categories.map((c) => ({ path: `/categories/${c.slug}`, lastmod: c.updatedAt })),
       ...products.map((p) => ({ path: `/products/${p.slug}`, lastmod: p.updatedAt })),
       ...articles.map((a) => ({ path: `/news/${a.slug}`, lastmod: a.updatedAt })),
+      ...landings.map((l) => ({ path: `/landing/${l.slug}`, lastmod: l.updatedAt })),
     ];
     res.type('application/xml; charset=utf-8').setHeader('Cache-Control', 'public, max-age=3600');
     res.send(buildSitemap(this.config.publicBaseUrl, entries));

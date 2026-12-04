@@ -273,3 +273,32 @@
    Máy tính: nằm cạnh tên khu ở đầu thanh menu trái (luôn thấy, không đè nội dung).
    Điện thoại: nằm ở góc phải thanh trên cùng. */
 .ad-shell:has(.ad-bell-dock) .ad-brand { padding-right: 58px; }
+
+/* ───────── Landing page: trang ghép khối ───────── */
+.ad-lp-editor { max-width: 920px; }
+.ad-lp-section { margin-bottom: 16px; }
+.ad-lp-section h2 { margin: 0 0 12px; font-size: 17px; }
+.ad-lp-section.invalid { border-color: var(--color-danger); }
+.ad-lp-blocks-title { margin: 24px 0 12px; font-size: 18px; }
+.ad-lp-block-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ad-lp-block-head h3 { margin: 0 0 2px; font-size: 16px; }
+.ad-lp-errors { margin: 0 0 12px; padding-left: 18px; }
+.ad-lp-items { display: grid; gap: 10px; margin-bottom: 10px; justify-items: start; }
+.ad-lp-item { position: relative; width: 100%; margin: 0; padding: 12px 14px 4px; border: 1px solid var(--color-line); border-radius: 12px; }
+.ad-lp-item legend { padding: 0 6px; color: var(--color-muted); font-size: 13px; font-weight: 600; }
+.ad-lp-item-actions { position: absolute; top: -14px; right: 10px; background: var(--color-surface); }
+.ad-lp-picks, .ad-lp-chosen { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ad-lp-chosen { padding-left: 22px; list-style: decimal; }
+.ad-lp-picks li, .ad-lp-chosen li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 10px; }
+.ad-lp-chosen code { overflow-wrap: anywhere; }
+.ad-lp-add { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 8px 0 90px; }
+.ad-lp-add .ad-field { margin-bottom: 0; min-width: 220px; }
+.ad-lp-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 -4px; padding: 12px 4px; border-top: 1px solid var(--color-line); background: var(--color-bg); }
+.ad-lp-savebar .ad-error { flex: 1 1 100%; margin: 0; }
+.ad-lp-preview { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--color-bg); }
+.ad-lp-preview > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
+.ad-lp-preview-body { flex: 1; overflow-y: auto; }
+@media (max-width: 600px) {
+  .ad-lp-block-head { flex-direction: column; }
+  .ad-lp-preview > header { flex-direction: column; align-items: stretch; }
+}

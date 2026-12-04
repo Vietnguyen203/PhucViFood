@@ -4,7 +4,7 @@ import { Public } from '@phucvi/shared-library/auth';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Bảng nội dung khách thấy ở cửa hàng: đổi gì (thêm, sửa, xóa) thì phiên bản đổi. */
-const TABLES = ['products', 'categories', 'banners', 'shortcuts', 'videos', 'creators', 'articles'] as const;
+const TABLES = ['products', 'categories', 'banners', 'shortcuts', 'videos', 'creators', 'articles', 'landing_pages'] as const;
 /** Nhiều khách cùng hỏi: dùng lại kết quả trong chừng này (ms) để không truy vấn database liên tục. */
 const CACHE_MS = 2_000;
 
