@@ -2,32 +2,32 @@
 .ad-bell-dock { position: fixed; z-index: 45; top: 16px; left: 204px; }
 .ad-bell { position: relative; }
 .ad-bell-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28); background: transparent; color: #f1e2d6; display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.ad-bell-btn:hover { background: rgba(255, 255, 255, .12); border-color: var(--ad-gold, #e3b04b); color: var(--ad-gold, #e3b04b); }
-.ad-bell-btn.has-new { color: var(--ad-gold, #e3b04b); border-color: var(--ad-gold, #e3b04b); }
+.ad-bell-btn:hover { background: rgba(255, 255, 255, .12); border-color: var(--color-accent); color: var(--color-accent); }
+.ad-bell-btn.has-new { color: var(--color-accent); border-color: var(--color-accent); }
 .ad-bell-btn.has-new svg { animation: ad-bell-ring 1.6s ease-in-out infinite; transform-origin: 50% 15%; }
 @keyframes ad-bell-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .ad-bell-btn.has-new svg { animation: none; } }
-.ad-bell-count { position: absolute; top: -5px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #8a6d5a; color: #fff; font: 700 11px/19px "Be Vietnam Pro", sans-serif; text-align: center; box-shadow: 0 0 0 2px #4a0a0d; }
+.ad-bell-count { position: absolute; top: -5px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #8a6d5a; color: #fff; font: 700 11px/19px "Be Vietnam Pro", sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--color-primary-dark); }
 .ad-bell-count.new { background: #e5484d; }
-.ad-bell-panel { position: absolute; top: 46px; left: -8px; width: 340px; max-width: calc(100vw - 20px); max-height: min(70vh, 520px); overflow-y: auto; background: var(--ad-card, #fff); color: var(--ad-text, #3b2021); border: 1px solid var(--ad-line, #eadfd2); border-radius: 14px; box-shadow: 0 14px 40px rgba(59, 32, 33, .22); animation: ad-bell-in .14s ease-out; }
+.ad-bell-panel { position: absolute; top: 46px; left: -8px; width: 340px; max-width: calc(100vw - 20px); max-height: min(70vh, 520px); overflow-y: auto; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 14px 40px rgba(59, 32, 33, .22); animation: ad-bell-in .14s ease-out; }
 @keyframes ad-bell-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .ad-bell-head { padding: 12px 14px 8px; font-weight: 700; }
-.ad-bell-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 10px 10px; border-bottom: 1px solid var(--ad-line, #eadfd2); }
+.ad-bell-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 10px 10px; border-bottom: 1px solid var(--color-line); }
 .ad-bell-groups a { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 10px; background: #fbf1e6; color: inherit; text-decoration: none; font-size: 12px; line-height: 1.3; }
-.ad-bell-groups a b { font-size: 18px; color: var(--ad-primary, #9b1c22); }
+.ad-bell-groups a b { font-size: 18px; color: var(--color-primary); }
 .ad-bell-groups a.zero { opacity: .55; }
 .ad-bell-groups a:hover { background: #f5e3cf; }
 .ad-bell-list { list-style: none; margin: 0; padding: 4px 0; }
 .ad-bell-list a { display: flex; gap: 10px; align-items: flex-start; padding: 9px 14px; color: inherit; text-decoration: none; }
 .ad-bell-list a:hover { background: #fbf6ef; }
 .ad-bell-list li.new a { background: #fff6e0; }
-.ad-bell-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--ad-primary, #9b1c22); }
+.ad-bell-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--color-primary); }
 .ad-bell-dot.affiliate { background: #2f7d4f; }
-.ad-bell-dot.payout { background: var(--ad-gold, #e3b04b); }
+.ad-bell-dot.payout { background: var(--color-accent); }
 .ad-bell-text { display: flex; flex-direction: column; min-width: 0; }
 .ad-bell-text b { font-size: 14px; }
-.ad-bell-text small { color: var(--ad-muted, #6d5753); font-size: 12px; }
-.ad-bell-empty { padding: 14px; margin: 0; color: var(--ad-muted, #6d5753); font-size: 14px; }
+.ad-bell-text small { color: var(--color-muted); font-size: 12px; }
+.ad-bell-empty { padding: 14px; margin: 0; color: var(--color-muted); font-size: 14px; }
 @media (max-width: 900px) {
   .ad-bell-dock { position: absolute; top: 8px; left: auto; right: 12px; }
   .ad-main { position: relative; }
@@ -35,14 +35,14 @@
 }
 .ad-bell-dot.confirmed, .ad-bell-dot.approved { background: #2f7d4f; }
 .ad-bell-dot.cancelled { background: #9a8a84; }
-.ad-bell-dot.paid { background: var(--ad-gold, #e3b04b); }
-.ad-bell-dot.rejected { background: var(--ad-danger, #b3261e); }
+.ad-bell-dot.paid { background: var(--color-accent); }
+.ad-bell-dot.rejected { background: var(--color-danger); }
 .ad-bell-dot.shipping { background: #2f6db5; }
 .ad-bell-dot.delivered { background: #2f7d4f; }
 /* Chuông của khách trên đầu trang cửa hàng: cùng cỡ các nút biểu tượng bên cạnh. */
 .ad-bell.shop { font: 14px/1.5 "Be Vietnam Pro", system-ui, sans-serif; }
 .ad-bell.shop .ad-bell-btn { width: 37px; height: 37px; border: 0; color: #4e3030; }
-.ad-bell.shop .ad-bell-btn:hover, .ad-bell.shop .ad-bell-btn.has-new { background: transparent; color: var(--ad-primary, #9b1c22); }
+.ad-bell.shop .ad-bell-btn:hover, .ad-bell.shop .ad-bell-btn.has-new { background: transparent; color: var(--color-primary); }
 .ad-bell.shop .ad-bell-count { top: 1px; right: 0; box-shadow: 0 0 0 2px #fff; }
 .ad-bell.shop .ad-bell-panel { left: auto; right: -60px; top: 44px; text-align: left; }
 .ad-bell.shop .ad-bell-panel { z-index: 60; }

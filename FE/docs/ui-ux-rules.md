@@ -26,18 +26,23 @@ Mâu thuẫn chạm tới nghiệp vụ, bảo mật hay dữ liệu thì dừng
 
 ## 3. Token màu, chữ, khoảng cách
 
-Token hiện có (giá trị giống nhau, đang lặp ở 4 chỗ):
+Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, dùng cho cả cửa hàng, khu CTV và admin. Không khai báo lại ở file khác.
 
-| Ý nghĩa | `index.css` | `home.css` | `shop.css` | `admin.css` |
-|---|---|---|---|---|
-| Đỏ thương hiệu (nút chính) | `--red` #9b1c22 | `--home-red` | `--shop-red` | `--ad-primary` |
-| Đỏ đậm (nền đầu trang) | `--dark-red` #4a0a0d | `--home-dark-red` | `--shop-dark-red` | `--ad-primary-dark` |
-| Vàng nhấn | `--gold` #e3b04b | `--home-gold` | `--shop-gold` | `--ad-gold` |
-| Nền kem | `--cream` #f8f4ec | `--home-cream` | `--shop-cream` | `--ad-bg` |
-| Chữ | `--ink` #38191b | | `--shop-ink` | `--ad-text` |
-| Viền, chữ phụ | | | `--shop-line`, `--shop-muted` | `--ad-line`, `--ad-muted` |
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `--color-primary` | #9b1c22 | Nút chính, giá, mục đang chọn |
+| `--color-primary-dark` | #4a0a0d | Nền thanh trên cùng, thanh bên admin, tiêu đề |
+| `--color-accent` | #e3b04b | Điểm nhấn (vàng), không làm nút chính |
+| `--color-bg` | #f8f4ec | Nền kem của trang |
+| `--color-surface` | #fff | Nền thẻ, khung, bảng |
+| `--color-text` | #3b2021 | Chữ chính |
+| `--color-muted` | #6d5753 | Chữ phụ |
+| `--color-line` | #eadfd2 | Viền, đường kẻ |
+| `--color-danger` | #b3261e | Lỗi, thao tác xóa/hủy |
 
-- **Việc còn nợ:** gộp về một bộ token ngữ nghĩa (`--color-primary`, `--color-text`, `--color-surface`...) trong `index.css`. Trong lúc chờ, dùng biến của đúng khu mình đang sửa, không viết mã hex mới.
+- Không viết mã hex của các màu trên trong CSS: dùng `var(--color-...)`. Cần màu trong suốt thì `color-mix(in srgb, var(--color-primary-dark) 10%, transparent)`.
+- Màu mới (vd xanh "thành công") phải thêm thành token ở `:root` trước, đặt tên theo ý nghĩa, rồi mới dùng.
+- Còn lại: nhiều màu phụ khác (vàng nhạt, đỏ nhạt của nền nhãn...) vẫn viết thẳng mã hex; khi sửa tới thì gom dần thành token. Ảnh SVG trong `CTVPage.tsx` vẫn ghi mã màu trực tiếp.
 - Font: **Be Vietnam Pro** cho mọi khu. Số tiền và số liệu dùng `font-variant-numeric: tabular-nums`.
 - Không tự đặt màu thương hiệu, font hay bo góc mới khi đang sửa một trang.
 

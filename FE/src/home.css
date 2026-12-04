@@ -1,12 +1,8 @@
 .home-page {
-  --home-red: #9b1c22;
-  --home-dark-red: #4a0a0d;
-  --home-gold: #e3b04b;
-  --home-cream: #f8f4ec;
   min-height: 100vh;
   overflow-x: hidden;
-  background: var(--home-cream);
-  color: #3b2021;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .home-topbar {
@@ -15,7 +11,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 18px;
-  background: var(--home-dark-red);
+  background: var(--color-primary-dark);
   color: #efd48e;
   font-size: 13px;
 }
@@ -80,7 +76,7 @@
   border: 0;
   border-radius: 50%;
   background: #f5eae5;
-  color: var(--home-red);
+  color: var(--color-primary);
 }
 .home-nav-overlay {
   position: fixed;
@@ -114,7 +110,7 @@
   right: 0;
   top: 1px;
   border-radius: 50%;
-  background: var(--home-gold);
+  background: var(--color-accent);
   font-size: 12px;
   font-weight: 700;
 }
@@ -149,10 +145,10 @@
   background: linear-gradient(90deg, #fff9efed 0%, #fff9efc2 52%, #5a10152e 100%);
 }
 .home-hero.dark .home-hero-shade {
-  background: linear-gradient(90deg, #39070be8, #4a0a0d9e 62%, #35050726);
+  background: linear-gradient(90deg, #39070be8, color-mix(in srgb, var(--color-primary-dark) 62%, transparent) 62%, #35050726);
 }
 .home-hero.warm .home-hero-shade {
-  background: linear-gradient(90deg, #4a0a0de6, #4a0a0d8f 62%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-primary-dark) 90.2%, transparent), color-mix(in srgb, var(--color-primary-dark) 56.1%, transparent) 62%, transparent);
 }
 .home-hero-content {
   max-width: 610px;
@@ -174,7 +170,7 @@
 }
 .home-hero-content h1 {
   margin: 17px 0 15px;
-  color: var(--home-dark-red);
+  color: var(--color-primary-dark);
   font:
     700 43px/1.07 "Be Vietnam Pro",
     sans-serif;
@@ -214,9 +210,9 @@
   justify-content: center;
   gap: 9px;
   padding: 0 17px;
-  border: 1px solid var(--home-red);
+  border: 1px solid var(--color-primary);
   border-radius: 11px;
-  background: var(--home-red);
+  background: var(--color-primary);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -224,7 +220,7 @@
 .home-hero-actions a:last-child {
   border-color: #d6b45f;
   background: #fffdf5;
-  color: var(--home-red);
+  color: var(--color-primary);
 }
 .home-slider-controls {
   display: flex;
@@ -243,7 +239,7 @@
   border: 1px solid #fff9;
   border-radius: 50%;
   background: #fffde8;
-  color: var(--home-red);
+  color: var(--color-primary);
 }
 .home-slider-controls > button:first-child svg {
   transform: rotate(90deg);
@@ -266,7 +262,7 @@
 }
 .home-slider-controls > div button.active {
   width: 24px;
-  background: var(--home-gold);
+  background: var(--color-accent);
 }
 @keyframes homeFade {
   from {
@@ -293,20 +289,20 @@
   padding: 6px 10px;
   border-radius: 18px;
   background: #f7e1dd;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
 .home-section-heading h2 {
   margin: 11px 0 8px;
-  color: var(--home-dark-red);
+  color: var(--color-primary-dark);
   font:
     700 31px/1.2 "Be Vietnam Pro",
     sans-serif;
 }
 .home-section-heading p {
   margin: 0;
-  color: #6d5753;
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -326,7 +322,7 @@
   padding: 8px 8px 12px;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 2px 10px #4a0a0d12, 0 0 0 1px #4a0a0d0d;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-primary-dark) 7.1%, transparent), 0 0 0 1px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
   animation: homeCardRise 0.6s ease both;
 }
@@ -336,7 +332,7 @@
 .home-product-card:nth-child(n+5) { animation-delay: 0.24s; }
 .home-product-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 18px 36px #4a0a0d26, 0 0 0 1px #d9a74a66;
+  box-shadow: 0 18px 36px color-mix(in srgb, var(--color-primary-dark) 14.9%, transparent), 0 0 0 1px #d9a74a66;
 }
 @keyframes homeCardRise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: none; } }
 @media (prefers-reduced-motion: reduce) { .home-product-card { animation: none; transition: none; } .home-product-card:hover { transform: none; } }
@@ -378,7 +374,7 @@
   top: 9px;
   padding: 6px 8px;
   border-radius: 7px;
-  background: var(--home-red);
+  background: var(--color-primary);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -394,7 +390,7 @@
   border: 0;
   border-radius: 50%;
   background: #fffffff0;
-  color: var(--home-red);
+  color: var(--color-primary);
 }
 .home-product-info {
   display: flex;
@@ -430,7 +426,7 @@
   margin-bottom: 11px;
 }
 .home-price strong {
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 16px;
 }
 .home-price del {
@@ -448,13 +444,13 @@
   border: 1px solid #dfd0c6;
   border-radius: 9px;
   background: #fff;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
 .home-product-info > button:hover {
-  border-color: var(--home-red);
-  background: var(--home-red);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
   color: #fff;
 }
 .home-more-link {
@@ -464,8 +460,8 @@
   gap: 8px;
   margin: 37px auto 0;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--home-red);
-  color: var(--home-red);
+  border-bottom: 1px solid var(--color-primary);
+  color: var(--color-primary);
   font-size: 14px;
   font-weight: 700;
 }
@@ -473,7 +469,7 @@
   display: grid;
   gap: 42px;
   padding: 76px 18px;
-  background: var(--home-cream);
+  background: var(--color-bg);
 }
 .home-story-visual {
   height: 390px;
@@ -494,9 +490,9 @@
   bottom: 22px;
   padding: 14px 15px;
   border-radius: 14px 0 14px 14px;
-  background: var(--home-red);
+  background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 12px 30px #4a0a0d2e;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--color-primary-dark) 18%, transparent);
 }
 .home-story-visual strong {
   color: #f0cb71;
@@ -511,13 +507,13 @@
   padding: 6px 10px;
   border-radius: 18px;
   background: #f5dfdb;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
 .home-story-copy h2 {
   margin: 13px 0 17px;
-  color: var(--home-dark-red);
+  color: var(--color-primary-dark);
   font: 700 34px/1.15 "Be Vietnam Pro";
 }
 .home-story-copy > p {
@@ -548,7 +544,7 @@
 }
 .home-values small {
   margin-top: 3px;
-  color: #6d5753;
+  color: var(--color-muted);
   font-size: 12px;
 }
 .home-story-copy > a {
@@ -557,7 +553,7 @@
   gap: 8px;
   width: max-content;
   margin-top: 22px;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 14px;
   font-weight: 700;
 }
@@ -569,14 +565,14 @@
   position: relative;
   overflow: hidden;
   padding: 56px 22px;
-  background: linear-gradient(135deg, #9b1c22, #4a0a0d);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #fff;
   text-align: center;
 }
 .home-cta-pattern {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, #e3b04b1a 1px, transparent 1.5px);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10.2%, transparent) 1px, transparent 1.5px);
   background-size: 18px 18px;
 }
 .home-cta-logo {
@@ -635,8 +631,8 @@
   margin-top: 14px;
   padding: 0 18px;
   border-radius: 10px;
-  background: var(--home-gold);
-  color: var(--home-dark-red);
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
   font-size: 13px;
   font-weight: 700;
 }
@@ -678,7 +674,7 @@
   padding: 7px 9px;
   border-radius: 8px;
   background: #fff;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 12px;
   font-weight: 700;
 }
@@ -695,7 +691,7 @@
   border-top: 1px solid #cdbcae;
 }
 .home-article-meta time {
-  color: #6d5753;
+  color: var(--color-muted);
 }
 .home-article-card h3 {
   margin: 0;
@@ -704,7 +700,7 @@
 }
 .home-article-card > p {
   margin: 8px 0;
-  color: #6d5753;
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -713,7 +709,7 @@
   align-items: center;
   gap: 6px;
   width: max-content;
-  color: var(--home-red);
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -902,10 +898,10 @@
     white-space: nowrap;
   }
   .home-header nav a:hover {
-    color: var(--home-red);
+    color: var(--color-primary);
   }
   .partner-nav-link {
-    color: var(--home-red) !important;
+    color: var(--color-primary) !important;
     font-weight: 700 !important;
   }
   .home-nav-close,
@@ -919,7 +915,7 @@
     align-items: center;
     padding: 0 14px;
     border-radius: 9px;
-    background: var(--home-red);
+    background: var(--color-primary);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -1035,9 +1031,9 @@
 }
 .home-wish span {
   width: 15px; height: 15px; display: grid; place-items: center; position: absolute; right: 0; top: 1px;
-  border-radius: 50%; background: var(--home-gold); font-size: 12px; font-weight: 700;
+  border-radius: 50%; background: var(--color-accent); font-size: 12px; font-weight: 700;
 }
-.home-product-image > button.liked { color: #b3261e; }
+.home-product-image > button.liked { color: var(--color-danger); }
 .home-product-image > button.liked svg { fill: currentColor; }
 
 /* ───────── Banner trang chủ: chỉ ảnh, khung lớn bên trái và ô khuyến mãi bên phải ───────── */
@@ -1061,19 +1057,19 @@
 .home-banner-main img, .home-banner-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-banner-main img { animation: homeFade 0.55s ease; }
 a.home-banner-link, a.home-banner-tile { cursor: pointer; }
-.home-banner-link:focus-visible, .home-banner-tile:focus-visible { outline: 3px solid var(--home-gold); outline-offset: -3px; }
-.home-banner-controls { position: absolute; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 999px; background: #4a0a0d66; }
-.home-banner-controls > button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fffde8; color: var(--home-red); cursor: pointer; }
+.home-banner-link:focus-visible, .home-banner-tile:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.home-banner-controls { position: absolute; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary-dark) 40%, transparent); }
+.home-banner-controls > button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fffde8; color: var(--color-primary); cursor: pointer; }
 .home-banner-controls > button:first-child svg { transform: rotate(90deg); }
 .home-banner-controls > button:last-child svg { transform: rotate(-90deg); }
 .home-banner-controls > div { display: flex; gap: 6px; align-items: center; }
 .home-banner-controls > div button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 10px; background: #ffffffaa; cursor: pointer; transition: 0.2s; }
-.home-banner-controls > div button.active { width: 24px; background: var(--home-gold); }
+.home-banner-controls > div button.active { width: 24px; background: var(--color-accent); }
 .home-banner-side { display: grid; gap: 16px; min-width: 0; }
 .home-banner-side.count-2 { grid-template-rows: 1fr 1fr; }
 .home-banner-side.count-1 { grid-template-rows: 1fr; }
 .home-banner-tile { display: block; min-height: 0; border-radius: 24px; overflow: hidden; background: #efe1c9; transition: transform 0.2s, box-shadow 0.2s; }
-a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #4a0a0d26; }
+a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-primary-dark) 14.9%, transparent); }
 @media (max-width: 899px) {
   .home-banner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; margin-top: 12px; }
   .home-banner-main { aspect-ratio: 16 / 9; }
@@ -1089,11 +1085,11 @@ a.home-banner-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 28px 
 /* ───────── KOL & KOC ───────── */
 .home-creator-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
 .home-creator-card { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: #eee3d6; color: #fff; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; }
-a.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #4a0a0d2e; }
-.home-creator-card:focus-visible { outline: 3px solid var(--home-gold); outline-offset: 2px; }
+a.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--color-primary-dark) 18%, transparent); }
+.home-creator-card:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .home-creator-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .home-creator-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #2a0508d9 100%); }
-.home-creator-kind { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: var(--home-gold); color: #4a0a0d; font-size: 12px; font-weight: 700; }
+.home-creator-kind { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: var(--color-accent); color: var(--color-primary-dark); font-size: 12px; font-weight: 700; }
 .home-creator-kind.KOC { background: #fff3ce; }
 .home-creator-info { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 2px; }
 .home-creator-info strong { font-size: 15px; line-height: 1.25; }
@@ -1106,13 +1102,13 @@ a.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px
 
 /* ───────── Video ───────── */
 button.home-creator-card { border: 0; padding: 0; width: 100%; cursor: pointer; text-align: left; font: inherit; }
-button.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #4a0a0d2e; }
+button.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--color-primary-dark) 18%, transparent); }
 .home-creator-play { position: absolute; z-index: 2; top: 50%; left: 50%; width: 52px; height: 52px; margin: -34px 0 0 -26px; border-radius: 50%; background: #ffffffe6; color: #8f1d22; display: grid; place-items: center; font-size: 20px; padding-left: 3px; box-shadow: 0 6px 18px #0000004d; }
 .video-frame { position: relative; aspect-ratio: 16 / 9; background: #1b0a0b; border-radius: 16px; overflow: hidden; }
 .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-modal { position: fixed; inset: 0; z-index: 1000; background: #000000cc; display: grid; place-items: center; padding: 16px; }
 .video-modal-box { position: relative; width: min(800px, 100%); }
-.video-modal-close { position: absolute; top: -44px; right: 0; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #ffffffe6; color: #4a0a0d; font-size: 26px; line-height: 1; cursor: pointer; }
+.video-modal-close { position: absolute; top: -44px; right: 0; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #ffffffe6; color: var(--color-primary-dark); font-size: 26px; line-height: 1; cursor: pointer; }
 
 .video-frame video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
 .video-frame.portrait { aspect-ratio: 9 / 16; height: min(80vh, 640px); width: calc(min(80vh, 640px) * 9 / 16); max-width: 100%; margin: 0 auto; }
@@ -1126,11 +1122,11 @@ button.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px
 .home-circles { max-width: 1200px; margin: 0 auto; padding: 22px 18px 0; }
 .home-circles ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 30px; }
 /* Desktop: ô tròn nhỏ gọn để banner nổi bật; điện thoại có cỡ riêng (xem @media bên dưới). */
-.home-circle-link { display: grid; justify-items: center; gap: 6px; width: 84px; color: #4a0a0d; text-decoration: none; }
-.home-circle { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f4e3bd; border: 2px solid #fff; box-shadow: 0 6px 16px #4a0a0d24; transition: transform 0.2s, box-shadow 0.2s; }
+.home-circle-link { display: grid; justify-items: center; gap: 6px; width: 84px; color: var(--color-primary-dark); text-decoration: none; }
+.home-circle { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f4e3bd; border: 2px solid #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-dark) 14.1%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
 .home-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow: 0 10px 22px #4a0a0d33; }
-.home-circle-link:focus-visible { outline: 3px solid var(--home-gold); outline-offset: 4px; border-radius: 12px; }
+a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow: 0 10px 22px color-mix(in srgb, var(--color-primary-dark) 20%, transparent); }
+.home-circle-link:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: 12px; }
 .home-circle-name { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 760px) {
   /* Điện thoại: một hàng ô nhỏ chia đều bề ngang (tới 6 ô vừa màn hình, nhiều hơn thì vuốt ngang). */
@@ -1138,12 +1134,12 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-circles ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
   .home-circles li { scroll-snap-align: start; }
   .home-circle-link { width: auto; gap: 5px; }
-  .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px #4a0a0d1f; }
+  .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 12.2%, transparent); }
   .home-circle-name { font-size: 11.5px; }
 }
 /* Lọc sản phẩm theo danh mục */
 .home-category-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; }
-.home-category-tabs button { padding: 8px 18px; border: 1px solid #e5d3b3; border-radius: 999px; background: #fff; color: #4a0a0d; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.home-category-tabs button { padding: 8px 18px; border: 1px solid #e5d3b3; border-radius: 999px; background: #fff; color: var(--color-primary-dark); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .home-category-tabs button:hover { background: #fbf1dc; }
 .home-category-tabs button.active { background: #8f1d22; border-color: #8f1d22; color: #fff; }
 /* Hàng cuộn ngang trên điện thoại: ẩn thanh cuộn (vẫn vuốt được) */
@@ -1160,16 +1156,16 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 /* Ít video thì nằm giữa; nhiều video thì vẫn cuộn từ đầu (không bị cắt mất thẻ đầu như justify-content: center). */
 .reels-row > li:first-child { margin-left: auto; }
 .reels-row > li:last-child { margin-right: auto; }
-.reel-card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, #8f1d22 0%, #4a0a0d 70%, #2a0507 100%); box-shadow: 0 8px 22px #4a0a0d26; transition: transform 0.2s, box-shadow 0.2s; }
-.reel-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #4a0a0d3d; }
-.reel-card:focus-visible { outline: 3px solid var(--home-gold); outline-offset: 3px; }
+.reel-card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, #8f1d22 0%, var(--color-primary-dark) 70%, #2a0507 100%); box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primary-dark) 14.9%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
+.reel-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--color-primary-dark) 23.9%, transparent); }
+.reel-card:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .reel-card img, .reel-card video, .reel-card-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .reel-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, #00000059); }
 .reel-card-preview { border: 0; background: #2a0507; } /* khung xem trước (Facebook, TikTok...): chỉ để nhìn, bấm vào thẻ mở trình xem */
 .reel-card-blank { position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, #d9a74a40, transparent 55%); }
 .reel-card-play { position: absolute; z-index: 1; top: 50%; left: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: #ffffffe0; color: #8f1d22; display: grid; place-items: center; font-size: 20px; padding-left: 4px; box-shadow: 0 6px 18px #00000040; transition: transform 0.2s; }
 .reel-card:hover .reel-card-play { transform: scale(1.08); }
-.reels-arrow { position: absolute; z-index: 2; top: 50%; width: 40px; height: 40px; margin-top: -20px; border: 0; border-radius: 50%; background: #fffdf8; color: #4a0a0d; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px #4a0a0d33; }
+.reels-arrow { position: absolute; z-index: 2; top: 50%; width: 40px; height: 40px; margin-top: -20px; border: 0; border-radius: 50%; background: #fffdf8; color: var(--color-primary-dark); font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-dark) 20%, transparent); }
 .reels-arrow.prev { left: -14px; }
 .reels-arrow.next { right: -14px; }
 .reel-viewer { position: fixed; inset: 0; z-index: 1000; background: #0b0606; display: grid; place-items: center; padding: 16px; touch-action: none; }

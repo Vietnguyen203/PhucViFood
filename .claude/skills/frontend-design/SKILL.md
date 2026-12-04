@@ -27,7 +27,7 @@ Nên: thứ bậc chữ rõ nhưng tiết chế; khoảng cách rộng rãi, đ�
 
 Tránh: kiểu bảng điều khiển AI chung chung; gradient, phát sáng, kính mờ quá tay; quá nhiều màu, cỡ chữ, bo góc, kiểu bóng; mọi khối đều là thẻ; bảng số liệu dày đặc; chữ phụ quá nhỏ và mờ; hiệu ứng nảy tùy tiện; emoji thay cho icon.
 
-Không đặt màu thương hiệu mới. Dùng biến CSS của đúng khu đang sửa (`--home-*`, `--shop-*`, `--ad-*`), không viết mã hex mới.
+Không đặt màu thương hiệu mới. Dùng token chung `--color-*` (khai báo ở `:root` trong `FE/src/index.css`, bảng ở `FE/docs/ui-ux-rules.md` mục 3), không viết mã hex mới.
 
 ## 3. Bố cục
 
