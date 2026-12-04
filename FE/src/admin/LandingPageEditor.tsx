@@ -6,6 +6,13 @@ import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, m
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { slugify } from "../lib/slug";
 import { LandingLivePreview } from "./LandingLivePreview";
+import { LandingBlockPreview } from "./LandingBlockPreview";
+import { useProductSource } from "../components/useProductSource";
+import { CartProvider } from "../context/CartContext";
+import { WishlistProvider } from "../context/WishlistContext";
+// Giao diện cửa hàng cho ô xem trước từng khối (các lớp đều có tiền tố home-/shop-/lp- nên không ảnh hưởng khu admin).
+import "../home.css";
+import "../shop.css";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
 import { AdIcon, IconButton } from "./icons";
@@ -36,8 +43,9 @@ export default function LandingPageEditor() {
   const [message, setMessage] = useState<string | null>(null);
   const [addType, setAddType] = useState<LandingBlockType>("text");
   const [removing, setRemoving] = useState<number | null>(null);
-  // Máy tính rộng: khung xem trước mở sẵn bên phải; màn hẹp thì bấm "Xem trước" mới mở (phủ màn hình).
-  const [showPreview, setShowPreview] = useState(() => window.matchMedia("(min-width: 901px)").matches);
+  // Xem cả trang: mở toàn màn hình khi bấm (mỗi khối đã có xem trước riêng bên cạnh).
+  const [showPreview, setShowPreview] = useState(false);
+  const productSource = useProductSource();
   // Khối đang sửa: khung xem trước cuộn tới khối này.
   const [activeBlock, setActiveBlock] = useState<number | null>(null);
   // Trang mới: chọn mẫu trước khi vào form.
@@ -133,13 +141,14 @@ export default function LandingPageEditor() {
   }
 
   return (
-    <div className={`ad-lp-layout${showPreview ? " has-preview" : ""}`}>
+    <CartProvider><WishlistProvider>
+    <div className="ad-lp-layout">
     <form className="ad-lp-editor" onSubmit={submit} noValidate>
       <p className="ad-muted"><Link to="/admin/landing-pages">← Landing page</Link></p>
       <div className="ad-head">
         <h1>{isNew ? "Tạo landing page" : saved?.title || "Landing page"}</h1>
         <div className="ad-row-actions">
-          <button type="button" className="ad-btn" aria-pressed={showPreview} onClick={() => setShowPreview((v) => !v)}>{showPreview ? "Ẩn xem trước" : "Xem trước"}</button>
+          <button type="button" className="ad-btn" onClick={() => setShowPreview(true)}>Xem cả trang</button>
           {saved && <button type="button" className="ad-btn" onClick={() => setCopying(true)}>Nhân bản</button>}
           {saved?.isPublished && <a className="ad-btn" href={`/landing/${saved.slug}`} target="_blank" rel="noopener noreferrer">Mở trang <AdIcon name="external" size={15} /></a>}
         </div>
@@ -189,7 +198,10 @@ export default function LandingPageEditor() {
               </div>
             </div>
             {errs && <ul className="ad-error ad-lp-errors" role="alert">{errs.map((m, j) => <li key={j}>{m}</li>)}</ul>}
-            <BlockFields block={b} onChange={(nb) => setBlock(i, nb)} />
+            <div className="ad-lp-block-body"><div className="ad-lp-block-grid">
+              <div className="ad-lp-block-fields"><BlockFields block={b} onChange={(nb) => setBlock(i, nb)} /></div>
+              <LandingBlockPreview block={b} isFirstHero={i === form.blocks.findIndex((x) => x.type === "hero")} source={productSource} />
+            </div></div>
           </section>
         );
       })}
@@ -231,5 +243,6 @@ export default function LandingPageEditor() {
       )}
       {showPreview && <LandingLivePreview title={form.title} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} />}
     </div>
+    </WishlistProvider></CartProvider>
   );
 }

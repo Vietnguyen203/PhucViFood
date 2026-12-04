@@ -29,7 +29,8 @@ function Heading({ title, text }: { title?: string; text?: string }) {
   );
 }
 
-function Block({ block, isFirstHero }: { block: ResolvedBlock; isFirstHero: boolean }) {
+/** Một khối như khách thấy (dùng ở trang khách và ô xem trước từng khối trong admin). */
+export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock; isFirstHero: boolean }) {
   switch (block.type) {
     case "hero": {
       const Title = isFirstHero ? "h1" : "h2";
@@ -128,11 +129,13 @@ function Block({ block, isFirstHero }: { block: ResolvedBlock; isFirstHero: bool
 export function LandingBlocks({ title, blocks }: { title: string; blocks: ResolvedBlock[] }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
   return (
+    <div className="lp-root">
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. */}
-      {blocks.map((b, i) => <div key={i} data-block={i}><Block block={b} isFirstHero={i === firstHero} /></div>)}
+      {blocks.map((b, i) => <div key={i} data-block={i}><LandingBlockView block={b} isFirstHero={i === firstHero} /></div>)}
       {blocks.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
+    </div>
     </div>
   );
 }

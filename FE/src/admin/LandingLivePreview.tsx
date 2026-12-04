@@ -65,7 +65,7 @@ export function LandingLivePreview({ title, blocks, focusIndex, onClose }: { tit
         </div>
         <button type="button" className="ad-btn small" onClick={onClose}>Đóng</button>
       </div>
-      <p className="ad-muted ad-lp-live-note">Theo nội dung đang sửa, chưa cần lưu; bấm vào một khối bên trái để cuộn tới khối đó. Khách chỉ thấy sau khi lưu và bật hiển thị.</p>
+      <p className="ad-muted ad-lp-live-note">Cả trang theo nội dung đang sửa (chưa cần lưu), mở tại khối bạn đang sửa. Khách chỉ thấy sau khi lưu và bật hiển thị.</p>
       <div className="ad-lp-live-stage" ref={stage}>
         <iframe
           ref={frame} src="/landing-preview" title="Xem trước landing page"

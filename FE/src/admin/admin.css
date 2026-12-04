@@ -275,7 +275,7 @@
 .ad-shell:has(.ad-bell-dock) .ad-brand { padding-right: 58px; }
 
 /* ───────── Landing page: trang ghép khối ───────── */
-.ad-lp-editor { max-width: 920px; }
+.ad-lp-editor { max-width: 1240px; }
 .ad-lp-section { margin-bottom: 16px; }
 .ad-lp-section h2 { margin: 0 0 12px; font-size: 17px; }
 .ad-lp-section.invalid { border-color: var(--color-danger); }
@@ -313,11 +313,6 @@
 .ad-lp-live-note { margin: 0; padding: 6px 14px; font-size: 12.5px; }
 .ad-lp-live-stage { position: relative; flex: 1; overflow: hidden; }
 .ad-lp-live-stage iframe { display: block; border: 0; background: var(--color-bg); transform-origin: 0 0; }
-@media (min-width: 901px) {
-  .ad-lp-layout.has-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 42%); gap: 18px; align-items: start; }
-  .ad-lp-layout.has-preview .ad-lp-editor { max-width: none; }
-  .ad-lp-layout .ad-lp-live { position: sticky; inset: auto; top: 12px; z-index: 1; height: calc(100vh - 24px); border: 1px solid var(--color-line); border-radius: 14px; overflow: hidden; }
-}
 
 /* Chọn mẫu khi tạo landing page; khối đang sửa được đánh dấu (khung xem trước cuộn tới khối này). */
 .ad-lp-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
@@ -328,3 +323,17 @@
 .ad-lp-template small { color: var(--color-muted); line-height: 1.5; }
 .ad-lp-section.is-active { border-color: var(--color-primary); }
 @media (prefers-reduced-motion: reduce) { .ad-lp-template { transition: none; } }
+
+/* Mỗi khối: ô nhập bên trái, xem trước khối đó bên phải (màn hẹp: xem trước nằm dưới). */
+/* Chia cột theo bề rộng thẻ khối (container query), không đặt thêm breakpoint màn hình. */
+.ad-lp-block-body { container: lp-block / inline-size; }
+.ad-lp-block-grid { display: grid; gap: 16px; }
+.ad-lp-block-preview { position: relative; min-width: 0; align-self: start; max-height: 640px; overflow: auto; border: 1px dashed var(--color-line); border-radius: 12px; background: var(--color-bg); }
+.ad-lp-block-preview-label { position: sticky; top: 0; z-index: 2; display: block; padding: 4px 10px; border-bottom: 1px dashed var(--color-line); background: var(--color-surface); color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.ad-lp-block-preview .lp-page { padding: 0 14px 18px; }
+.ad-lp-block-preview .lp-section { padding-top: 18px; }
+.ad-lp-block-preview .lp-cta { margin-top: 14px; }
+@container lp-block (min-width: 760px) {
+  .ad-lp-block-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ad-lp-block-preview { position: sticky; top: 12px; }
+}

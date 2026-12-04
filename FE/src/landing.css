@@ -1,4 +1,7 @@
 /* ───────── Landing page (trang chiến dịch admin ghép từ khối): tiền tố lp-, dùng token chung --color-* ───────── */
+/* Co giãn theo bề rộng khung chứa (container query), không theo màn hình: trang khách thì khung = cả trang,
+   ô xem trước từng khối trong admin thì khung = cột xem trước, nên hiển thị đúng như khách thấy ở bề rộng đó. */
+.lp-root { container: lp / inline-size; }
 .lp-page { max-width: 1180px; margin: 0 auto; padding: 0 18px 70px; }
 .lp-title { margin-top: 36px; text-align: center; }
 .lp-section { padding: 56px 0 0; }
@@ -50,11 +53,11 @@
 .lp-cta { margin-top: 56px; padding: 40px 22px; border-radius: 20px; background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); text-align: center; }
 .lp-cta p { max-width: 640px; margin: 0 auto 12px; color: var(--color-muted); font-size: 15px; line-height: 1.7; }
 
-@media (min-width: 600px) {
+@container lp (min-width: 600px) {
   .lp-links, .lp-features, .lp-quotes { grid-template-columns: 1fr 1fr; }
 }
 
-@media (min-width: 900px) {
+@container lp (min-width: 900px) {
   .lp-page { padding: 0 30px 90px; }
   .lp-section { padding-top: 76px; }
   .lp-hero { padding-top: 48px; }
@@ -68,6 +71,12 @@
   .lp-features { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .lp-quotes { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
   .lp-cta { padding: 56px 40px; }
+}
+
+/* Lưới sản phẩm trong landing cũng theo khung chứa (trang chủ vẫn theo màn hình, xem home.css). */
+.lp-root .home-product-grid { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+@container lp (min-width: 900px) {
+  .lp-root .home-product-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 270px)); justify-content: center; gap: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .lp-link-card { transition: none; } }
