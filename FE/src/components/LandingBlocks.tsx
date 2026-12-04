@@ -130,7 +130,8 @@ export function LandingBlocks({ title, blocks }: { title: string; blocks: Resolv
   return (
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
-      {blocks.map((b, i) => <Block key={i} block={b} isFirstHero={i === firstHero} />)}
+      {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. */}
+      {blocks.map((b, i) => <div key={i} data-block={i}><Block block={b} isFirstHero={i === firstHero} /></div>)}
       {blocks.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
     </div>
   );

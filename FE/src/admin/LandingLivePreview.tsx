@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PREVIEW_MESSAGE, type LandingBlock, type PreviewMessage } from "../lib/landing";
+import { PREVIEW_FOCUS, PREVIEW_MESSAGE, type LandingBlock, type PreviewFocusMessage, type PreviewMessage } from "../lib/landing";
 
 type Device = "desktop" | "phone";
 /** Bề rộng giả lập: điện thoại phổ biến và màn máy tính mà cửa hàng thiết kế. */
@@ -11,7 +11,7 @@ const UPDATE_DELAY_MS = 300;
  * Xem trước landing page theo nội dung đang sửa (chưa cần lưu). Trang khách chạy trong iframe với bề rộng thật của
  * điện thoại hoặc máy tính rồi thu nhỏ cho vừa khung, nên bố cục đúng như khách thấy.
  */
-export function LandingLivePreview({ title, blocks, onClose }: { title: string; blocks: LandingBlock[]; onClose: () => void }) {
+export function LandingLivePreview({ title, blocks, focusIndex, onClose }: { title: string; blocks: LandingBlock[]; /** Khối đang sửa: khung xem trước cuộn tới. */ focusIndex: number | null; onClose: () => void }) {
   const [device, setDevice] = useState<Device>("phone");
   const [ready, setReady] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -36,6 +36,16 @@ export function LandingLivePreview({ title, blocks, onClose }: { title: string; 
   }, [ready, title, blocks]);
 
   useEffect(() => {
+    if (!ready || focusIndex === null) return;
+    // Chờ lần cập nhật nội dung (nếu có) hiển thị xong rồi mới cuộn.
+    const t = window.setTimeout(() => {
+      const msg: PreviewFocusMessage = { type: PREVIEW_FOCUS, index: focusIndex };
+      frame.current?.contentWindow?.postMessage(msg, window.location.origin);
+    }, UPDATE_DELAY_MS + 200);
+    return () => window.clearTimeout(t);
+  }, [ready, focusIndex]);
+
+  useEffect(() => {
     const el = stage.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => setBox({ w: entry.contentRect.width, h: entry.contentRect.height }));
@@ -55,7 +65,7 @@ export function LandingLivePreview({ title, blocks, onClose }: { title: string; 
         </div>
         <button type="button" className="ad-btn small" onClick={onClose}>Đóng</button>
       </div>
-      <p className="ad-muted ad-lp-live-note">Theo nội dung đang sửa, chưa cần lưu. Khách chỉ thấy sau khi lưu và bật hiển thị.</p>
+      <p className="ad-muted ad-lp-live-note">Theo nội dung đang sửa, chưa cần lưu; bấm vào một khối bên trái để cuộn tới khối đó. Khách chỉ thấy sau khi lưu và bật hiển thị.</p>
       <div className="ad-lp-live-stage" ref={stage}>
         <iframe
           ref={frame} src="/landing-preview" title="Xem trước landing page"

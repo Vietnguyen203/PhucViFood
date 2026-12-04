@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
 import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, moveItem, type LandingBlock, type LandingBlockType } from "../lib/landing";
+import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { slugify } from "../lib/slug";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { useAdmin } from "./AdminContext";
@@ -35,7 +36,12 @@ export default function LandingPageEditor() {
   const [message, setMessage] = useState<string | null>(null);
   const [addType, setAddType] = useState<LandingBlockType>("text");
   const [removing, setRemoving] = useState<number | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
+  // Máy tính rộng: khung xem trước mở sẵn bên phải; màn hẹp thì bấm "Xem trước" mới mở (phủ màn hình).
+  const [showPreview, setShowPreview] = useState(() => window.matchMedia("(min-width: 901px)").matches);
+  // Khối đang sửa: khung xem trước cuộn tới khối này.
+  const [activeBlock, setActiveBlock] = useState<number | null>(null);
+  // Trang mới: chọn mẫu trước khi vào form.
+  const [picked, setPicked] = useState(!isNew);
   // Trang mới: đường dẫn tự đi theo tên trang cho tới khi admin tự sửa ô đường dẫn. Trang đã có: giữ nguyên (đổi thì link cũ hỏng).
   const [slugAuto, setSlugAuto] = useState(isNew);
   const [reloadKey, setReloadKey] = useState(0);
@@ -48,6 +54,8 @@ export default function LandingPageEditor() {
 
   useEffect(() => {
     setSlugAuto(isNew);
+    setPicked(!isNew);
+    setActiveBlock(null);
     if (isNew) { setSaved(null); setForm(toForm()); setLoading(false); return; }
     let live = true;
     setLoading(true); setLoadError(null);
@@ -62,10 +70,23 @@ export default function LandingPageEditor() {
   const setBlock = (i: number, b: LandingBlock) => setForm((f) => ({ ...f, blocks: f.blocks.map((x, j) => (j === i ? b : x)) }));
   const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
+  function pickTemplate(t: LandingTemplate) {
+    setForm({ ...toForm(), title: t.title, slug: slugify(t.title), seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
+    setPicked(true);
+  }
+
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     if (busy) return;
-    setBusy(true); setMessage(null); setErrors({}); setBlockErrors({ general: [], byBlock: {} });
+    setMessage(null); setErrors({}); setBlockErrors({ general: [], byBlock: {} });
+    // Đoạn chữ mẫu chưa sửa thì không cho bật hiển thị (vẫn lưu nháp được).
+    const leftovers = placeholderBlocks(form.blocks);
+    if (form.isPublished && leftovers.length) {
+      setBlockErrors({ general: [], byBlock: Object.fromEntries(leftovers.map((i) => [i, ["Còn đoạn chữ mẫu \"Sửa đoạn này\": viết lại trước khi bật hiển thị."]])) });
+      setMessage("Chưa lưu: còn đoạn chữ mẫu chưa sửa. Sửa lại, hoặc tắt \"Đang hiện\" để lưu nháp.");
+      return;
+    }
+    setBusy(true);
     const body = {
       title: form.title.trim(), seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
       ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
@@ -89,6 +110,27 @@ export default function LandingPageEditor() {
 
   if (loading) return <Loading loading />;
   if (loadError) return <><p><Link to="/admin/landing-pages">← Landing page</Link></p><ErrorBox error={loadError} onRetry={() => setReloadKey((k) => k + 1)} /></>;
+
+  if (!picked) {
+    return (
+      <div className="ad-lp-editor">
+        <p className="ad-muted"><Link to="/admin/landing-pages">← Landing page</Link></p>
+        <div className="ad-head"><h1>Tạo landing page</h1></div>
+        <p className="ad-muted">Chọn một mẫu để bắt đầu. Mẫu xếp sẵn các khối và gợi ý chữ; bạn chọn sản phẩm, thêm ảnh và sửa lại các đoạn ghi "Sửa đoạn này".</p>
+        <ul className="ad-lp-templates">
+          {LANDING_TEMPLATES.map((t) => (
+            <li key={t.key}>
+              <button type="button" className="ad-lp-template" onClick={() => pickTemplate(t)}>
+                <b>{t.label}</b>
+                <span>{t.description}</span>
+                <small>{t.blocks.length} khối: {t.blocks.map((b) => BLOCK_INFO[b.type].label).join(", ")}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
 
   return (
     <div className={`ad-lp-layout${showPreview ? " has-preview" : ""}`}>
@@ -133,7 +175,8 @@ export default function LandingPageEditor() {
       {form.blocks.map((b, i) => {
         const errs = blockErrors.byBlock[i];
         return (
-          <section key={keys[i] ?? `i${i}`} className={`ad-card ad-lp-section${errs ? " invalid" : ""}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}>
+          <section key={keys[i] ?? `i${i}`} className={`ad-card ad-lp-section${errs ? " invalid" : ""}${activeBlock === i ? " is-active" : ""}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}
+            onFocusCapture={() => setActiveBlock(i)} onMouseDown={() => setActiveBlock(i)}>
             <div className="ad-lp-block-head">
               <div>
                 <h3>{i + 1}. {BLOCK_INFO[b.type].label}</h3>
@@ -186,7 +229,7 @@ export default function LandingPageEditor() {
             navigate(`/admin/landing-pages/${r.data.id}`);
           }} />
       )}
-      {showPreview && <LandingLivePreview title={form.title} blocks={form.blocks} onClose={() => setShowPreview(false)} />}
+      {showPreview && <LandingLivePreview title={form.title} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} />}
     </div>
   );
 }

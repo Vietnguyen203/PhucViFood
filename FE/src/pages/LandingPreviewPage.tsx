@@ -3,7 +3,7 @@ import { LandingBlocks } from "../components/LandingBlocks";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { fetchCategories, fetchProductBySlug, fetchProducts } from "../lib/catalog";
-import { isPreviewMessage, PREVIEW_MESSAGE, resolveBlocks, type ProductSource, type ResolvedBlock } from "../lib/landing";
+import { isPreviewFocus, isPreviewMessage, PREVIEW_MESSAGE, resolveBlocks, type ProductSource, type ResolvedBlock } from "../lib/landing";
 import type { Category, Product } from "../lib/types";
 import "../home.css";
 
@@ -39,9 +39,21 @@ export default function LandingPreviewPage() {
   const source = useCachedSource();
   const [page, setPage] = useState<{ title: string; blocks: ResolvedBlock[] } | null>(null);
   const seq = useRef(0);
+  // Khối admin đang sửa: cuộn tới khi đổi khối (mượt) và giữ ở đó khi nội dung cập nhật lại (không mượt, đỡ giật).
+  const [focus, setFocus] = useState<number | null>(null);
+  const lastFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (focus === null || !page) return;
+    const changed = lastFocus.current !== focus;
+    lastFocus.current = focus;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(`[data-block="${focus}"]`)?.scrollIntoView({ behavior: changed && !reduce ? "smooth" : "auto", block: "start" });
+  }, [focus, page]);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || e.source !== window.parent || !isPreviewMessage(e.data)) return;
+      if (e.origin !== window.location.origin || e.source !== window.parent) return;
+      if (isPreviewFocus(e.data)) { setFocus(e.data.index); return; }
+      if (!isPreviewMessage(e.data)) return;
       const n = ++seq.current;
       const { title, blocks } = e.data;
       void resolveBlocks(blocks, source).then((resolved) => { if (n === seq.current) setPage({ title, blocks: resolved }); });

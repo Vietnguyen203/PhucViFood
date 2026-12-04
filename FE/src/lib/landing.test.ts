@@ -67,3 +67,31 @@ describe('xem trước: gắn sản phẩm', () => {
     expect(isPreviewMessage(null)).toBe(false);
   });
 });
+
+describe('mẫu landing page', () => {
+  it('mẫu chỉ dùng loại khối đã biết, link hợp lệ và không có cảm nhận khách bịa sẵn', async () => {
+    const { LANDING_TEMPLATES } = await import('./landingTemplates');
+    const { BLOCK_TYPES, landingTarget } = await import('./landing');
+    for (const t of LANDING_TEMPLATES) {
+      for (const b of t.blocks) {
+        expect(BLOCK_TYPES).toContain(b.type);
+        expect(b.type).not.toBe('testimonials');
+        const urls = [
+          ...('ctaUrl' in b && b.ctaUrl ? [b.ctaUrl] : []),
+          ...(b.type === 'links' ? b.items.map((i) => i.linkUrl) : []),
+        ];
+        for (const u of urls) expect(landingTarget(u).kind, u).not.toBe('none');
+      }
+    }
+    expect(LANDING_TEMPLATES.map((t) => t.key)).toContain('blank');
+  });
+});
+
+describe('đoạn mẫu chưa sửa', () => {
+  it('tìm đúng khối còn chữ mẫu', async () => {
+    const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
+    const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1]);
+    expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
+  });
+});

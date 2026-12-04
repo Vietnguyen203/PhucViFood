@@ -148,6 +148,13 @@ export async function resolveBlocks(blocks: readonly LandingBlock[], src: Produc
 /** Tin nhắn trang admin gửi sang khung xem trước (cùng nguồn). */
 export const PREVIEW_MESSAGE = 'pv-landing-preview';
 export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; blocks: LandingBlock[] }
+/** Cuộn khung xem trước tới khối thứ `index` (khối admin đang sửa). */
+export const PREVIEW_FOCUS = 'pv-landing-preview-focus';
+export interface PreviewFocusMessage { type: typeof PREVIEW_FOCUS; index: number }
+export function isPreviewFocus(v: unknown): v is PreviewFocusMessage {
+  const m = v as Partial<PreviewFocusMessage> | null;
+  return !!m && m.type === PREVIEW_FOCUS && Number.isInteger(m.index);
+}
 export function isPreviewMessage(v: unknown): v is PreviewMessage {
   const m = v as Partial<PreviewMessage> | null;
   return !!m && m.type === PREVIEW_MESSAGE && typeof m.title === 'string' && Array.isArray(m.blocks);
