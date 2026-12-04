@@ -40,3 +40,30 @@ describe('nhân bản landing page', () => {
     expect(duplicateBody({ title: 'x'.repeat(200), seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);
   });
 });
+
+describe('xem trước: gắn sản phẩm', () => {
+  const p = (slug: string) => ({ id: slug, slug, name: slug, sku: null, description: null, unit: null, price: 1, originalPrice: null, discountPercent: 0, imageUrl: null, inStock: true });
+  it('chọn tay giữ thứ tự, bỏ sản phẩm không còn bán; theo danh mục dùng số mặc định', async () => {
+    const { resolveBlocks, DEFAULT_CATEGORY_LIMIT } = await import('./landing');
+    let asked = 0;
+    const out = await resolveBlocks([
+      { type: 'products', productSlugs: ['b', 'an', 'a'] },
+      { type: 'products', categorySlug: 'kho' },
+      { type: 'products' },
+      { type: 'cta', title: 't', ctaLabel: 'l', ctaUrl: '/' },
+    ], {
+      bySlug: async (s) => (s === 'an' ? null : p(s)),
+      byCategory: async (_c, limit) => { asked = limit; return [p('c')]; },
+    });
+    expect(out[0].type === 'products' && out[0].products.map((x) => x.slug)).toEqual(['b', 'a']);
+    expect(asked).toBe(DEFAULT_CATEGORY_LIMIT);
+    expect(out[2].type === 'products' && out[2].products).toEqual([]);
+    expect(out[3]).toEqual({ type: 'cta', title: 't', ctaLabel: 'l', ctaUrl: '/' });
+  });
+  it('chỉ nhận đúng dạng tin nhắn xem trước', async () => {
+    const { isPreviewMessage, PREVIEW_MESSAGE } = await import('./landing');
+    expect(isPreviewMessage({ type: PREVIEW_MESSAGE, title: 'x', blocks: [] })).toBe(true);
+    expect(isPreviewMessage({ type: 'khac', title: 'x', blocks: [] })).toBe(false);
+    expect(isPreviewMessage(null)).toBe(false);
+  });
+});

@@ -43,7 +43,7 @@ export function productDescription(p: { name: string; unit: string | null; price
   return cleanDescription(`Mua ${p.name}${p.unit ? ` (${p.unit})` : ''} giá ${formatVnd(p.price)}, giao tận nhà. Đặc sản Việt tuyển chọn từ Phúc Vị Foods.`);
 }
 
-const PRIVATE_PREFIXES = ['/admin', '/affiliate/account', '/cart', '/checkout', '/account', '/orders', '/login', '/register', '/forgot-password', '/reset-password', '/wishlist', '/search'];
+const PRIVATE_PREFIXES = ['/admin', '/affiliate/account', '/cart', '/checkout', '/account', '/orders', '/login', '/register', '/forgot-password', '/reset-password', '/wishlist', '/search', '/landing-preview'];
 
 /** Trang không nên xuất hiện trên Google: khu quản trị, tài khoản, giỏ hàng, thanh toán, tra cứu đơn, đăng nhập, tìm kiếm. */
 export function isPrivatePath(pathname: string): boolean {

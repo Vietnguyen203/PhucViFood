@@ -1,16 +1,16 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, moveItem, type LandingBlock, type LandingBlockType, type PublicLandingPage } from "../lib/landing";
+import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, moveItem, type LandingBlock, type LandingBlockType } from "../lib/landing";
+import { slugify } from "../lib/slug";
+import { LandingLivePreview } from "./LandingLivePreview";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
 import { AdIcon, IconButton } from "./icons";
 import { BlockFields } from "./LandingBlockFields";
 import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
 
-/** Xem trước dùng giao diện cửa hàng: tải riêng khi bấm, để trang admin không phải tải CSS cửa hàng. */
-const LandingPreview = lazy(() => import("./LandingPreview"));
 
 interface Form { title: string; slug: string; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
 
@@ -35,7 +35,9 @@ export default function LandingPageEditor() {
   const [message, setMessage] = useState<string | null>(null);
   const [addType, setAddType] = useState<LandingBlockType>("text");
   const [removing, setRemoving] = useState<number | null>(null);
-  const [preview, setPreview] = useState<PublicLandingPage | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  // Trang mới: đường dẫn tự đi theo tên trang cho tới khi admin tự sửa ô đường dẫn. Trang đã có: giữ nguyên (đổi thì link cũ hỏng).
+  const [slugAuto, setSlugAuto] = useState(isNew);
   const [reloadKey, setReloadKey] = useState(0);
   const [copying, setCopying] = useState(false);
   // Khóa ổn định cho từng khối (đổi chỗ khối không làm lẫn trạng thái ô nhập giữa các khối).
@@ -45,6 +47,7 @@ export default function LandingPageEditor() {
   useEffect(() => { setKeys((k) => (k.length === form.blocks.length ? k : freshKeys(form.blocks.length))); }, [form.blocks.length]);
 
   useEffect(() => {
+    setSlugAuto(isNew);
     if (isNew) { setSaved(null); setForm(toForm()); setLoading(false); return; }
     let live = true;
     setLoading(true); setLoadError(null);
@@ -65,7 +68,7 @@ export default function LandingPageEditor() {
     setBusy(true); setMessage(null); setErrors({}); setBlockErrors({ general: [], byBlock: {} });
     const body = {
       title: form.title.trim(), seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
-      ...(form.slug.trim() ? { slug: form.slug.trim().toLowerCase() } : {}),
+      ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
     };
     try {
       const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });
@@ -73,7 +76,7 @@ export default function LandingPageEditor() {
       notify("Đã lưu");
       if (isNew) navigate(`/admin/landing-pages/${r.data.id}`, { replace: true });
     } catch (e) {
-      setErrors(fieldErrors(e));
+      setErrors(e instanceof ApiError && e.status === 409 ? { slug: `${e.message}: đổi đường dẫn khác.` } : fieldErrors(e));
       if (e instanceof ApiError && Array.isArray(e.details)) {
         const d = (e.details as Array<{ field?: string; messages?: string[] }>).find((x) => x.field === "blocks");
         if (d?.messages) setBlockErrors(groupBlockErrors(d.messages));
@@ -82,23 +85,19 @@ export default function LandingPageEditor() {
     } finally { setBusy(false); }
   }
 
-  async function openPreview() {
-    if (!saved) return;
-    try { setPreview((await adm<PublicLandingPage>(`/landing-pages/${saved.id}/preview`)).data); }
-    catch (e) { notify(describeError(e), "error"); }
-  }
+  const setTitle = (title: string) => setForm((f) => ({ ...f, title, slug: slugAuto ? slugify(title) : f.slug }));
 
   if (loading) return <Loading loading />;
   if (loadError) return <><p><Link to="/admin/landing-pages">← Landing page</Link></p><ErrorBox error={loadError} onRetry={() => setReloadKey((k) => k + 1)} /></>;
 
   return (
-    <>
+    <div className={`ad-lp-layout${showPreview ? " has-preview" : ""}`}>
     <form className="ad-lp-editor" onSubmit={submit} noValidate>
       <p className="ad-muted"><Link to="/admin/landing-pages">← Landing page</Link></p>
       <div className="ad-head">
         <h1>{isNew ? "Tạo landing page" : saved?.title || "Landing page"}</h1>
         <div className="ad-row-actions">
-          {saved && <button type="button" className="ad-btn" onClick={() => void openPreview()}>Xem trước{dirty ? " (bản đã lưu)" : ""}</button>}
+          <button type="button" className="ad-btn" aria-pressed={showPreview} onClick={() => setShowPreview((v) => !v)}>{showPreview ? "Ẩn xem trước" : "Xem trước"}</button>
           {saved && <button type="button" className="ad-btn" onClick={() => setCopying(true)}>Nhân bản</button>}
           {saved?.isPublished && <a className="ad-btn" href={`/landing/${saved.slug}`} target="_blank" rel="noopener noreferrer">Mở trang <AdIcon name="external" size={15} /></a>}
         </div>
@@ -107,11 +106,20 @@ export default function LandingPageEditor() {
       <section className="ad-card ad-lp-section" aria-labelledby="lp-info">
         <h2 id="lp-info">Thông tin trang</h2>
         <div className="ad-grid2">
-          <Field label="Tên trang *" error={errors.title}><input value={form.title} maxLength={200} onChange={(e) => set("title", e.target.value)} placeholder="Vd Quà Tết 2027" /></Field>
-          <Field label="Đường dẫn (slug)" error={errors.slug} hint="Bỏ trống để tự tạo từ tên trang. Đổi sau khi đã chia sẻ thì link cũ hỏng.">
-            <input value={form.slug} maxLength={100} onChange={(e) => set("slug", e.target.value)} placeholder="qua-tet-2027" />
+          <Field label="Tên trang *" error={errors.title}><input value={form.title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="Vd Quà Tết 2027" /></Field>
+          <Field label="Đường dẫn (slug)" error={errors.slug}
+            hint={slugAuto ? "Tự tạo theo tên trang; sửa ô này nếu muốn đường dẫn khác." : isNew ? "Chữ thường không dấu, nối bằng gạch ngang." : "Đổi sau khi đã chia sẻ thì link cũ sẽ hỏng."}>
+            <input value={form.slug} maxLength={80} placeholder="tu-tao-theo-ten-trang"
+              onChange={(e) => { setSlugAuto(false); set("slug", e.target.value); }}
+              onBlur={() => set("slug", slugify(form.slug))} />
           </Field>
         </div>
+        <p className="ad-lp-url">
+          Link trang: <code>{window.location.origin}/landing/{slugify(form.slug) || "…"}</code>
+          {!slugAuto && slugify(form.title) && slugify(form.slug) !== slugify(form.title) && (
+            <button type="button" className="ad-link" onClick={() => { setSlugAuto(true); set("slug", slugify(form.title)); }}>Tạo lại theo tên trang</button>
+          )}
+        </p>
         <Field label="Mô tả khi chia sẻ" error={errors.seoDescription} hint="Hiện trên Google, Facebook, Zalo khi gửi link (tối đa 300 ký tự).">
           <textarea rows={2} value={form.seoDescription} maxLength={300} onChange={(e) => set("seoDescription", e.target.value)} />
         </Field>
@@ -178,11 +186,7 @@ export default function LandingPageEditor() {
             navigate(`/admin/landing-pages/${r.data.id}`);
           }} />
       )}
-      {preview && (
-        <Suspense fallback={<Loading loading />}>
-          <LandingPreview page={preview} onClose={() => setPreview(null)} />
-        </Suspense>
-      )}
-    </>
+      {showPreview && <LandingLivePreview title={form.title} blocks={form.blocks} onClose={() => setShowPreview(false)} />}
+    </div>
   );
 }

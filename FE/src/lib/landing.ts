@@ -118,3 +118,37 @@ export function duplicateBody(p: { title: string; seoDescription: string | null;
     seoDescription: p.seoDescription ?? '', coverImageUrl: p.coverImageUrl ?? '', blocks: p.blocks, isPublished: false,
   };
 }
+
+/** Khối sản phẩm lấy theo danh mục mà không đặt số lượng thì hiện chừng này (giống backend). */
+export const DEFAULT_CATEGORY_LIMIT = 8;
+
+export interface ProductSource {
+  /** Sản phẩm đang bán theo slug; không có hoặc đã ẩn thì null. */
+  bySlug: (slug: string) => Promise<Product | null>;
+  /** Sản phẩm mới nhất của danh mục (theo slug danh mục). */
+  byCategory: (categorySlug: string, limit: number) => Promise<Product[]>;
+}
+
+/**
+ * Gắn sản phẩm vào khối sản phẩm ở phía giao diện (cho khung xem trước khi chưa lưu), cùng quy tắc với backend:
+ * sản phẩm chọn tay giữ thứ tự, bỏ sản phẩm không còn bán; không chọn thì lấy theo danh mục.
+ */
+export async function resolveBlocks(blocks: readonly LandingBlock[], src: ProductSource): Promise<ResolvedBlock[]> {
+  return Promise.all(blocks.map(async (b): Promise<ResolvedBlock> => {
+    if (b.type !== 'products') return b;
+    if (b.productSlugs?.length) {
+      const found = await Promise.all(b.productSlugs.map((s) => src.bySlug(s).catch(() => null)));
+      return { ...b, products: found.filter((p): p is Product => p !== null).slice(0, b.limit ?? b.productSlugs.length) };
+    }
+    if (!b.categorySlug) return { ...b, products: [] };
+    return { ...b, products: await src.byCategory(b.categorySlug, b.limit ?? DEFAULT_CATEGORY_LIMIT).catch(() => []) };
+  }));
+}
+
+/** Tin nhắn trang admin gửi sang khung xem trước (cùng nguồn). */
+export const PREVIEW_MESSAGE = 'pv-landing-preview';
+export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; blocks: LandingBlock[] }
+export function isPreviewMessage(v: unknown): v is PreviewMessage {
+  const m = v as Partial<PreviewMessage> | null;
+  return !!m && m.type === PREVIEW_MESSAGE && typeof m.title === 'string' && Array.isArray(m.blocks);
+}

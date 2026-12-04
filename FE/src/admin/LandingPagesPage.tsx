@@ -23,7 +23,7 @@ export default function LandingPagesPage() {
         <h1>Landing page</h1>
         <Link className="ad-btn primary" to="/admin/landing-pages/new">+ Tạo trang</Link>
       </div>
-      <p className="ad-muted">Trang chiến dịch (Tết, Noel, quà doanh nghiệp...) ghép từ các khối, hiện ở /landing/đường-dẫn. Muốn khách thấy, đặt link trang ở banner hoặc ô tròn trang chủ.</p>
+      <p className="ad-muted">Trang chiến dịch (Tết, Noel, quà doanh nghiệp...) ghép từ các khối. Muốn khách thấy, đặt link trang ở banner hoặc ô tròn trang chủ.</p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && items.length === 0} />
       {items.length > 0 && (

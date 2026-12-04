@@ -47,6 +47,8 @@ const router = createBrowserRouter([
       { path: "/news/:slug", Component: NewsDetailPage },
       // Landing page chiến dịch (Tết, Noel...) admin ghép từ khối; tải theo yêu cầu.
       { path: "/landing/:slug", ...admin(() => import("./pages/LandingPage")) },
+      // Khung xem trước cho trang admin ghép landing page (nhúng iframe, không lên Google).
+      { path: "/landing-preview", ...admin(() => import("./pages/LandingPreviewPage")) },
       { path: "/login", Component: LoginPage },
       { path: "/register", Component: RegisterPage },
       { path: "/forgot-password", Component: ForgotPasswordPage },
