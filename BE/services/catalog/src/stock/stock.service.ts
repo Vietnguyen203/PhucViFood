@@ -4,6 +4,7 @@ import { StockMovementReasonCode, StockMovementReasonCodec } from '@phucvi/share
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import type { Prisma, StockMovement } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CatalogSettingsService } from '../settings/catalog-settings.module';
 import type { AdjustStockDto, ReleaseStockDto, ReserveStockDto } from './dto';
 
 export const MOVEMENTS_SERVICE = Symbol('MOVEMENTS_SERVICE');
@@ -41,7 +42,10 @@ type ReleaseResult = { released: boolean; alreadyReleased?: boolean; reason?: 'N
  */
 @Injectable()
 export class StockService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CatalogSettingsService) private readonly settings: CatalogSettingsService,
+  ) {}
 
   /** Gộp các dòng trùng sản phẩm, sắp theo productId để các giao dịch song song khóa theo cùng một thứ tự (tránh deadlock). */
   private merge(items: ReserveStockDto['items']): Array<[string, number]> {
@@ -52,6 +56,8 @@ export class StockService {
 
   async reserve(dto: ReserveStockDto): Promise<unknown> {
     const wanted = this.merge(dto.items);
+    // Đang tắt quản lý tồn kho: chỉ kiểm tra sản phẩm còn bán, không trừ kho, không ghi sổ kho (nên hủy đơn cũng không cộng lại).
+    if (!(await this.settings.stockTrackingEnabled())) return this.prisma.$transaction((tx) => this.reserveUntracked(tx, dto.orderId, wanted));
     try {
       return await this.prisma.$transaction((tx) => this.reserveInTx(tx, dto.orderId, wanted));
     } catch (e) {
@@ -69,14 +75,7 @@ export class StockService {
       return this.snapshot(tx, orderId, wanted, true);
     }
 
-    const ids = wanted.map(([id]) => id);
-    const products = await tx.product.findMany({ where: { id: { in: ids }, deletedAt: null, isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] } });
-    const byId = new Map(products.map((p) => [p.id, p]));
-
-    const unavailable = ids.filter((id) => !byId.has(id));
-    if (unavailable.length) {
-      throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm không còn được bán', unavailable.map((productId) => ({ productId, reason: 'NOT_AVAILABLE' })));
-    }
+    const byId = await this.sellable(tx, wanted);
     const insufficient = wanted.filter(([id, qty]) => byId.get(id)!.stockQuantity < qty);
     if (insufficient.length) {
       throw AppException.conflict('Không đủ tồn kho', insufficient.map(([productId, requested]) => ({ productId, requested, available: byId.get(productId)!.stockQuantity })));
@@ -93,6 +92,26 @@ export class StockService {
     await tx.stockMovement.createMany({
       data: wanted.map(([productId, quantity]) => ({ productId, delta: -quantity, reason: StockMovementReasonCode.ORDER_PLACED, orderId })),
     });
+    return this.snapshot(tx, orderId, wanted, false);
+  }
+
+  /** Các sản phẩm đang bán (hiện, chưa xóa, danh mục đang bật); có sản phẩm không còn bán thì báo NOT_AVAILABLE. */
+  private async sellable(tx: Prisma.TransactionClient, wanted: Array<[string, number]>) {
+    const ids = wanted.map(([id]) => id);
+    const products = await tx.product.findMany({ where: { id: { in: ids }, deletedAt: null, isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] } });
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const unavailable = ids.filter((id) => !byId.has(id));
+    if (unavailable.length) {
+      throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm không còn được bán', unavailable.map((productId) => ({ productId, reason: 'NOT_AVAILABLE' })));
+    }
+    return byId;
+  }
+
+  /** Giữ hàng khi tắt quản lý tồn kho. Đơn đã giữ lúc còn bật (có sổ kho) thì vẫn phát lại như cũ. */
+  private async reserveUntracked(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>) {
+    const tracked = await tx.stockMovement.count({ where: { orderId, reason: StockMovementReasonCode.ORDER_PLACED } });
+    if (tracked > 0) return this.reserveInTx(tx, orderId, wanted);
+    await this.sellable(tx, wanted);
     return this.snapshot(tx, orderId, wanted, false);
   }
 

@@ -16,6 +16,7 @@ import { foldVietnamese, uuidv7 } from '@phucvi/shared-library/utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { loadConfig, type AppConfig } from '../../src/config/app-config';
+import { STOCK_TRACKING_KEY } from '../../src/settings/catalog-settings.module';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { OrphanReservationsService } from '../../src/stock/orphan-reservations.service';
 
@@ -87,6 +88,10 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   }
   const reserve = (orderId: string, items: Array<{ productId: string; quantity: number }>) =>
     api('POST', '/internal/stock/reserve', { body: { orderId, items }, headers: internal });
+  let originalStockTracking: { value: unknown } | null = null;
+  const setStockTracking = async (on: boolean) => {
+    await prisma.siteContent.upsert({ where: { key: STOCK_TRACKING_KEY }, create: { key: STOCK_TRACKING_KEY, value: on }, update: { value: on } });
+  };
   const release = (orderId: string) => api('POST', '/internal/stock/release', { body: { orderId }, headers: internal });
 
   async function waitFor<T>(fn: () => Promise<T | undefined | null | false>, what: string, ms = 10_000): Promise<T> {
@@ -146,9 +151,14 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     publisher = new RabbitMqClient({ url: RABBIT_URL, serviceName: 'ordering' });
     await publisher.connect(5);
     rawConn = await amqp.connect(RABBIT_URL);
+    // Các test kho bên dưới viết cho lúc BẬT quản lý tồn kho; giữ lại giá trị cũ để trả về sau.
+    originalStockTracking = await prisma.siteContent.findUnique({ where: { key: STOCK_TRACKING_KEY } });
+    await setStockTracking(true);
   });
 
   afterAll(async () => {
+    if (originalStockTracking) await prisma.siteContent.update({ where: { key: STOCK_TRACKING_KEY }, data: { value: originalStockTracking.value as boolean } });
+    else await prisma.siteContent.deleteMany({ where: { key: STOCK_TRACKING_KEY } });
     rmSync(UPLOAD_DIR, { recursive: true, force: true });
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.stock_movements WHERE product_id IN (SELECT id FROM catalog.products WHERE slug LIKE 'it-%')`);
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.products WHERE slug LIKE 'it-%'`);
@@ -1264,6 +1274,57 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(r.released).not.toContain(x.orderId);
       expect(await stockOf(x.p.id)).toBe(10);
       expect(ordering.calls).toBeGreaterThanOrEqual(before); // có thể hỏi ordering về đơn khác, nhưng không về đơn này
+    });
+  });
+
+  describe('tắt quản lý tồn kho (catalog-settings)', () => {
+    afterAll(() => setStockTracking(true));
+
+    it('admin xem và sửa công tắc; khách đọc được trạng thái; giá trị sai thì 400, khóa lạ 404', async () => {
+      const list = await api('GET', '/catalog-settings', { token: admin() });
+      expect(list.status).toBe(200);
+      expect(list.body.data).toEqual([expect.objectContaining({ key: STOCK_TRACKING_KEY, kind: 'bool', value: true })]);
+      expect((await api('GET', '/catalog-settings')).status).toBe(401);
+      expect((await api('PATCH', `/catalog-settings/${STOCK_TRACKING_KEY}`, { token: admin(), body: { value: 'off' } })).status).toBe(400);
+      expect((await api('PATCH', '/catalog-settings/khong-co', { token: admin(), body: { value: false } })).status).toBe(404);
+      const off = await api('PATCH', `/catalog-settings/${STOCK_TRACKING_KEY}`, { token: admin(), body: { value: false } });
+      expect(off.status).toBe(200);
+      expect(off.body.data.value).toBe(false);
+      expect((await api('GET', '/public/catalog-settings')).body.data).toEqual({ stockTrackingEnabled: false });
+    });
+
+    it('khi tắt: đặt vượt tồn vẫn được, không trừ kho, không ghi sổ; trả hàng không cộng gì', async () => {
+      await setStockTracking(false);
+      const p = await dbProduct({ stock: 0 });
+      const orderId = uuidv7();
+      const r = await reserve(orderId, [{ productId: p.id, quantity: 5 }]);
+      expect(r.status).toBe(200);
+      expect(r.body.data).toMatchObject({ orderId, items: [{ productId: p.id, quantity: 5 }] });
+      expect(await stockOf(p.id)).toBe(0);
+      expect(await movementsOf(orderId)).toEqual([]);
+      expect((await release(orderId)).body.data).toEqual({ released: false, reason: 'NO_RESERVATION' });
+      expect(await stockOf(p.id)).toBe(0);
+    });
+
+    it('khi tắt: sản phẩm đang ẩn vẫn bị từ chối (NOT_AVAILABLE)', async () => {
+      await setStockTracking(false);
+      const hidden = await dbProduct({ stock: 5, visible: false });
+      const r = await reserve(uuidv7(), [{ productId: hidden.id, quantity: 1 }]);
+      expect(r.status).toBe(422);
+      expect(r.body.error.details).toEqual([{ productId: hidden.id, reason: 'NOT_AVAILABLE' }]);
+    });
+
+    it('đơn giữ hàng lúc còn bật: gọi lại khi đã tắt vẫn phát lại, hủy vẫn cộng lại kho', async () => {
+      await setStockTracking(true);
+      const p = await dbProduct({ stock: 10 });
+      const orderId = uuidv7();
+      await reserve(orderId, [{ productId: p.id, quantity: 3 }]);
+      await setStockTracking(false);
+      const again = await reserve(orderId, [{ productId: p.id, quantity: 3 }]);
+      expect(again.body.data.replayed).toBe(true);
+      expect(await stockOf(p.id)).toBe(7);
+      expect((await release(orderId)).body.data).toEqual({ released: true, alreadyReleased: false });
+      expect(await stockOf(p.id)).toBe(10);
     });
   });
 

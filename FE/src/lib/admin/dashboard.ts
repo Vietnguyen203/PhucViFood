@@ -48,6 +48,7 @@ export function bankConfigured(settings: ShopSetting[]): boolean {
 
 /** Nhãn tiếng Việt cho các khóa cấu hình; khóa lạ hiện nguyên khóa. */
 export const SETTING_LABEL: Record<string, { label: string; unit?: 'vnd' | 'phút' | 'ngày' | '%'; hint?: string }> = {
+  'settings.stock_tracking_enabled': { label: 'Quản lý tồn kho', hint: 'Tắt (mặc định): khách đặt được mọi sản phẩm đang bán, không kiểm tra và không trừ tồn kho; cửa hàng và admin ẩn số tồn kho. Bật: đặt hàng bị chặn khi hết hàng và tự trừ kho. Đơn đặt lúc tắt không trừ kho nên hủy cũng không cộng lại.' },
   'shipping.flat_fee': { label: 'Phí giao hàng đồng giá', unit: 'vnd', hint: 'Áp dụng cho đơn chưa đủ mức miễn phí.' },
   'shipping.free_threshold': { label: 'Miễn phí giao hàng từ', unit: 'vnd', hint: 'Tổng tiền sản phẩm (chưa gồm phí ship) từ mức này thì miễn phí giao hàng.' },
   'payment.bank_transfer_enabled': { label: 'Nhận thanh toán chuyển khoản', hint: 'Tắt thì khách chỉ chọn được thanh toán khi nhận hàng (COD). Bật khi đã cấu hình tài khoản nhận tiền bên dưới.' },

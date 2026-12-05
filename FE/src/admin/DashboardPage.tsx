@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useStockTracking } from "../lib/stockTracking";
 import { formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
 import { chartBars, type OrderOverview } from "../lib/admin/dashboard";
@@ -32,6 +33,7 @@ export default function DashboardPage() {
   const pendingAffiliates = useCount("/affiliates?filter[status]=PENDING&pageSize=1");
   const payable = useCount("/commissions?filter[status]=CONFIRMED&pageSize=1");
   const adjustments = useCount("/adjustments?filter[status]=PENDING&pageSize=1");
+  const tracking = useStockTracking();
   const lowStock = useAsync(async (signal) => {
     const r = await adm<AdminProduct[]>(`/products?filter[stockQuantity][lte]=${LOW_STOCK}&filter[isVisible]=true&sort=stockQuantity&pageSize=6`, { signal });
     return { items: r.data, total: r.meta?.pagination?.total ?? r.data.length };
@@ -84,6 +86,8 @@ export default function DashboardPage() {
       </div>
       <ErrorBox error={pendingAffiliates.error ?? payable.error ?? adjustments.error} />
 
+      {/* Đang tắt quản lý tồn kho thì không có "hàng sắp hết" để theo dõi. */}
+      {tracking !== false && (<>
       <div className="ad-head" style={{ marginTop: 20 }}>
         <h2 style={{ margin: 0 }}>Hàng sắp hết (còn từ {LOW_STOCK} trở xuống)</h2>
         <Link className="ad-link" to="/admin/products">Quản lý tồn kho →</Link>
@@ -103,6 +107,7 @@ export default function DashboardPage() {
           {lowStock.data.total > lowStock.data.items.length && <p className="ad-muted" style={{ padding: "0 12px" }}>và {lowStock.data.total - lowStock.data.items.length} sản phẩm khác.</p>}
         </div>
       ))}
+      </>)}
     </>
   );
 }

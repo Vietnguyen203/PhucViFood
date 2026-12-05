@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { formatVnd, parseMoney } from "../lib/money";
+import { resetStockTracking } from "../lib/stockTracking";
 import { useAsync } from "../lib/useAsync";
 import { bankConfigured, SETTING_LABEL, type ShopSetting } from "../lib/admin/dashboard";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { ErrorBox, Field, FormModal, Loading, fmtBps, fmtDateTime } from "./ui";
 
-type Source = "order" | "affiliate";
+type Source = "order" | "affiliate" | "catalog";
+
+/** Mỗi nguồn cấu hình là một service riêng. */
+const ENDPOINT: Record<Source, string> = { order: "/order-settings", affiliate: "/affiliate-settings", catalog: "/catalog-settings" };
 type Row = ShopSetting & { source: Source };
 
 const show = (s: Row): string => {
@@ -30,7 +34,8 @@ function EditModal({ s, onClose, onSaved }: { s: Row; onClose: () => void; onSav
     <FormModal title={meta?.label ?? s.key} onClose={onClose}
       onSubmit={async () => {
         const body = { value: isBool ? value === "true" : isText ? value : isPercent ? Math.round(Number(value.replace(",", ".")) * 100) : parseMoney(value) ?? NaN };
-        await adm(`/${s.source === "order" ? "order-settings" : "affiliate-settings"}/${encodeURIComponent(s.key)}`, { method: "PATCH", body });
+        await adm(`${ENDPOINT[s.source]}/${encodeURIComponent(s.key)}`, { method: "PATCH", body });
+        if (s.source === "catalog") resetStockTracking();
         notify("Đã lưu cấu hình");
         onSaved();
       }}>
@@ -57,8 +62,9 @@ function EditModal({ s, onClose, onSaved }: { s: Row; onClose: () => void; onSav
 export default function ShopSettingsPage() {
   const { adm } = useAdmin();
   const state = useAsync(async (signal) => {
-    const [o, a] = await Promise.all([adm<ShopSetting[]>("/order-settings", { signal }), adm<ShopSetting[]>("/affiliate-settings", { signal })]);
-    return [...o.data.map((s) => ({ ...s, source: "order" as const })), ...a.data.map((s) => ({ ...s, source: "affiliate" as const }))] satisfies Row[];
+    const sources = Object.keys(ENDPOINT) as Source[];
+    const lists = await Promise.all(sources.map((src) => adm<ShopSetting[]>(ENDPOINT[src], { signal })));
+    return lists.flatMap((l, i) => l.data.map((s) => ({ ...s, source: sources[i] }))) satisfies Row[];
   }, []);
   const [edit, setEdit] = useState<Row | null>(null);
   const rows = state.data ?? [];
@@ -94,6 +100,7 @@ export default function ShopSettingsPage() {
       {state.data && !bankConfigured(rows) && (
         <div className="ad-error" role="alert">Chưa cấu hình đủ tài khoản nhận tiền: khách chọn chuyển khoản sẽ không thấy hướng dẫn thanh toán. Điền đủ ngân hàng, số tài khoản và chủ tài khoản bên dưới.</div>
       )}
+      {group("Kho hàng", (r) => r.source === "catalog")}
       {group("Giao hàng", (r) => r.key.startsWith("shipping."))}
       {group("Thanh toán chuyển khoản", (r) => r.key.startsWith("payment."))}
       {group("Chương trình cộng tác viên", (r) => r.source === "affiliate")}

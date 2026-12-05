@@ -11,6 +11,7 @@ import { fetchProductBySlug, fetchRelated } from "../lib/catalog";
 import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
+import { canBuy, useStockTracking } from "../lib/stockTracking";
 import { trackEvent } from "../lib/tracking";
 import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
@@ -24,6 +25,7 @@ export default function ProductPage() {
   const wish = useWishlist();
   const navigate = useNavigate();
   const [qty, setQty] = useState(1);
+  const tracking = useStockTracking();
   const product = useAsync((signal) => fetchProductBySlug(slug, signal), [slug], LIVE);
   const p = product.data;
   usePageMeta({ title: p?.name, description: p ? productDescription(p) : null, image: p?.imageUrl, type: "product" });
@@ -71,7 +73,7 @@ export default function ProductPage() {
             <div className="shop-detail">
               <div className="shop-detail-image">
                 <img src={p.imageUrl ?? PRODUCT_PLACEHOLDER} alt={p.name} />
-                {p.inStock && p.discountPercent > 0 && <span>{formatDiscount(p.discountPercent)}</span>}
+                {canBuy(p.inStock, tracking) && p.discountPercent > 0 && <span>{formatDiscount(p.discountPercent)}</span>}
               </div>
               <div className="shop-detail-info">
                 {p.category && <small>{p.category.name}</small>}
@@ -81,9 +83,10 @@ export default function ProductPage() {
                   <strong>{formatVnd(p.price)}</strong>
                   {discounted && <del>{formatVnd(p.originalPrice as number)}</del>}
                 </div>
-                <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>
+                {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
+                {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
 
-                {p.inStock && (
+                {canBuy(p.inStock, tracking) && (
                   <div className="shop-buy">
                     <div className="shop-qty" role="group" aria-label="Số lượng">
                       <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Giảm">−</button>

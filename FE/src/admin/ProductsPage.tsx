@@ -8,6 +8,7 @@ import { IconButton } from "./icons";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
 import { productColumns } from "../lib/admin/exportColumns";
+import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
 const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true, isFeatured: false };
@@ -33,7 +34,7 @@ function NoteInput({ note, ...props }: React.InputHTMLAttributes<HTMLInputElemen
 /** Số nguyên không âm từ ô nhập; rỗng → undefined, không hợp lệ → NaN (để backend báo lỗi rõ ràng thay vì gửi sai). */
 const intOrUndef = parseMoney;
 
-function ProductForm({ product, categories, onClose, onSaved }: { product?: AdminProduct; categories: AdminCategory[]; onClose: () => void; onSaved: () => void }) {
+function ProductForm({ product, categories, showStock, onClose, onSaved }: { product?: AdminProduct; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
   const [f, setF] = useState<Form>(product ? toForm(product) : EMPTY);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -83,15 +84,15 @@ function ProductForm({ product, categories, onClose, onSaved }: { product?: Admi
                 note={(() => { const p = parseThousands(f.price); const o = p ? originalFromDiscount(p, parsePercent(f.discount)) : null; return o ? `giá gốc ${formatVnd(o)}` : undefined; })()} />
             </Field>
             <Field label="Đơn vị" error={err.unit}><input value={f.unit} onChange={(e) => set("unit", e.target.value)} maxLength={50} placeholder="kg, gói, hộp..." /></Field>
-            {product
+            {showStock && (product
               ? <Field label="Tồn kho hiện tại"><input value={String(product.stockQuantity)} readOnly disabled title='Đổi tồn kho bằng "Điều chỉnh kho" để có ghi chú trong sổ kho' /></Field>
-              : <Field label="Tồn kho ban đầu" error={err.stockQuantity}><input value={f.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)} inputMode="numeric" /></Field>}
+              : <Field label="Tồn kho ban đầu" error={err.stockQuantity}><input value={f.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)} inputMode="numeric" /></Field>)}
           </div>
           <ImageField value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" />
           <Field label="Mô tả" error={err.description}><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} /></Field>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           <label className="ad-check"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
-          {product && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
+          {product && showStock && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
         </>
       )}
     </FormModal>
@@ -153,11 +154,13 @@ function MovementsModal({ product, onClose }: { product: AdminProduct; onClose: 
 export default function ProductsPage() {
   const { adm } = useAdmin();
   const fl = useListFilters({ q: "", categoryId: "", isVisible: "", isFeatured: "", lowStock: "" });
+  // Đang tắt quản lý tồn kho (Cấu hình bán hàng) thì ẩn mọi chỗ về tồn kho; chưa biết thì vẫn hiện.
+  const showStock = useStockTracking() !== false;
   const cats = useList<AdminCategory>("/categories", { pageSize: 100, sort: "sortOrder" });
   const categories = cats.data?.items ?? [];
   const query = {
     sort: fl.sort ?? "-createdAt", q: fl.applied.q,
-    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, isFeatured: fl.applied.isFeatured, stockQuantity: fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
+    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, isFeatured: fl.applied.isFeatured, stockQuantity: showStock && fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
   };
   const list = useList<AdminProduct>("/products", { ...query, page: fl.page, pageSize: fl.pageSize });
   const act = useAction(list.reload);
@@ -171,7 +174,7 @@ export default function ProductsPage() {
       <div className="ad-head">
         <h1>Sản phẩm</h1>
         <div className="ad-row-actions">
-          <ExportButton path="/products" query={query} sheet="Sản phẩm" filePrefix="san-pham" columns={productColumns} />
+          <ExportButton path="/products" query={query} sheet="Sản phẩm" filePrefix="san-pham" columns={showStock ? productColumns : productColumns.filter((c) => c.header !== "Tồn kho")} />
           <button className="ad-btn primary" onClick={() => setEdit("new")}>+ Thêm sản phẩm</button>
         </div>
       </div>
@@ -193,7 +196,7 @@ export default function ProductsPage() {
             <option value="">Tất cả</option><option value="true">Nổi bật</option><option value="false">Không nổi bật</option>
           </select>
         </Field>
-        <Field label="Tồn kho tối đa"><input value={fl.filters.lowStock} onChange={(e) => fl.setField("lowStock", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hàng sắp hết, vd 10" title="Chỉ hiện sản phẩm có tồn kho không quá số này" /></Field>
+        {showStock && <Field label="Tồn kho tối đa"><input value={fl.filters.lowStock} onChange={(e) => fl.setField("lowStock", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hàng sắp hết, vd 10" title="Chỉ hiện sản phẩm có tồn kho không quá số này" /></Field>}
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />
@@ -203,7 +206,7 @@ export default function ProductsPage() {
             <thead>
               <tr>
                 <th></th><SortHeader label="Sản phẩm" field="name" sort={fl.sort} onSort={fl.toggleSort} /><th>Danh mục</th>
-                <SortHeader label="Giá" field="price" sort={fl.sort} onSort={fl.toggleSort} /><SortHeader label="Tồn kho" field="stockQuantity" sort={fl.sort} onSort={fl.toggleSort} /><th>Trạng thái</th><th></th>
+                <SortHeader label="Giá" field="price" sort={fl.sort} onSort={fl.toggleSort} />{showStock && <SortHeader label="Tồn kho" field="stockQuantity" sort={fl.sort} onSort={fl.toggleSort} />}<th>Trạng thái</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -213,13 +216,15 @@ export default function ProductsPage() {
                   <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div></td>
                   <td>{p.category?.name ?? "—"}</td>
                   <td>{formatVnd(p.price)}{p.originalPrice ? <div className="ad-muted"><s>{formatVnd(p.originalPrice)}</s> −{p.discountPercent}%</div> : null}</td>
-                  <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>
+                  {showStock && <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>}
                   <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}</td>
                   <td className="actions">
                     <div className="ad-row-actions">
                       <IconButton icon="edit" label="Sửa sản phẩm" onClick={() => setEdit(p)} />
-                      <IconButton icon="stock" label="Điều chỉnh kho" onClick={() => setAdjust(p)} />
-                      <IconButton icon="ledger" label="Sổ kho" onClick={() => setMoves(p)} />
+                      {showStock && <>
+                        <IconButton icon="stock" label="Điều chỉnh kho" onClick={() => setAdjust(p)} />
+                        <IconButton icon="ledger" label="Sổ kho" onClick={() => setMoves(p)} />
+                      </>}
                       <IconButton icon={p.isVisible ? "eyeOff" : "eye"} label={p.isVisible ? "Ẩn sản phẩm" : "Hiện sản phẩm"} disabled={act.busy} onClick={() => void act.run(() => adm(`/products/${p.id}`, { method: "PATCH", body: { isVisible: !p.isVisible } }), p.isVisible ? "Đã ẩn sản phẩm" : "Đã hiện sản phẩm")} />
                       <IconButton icon="trash" label="Xóa sản phẩm" tone="danger" onClick={() => setDel(p)} />
                     </div>
@@ -232,7 +237,7 @@ export default function ProductsPage() {
       )}
       <Pager meta={list.data?.meta} onPage={fl.setPage} />
 
-      {edit && <ProductForm product={edit === "new" ? undefined : edit} categories={categories} onClose={() => setEdit(null)} onSaved={list.reload} />}
+      {edit && <ProductForm product={edit === "new" ? undefined : edit} categories={categories} showStock={showStock} onClose={() => setEdit(null)} onSaved={list.reload} />}
       {adjust && <StockAdjustModal product={adjust} onClose={() => setAdjust(null)} onSaved={list.reload} />}
       {moves && <MovementsModal product={moves} onClose={() => setMoves(null)} />}
       {del && (

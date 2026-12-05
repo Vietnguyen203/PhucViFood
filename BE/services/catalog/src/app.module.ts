@@ -12,6 +12,7 @@ import { LandingPagesModule } from './landing-pages/landing-pages.module';
 import { SeoModule } from './seo/seo.controller';
 import { ShortcutsModule } from './shortcuts/shortcuts.module';
 import { SiteContentsModule } from './site-contents/site-contents.module';
+import { CatalogSettingsModule } from './settings/catalog-settings.module';
 import { VideosModule } from './videos/videos.module';
 import { PrismaService } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
@@ -35,6 +36,7 @@ export class AppModule {
           inboxSchemas: ['catalog'],
           relay: { enabled: config.relayEnabled },
         }),
+        CatalogSettingsModule,
         ProductsModule,
         StockModule,
         UploadsModule,
