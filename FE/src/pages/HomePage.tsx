@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { BrandStorySection } from "../components/BrandStorySection";
 import { CreatorSection } from "../components/CreatorSection";
 import { SectionHeading } from "../components/SectionHeading";
 import { ShortcutCircles } from "../components/ShortcutCircles";
@@ -12,6 +13,7 @@ import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
+import { DEFAULT_BRAND_STORY, fetchBrandStory } from "../lib/brandStory";
 import { SITE_DESCRIPTION, usePageMeta } from "../lib/seo";
 import { fetchCategories, fetchProducts, type ProductPage } from "../lib/catalog";
 import type { Product } from "../lib/types";
@@ -89,34 +91,11 @@ function ProductsSection() {
   );
 }
 
-function PartnerCTA() {
-  return (
-    <section className="home-partner-cta">
-      <div className="home-cta-pattern" />
-      <div className="home-cta-logo">
-        <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
-      </div>
-      <div>
-        <span>Cùng Phúc Vị lan tỏa món ngon</span>
-        <h2>
-          Chia sẻ sản phẩm,
-          <br />
-          nhận hoa hồng mỗi đơn
-        </h2>
-        <p>
-          Tham gia miễn phí, không cần nhập hàng. Phúc Vị lo vận chuyển, bạn linh hoạt tạo thêm thu
-          nhập.
-        </p>
-      </div>
-      <div className="home-cta-action">
-        <strong>Hoa hồng cố định</strong>
-        <small></small>
-        <Link to="/affiliate">
-          Khám Phá <HomeIcon name="arrow" size={17} />
-        </Link>
-      </div>
-    </section>
-  );
+/** Câu chuyện thương hiệu (admin sửa ở /admin/brand-story). Admin tắt thì không hiện; lỗi mạng thì dùng nội dung mặc định. */
+function BrandStoryBlock() {
+  const { data, error } = useAsync((signal) => fetchBrandStory(signal), [], LIVE);
+  const story = data === undefined ? (error ? DEFAULT_BRAND_STORY : null) : data;
+  return story ? <BrandStorySection story={story} /> : null;
 }
 
 export default function HomePage() {
@@ -133,7 +112,7 @@ export default function HomePage() {
         <CreatorSection />
         <VideoSection />
         <ProductsSection />
-        <PartnerCTA />
+        <BrandStoryBlock />
       </main>
       <HomeFooter />
     </div>

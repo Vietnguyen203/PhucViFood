@@ -500,26 +500,24 @@
   object-fit: cover;
   border-radius: 0 42px 0 42px;
 }
-.home-story-visual > div {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  position: absolute;
-  right: 0;
-  bottom: 22px;
-  padding: 14px 15px;
-  border-radius: 14px 0 14px 14px;
-  background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 12px 30px color-mix(in srgb, var(--color-primary-dark) 18%, transparent);
+/* Chưa có ảnh: khung nền thương hiệu với logo ở giữa (không dùng ảnh minh họa không phải của Phúc Vị). */
+.home-story-visual.is-logo {
+  height: 220px; /* khung logo không cần cao như ảnh thật khi xếp chồng trên màn hẹp */
+  display: grid;
+  place-items: center;
+  width: 91%;
+  border-radius: 0 42px 0 42px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
 }
-.home-story-visual strong {
-  color: #f0cb71;
-  font: 700 30px "Be Vietnam Pro";
+.home-story-visual.is-logo > img {
+  width: 46%;
+  height: auto;
+  max-height: 70%;
+  object-fit: contain;
+  border-radius: 0;
 }
-.home-story-visual span {
-  font-size: 12px;
-  line-height: 1.6;
+.home-story-copy > p + p {
+  margin-top: 12px;
 }
 .home-story-copy > span {
   display: inline-block;
@@ -540,32 +538,6 @@
   font-size: 14px;
   line-height: 1.85;
 }
-.home-values {
-  display: grid;
-  gap: 11px;
-  margin: 22px 0;
-}
-.home-values > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.home-values svg {
-  color: #b37b1f;
-}
-.home-values span,
-.home-values strong,
-.home-values small {
-  display: block;
-}
-.home-values strong {
-  font-size: 14px;
-}
-.home-values small {
-  margin-top: 3px;
-  color: var(--color-muted);
-  font-size: 12px;
-}
 .home-story-copy > a {
   display: flex;
   align-items: center;
@@ -575,96 +547,6 @@
   color: var(--color-primary);
   font-size: 14px;
   font-weight: 700;
-}
-.home-partner-cta {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 20px;
-  position: relative;
-  overflow: hidden;
-  padding: 56px 22px;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #fff;
-  text-align: center;
-}
-.home-cta-pattern {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10.2%, transparent) 1px, transparent 1.5px);
-  background-size: 18px 18px;
-}
-.home-cta-logo {
-  width: 86px;
-  height: 86px;
-  position: relative;
-}
-.home-cta-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.home-partner-cta > div:not(.home-cta-pattern, .home-cta-logo) {
-  position: relative;
-}
-.home-partner-cta > div > span {
-  color: #f0ce77;
-  font-size: 13px;
-  font-weight: 700;
-}
-.home-partner-cta h2 {
-  margin: 8px 0 10px;
-  font: 700 32px/1.13 "Be Vietnam Pro";
-}
-.home-partner-cta p {
-  max-width: 560px;
-  margin: 0;
-  color: #dfc9c8;
-  font-size: 14px;
-  line-height: 1.7;
-}
-.home-cta-action {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  position: relative;
-}
-.home-cta-action strong,
-.home-cta-action small {
-  display: block;
-}
-.home-cta-action strong {
-  color: #f0ce77;
-  font-size: 17px;
-}
-.home-cta-action small {
-  margin-top: 4px;
-  color: #d7c0bf;
-  font-size: 13px;
-}
-.home-cta-action a {
-  height: 46px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 0 18px;
-  border-radius: 10px;
-  background: var(--color-accent);
-  color: var(--color-primary-dark);
-  font-size: 13px;
-  font-weight: 700;
-}
-/* Điện thoại: dải mời làm CTV gọn lại (logo, chữ, khoảng đệm nhỏ hơn) để không chiếm cả màn hình. */
-@media (max-width: 599px) {
-  .home-partner-cta { gap: 12px; padding: 32px 18px; }
-  .home-cta-logo { display: none; } /* chân trang ngay dưới đã có logo */
-  .home-partner-cta > div > span { font-size: 12px; }
-  .home-partner-cta h2 { margin: 6px 0 8px; font-size: 22px; line-height: 1.2; }
-  .home-partner-cta p { font-size: 13px; line-height: 1.6; }
-  .home-cta-action strong { font-size: 15px; }
-  .home-cta-action small { font-size: 12px; }
-  .home-cta-action a { height: 40px; margin-top: 10px; padding: 0 16px; font-size: 13px; }
 }
 .home-article-grid {
   display: grid;
@@ -863,8 +745,8 @@
   .home-story-visual {
     height: 510px;
   }
-  .home-values {
-    grid-template-columns: 1fr 1fr;
+  .home-story-visual.is-logo {
+    height: 300px;
   }
   .home-article-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -977,27 +859,14 @@
     gap: 8%;
     padding: 105px max(35px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
   }
+  .home-story-visual.is-logo {
+    height: 510px;
+  }
   .home-story-copy h2 {
     font-size: 44px;
   }
   .home-story-copy > p {
     font-size: 15px;
-  }
-  .home-values {
-    grid-template-columns: 1fr;
-  }
-  .home-partner-cta {
-    display: grid;
-    grid-template-columns: 90px 1fr auto;
-    gap: 25px;
-    padding: 50px max(40px, calc(((100vw / var(--store-zoom, 1)) - 1180px)/2));
-    text-align: left;
-  }
-  .home-partner-cta h2 {
-    font-size: 38px;
-  }
-  .home-cta-action {
-    align-items: flex-end;
   }
   .home-article-grid {
     gap: 22px;

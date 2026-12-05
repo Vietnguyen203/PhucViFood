@@ -5,6 +5,7 @@ import { HomeHeader } from "../components/SiteHeader";
 import { SHIPPING_ESTIMATE } from "../lib/cart";
 import { formatVnd } from "../lib/money";
 import { useDocumentTitle } from "../lib/pageTitle";
+import { ABOUT_INTRO } from "../lib/brandStory";
 import "../home.css";
 
 interface Info { title: string; body: ReactNode }
@@ -15,7 +16,7 @@ const PAGES: Record<string, Info> = {
     title: "Giới thiệu Phúc Vị Foods",
     body: (
       <>
-        <p>Phúc Vị Foods tuyển chọn đặc sản và thực phẩm Việt từ các vùng miền, đóng gói cẩn thận và giao đến tận nhà. Chúng tôi muốn gìn giữ hương vị quen thuộc và trao gửi niềm vui trong từng sản phẩm.</p>
+        <p>{ABOUT_INTRO}</p>
         <h2>Cam kết</h2>
         <ul>
           <li>Sản phẩm được chọn lọc, ghi rõ quy cách và giá bán minh bạch.</li>

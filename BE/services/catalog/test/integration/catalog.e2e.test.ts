@@ -509,6 +509,44 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
   });
 
+  describe('Câu chuyện thương hiệu (site-contents)', () => {
+    // Database Docker dùng chung với dữ liệu thử của người dùng: giữ lại bản đang có rồi trả về như cũ.
+    let original: { value: unknown } | null = null;
+    beforeAll(async () => { original = await prisma.siteContent.findUnique({ where: { key: 'home.brand_story' } }); });
+    afterAll(async () => {
+      await prisma.siteContent.deleteMany({ where: { key: 'home.brand_story' } });
+      if (original) await prisma.siteContent.create({ data: { key: 'home.brand_story', value: original.value as object } });
+    });
+    const story = { isVisible: true, eyebrow: 'IT câu chuyện', title: 'IT tiêu đề', body: 'Đoạn một.\n\nĐoạn hai.', imageUrl: null, ctaLabel: 'Tìm hiểu', ctaUrl: '/info/about' };
+
+    it('chưa cấu hình thì khách nhận configured:false; admin lưu xong khách thấy đúng nội dung', async () => {
+      await prisma.siteContent.deleteMany({ where: { key: 'home.brand_story' } });
+      expect((await api('GET', '/public/site-contents/brand-story')).body.data).toEqual({ configured: false });
+      expect((await api('GET', '/site-contents/brand-story', { token: admin() })).body.data).toBeNull();
+
+      const saved = await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, eyebrow: '  ', title: '  IT tiêu đề  ' } });
+      expect(saved.status).toBe(200);
+      expect(saved.body.data.value).toEqual({ ...story, eyebrow: null }); // ô trống thành null, cắt khoảng trắng
+      expect(typeof saved.body.data.updatedAt).toBe('string');
+      expect((await api('GET', '/public/site-contents/brand-story')).body.data).toEqual({ ...story, eyebrow: null, configured: true });
+
+      await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, isVisible: false, ctaLabel: null, ctaUrl: null } });
+      const pub = (await api('GET', '/public/site-contents/brand-story')).body.data;
+      expect(pub).toMatchObject({ isVisible: false, ctaLabel: null, ctaUrl: null, configured: true });
+      expect(await prisma.siteContent.count({ where: { key: 'home.brand_story' } })).toBe(1); // lưu đè, không thêm dòng
+    });
+
+    it('chặn: không phải ADMIN; nút thiếu chữ hoặc đích; link nguy hiểm', async () => {
+      expect((await api('GET', '/site-contents/brand-story')).status).toBe(401);
+      expect((await api('PUT', '/site-contents/brand-story', { token: token('AFFILIATE'), body: story })).status).toBe(403);
+      const half = await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, ctaUrl: null } });
+      expect(half.status).toBe(400);
+      expect(JSON.stringify(half.body)).toContain('ctaUrl');
+      expect((await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, ctaUrl: 'javascript:alert(1)' } })).status).toBe(400);
+      expect((await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, body: '' } })).status).toBe(400);
+    });
+  });
+
   describe('tìm kiếm sản phẩm không phân biệt dấu', () => {
     const mk = async (name: string, over: { description?: string; sku?: string; unit?: string; visible?: boolean; categoryId?: string } = {}) => {
       const key = rand();

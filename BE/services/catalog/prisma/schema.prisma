@@ -86,6 +86,18 @@ model LandingPage {
   @@schema("catalog")
 }
 
+/// Nội dung trang web admin sửa được, mỗi khóa một dòng (vd home.brand_story: khối câu chuyện thương hiệu ở trang chủ).
+/// Cấu trúc value theo từng khóa, kiểm tra ở src/site-contents.
+model SiteContent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_contents")
+  @@schema("catalog")
+}
+
 /// Video hiển thị ở khung video trang chủ.
 model Video {
   id        String   @id @default(uuid(7)) @db.Uuid
