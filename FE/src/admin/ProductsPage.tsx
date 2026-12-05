@@ -10,11 +10,11 @@ import { ExportButton } from "./ExportButton";
 import { productColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true };
+const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true, isFeatured: false };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible };
+  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -51,7 +51,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product?: Admi
           : pct > 0 && price !== undefined ? originalFromDiscount(price, pct) : product ? null : undefined;
         const body: Record<string, unknown> = {
           // Danh mục là tùy chọn: để trống khi tạo thì không gửi; khi sửa gửi null để bỏ sản phẩm khỏi danh mục.
-          categoryId: f.categoryId || (product ? null : undefined), name: f.name.trim(), price, isVisible: f.isVisible,
+          categoryId: f.categoryId || (product ? null : undefined), name: f.name.trim(), price, isVisible: f.isVisible, isFeatured: f.isFeatured,
           unit: f.unit.trim() || undefined, description: f.description.trim() || undefined,
           originalPrice,
           // Sửa: bỏ trống ảnh nghĩa là gỡ ảnh (gửi null); tạo mới thì bỏ qua trường.
@@ -90,6 +90,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product?: Admi
           <ImageField value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" />
           <Field label="Mô tả" error={err.description}><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} /></Field>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
+          <label className="ad-check"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
           {product && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
         </>
       )}
@@ -151,12 +152,12 @@ function MovementsModal({ product, onClose }: { product: AdminProduct; onClose: 
 
 export default function ProductsPage() {
   const { adm } = useAdmin();
-  const fl = useListFilters({ q: "", categoryId: "", isVisible: "", lowStock: "" });
+  const fl = useListFilters({ q: "", categoryId: "", isVisible: "", isFeatured: "", lowStock: "" });
   const cats = useList<AdminCategory>("/categories", { pageSize: 100, sort: "sortOrder" });
   const categories = cats.data?.items ?? [];
   const query = {
     sort: fl.sort ?? "-createdAt", q: fl.applied.q,
-    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, stockQuantity: fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
+    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, isFeatured: fl.applied.isFeatured, stockQuantity: fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
   };
   const list = useList<AdminProduct>("/products", { ...query, page: fl.page, pageSize: fl.pageSize });
   const act = useAction(list.reload);
@@ -187,6 +188,11 @@ export default function ProductsPage() {
             <option value="">Tất cả</option><option value="true">Đang hiện</option><option value="false">Đang ẩn</option>
           </select>
         </Field>
+        <Field label="Nổi bật">
+          <select value={fl.filters.isFeatured} onChange={(e) => fl.applyNow({ isFeatured: e.target.value })}>
+            <option value="">Tất cả</option><option value="true">Nổi bật</option><option value="false">Không nổi bật</option>
+          </select>
+        </Field>
         <Field label="Tồn kho tối đa"><input value={fl.filters.lowStock} onChange={(e) => fl.setField("lowStock", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hàng sắp hết, vd 10" title="Chỉ hiện sản phẩm có tồn kho không quá số này" /></Field>
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
@@ -208,7 +214,7 @@ export default function ProductsPage() {
                   <td>{p.category?.name ?? "—"}</td>
                   <td>{formatVnd(p.price)}{p.originalPrice ? <div className="ad-muted"><s>{formatVnd(p.originalPrice)}</s> −{p.discountPercent}%</div> : null}</td>
                   <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>
-                  <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}</td>
+                  <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}</td>
                   <td className="actions">
                     <div className="ad-row-actions">
                       <IconButton icon="edit" label="Sửa sản phẩm" onClick={() => setEdit(p)} />

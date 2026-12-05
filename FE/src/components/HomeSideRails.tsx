@@ -1,0 +1,95 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { DEFAULT_SIDE_RAILS, fetchSideRails, railTarget, type SideRail } from "../lib/sideRails";
+import { LIVE, useAsync } from "../lib/useAsync";
+import { HomeIcon } from "./Icon";
+
+/** Khoảng cách từ mép trên màn hình (dưới đầu trang dính) tới dải. */
+const TOP_GAP = 96;
+
+/** Đích bấm trong dải: trang trong cửa hàng (Link), gọi điện, link ngoài (tab mới); giá trị lạ thì chỉ là chữ. */
+function RailLink({ url, className, children, label }: { url: string | null; className?: string; children: ReactNode; label?: string }) {
+  const t = railTarget(url);
+  if (t.kind === "internal") return <Link className={className} to={t.to} aria-label={label}>{children}</Link>;
+  if (t.kind === "tel") return <a className={className} href={t.href} aria-label={label}>{children}</a>;
+  if (t.kind === "external") return <a className={className} href={t.href} target="_blank" rel="noopener noreferrer" aria-label={label}>{children}</a>;
+  return <div className={className}>{children}</div>;
+}
+
+/**
+ * Một dải dọc (dùng ở trang chủ và phần xem trước trong admin).
+ * Có ảnh: cả dải là ảnh, bấm ra đích của nút. Không ảnh: khối chữ (biểu tượng, tiêu đề, mô tả, nút, các link).
+ */
+export function SideRailCard({ rail, side }: { rail: SideRail; side: "left" | "right" }) {
+  if (rail.imageUrl) {
+    return (
+      <RailLink url={rail.ctaUrl} className="home-rail-box home-rail-image" label={rail.title}>
+        <img src={rail.imageUrl} alt={rail.title} loading="lazy" />
+      </RailLink>
+    );
+  }
+  return (
+    <div className={`home-rail-box home-rail-card${side === "right" ? " is-partner" : ""}`}>
+      <span className="home-rail-icon"><HomeIcon name={side === "left" ? "phone" : "wallet"} size={22} /></span>
+      <h2>{rail.title}</h2>
+      {rail.body && <p>{rail.body}</p>}
+      {rail.ctaLabel && rail.ctaUrl && (
+        <RailLink url={rail.ctaUrl} className="home-rail-btn">{rail.ctaLabel}{railTarget(rail.ctaUrl).kind !== "tel" && <HomeIcon name="arrow" size={15} />}</RailLink>
+      )}
+      {rail.links.length > 0 && (
+        <ul>
+          {rail.links.map((l, i) => <li key={i}><RailLink url={l.url}>{l.label}</RailLink></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Hai dải dọc hai bên trang chủ (chỉ màn hình rộng, xem CSS), nội dung admin sửa ở /admin/side-rails.
+ * Chỉ hiện khi đã cuộn qua banner đầu trang (`startSelector`) và ẩn trước khi chạm `endSelector`.
+ * Hai dải nằm chung một khung flex nên luôn cao bằng nhau.
+ */
+export function HomeSideRails({ startSelector, endSelector }: { startSelector: string; endSelector: string }) {
+  const { data, error } = useAsync((signal) => fetchSideRails(signal), [], LIVE);
+  const rails = data ?? (error ? DEFAULT_SIDE_RAILS : null);
+  const [shown, setShown] = useState(false);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const start = document.querySelector(startSelector);
+      const end = document.querySelector(endSelector) ?? document.querySelector("footer");
+      const startBottom = start ? start.getBoundingClientRect().bottom : 0;
+      const height = box?.offsetHeight ?? 0;
+      const endTop = end ? end.getBoundingClientRect().top : Infinity;
+      setShown(startBottom < TOP_GAP && endTop > TOP_GAP + height + 24);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [startSelector, endSelector, box]);
+
+  if (!rails || (!rails.left.isVisible && !rails.right.isVisible)) return null;
+  // Dải bị tắt vẫn giữ chỗ (rỗng) để dải còn lại nằm đúng bên của nó.
+  const slot = (side: "left" | "right", label: string) => {
+    const rail = rails[side];
+    return rail.isVisible
+      ? <aside className="home-rail" aria-label={label}><SideRailCard rail={rail} side={side} /></aside>
+      : <div className="home-rail" aria-hidden="true" />;
+  };
+  return (
+    <div ref={setBox} className={`home-rails${shown ? " is-shown" : ""}`} inert={!shown}>
+      {slot("left", rails.left.title)}
+      {slot("right", rails.right.title)}
+    </div>
+  );
+}

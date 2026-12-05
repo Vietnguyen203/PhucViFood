@@ -83,6 +83,7 @@ export const productColumns: XlsxColumn<AdminProduct>[] = [
   { header: 'Giá gốc (VND)', width: 14, kind: 'money', value: (p) => p.originalPrice ?? '' },
   { header: 'Tồn kho', width: 10, kind: 'int', value: (p) => p.stockQuantity },
   { header: 'Đang hiện', width: 10, value: (p) => (p.isVisible ? 'Có' : 'Không') },
+  { header: 'Nổi bật', width: 10, value: (p) => (p.isFeatured ? 'Có' : 'Không') },
   { header: 'Đường dẫn', width: 30, value: (p) => `/products/${p.slug}` },
   { header: 'Tạo lúc', width: 18, kind: 'datetime', value: (p) => p.createdAt },
 ];

@@ -168,6 +168,8 @@ model Product {
   /// Tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường để tìm kiếm không phân biệt dấu. Do trigger trong database giữ, app không ghi.
   searchText    String    @default("") @map("search_text")
   isVisible     Boolean   @default(true) @map("is_visible")
+  /// Admin tick để đưa vào khối "Sản phẩm nổi bật" ở trang chủ (khối chỉ hiện khi có ít nhất một sản phẩm nổi bật đang bán).
+  isFeatured    Boolean   @default(false) @map("is_featured")
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)

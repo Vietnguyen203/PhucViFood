@@ -44,6 +44,10 @@ export class CreateProductDto {
 
   @IsOptional() @IsBoolean()
   isVisible?: boolean;
+
+  /** Đưa vào khối "Sản phẩm nổi bật" ở trang chủ. */
+  @IsOptional() @IsBoolean()
+  isFeatured?: boolean;
 }
 
 /** Không có stockQuantity: tồn kho chỉ đổi qua sổ cái (điều chỉnh, giữ hàng, trả hàng). */
@@ -78,4 +82,8 @@ export class UpdateProductDto {
 
   @IsOptional() @IsBoolean()
   isVisible?: boolean;
+
+  /** Đưa vào khối "Sản phẩm nổi bật" ở trang chủ. */
+  @IsOptional() @IsBoolean()
+  isFeatured?: boolean;
 }

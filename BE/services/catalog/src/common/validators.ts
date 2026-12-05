@@ -36,6 +36,19 @@ export const IsBannerLink = (options?: ValidationOptions) => (object: object, pr
   });
 };
 
+/** Số điện thoại để gọi (tel:0972658293). */
+export const TEL_LINK_RE = /^tel:\+?[0-9]{6,15}$/;
+/** Đích bấm như banner, nhận thêm tel:số (nút gọi hotline). */
+export const IsActionLink = (options?: ValidationOptions) => (object: object, propertyName: string): void => {
+  registerDecorator({
+    name: 'isActionLink', target: object.constructor, propertyName, options,
+    validator: {
+      validate: (v: unknown) => typeof v === 'string' && v.length <= 300 && (BANNER_LINK_RE.test(v) || TEL_LINK_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] })),
+      defaultMessage: () => 'phải là trang trong cửa hàng (vd /orders), link http(s) hoặc tel:số điện thoại',
+    },
+  });
+};
+
 /** Link video: http(s) đầy đủ (YouTube, Vimeo, TikTok, Facebook, hoặc tệp .mp4/.webm...). Giao diện tự chọn cách phát; link lạ chỉ mở ở tab mới. */
 export const IsVideoUrl = (options?: ValidationOptions) => (object: object, propertyName: string): void => {
   registerDecorator({

@@ -484,29 +484,17 @@
   font-size: 14px;
   font-weight: 700;
 }
-/* Câu chuyện thương hiệu: dải ngang gọn cùng cỡ với dải mời làm CTV trước đây. */
+/* Câu chuyện thương hiệu: dải ngang gọn nền kem (cùng cỡ dải mời làm CTV trước đây). */
 .home-brand {
   display: flex;
   align-items: center;
   flex-direction: column;
   gap: 18px;
-  position: relative;
-  overflow: hidden;
   padding: 48px 22px;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #fff;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-text);
   text-align: center;
-}
-.home-brand-pattern {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10.2%, transparent) 1px, transparent 1.5px);
-  background-size: 18px 18px;
-}
-.home-brand-visual,
-.home-brand-copy,
-.home-brand-action {
-  position: relative;
 }
 .home-brand-visual {
   width: 86px;
@@ -516,25 +504,23 @@
 .home-brand-visual > img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-}
-.home-brand-visual.is-photo > img {
   object-fit: cover;
   border-radius: 14px;
 }
 .home-brand-copy > span {
-  color: #f0ce77;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
 .home-brand-copy h2 {
   margin: 8px 0 10px;
+  color: var(--color-primary-dark);
   font: 700 30px/1.15 "Be Vietnam Pro";
 }
 .home-brand-copy > p {
   max-width: 640px;
   margin: 0 auto;
-  color: #dfc9c8;
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -548,21 +534,24 @@
   gap: 8px;
   padding: 0 18px;
   border-radius: 10px;
-  background: var(--color-accent);
-  color: var(--color-primary-dark);
+  background: var(--color-primary);
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.home-brand-action a:hover {
+  background: var(--color-primary-dark);
 }
 .home-brand-action a:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
-/* Điện thoại: gọn hơn để không chiếm cả màn hình; logo ẩn vì chân trang ngay dưới đã có. */
+/* Điện thoại: gọn hơn để không chiếm cả màn hình. */
 @media (max-width: 599px) {
   .home-brand { gap: 12px; padding: 32px 18px; }
-  .home-brand-visual:not(.is-photo) { display: none; }
-  .home-brand-visual.is-photo { width: 72px; height: 72px; }
+  .home-brand-visual { width: 72px; height: 72px; }
   .home-brand-copy > span { font-size: 12px; }
   .home-brand-copy h2 { margin: 6px 0 8px; font-size: 22px; line-height: 1.2; }
   .home-brand-copy > p { font-size: 13px; line-height: 1.6; }
@@ -996,7 +985,7 @@ button.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px
 
 /* ───────── Hàng danh mục hình tròn ───────── */
 .home-circles { max-width: 1200px; margin: 0 auto; padding: 22px 18px 0; }
-.home-circles ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 30px; }
+.home-circles ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 16px clamp(30px, 6vw, 80px); } /* máy tính: giãn rộng theo bề ngang */
 /* Desktop: ô tròn nhỏ gọn để banner nổi bật; điện thoại có cỡ riêng (xem @media bên dưới). */
 .home-circle-link { display: grid; justify-items: center; gap: 6px; width: 84px; color: var(--color-primary-dark); text-decoration: none; }
 .home-circle { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f4e3bd; border: 2px solid #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-dark) 14.1%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
@@ -1150,13 +1139,98 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 @media (min-width: 900px) {
   .home-brand {
     display: grid;
-    grid-template-columns: 90px 1fr auto;
+    grid-template-columns: 1fr auto;
     gap: 28px;
     padding: 50px max(40px, calc(((100vw / var(--store-zoom, 1)) - 1180px)/2));
     text-align: left;
   }
+  .home-brand:has(> .home-brand-visual) { grid-template-columns: 90px 1fr auto; }
   .home-brand-visual { width: 90px; height: 90px; }
   .home-brand-copy h2 { font-size: 34px; }
   .home-brand-copy > p { margin: 0; max-width: 720px; }
   .home-header.is-scrolled { height: 66px; }
 }
+
+/* ───────── Sản phẩm nổi bật ───────── */
+/* Nền kem để tách với khu "Sản phẩm của Phúc Vị" (nền trắng) ngay bên dưới. */
+.home-products-wrap.is-featured { background: var(--color-bg); }
+
+/* ───────── Dải dọc hai bên trang chủ (mặc định: Chăm sóc khách hàng / Đăng ký CTV; admin sửa ở /admin/side-rails) ───────── */
+/* Chỉ màn hình đủ rộng để dải nằm gọn trong khoảng trống hai bên nội dung (1240px), không đè lên nội dung.
+   Hai dải nằm chung một khung flex (kéo giãn) nên luôn cao bằng nhau. */
+.home-rails { display: none; }
+@media (min-width: 1600px) {
+  .home-rails {
+    --rail-gutter: calc(((100vw / var(--store-zoom, 1)) - 1240px) / 2);
+    --rail-w: min(220px, calc(var(--rail-gutter) - 48px));
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    position: fixed;
+    top: 96px;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: calc(100vh - 140px);
+    padding: 0 calc((var(--rail-gutter) - var(--rail-w)) / 2);
+    pointer-events: none; /* khoảng giữa không chặn bấm vào nội dung trang */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .home-rails.is-shown { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s; }
+  .home-rails > .home-rail { width: var(--rail-w); pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-rails, .home-rails.is-shown { transform: none; transition: none; }
+}
+.home-rail { display: flex; flex-direction: column; }
+.home-rail-box { flex: 1; min-height: 0; }
+.home-rail-image { display: block; overflow: hidden; border-radius: 16px; box-shadow: 0 10px 26px color-mix(in srgb, var(--color-primary-dark) 14%, transparent); }
+.home-rail-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.home-rail-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  padding: 22px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-primary-dark) 10%, transparent);
+  text-align: center;
+}
+.home-rail-card.is-partner { border-color: transparent; background: linear-gradient(160deg, var(--color-primary), var(--color-primary-dark)); color: #fff; }
+.home-rail-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f5dfdb; color: var(--color-primary); }
+.is-partner .home-rail-icon { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent); }
+.home-rail-card h2 { margin: 0; color: var(--color-primary-dark); font: 700 17px/1.25 "Be Vietnam Pro"; }
+.is-partner h2 { color: #fff; }
+.home-rail-card p { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.55; }
+.is-partner p { color: color-mix(in srgb, #fff 82%, var(--color-primary)); }
+.home-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.home-rail-btn:hover { background: var(--color-primary-dark); }
+.is-partner .home-rail-btn { background: var(--color-accent); color: var(--color-primary-dark); }
+.is-partner .home-rail-btn:hover { background: color-mix(in srgb, var(--color-accent) 85%, #fff); }
+.home-rail-btn:focus-visible, .home-rail-card ul a:focus-visible, .home-rail-image:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.home-rail-card ul { list-style: none; margin: 4px 0 0; padding: 10px 0 0; width: 100%; border-top: 1px solid var(--color-line); display: grid; gap: 8px; }
+.is-partner ul { border-top-color: color-mix(in srgb, #fff 20%, transparent); }
+.home-rail-card ul a, .home-rail-card ul div { color: var(--color-primary-dark); font-size: 13px; font-weight: 600; text-decoration: none; }
+.is-partner ul a, .is-partner ul div { color: #fff; }
+.home-rail-card ul a:hover { text-decoration: underline; }

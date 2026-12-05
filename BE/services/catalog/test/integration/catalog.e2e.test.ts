@@ -547,6 +547,68 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
   });
 
+  describe('Sản phẩm nổi bật', () => {
+    it('admin tick nổi bật; khách lọc filter[isFeatured]=true chỉ thấy sản phẩm nổi bật đang bán', async () => {
+      const t = admin();
+      const cat = await dbCategory();
+      const created = await api('POST', '/products', { token: t, body: { name: `IT nổi bật ${rand(5)}`, price: 10000, categoryId: cat.id, isFeatured: true } });
+      expect(created.status).toBe(201);
+      expect(created.body.data.isFeatured).toBe(true);
+      const plain = await dbProduct({ categoryId: cat.id });
+      const hidden = await api('POST', '/products', { token: t, body: { name: `IT nổi bật ẩn ${rand(5)}`, price: 10000, categoryId: cat.id, isFeatured: true, isVisible: false } });
+      const featuredIds = async () => ((await api('GET', '/public/products?filter[isFeatured]=true&pageSize=100')).body.data as any[]).map((p) => p.id);
+
+      let ids = await featuredIds();
+      expect(ids).toContain(created.body.data.id);
+      expect(ids).not.toContain(plain.id);
+      expect(ids).not.toContain(hidden.body.data.id); // đang ẩn thì không hiện dù nổi bật
+      expect((await api('GET', `/public/products/${created.body.data.slug}`)).body.data).not.toHaveProperty('isFeatured');
+
+      // Sửa: bật cho sản phẩm thường, tắt cho sản phẩm đang nổi bật.
+      expect((await api('PATCH', `/products/${plain.id}`, { token: t, body: { isFeatured: true } })).body.data.isFeatured).toBe(true);
+      expect((await api('PATCH', `/products/${created.body.data.id}`, { token: t, body: { isFeatured: false } })).body.data.isFeatured).toBe(false);
+      ids = await featuredIds();
+      expect(ids).toContain(plain.id);
+      expect(ids).not.toContain(created.body.data.id);
+      // Admin lọc được; sản phẩm tạo mới mặc định không nổi bật.
+      expect(((await api('GET', `/products?filter[isFeatured]=true&filter[categoryId]=${cat.id}`, { token: t })).body.data as any[]).map((p) => p.id).sort()).toEqual([hidden.body.data.id, plain.id].sort());
+      const normal = await api('POST', '/products', { token: t, body: { name: `IT thường ${rand(5)}`, price: 10000, categoryId: cat.id } });
+      expect(normal.body.data.isFeatured).toBe(false);
+      expect((await api('PATCH', `/products/${plain.id}`, { token: t, body: { isFeatured: 'có' } })).status).toBe(400);
+    });
+  });
+
+  describe('Dải dọc hai bên (site-contents/side-rails)', () => {
+    // Database Docker dùng chung: giữ bản đang có rồi trả lại như cũ.
+    let original: { value: unknown } | null = null;
+    beforeAll(async () => { original = await prisma.siteContent.findUnique({ where: { key: 'home.side_rails' } }); });
+    afterAll(async () => {
+      await prisma.siteContent.deleteMany({ where: { key: 'home.side_rails' } });
+      if (original) await prisma.siteContent.create({ data: { key: 'home.side_rails', value: original.value as object } });
+    });
+    const rail = { isVisible: true, title: 'IT chăm sóc', body: null, imageUrl: null, ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293', links: [{ label: 'Tra cứu đơn', url: '/orders' }] };
+
+    it('chưa lưu thì configured:false; admin lưu xong khách thấy đúng nội dung', async () => {
+      await prisma.siteContent.deleteMany({ where: { key: 'home.side_rails' } });
+      expect((await api('GET', '/public/site-contents/side-rails')).body.data).toEqual({ configured: false });
+      const body = { left: rail, right: { ...rail, title: 'IT CTV', ctaUrl: '/affiliate', links: [], isVisible: false } };
+      const saved = await api('PUT', '/site-contents/side-rails', { token: admin(), body });
+      expect(saved.status).toBe(200);
+      expect(saved.body.data.value).toEqual(body);
+      expect((await api('GET', '/public/site-contents/side-rails')).body.data).toEqual({ ...body, configured: true });
+      expect((await api('GET', '/site-contents/side-rails', { token: admin() })).body.data.value).toEqual(body);
+    });
+
+    it('chặn: không phải ADMIN; lỗi báo theo đường dẫn', async () => {
+      const body = { left: rail, right: rail };
+      expect((await api('PUT', '/site-contents/side-rails', { body })).status).toBe(401);
+      expect((await api('PUT', '/site-contents/side-rails', { token: token('AFFILIATE'), body })).status).toBe(403);
+      const bad = await api('PUT', '/site-contents/side-rails', { token: admin(), body: { left: rail, right: { ...rail, links: [{ label: 'x', url: 'javascript:alert(1)' }] } } });
+      expect(bad.status).toBe(400);
+      expect(JSON.stringify(bad.body)).toContain('right.links.0.url');
+    });
+  });
+
   describe('tìm kiếm sản phẩm không phân biệt dấu', () => {
     const mk = async (name: string, over: { description?: string; sku?: string; unit?: string; visible?: boolean; categoryId?: string } = {}) => {
       const key = rand();

@@ -82,7 +82,7 @@ export default function BrandStoryPage() {
           <textarea value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={BODY_MAX} rows={7} required />
         </Field>
         <ImageField label="Ảnh (không bắt buộc)" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={1600} aspect="1:1"
-          hint="Ảnh thật của Phúc Vị (cửa hàng, sản phẩm, người làm). Nên dùng ảnh vuông hoặc gần vuông. Bỏ trống thì hiện logo." />
+          hint="Ảnh thật của Phúc Vị (cửa hàng, sản phẩm, người làm). Hiện thành ảnh vuông nhỏ bên trái. Có thể bỏ trống." />
         <div className="ad-grid2 ad-form-balanced">
           <Field label="Chữ trên nút" error={err.ctaLabel} hint="Vd: Tìm hiểu về Phúc Vị. Bỏ trống cả hai ô thì không có nút.">
             <input value={f.ctaLabel} onChange={(e) => set("ctaLabel", e.target.value)} maxLength={40} />

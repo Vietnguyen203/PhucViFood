@@ -18,7 +18,7 @@
 .ad-top { display: none; align-items: center; gap: 12px; padding: 10px 14px; background: var(--color-primary-dark); color: #fff; border-bottom: 1px solid var(--color-line); }
 .ad-content { padding: 22px 26px 60px; } /* tràn hết bề ngang khung nội dung, không giới hạn rộng tối đa */
 .ad-content h1 { font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--color-primary-dark); margin: 0 0 14px; }
-.ad-content h2:where(:not(.ad-brand-story-preview *)) { /* khung xem trước giữ cỡ chữ của trang chủ */  font-size: 17px; font-weight: 700; color: var(--color-primary-dark); margin: 20px 0 8px; }
+.ad-content h2:where(:not(.ad-brand-story-preview *, .ad-rails-preview *)) { /* khung xem trước giữ cỡ chữ của trang chủ */  font-size: 17px; font-weight: 700; color: var(--color-primary-dark); margin: 20px 0 8px; }
 .ad-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .ad-head h1 { margin: 0; }
 
@@ -412,3 +412,20 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 /* Xem trước khối câu chuyện thương hiệu (trang chủ) trong admin. */
 .ad-brand-story-preview { overflow: hidden; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-bg); }
 
+
+/* Dải dọc hai bên trang chủ: hai form cạnh nhau, xem trước đúng bề rộng thật (220px), hai dải cao bằng nhau. */
+.ad-rails-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.ad-rails-grid .ad-card { margin: 0; }
+.ad-rail-links { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 10px; }
+.ad-rail-links legend { padding: 0 4px; font-weight: 600; font-size: 13px; }
+.ad-rail-link-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0 8px; align-items: end; }
+.ad-rail-link-row .ad-btn { margin-bottom: 12px; }
+.ad-rails-preview { display: flex; justify-content: space-between; align-items: stretch; gap: 16px; padding: 20px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-bg); overflow-x: auto; }
+.ad-rails-preview > .home-rail { width: 220px; flex: none; }
+@media (max-width: 1100px) {
+  .ad-rails-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .ad-rail-link-row { grid-template-columns: 1fr; }
+  .ad-rail-link-row .ad-btn { justify-self: start; }
+}

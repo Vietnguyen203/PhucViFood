@@ -6,6 +6,7 @@ import { SectionHeading } from "../components/SectionHeading";
 import { ShortcutCircles } from "../components/ShortcutCircles";
 import { TrustStrip } from "../components/TrustStrip";
 import { HomeBanner } from "../components/HomeBanner";
+import { HomeSideRails } from "../components/HomeSideRails";
 import { VideoSection } from "../components/VideoSection";
 import { HomeIcon } from "../components/Icon";
 import { useRevealOnScroll } from "../components/useRevealOnScroll";
@@ -91,6 +92,25 @@ function ProductsSection() {
   );
 }
 
+/** Số sản phẩm nổi bật tối đa ở trang chủ. */
+const FEATURED_LIMIT = 8;
+
+/** Sản phẩm nổi bật: những sản phẩm admin tick "nổi bật" (đang bán). Không có sản phẩm nào thì ẩn cả khối. */
+function FeaturedSection() {
+  const { data, error } = useAsync((signal) => fetchProducts({ featured: true, pageSize: FEATURED_LIMIT }, signal), [], LIVE);
+  if (error || !data || data.items.length === 0) return null;
+  return (
+    <section className="home-products-wrap is-featured" id="featured" aria-labelledby="featured-title">
+      <div className="home-section">
+        <SectionHeading eyebrow="Phúc Vị gợi ý" title="Sản phẩm nổi bật" id="featured-title" />
+        <div className="home-product-grid">
+          {data.items.map((product) => <ProductCard product={product} key={product.id} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Câu chuyện thương hiệu (admin sửa ở /admin/brand-story). Admin tắt thì không hiện; lỗi mạng thì dùng nội dung mặc định. */
 function BrandStoryBlock() {
   const { data, error } = useAsync((signal) => fetchBrandStory(signal), [], LIVE);
@@ -111,9 +131,11 @@ export default function HomePage() {
         <ShortcutCircles />
         <CreatorSection />
         <VideoSection />
+        <FeaturedSection />
         <ProductsSection />
         <BrandStoryBlock />
       </main>
+      <HomeSideRails startSelector=".home-banner" endSelector="#brand-story" />
       <HomeFooter />
     </div>
   );

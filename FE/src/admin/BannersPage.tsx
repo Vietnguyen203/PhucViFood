@@ -87,7 +87,7 @@ export default function BannersPage() {
                   <tr key={b.id}>
                     <td><img className="ad-banner-thumb" src={b.imageUrl} alt="" /></td>
                     <td><b>{b.title}</b></td>
-                    <td>{b.slot === "MAIN" ? "Khung lớn" : "Ô bên phải"}</td>
+                    <td>{BANNER_SLOT_LABEL[b.slot]}</td>
                     <td className="ad-muted">{b.linkUrl ?? "Chỉ là ảnh"}</td>
                     <td className="num">{b.sortOrder}</td>
                     <td className="ad-muted">{b.startsAt || b.endsAt ? `${b.startsAt ? fmtDateTime(b.startsAt) : "…"} → ${b.endsAt ? fmtDateTime(b.endsAt) : "…"}` : "Không giới hạn"}</td>

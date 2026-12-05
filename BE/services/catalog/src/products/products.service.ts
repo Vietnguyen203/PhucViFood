@@ -26,7 +26,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
   id: p.id, categoryId: p.categoryId, category: categoryView(p.category ?? undefined),
   name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
-  imageUrl: p.imageUrl, stockQuantity: p.stockQuantity, isVisible: p.isVisible,
+  imageUrl: p.imageUrl, stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
 
@@ -57,7 +57,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     super(prisma.product, {
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price', 'stockQuantity'],
-      filterableFields: { categoryId: 'uuid', isVisible: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
+      filterableFields: { categoryId: 'uuid', isVisible: 'boolean', isFeatured: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
       foldedSearchField: 'searchText', // tìm không phân biệt dấu (tên, SKU, slug, quy cách, mô tả)
       softDeleteField: 'deletedAt',
       include: { category: { select: { id: true, name: true, slug: true } } },
@@ -85,7 +85,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
           data: {
             categoryId: dto.categoryId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
             price: BigInt(dto.price), originalPrice: dto.originalPrice === undefined ? null : BigInt(dto.originalPrice),
-            imageUrl: dto.imageUrl, stockQuantity: stock, isVisible: dto.isVisible ?? true,
+            imageUrl: dto.imageUrl, stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false,
           },
           include: this.config.include,
         });
@@ -115,7 +115,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
           categoryId: dto.categoryId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
           price: dto.price === undefined ? undefined : BigInt(dto.price),
           originalPrice: dto.originalPrice === undefined ? undefined : dto.originalPrice === null ? null : BigInt(dto.originalPrice),
-          imageUrl: dto.imageUrl, isVisible: dto.isVisible,
+          imageUrl: dto.imageUrl, isVisible: dto.isVisible, isFeatured: dto.isFeatured,
         },
         include: this.config.include,
       });
@@ -137,7 +137,7 @@ export class PublicProductsService extends PrismaCrudService<ProductWithCategory
     super(prisma.product, {
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price'],
-      filterableFields: { categoryId: 'uuid', price: 'bigint' },
+      filterableFields: { categoryId: 'uuid', price: 'bigint', isFeatured: 'boolean' }, // filter[isFeatured]=true: khối Sản phẩm nổi bật
       foldedSearchField: 'searchText',
       softDeleteField: 'deletedAt',
       baseWhere: PublicProductsService.VISIBLE,

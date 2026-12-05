@@ -12,15 +12,16 @@ function StoryLink({ url, children }: { url: string; children: ReactNode }) {
 
 /**
  * Khối "Câu chuyện thương hiệu" ở trang chủ (cũng dùng làm xem trước trong admin):
- * dải ngang gọn (logo hoặc ảnh nhỏ bên trái, chữ ở giữa, nút bên phải). Chưa có ảnh thì hiện logo.
+ * dải ngang gọn nền kem: ảnh nhỏ bên trái nếu admin tải lên, chữ ở giữa, nút bên phải.
  */
 export function BrandStorySection({ story }: { story: BrandStory }) {
   return (
     <section className="home-brand" id="brand-story" aria-labelledby="brand-story-title">
-      <div className="home-brand-pattern" />
-      <div className={`home-brand-visual${story.imageUrl ? " is-photo" : ""}`}>
-        <img src={story.imageUrl ?? "/images/phuc-vi-logo-official-transparent.png"} alt="" loading="lazy" />
-      </div>
+      {story.imageUrl && (
+        <div className="home-brand-visual">
+          <img src={story.imageUrl} alt="" loading="lazy" />
+        </div>
+      )}
       <div className="home-brand-copy">
         {story.eyebrow && <span>{story.eyebrow}</span>}
         <h2 id="brand-story-title">{story.title}</h2>

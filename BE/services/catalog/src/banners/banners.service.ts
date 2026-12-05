@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
-import { BannerSlotCodec } from '@phucvi/shared-library/contracts';
+import { BannerSlotCodec, type BannerSlot } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import type { Banner } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -71,7 +71,7 @@ export class BannersService extends PrismaCrudService<Banner, CreateBannerDto, U
       where: { isActive: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     });
-    const pick = (slot: 'MAIN' | 'SIDE') => rows.filter((b) => BannerSlotCodec.toName(b.slot) === slot).map((b) => ({ id: b.id, title: b.title, imageUrl: b.imageUrl, linkUrl: b.linkUrl }));
+    const pick = (slot: BannerSlot) => rows.filter((b) => BannerSlotCodec.toName(b.slot) === slot).map((b) => ({ id: b.id, title: b.title, imageUrl: b.imageUrl, linkUrl: b.linkUrl }));
     return { main: pick('MAIN'), side: pick('SIDE') };
   }
 }
