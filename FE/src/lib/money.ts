@@ -38,3 +38,13 @@ export function parseThousands(text: string): number | undefined {
   }
   return NaN;
 }
+
+/** Số tiền rút gọn cho chỗ hẹp (giữa biểu đồ tròn): 850k, 12,3 tr, 1,25 tỷ. Dưới 1.000 thì ghi đủ. */
+export function compactVnd(amount: number): string {
+  const n = Math.round(amount);
+  const short = (v: number, digits: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: digits }).format(v);
+  if (Math.abs(n) >= 1e9) return `${short(n / 1e9, 2)} tỷ`;
+  if (Math.abs(n) >= 1e6) return `${short(n / 1e6, 1)} tr`;
+  if (Math.abs(n) >= 1e3) return `${short(n / 1e3, 0)}k`;
+  return formatVnd(n);
+}

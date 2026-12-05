@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { donutSlices, percent } from "../lib/charts";
+
+/** Một mục của biểu đồ: tên, giá trị và (tùy chọn) dòng phụ như "12 đơn". */
+export interface ChartItem { key: string; name: string; value: number; sub?: string }
+
+/** Màu các lát theo thứ tự, chỉ trộn từ biến màu sẵn có. */
+const SLICE_COLORS = [
+  "var(--color-primary)", "var(--color-accent)", "var(--color-success)", "var(--color-primary-dark)",
+  "color-mix(in srgb, var(--color-primary) 45%, var(--color-surface))", "var(--color-muted)",
+  "color-mix(in srgb, var(--color-accent) 45%, var(--color-surface))",
+];
+
+/**
+ * Biểu đồ tròn rỗng giữa kèm chú thích (giá trị, phần trăm). Mục bằng 0 không vẽ lát nhưng vẫn ghi trong chú thích
+ * để admin thấy đủ các nhóm. Rê chuột lên lát hoặc dòng chú thích để làm nổi.
+ */
+export function DonutChart({ items, label, center, centerSub, format, empty }: {
+  items: ChartItem[]; label: string; center: string; centerSub: string; format: (v: number) => string; empty: string;
+}) {
+  const [hover, setHover] = useState<string | null>(null);
+  const slices = donutSlices(items, (i) => i.value, 90, 90, 86, 54);
+  if (slices.length === 0) return <p className="ad-muted">{empty}</p>;
+  const colorOf = (key: string) => SLICE_COLORS[items.findIndex((i) => i.key === key) % SLICE_COLORS.length];
+  const shareOf = (key: string) => slices.find((s) => s.item.key === key)?.share ?? 0;
+  return (
+    <div className="pt-donut">
+      <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label={`${label}: ${slices.map((s) => `${s.item.name} ${percent(s.share)}`).join(", ")}`}>
+        {slices.map((s) => (
+          <path key={s.item.key} d={s.path} style={{ fill: colorOf(s.item.key), opacity: hover && hover !== s.item.key ? 0.35 : 1 }} stroke="var(--color-surface)" strokeWidth={2}
+            onPointerEnter={() => setHover(s.item.key)} onPointerLeave={() => setHover(null)}>
+            <title>{`${s.item.name}: ${format(s.value)} (${percent(s.share)})`}</title>
+          </path>
+        ))}
+        <text x="90" y="88" textAnchor="middle" className="pt-donut-total ad-donut-total">{center}</text>
+        <text x="90" y="108" textAnchor="middle" className="pt-axis">{centerSub}</text>
+      </svg>
+      <ul className="pt-donut-legend">
+        {items.map((i) => (
+          <li key={i.key} className={`${hover === i.key ? "is-hover" : ""}${i.value > 0 ? "" : " is-zero"}`} onPointerEnter={() => setHover(i.key)} onPointerLeave={() => setHover(null)}>
+            <i style={{ background: i.value > 0 ? colorOf(i.key) : "var(--color-line)" }} />
+            <span>{i.name}{i.sub && <small className="ad-donut-sub">{i.sub}</small>}</span>
+            <b>{format(i.value)}</b>
+            <small>{i.value > 0 ? percent(shareOf(i.key)) : "0%"}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Biểu đồ cột nằm ngang một chuỗi số (tên dài vẫn đọc được), xếp sẵn theo thứ tự truyền vào. */
+export function HBarChart({ items, label, format, empty }: { items: ChartItem[]; label: string; format: (v: number) => string; empty: string }) {
+  if (items.length === 0) return <p className="ad-muted">{empty}</p>;
+  const top = Math.max(1, ...items.map((i) => i.value));
+  return (
+    <ol className="pt-bars" aria-label={label}>
+      {items.map((i) => (
+        <li key={i.key}>
+          <div className="pt-bars-head">
+            <span className="pt-bars-name" title={i.name}>{i.name}</span>
+            {i.sub && <small className="ad-muted ad-hbar-sub">{i.sub}</small>}
+          </div>
+          <div className="pt-bars-row" role="img" aria-label={`${i.name}: ${format(i.value)}${i.sub ? `, ${i.sub}` : ""}`}>
+            <span className="pt-bars-fill is-views" style={{ width: `${i.value > 0 ? Math.max(2, (i.value / top) * 85) : 0}%` }} />
+            <b>{format(i.value)}</b>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

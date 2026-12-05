@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMoney, parseThousands } from './money';
+import { compactVnd, formatVnd, parseMoney, parseThousands } from './money';
 
 describe('đọc số tiền người dùng gõ', () => {
   it('các cách viết quen thuộc cho cùng một số', () => {
@@ -34,5 +34,14 @@ describe('giá bán gõ theo nghìn đồng', () => {
     expect(parseThousands('')).toBeUndefined();
     expect(parseThousands('   ')).toBeUndefined();
     for (const v of ['abc', '-5', '12,5', '1e6', '33.9']) expect(parseThousands(v), v).toBeNaN();
+  });
+});
+
+describe('compactVnd', () => {
+  it('rút gọn theo k, tr, tỷ', () => {
+    expect(compactVnd(500)).toBe(formatVnd(500));
+    expect(compactVnd(850_000)).toBe('850k');
+    expect(compactVnd(12_345_678)).toBe('12,3 tr');
+    expect(compactVnd(1_250_000_000)).toBe('1,25 tỷ');
   });
 });

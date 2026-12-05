@@ -429,3 +429,11 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
   .ad-rail-link-row { grid-template-columns: 1fr; }
   .ad-rail-link-row .ad-btn { justify-self: start; }
 }
+
+/* Biểu đồ trang Báo cáo (dùng chung khung pt-donut / pt-bars của khu CTV) */
+.ad-donut-total { font-size: 20px; }
+.ad-donut-sub { display: block; color: var(--color-muted); font-size: 12px; }
+.pt-donut-legend li.is-zero { color: var(--color-muted); }
+.ad-hbar-sub { flex: none; margin-left: auto; white-space: nowrap; }
+.ad-chart-card { min-width: 0; }
+.ad-chart-card h2 { margin-top: 0; }
