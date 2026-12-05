@@ -411,4 +411,4 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 
 /* Xem trước khối câu chuyện thương hiệu (trang chủ) trong admin. */
 .ad-brand-story-preview { overflow: hidden; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-bg); }
-.ad-brand-story-preview .home-story { padding-top: 40px; padding-bottom: 40px; }
+

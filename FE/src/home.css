@@ -484,69 +484,89 @@
   font-size: 14px;
   font-weight: 700;
 }
-.home-story {
-  display: grid;
-  gap: 42px;
-  padding: 76px 18px;
-  background: var(--color-bg);
+/* Câu chuyện thương hiệu: dải ngang gọn cùng cỡ với dải mời làm CTV trước đây. */
+.home-brand {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  overflow: hidden;
+  padding: 48px 22px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+  text-align: center;
 }
-.home-story-visual {
-  height: 390px;
+.home-brand-pattern {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10.2%, transparent) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+.home-brand-visual,
+.home-brand-copy,
+.home-brand-action {
   position: relative;
 }
-.home-story-visual > img {
-  width: 91%;
+.home-brand-visual {
+  width: 86px;
+  height: 86px;
+  flex: none;
+}
+.home-brand-visual > img {
+  width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 0 42px 0 42px;
-}
-/* Chưa có ảnh: khung nền thương hiệu với logo ở giữa (không dùng ảnh minh họa không phải của Phúc Vị). */
-.home-story-visual.is-logo {
-  height: 220px; /* khung logo không cần cao như ảnh thật khi xếp chồng trên màn hẹp */
-  display: grid;
-  place-items: center;
-  width: 91%;
-  border-radius: 0 42px 0 42px;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-}
-.home-story-visual.is-logo > img {
-  width: 46%;
-  height: auto;
-  max-height: 70%;
   object-fit: contain;
-  border-radius: 0;
 }
-.home-story-copy > p + p {
-  margin-top: 12px;
+.home-brand-visual.is-photo > img {
+  object-fit: cover;
+  border-radius: 14px;
 }
-.home-story-copy > span {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 18px;
-  background: #f5dfdb;
-  color: var(--color-primary);
+.home-brand-copy > span {
+  color: #f0ce77;
   font-size: 13px;
   font-weight: 700;
 }
-.home-story-copy h2 {
-  margin: 13px 0 17px;
-  color: var(--color-primary-dark);
-  font: 700 34px/1.15 "Be Vietnam Pro";
+.home-brand-copy h2 {
+  margin: 8px 0 10px;
+  font: 700 30px/1.15 "Be Vietnam Pro";
 }
-.home-story-copy > p {
-  color: #7c6763;
+.home-brand-copy > p {
+  max-width: 640px;
+  margin: 0 auto;
+  color: #dfc9c8;
   font-size: 14px;
-  line-height: 1.85;
+  line-height: 1.7;
 }
-.home-story-copy > a {
+.home-brand-copy > p + p {
+  margin-top: 8px;
+}
+.home-brand-action a {
+  height: 46px;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: max-content;
-  margin-top: 22px;
-  color: var(--color-primary);
-  font-size: 14px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
+  font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+}
+.home-brand-action a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* Điện thoại: gọn hơn để không chiếm cả màn hình; logo ẩn vì chân trang ngay dưới đã có. */
+@media (max-width: 599px) {
+  .home-brand { gap: 12px; padding: 32px 18px; }
+  .home-brand-visual:not(.is-photo) { display: none; }
+  .home-brand-visual.is-photo { width: 72px; height: 72px; }
+  .home-brand-copy > span { font-size: 12px; }
+  .home-brand-copy h2 { margin: 6px 0 8px; font-size: 22px; line-height: 1.2; }
+  .home-brand-copy > p { font-size: 13px; line-height: 1.6; }
+  .home-brand-action a { height: 40px; padding: 0 16px; }
 }
 .home-article-grid {
   display: grid;
@@ -739,15 +759,6 @@
   .home-section {
     padding: 90px 30px;
   }
-  .home-story {
-    padding: 90px 35px;
-  }
-  .home-story-visual {
-    height: 510px;
-  }
-  .home-story-visual.is-logo {
-    height: 300px;
-  }
   .home-article-grid {
     grid-template-columns: repeat(3, 1fr);
     gap: 15px;
@@ -852,21 +863,6 @@
   }
   .home-product-info h3 {
     font-size: 16px;
-  }
-  .home-story {
-    grid-template-columns: 1.08fr 0.92fr;
-    align-items: center;
-    gap: 8%;
-    padding: 105px max(35px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
-  }
-  .home-story-visual.is-logo {
-    height: 510px;
-  }
-  .home-story-copy h2 {
-    font-size: 44px;
-  }
-  .home-story-copy > p {
-    font-size: 15px;
   }
   .home-article-grid {
     gap: 22px;
@@ -1152,5 +1148,15 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-header .home-logo img { transition: transform 0.25s ease; transform-origin: left center; }
 .home-header.is-scrolled .home-logo img { transform: scale(0.85); }
 @media (min-width: 900px) {
+  .home-brand {
+    display: grid;
+    grid-template-columns: 90px 1fr auto;
+    gap: 28px;
+    padding: 50px max(40px, calc(((100vw / var(--store-zoom, 1)) - 1180px)/2));
+    text-align: left;
+  }
+  .home-brand-visual { width: 90px; height: 90px; }
+  .home-brand-copy h2 { font-size: 34px; }
+  .home-brand-copy > p { margin: 0; max-width: 720px; }
   .home-header.is-scrolled { height: 66px; }
 }
