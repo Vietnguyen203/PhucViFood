@@ -4,6 +4,9 @@ import { DEFAULT_SIDE_RAILS, fetchSideRails, railTarget, type SideRail } from ".
 import { LIVE, useAsync } from "../lib/useAsync";
 import { HomeIcon } from "./Icon";
 
+/** Ảnh nền của khối chữ mỗi bên (trái: Chăm sóc khách hàng, phải: Đăng ký CTV); ảnh admin tải lên thì thay cả dải như cũ. */
+const RAIL_PHOTOS = { left: "/images/rail-support.webp", right: "/images/rail-partner.webp" } as const;
+
 /** Khoảng cách từ mép trên màn hình (dưới đầu trang dính) tới dải. */
 const TOP_GAP = 96;
 
@@ -18,7 +21,8 @@ function RailLink({ url, className, children, label }: { url: string | null; cla
 
 /**
  * Một dải dọc (dùng ở trang chủ và phần xem trước trong admin).
- * Có ảnh: cả dải là ảnh, bấm ra đích của nút. Không ảnh: khối chữ (biểu tượng, tiêu đề, mô tả, nút, các link).
+ * Có ảnh: cả dải là ảnh, bấm ra đích của nút. Không ảnh: khối chữ (biểu tượng, tiêu đề, mô tả, nút, các link) ; ảnh cố định
+ * của từng bên chiếm phần trống phía trên (co giãn theo độ dài chữ), chữ nằm dưới trên nền đỏ đậm để đủ tương phản.
  */
 export function SideRailCard({ rail, side }: { rail: SideRail; side: "left" | "right" }) {
   if (rail.imageUrl) {
@@ -29,18 +33,21 @@ export function SideRailCard({ rail, side }: { rail: SideRail; side: "left" | "r
     );
   }
   return (
-    <div className={`home-rail-box home-rail-card${side === "right" ? " is-partner" : ""}`}>
-      <span className="home-rail-icon"><HomeIcon name={side === "left" ? "phone" : "wallet"} size={22} /></span>
-      <h2>{rail.title}</h2>
-      {rail.body && <p>{rail.body}</p>}
-      {rail.ctaLabel && rail.ctaUrl && (
-        <RailLink url={rail.ctaUrl} className="home-rail-btn">{rail.ctaLabel}{railTarget(rail.ctaUrl).kind !== "tel" && <HomeIcon name="arrow" size={15} />}</RailLink>
-      )}
-      {rail.links.length > 0 && (
-        <ul>
-          {rail.links.map((l, i) => <li key={i}><RailLink url={l.url}>{l.label}</RailLink></li>)}
-        </ul>
-      )}
+    <div className={`home-rail-box home-rail-card has-photo${side === "right" ? " is-partner" : ""}`}>
+      <span className="home-rail-photo" aria-hidden="true" style={{ backgroundImage: `url(${RAIL_PHOTOS[side]})` }} />
+      <div className="home-rail-body">
+        <span className="home-rail-icon"><HomeIcon name={side === "left" ? "phone" : "wallet"} size={22} /></span>
+        <h2>{rail.title}</h2>
+        {rail.body && <p>{rail.body}</p>}
+        {rail.ctaLabel && rail.ctaUrl && (
+          <RailLink url={rail.ctaUrl} className="home-rail-btn">{rail.ctaLabel}{railTarget(rail.ctaUrl).kind !== "tel" && <HomeIcon name="arrow" size={15} />}</RailLink>
+        )}
+        {rail.links.length > 0 && (
+          <ul>
+            {rail.links.map((l, i) => <li key={i}><RailLink url={l.url}>{l.label}</RailLink></li>)}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

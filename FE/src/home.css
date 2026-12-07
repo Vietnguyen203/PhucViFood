@@ -1245,3 +1245,16 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-rail-card ul a, .home-rail-card ul div { color: var(--color-primary-dark); font-size: 13px; font-weight: 600; text-decoration: none; }
 .is-partner ul a, .is-partner ul div { color: #fff; }
 .home-rail-card ul a:hover { text-decoration: underline; }
+/* Có ảnh nền: ảnh lấp phần trống phía trên (dải luôn cao bằng nhau nên dải ít chữ thấy nhiều ảnh hơn), mờ dần xuống
+   phần chữ trên nền đỏ đậm nên chữ trắng luôn đọc được. */
+.home-rail-card.has-photo { justify-content: flex-start; gap: 0; padding: 0; border-color: transparent; background: var(--color-primary-dark); color: #fff; }
+.home-rail-photo { position: relative; flex: 1 1 0; min-height: 150px; width: 100%; background: center 30% / cover no-repeat; }
+.is-partner .home-rail-photo { background-position: center 62%; }
+.home-rail-photo::after { content: ""; position: absolute; inset: auto 0 0; height: 72px; background: linear-gradient(to bottom, transparent, var(--color-primary-dark)); }
+.home-rail-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; margin-top: -24px; padding: 0 16px 22px; }
+.has-photo h2 { color: #fff; }
+.has-photo p { color: color-mix(in srgb, #fff 85%, var(--color-primary)); }
+.has-photo ul { border-top-color: color-mix(in srgb, #fff 20%, transparent); }
+.has-photo ul a, .has-photo ul div { color: #fff; }
+.has-photo:not(.is-partner) .home-rail-btn { background: #fff; color: var(--color-primary-dark); }
+.has-photo:not(.is-partner) .home-rail-btn:hover { background: #f5dfdb; }
