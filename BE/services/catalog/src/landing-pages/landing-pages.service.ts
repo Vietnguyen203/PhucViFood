@@ -6,7 +6,7 @@ import { slugify } from '@phucvi/shared-library/utils';
 import type { LandingPage, Prisma } from '../../generated/client';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
-import { PublicProductsService, toPublicProductView } from '../products/products.service';
+import { PRODUCT_INCLUDE, PublicProductsService, toPublicProductView } from '../products/products.service';
 import { parseLandingBlocks, type LandingBlock } from './blocks';
 import type { CreateLandingPageDto, UpdateLandingPageDto } from './dto';
 
@@ -107,7 +107,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
 
   /** Sản phẩm chọn tay giữ thứ tự admin xếp (bỏ sản phẩm đã ẩn, xóa); không có thì lấy mới nhất trong danh mục. */
   private async productsFor(b: Extract<LandingBlock, { type: 'products' }>) {
-    const include = { category: { select: { id: true, name: true, slug: true } } } as const;
+    const include = PRODUCT_INCLUDE;
     const visible = { deletedAt: null, ...PublicProductsService.VISIBLE };
     if (b.productSlugs?.length) {
       const rows = await this.prisma.product.findMany({ where: { slug: { in: b.productSlugs }, ...visible }, include });

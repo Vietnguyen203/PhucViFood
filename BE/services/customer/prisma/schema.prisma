@@ -50,6 +50,25 @@ model ExportLog {
   @@schema("customer")
 }
 
+// Khách để lại SĐT ở trang chủ để được gọi tư vấn (chưa chắc đã là khách mua hàng nên không gắn vào bảng customers).
+model ConsultationRequest {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  phone       String // +84xxxxxxxxx
+  note        String? // khách ghi thêm (tối đa 300 ký tự)
+  sourcePath  String?   @map("source_path") // trang khách gửi, vd "/"
+  status      Int       @default(1) @db.SmallInt // ConsultationStatusCode: 1 NEW, 2 CONTACTED, 3 SPAM
+  adminNote   String?   @map("admin_note")
+  handledBy   String?   @map("handled_by") @db.Uuid // user.users.id của admin cập nhật gần nhất
+  handledAt   DateTime? @map("handled_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("consultation_requests")
+  @@schema("customer")
+}
+
 // Ngưỡng phân loại khách (VIP, quen, hoạt động, sắp rời...).
 model Setting {
   id          String   @id @default(uuid(7)) @db.Uuid

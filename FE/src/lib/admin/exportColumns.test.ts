@@ -24,7 +24,7 @@ const affiliate: AdminAffiliate = {
 };
 const product: AdminProduct = {
   id: 'p1', categoryId: null, category: null, name: 'Miến gà', slug: 'mien-ga', sku: null, description: null, unit: 'thùng', price: 500_000, originalPrice: null,
-  discountPercent: null, imageUrl: null, stockQuantity: 12, isVisible: true, isFeatured: false, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+  discountPercent: null, imageUrl: null, stockQuantity: 12, isVisible: true, isFeatured: false, isCombo: false, comboItems: [], createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
 };
 const request: PayoutRequest = {
   id: 'r1', affiliateId: 'a1', amount: 113_000, status: 'REJECTED', note: null, bank: { name: 'VCB', accountNo: '001', accountHolder: 'A' },

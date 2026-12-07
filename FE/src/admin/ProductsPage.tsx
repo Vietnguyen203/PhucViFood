@@ -3,6 +3,7 @@ import { formatVnd, parseMoney, parseThousands } from "../lib/money";
 import { discountProblem, originalFromDiscount, parsePercent } from "../lib/admin/pricing";
 import { STOCK_REASON_LABEL, type AdminCategory, type AdminProduct, type StockMovement } from "../lib/admin/types";
 import { ApiError } from "../lib/api";
+import { comboDraftProblem, comboRetailTotal, comboSummary, type ComboDraftLine } from "../lib/combo";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { ImageField } from "./ImageField";
@@ -11,11 +12,11 @@ import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true, isFeatured: false };
+const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured };
+  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -34,6 +35,40 @@ function NoteInput({ note, ...props }: React.InputHTMLAttributes<HTMLInputElemen
 /** Số nguyên không âm từ ô nhập; rỗng → undefined, không hợp lệ → NaN (để backend báo lỗi rõ ràng thay vì gửi sai). */
 const intOrUndef = parseMoney;
 
+/** Danh sách món trong combo: chọn sản phẩm thường (không chọn combo khác) và số lượng; hiện tổng giá lẻ để đặt giá combo. */
+function ComboItemsEditor({ selfId, lines, onChange, error }: { selfId?: string; lines: ComboDraftLine[]; onChange: (v: ComboDraftLine[]) => void; error?: string }) {
+  const options = useList<AdminProduct>("/products", { pageSize: 100, sort: "name", filters: { isCombo: "false" } });
+  const products = (options.data?.items ?? []).filter((p) => p.id !== selfId);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const filled = lines.filter((l) => l.productId);
+  const total = comboRetailTotal(filled, (id) => byId.get(id)?.price);
+  const update = (i: number, patch: Partial<ComboDraftLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  return (
+    <fieldset className="ad-combo">
+      <legend>Món trong combo *</legend>
+      {options.error ? <ErrorBox error={options.error} onRetry={options.reload} /> : options.loading && !options.data ? <p className="ad-muted">Đang tải danh sách sản phẩm...</p> : null}
+      {lines.map((l, i) => (
+        <div className="ad-combo-row" key={i}>
+          <select aria-label={`Món thứ ${i + 1}`} value={l.productId} onChange={(e) => update(i, { productId: e.target.value })}>
+            <option value="">Chọn sản phẩm</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id} disabled={p.id !== l.productId && lines.some((x) => x.productId === p.id)}>
+                {p.name}{p.unit ? ` (${p.unit})` : ""} · {formatVnd(p.price)}
+              </option>
+            ))}
+            {l.productId && !byId.has(l.productId) && <option value={l.productId}>Sản phẩm đã xóa hoặc không còn chọn được</option>}
+          </select>
+          <input aria-label={`Số lượng món thứ ${i + 1}`} value={l.quantity} onChange={(e) => update(i, { quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" maxLength={2} />
+          <IconButton icon="trash" label={`Bỏ món thứ ${i + 1}`} tone="danger" onClick={() => onChange(lines.filter((_, j) => j !== i))} />
+        </div>
+      ))}
+      <button type="button" className="ad-btn" onClick={() => onChange([...lines, { productId: "", quantity: "1" }])} disabled={lines.length >= 20}>+ Thêm món</button>
+      {total !== null && <p className="ad-info">Tổng giá lẻ các món: <b>{formatVnd(total)}</b>. Giá bán combo đặt ở ô "Giá bán" phía trên.</p>}
+      {error && <p className="ad-error" role="alert">{error}</p>}
+    </fieldset>
+  );
+}
+
 function ProductForm({ product, categories, showStock, onClose, onSaved }: { product?: AdminProduct; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
   const [f, setF] = useState<Form>(product ? toForm(product) : EMPTY);
@@ -44,6 +79,8 @@ function ProductForm({ product, categories, showStock, onClose, onSaved }: { pro
         const price = parseThousands(f.price);
         const problem = discountProblem(f.discount);
         if (problem) throw new ApiError(400, "VALIDATION_FAILED", problem, [{ field: "originalPrice", messages: [problem] }]); // hiện ngay dưới ô Giảm giá
+        const comboProblem = f.isCombo ? comboDraftProblem(f.comboLines) : null;
+        if (comboProblem) throw new ApiError(400, "VALIDATION_FAILED", comboProblem, [{ field: "comboItems", messages: [comboProblem] }]);
         const pct = parsePercent(f.discount);
         // Không đổi giá bán và % giảm thì giữ nguyên giá gốc đã lưu (tránh lệch do làm tròn); ngược lại tính lại từ % giảm.
         const untouched = !!product && f.price === toForm(product).price && f.discount === toForm(product).discount;
@@ -58,6 +95,9 @@ function ProductForm({ product, categories, showStock, onClose, onSaved }: { pro
           // Sửa: bỏ trống ảnh nghĩa là gỡ ảnh (gửi null); tạo mới thì bỏ qua trường.
           imageUrl: f.imageUrl.trim() || (product ? null : undefined),
         };
+        // Combo: gửi đủ danh sách món (thay toàn bộ). Tắt combo: backend tự xóa danh sách món.
+        body.isCombo = f.isCombo;
+        if (f.isCombo) body.comboItems = f.comboLines.filter((l) => l.productId).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) }));
         if (!product) body.stockQuantity = intOrUndef(f.stockQuantity) ?? 0;
         if (product) await adm(`/products/${product.id}`, { method: "PATCH", body });
         else await adm("/products", { method: "POST", body });
@@ -91,6 +131,10 @@ function ProductForm({ product, categories, showStock, onClose, onSaved }: { pro
           <ImageField value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" />
           <Field label="Mô tả" error={err.description}><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} /></Field>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
+          <label className="ad-check"><input type="checkbox" checked={f.isCombo}
+            onChange={(e) => setF((x) => ({ ...x, isCombo: e.target.checked, comboLines: e.target.checked && !x.comboLines.length ? [{ productId: "", quantity: "1" }] : x.comboLines }))} />
+            Đây là combo / set quà (hiện ở khối "Set quà &amp; combo" trang chủ)</label>
+          {f.isCombo && <ComboItemsEditor selfId={product?.id} lines={f.comboLines} onChange={(v) => set("comboLines", v)} error={err.comboItems} />}
           <label className="ad-check"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
           {product && showStock && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
         </>
@@ -153,14 +197,14 @@ function MovementsModal({ product, onClose }: { product: AdminProduct; onClose: 
 
 export default function ProductsPage() {
   const { adm } = useAdmin();
-  const fl = useListFilters({ q: "", categoryId: "", isVisible: "", isFeatured: "", lowStock: "" });
+  const fl = useListFilters({ q: "", categoryId: "", isVisible: "", isFeatured: "", isCombo: "", lowStock: "" });
   // Đang tắt quản lý tồn kho (Cấu hình bán hàng) thì ẩn mọi chỗ về tồn kho; chưa biết thì vẫn hiện.
   const showStock = useStockTracking() !== false;
   const cats = useList<AdminCategory>("/categories", { pageSize: 100, sort: "sortOrder" });
   const categories = cats.data?.items ?? [];
   const query = {
     sort: fl.sort ?? "-createdAt", q: fl.applied.q,
-    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, isFeatured: fl.applied.isFeatured, stockQuantity: showStock && fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
+    filters: { categoryId: fl.applied.categoryId, isVisible: fl.applied.isVisible, isFeatured: fl.applied.isFeatured, isCombo: fl.applied.isCombo, stockQuantity: showStock && fl.applied.lowStock ? { lte: fl.applied.lowStock } : undefined },
   };
   const list = useList<AdminProduct>("/products", { ...query, page: fl.page, pageSize: fl.pageSize });
   const act = useAction(list.reload);
@@ -196,6 +240,11 @@ export default function ProductsPage() {
             <option value="">Tất cả</option><option value="true">Nổi bật</option><option value="false">Không nổi bật</option>
           </select>
         </Field>
+        <Field label="Loại">
+          <select value={fl.filters.isCombo} onChange={(e) => fl.applyNow({ isCombo: e.target.value })}>
+            <option value="">Tất cả</option><option value="false">Sản phẩm lẻ</option><option value="true">Combo / set quà</option>
+          </select>
+        </Field>
         {showStock && <Field label="Tồn kho tối đa"><input value={fl.filters.lowStock} onChange={(e) => fl.setField("lowStock", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hàng sắp hết, vd 10" title="Chỉ hiện sản phẩm có tồn kho không quá số này" /></Field>}
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
@@ -213,11 +262,11 @@ export default function ProductsPage() {
               {list.data.items.map((p) => (
                 <tr key={p.id}>
                   <td>{p.imageUrl ? <img className="ad-thumb" src={p.imageUrl} alt="" /> : <div className="ad-thumb" />}</td>
-                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div></td>
+                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}</td>
                   <td>{p.category?.name ?? "—"}</td>
                   <td>{formatVnd(p.price)}{p.originalPrice ? <div className="ad-muted"><s>{formatVnd(p.originalPrice)}</s> −{p.discountPercent}%</div> : null}</td>
                   {showStock && <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>}
-                  <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}</td>
+                  <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}{p.isCombo && <div style={{ marginTop: 4 }}><Badge tone="blue">Combo</Badge></div>}</td>
                   <td className="actions">
                     <div className="ad-row-actions">
                       <IconButton icon="edit" label="Sửa sản phẩm" onClick={() => setEdit(p)} />

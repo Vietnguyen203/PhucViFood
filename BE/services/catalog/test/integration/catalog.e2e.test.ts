@@ -161,6 +161,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     else await prisma.siteContent.deleteMany({ where: { key: STOCK_TRACKING_KEY } });
     rmSync(UPLOAD_DIR, { recursive: true, force: true });
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.stock_movements WHERE product_id IN (SELECT id FROM catalog.products WHERE slug LIKE 'it-%')`);
+    await prisma.$executeRawUnsafe(`DELETE FROM catalog.product_combo_items WHERE product_id IN (SELECT id FROM catalog.products WHERE slug LIKE 'it-%')`);
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.products WHERE slug LIKE 'it-%'`);
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.categories WHERE slug LIKE 'it-%'`);
     await prisma.$executeRawUnsafe(`DELETE FROM catalog.inbox_events WHERE message_id = ANY($1::uuid[])`, publishedEventIds);
@@ -590,6 +591,61 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(JSON.stringify(half.body)).toContain('ctaUrl');
       expect((await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, ctaUrl: 'javascript:alert(1)' } })).status).toBe(400);
       expect((await api('PUT', '/site-contents/brand-story', { token: admin(), body: { ...story, body: '' } })).status).toBe(400);
+    });
+  });
+
+  describe('Combo / set quà', () => {
+    it('admin tạo combo kèm món; khách thấy món bên trong và lọc filter[isCombo]=true', async () => {
+      const t = admin();
+      const cat = await dbCategory();
+      const a = await dbProduct({ categoryId: cat.id });
+      const b = await dbProduct({ categoryId: cat.id });
+      const created = await api('POST', '/products', { token: t, body: { name: `IT combo ${rand(5)}`, price: 150000, categoryId: cat.id, isCombo: true, comboItems: [{ productId: b.id, quantity: 2 }, { productId: a.id, quantity: 1 }] } });
+      expect(created.status).toBe(201);
+      const combo = created.body.data;
+      expect(combo.isCombo).toBe(true);
+      expect(combo.comboItems.map((i: any) => [i.productId, i.quantity])).toEqual([[b.id, 2], [a.id, 1]]); // giữ thứ tự gửi lên
+
+      const pub = (await api('GET', `/public/products/${combo.slug}`)).body.data;
+      expect(pub.isCombo).toBe(true);
+      expect(pub.comboItems[0]).toMatchObject({ productId: b.id, quantity: 2, slug: b.slug });
+      const comboIds = ((await api('GET', '/public/products?filter[isCombo]=true&pageSize=100')).body.data as any[]).map((p) => p.id);
+      expect(comboIds).toContain(combo.id);
+      expect(comboIds).not.toContain(a.id);
+
+      // Món bị ẩn: khách vẫn thấy tên nhưng không có slug (không dẫn tới trang 404).
+      await api('PATCH', `/products/${a.id}`, { token: t, body: { isVisible: false } });
+      expect((await api('GET', `/public/products/${combo.slug}`)).body.data.comboItems[1].slug).toBeNull();
+
+      // Sửa: gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên.
+      const kept = await api('PATCH', `/products/${combo.id}`, { token: t, body: { price: 140000 } });
+      expect(kept.body.data.comboItems).toHaveLength(2);
+      const replaced = await api('PATCH', `/products/${combo.id}`, { token: t, body: { comboItems: [{ productId: a.id, quantity: 3 }] } });
+      expect(replaced.body.data.comboItems.map((i: any) => [i.productId, i.quantity])).toEqual([[a.id, 3]]);
+      // Tắt combo thì danh sách món bị xóa.
+      const off = await api('PATCH', `/products/${combo.id}`, { token: t, body: { isCombo: false } });
+      expect(off.body.data).toMatchObject({ isCombo: false, comboItems: [] });
+    });
+
+    it('từ chối combo sai: không món, trùng món, chứa chính nó, lồng combo, sản phẩm thường có món', async () => {
+      const t = admin();
+      const cat = await dbCategory();
+      const a = await dbProduct({ categoryId: cat.id });
+      const name = () => `IT combo lỗi ${rand(5)}`;
+      const post = (body: object) => api('POST', '/products', { token: t, body: { name: name(), price: 1000, categoryId: cat.id, ...body } });
+      expect((await post({ isCombo: true })).status).toBe(400);
+      expect((await post({ isCombo: true, comboItems: [] })).status).toBe(400);
+      expect((await post({ isCombo: true, comboItems: [{ productId: a.id, quantity: 1 }, { productId: a.id, quantity: 2 }] })).status).toBe(400);
+      expect((await post({ isCombo: true, comboItems: [{ productId: a.id, quantity: 0 }] })).status).toBe(400);
+      expect((await post({ comboItems: [{ productId: a.id, quantity: 1 }] })).status).toBe(400);
+      expect((await post({ isCombo: true, comboItems: [{ productId: '0190a000-0000-7000-8000-000000000000', quantity: 1 }] })).status).toBe(400);
+
+      const combo = (await post({ isCombo: true, comboItems: [{ productId: a.id, quantity: 1 }] })).body.data;
+      expect((await post({ isCombo: true, comboItems: [{ productId: combo.id, quantity: 1 }] })).status).toBe(400); // lồng combo
+      expect((await api('PATCH', `/products/${combo.id}`, { token: t, body: { comboItems: [{ productId: combo.id, quantity: 1 }] } })).status).toBe(400);
+      // Món đang nằm trong combo thì không thể thành combo.
+      const b = await dbProduct({ categoryId: cat.id });
+      expect((await api('PATCH', `/products/${a.id}`, { token: t, body: { isCombo: true, comboItems: [{ productId: b.id, quantity: 1 }] } })).status).toBe(400);
     });
   });
 

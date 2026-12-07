@@ -171,11 +171,15 @@ model Product {
   isVisible     Boolean   @default(true) @map("is_visible")
   /// Admin tick để đưa vào khối "Sản phẩm nổi bật" ở trang chủ (khối chỉ hiện khi có ít nhất một sản phẩm nổi bật đang bán).
   isFeatured    Boolean   @default(false) @map("is_featured")
+  /// Combo / set quà: một sản phẩm bán theo giá và tồn kho riêng, kèm danh sách món bên trong (combo_items) để khách biết set gồm gì.
+  isCombo       Boolean   @default(false) @map("is_combo")
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   category      Category? @relation(fields: [categoryId], references: [id])
   movements     StockMovement[]
+  comboItems    ProductComboItem[] @relation("ComboItems")
+  inCombos      ProductComboItem[] @relation("ComboMember")
 
   @@index([categoryId])
   @@index([isVisible, deletedAt])
@@ -229,5 +233,21 @@ model OutboxEvent {
   nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
 
   @@map("outbox_events")
+  @@schema("catalog")
+}
+
+/// Món trong một combo (chỉ để hiển thị "set gồm gì"; giá và tồn kho tính theo chính combo).
+model ProductComboItem {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  comboId   String  @map("combo_id") @db.Uuid
+  productId String  @map("product_id") @db.Uuid
+  quantity  Int
+  sortOrder Int     @default(0) @map("sort_order")
+  combo     Product @relation("ComboItems", fields: [comboId], references: [id], onDelete: Cascade)
+  product   Product @relation("ComboMember", fields: [productId], references: [id])
+
+  @@unique([comboId, productId])
+  @@index([productId])
+  @@map("product_combo_items")
   @@schema("catalog")
 }

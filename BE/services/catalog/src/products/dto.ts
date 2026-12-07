@@ -1,8 +1,18 @@
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { IsImageRef, IsSlug, trim, trimLower } from '../common/validators';
 
 const MAX_PRICE = 1_000_000_000; // 1 tỷ VND cho một sản phẩm là đủ rộng và an toàn trong JSON
+/** Một món trong combo. */
+export class ComboItemDto {
+  @IsUUID()
+  productId!: string;
+
+  @IsInt() @Min(1) @Max(99)
+  quantity!: number;
+}
+
+const MAX_COMBO_ITEMS = 20;
 const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
 
 export class CreateProductDto {
@@ -48,6 +58,14 @@ export class CreateProductDto {
   /** Đưa vào khối "Sản phẩm nổi bật" ở trang chủ. */
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
+
+  /** Combo / set quà: bật thì phải kèm comboItems (ít nhất 1 món). Tắt thì danh sách món bị xóa. */
+  @IsOptional() @IsBoolean()
+  isCombo?: boolean;
+
+  /** Món trong combo, theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_COMBO_ITEMS) @ValidateNested({ each: true }) @Type(() => ComboItemDto)
+  comboItems?: ComboItemDto[];
 }
 
 /** Không có stockQuantity: tồn kho chỉ đổi qua sổ cái (điều chỉnh, giữ hàng, trả hàng). */
@@ -86,4 +104,12 @@ export class UpdateProductDto {
   /** Đưa vào khối "Sản phẩm nổi bật" ở trang chủ. */
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
+
+  /** Combo / set quà: bật thì phải kèm comboItems (ít nhất 1 món). Tắt thì danh sách món bị xóa. */
+  @IsOptional() @IsBoolean()
+  isCombo?: boolean;
+
+  /** Món trong combo, theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_COMBO_ITEMS) @ValidateNested({ each: true }) @Type(() => ComboItemDto)
+  comboItems?: ComboItemDto[];
 }

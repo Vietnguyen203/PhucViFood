@@ -11,7 +11,7 @@ Tài liệu mô tả database cho bản DEMO. Nguồn sự thật là các file 
 | user | `user_db` | `user` | Tài khoản đăng nhập, refresh token |
 | catalog | `catalog_db` | `catalog` | Danh mục, sản phẩm, tồn kho |
 | ordering | `ordering_db` | `ordering` | Đơn hàng, lịch sử trạng thái, ghi chú CSKH |
-| customer | `customer_db` | `customer` | Khách hàng, nhật ký xuất dữ liệu, ngưỡng phân loại |
+| customer | `customer_db` | `customer` | Khách hàng, nhật ký xuất dữ liệu, ngưỡng phân loại, yêu cầu tư vấn |
 | affiliate | `affiliate_db` | `affiliate`, `commission` | CTV, link theo kênh, hoa hồng, chi trả |
 | tracking | `tracking_db` | `tracking` | Lượt bấm link giới thiệu, tương tác của người xem (chỉ để thống kê) |
 | gateway | không có database | | |
@@ -128,6 +128,8 @@ Mỗi schema `affiliate` và `commission` còn có `outbox_events` (và `setting
 erDiagram
   categories ||--o{ products : "thuộc"
   products ||--o{ stock_movements : "ghi tồn kho"
+  products ||--o{ product_combo_items : "combo gồm"
+  products ||--o{ product_combo_items : "là món trong"
 
   categories {
     uuid id PK
@@ -142,7 +144,15 @@ erDiagram
     bigint original_price
     int stock_quantity
     text search_text "tên, SKU, slug, quy cách, mô tả đã bỏ dấu, viết thường; trigger giữ"
+    bool is_combo "combo / set quà"
     timestamptz deleted_at
+  }
+  product_combo_items {
+    uuid id PK
+    uuid combo_id FK "products, xóa combo thì xóa theo"
+    uuid product_id FK "products, món bên trong"
+    int quantity "1-99"
+    int sort_order
   }
   stock_movements {
     uuid id PK
@@ -154,6 +164,8 @@ erDiagram
     uuid created_by "user.users"
   }
 ```
+Combo là một sản phẩm (`is_combo = true`) có giá và tồn kho riêng; `product_combo_items` chỉ để hiển thị set gồm những món nào (unique `(combo_id, product_id)`, không chứa chính nó, không lồng combo). Giỏ hàng và đơn hàng coi combo như sản phẩm thường.
+
 `stock_movements` là sổ cái tồn kho: mọi thay đổi `stock_quantity` đều có một dòng. Partial unique `(order_id, product_id, reason)` giúp giữ hàng và trả hàng idempotent theo đơn. Schema `catalog` còn có `outbox_events` và `inbox_events`. Chi tiết xem `catalog-service.md`.
 
 ### 2.4 customer_db
@@ -175,8 +187,16 @@ erDiagram
     jsonb filters
     int row_count
   }
+  consultation_requests {
+    uuid id PK
+    text phone "+84 chuẩn hóa, không unique"
+    text note
+    smallint status "ConsultationStatusCode"
+    uuid handled_by "admin, không FK"
+  }
 ```
 Schema `customer` còn có `settings` (ngưỡng phân loại khách), `outbox_events` và `inbox_events`.
+`consultation_requests`: khách để lại SĐT ở trang chủ để được gọi tư vấn; không gắn vào `customers` vì người gửi chưa chắc đã mua hàng. Cùng SĐT gửi lại trong 24 giờ khi yêu cầu trước còn chờ thì không tạo dòng mới.
 
 ### 2.5 ordering_db
 ```mermaid
@@ -301,6 +321,7 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 | `ordering.order_status_history.actor_type` | 1 SYSTEM, 2 CUSTOMER, 3 ADMIN |
 | `ordering.care_notes.contact_channel` | 1 CALL, 2 ZALO, 3 SMS |
 | `catalog.stock_movements.reason` | 1 ORDER_PLACED (giữ hàng), 2 ORDER_CANCELLED (trả hàng), 3 ADMIN_ADJUSTMENT |
+| `customer.consultation_requests.status` | 1 NEW (chờ gọi), 2 CONTACTED (đã liên hệ), 3 SPAM |
 
 **Quy tắc**
 - Không bao giờ đổi số của giá trị đã có hay dùng lại số cũ (dữ liệu và `CHECK` phụ thuộc vào chúng). Thêm giá trị mới thì lấy số kế tiếp, đồng thời viết migration sửa `CHECK`.

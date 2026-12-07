@@ -10,28 +10,28 @@ function StoryLink({ url, children }: { url: string; children: ReactNode }) {
   return <a href={url} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 
+/** Ảnh nền mặc định (món ăn Phúc Vị, nền kem bên trái) khi admin chưa tải ảnh riêng. */
+const DEFAULT_BACKDROP = "/images/brand-story-bg.webp";
+
 /**
  * Khối "Câu chuyện thương hiệu" ở trang chủ (cũng dùng làm xem trước trong admin):
- * dải ngang gọn nền kem: ảnh nhỏ bên trái nếu admin tải lên, chữ ở giữa, nút bên phải.
+ * dải ngang nền kem, chữ và nút bên trái, ảnh món ăn bên phải mờ dần sang trái (ảnh admin tải lên thay ảnh mặc định).
+ * Điện thoại: chữ ở trên, ảnh ở dưới mờ dần lên trên.
  */
 export function BrandStorySection({ story }: { story: BrandStory }) {
   return (
-    <section className="home-brand" id="brand-story" aria-labelledby="brand-story-title">
-      {story.imageUrl && (
-        <div className="home-brand-visual">
-          <img src={story.imageUrl} alt="" loading="lazy" />
-        </div>
-      )}
+    <section className="home-brand has-backdrop" id="brand-story" aria-labelledby="brand-story-title">
+      <span className="home-brand-photo" aria-hidden="true" style={{ backgroundImage: `url(${story.imageUrl || DEFAULT_BACKDROP})` }} />
       <div className="home-brand-copy">
         {story.eyebrow && <span>{story.eyebrow}</span>}
         <h2 id="brand-story-title">{story.title}</h2>
         {paragraphs(story.body).map((p, i) => <p key={i}>{p}</p>)}
+        {story.ctaLabel && story.ctaUrl && (
+          <div className="home-brand-action">
+            <StoryLink url={story.ctaUrl}>{story.ctaLabel} <HomeIcon name="arrow" size={17} /></StoryLink>
+          </div>
+        )}
       </div>
-      {story.ctaLabel && story.ctaUrl && (
-        <div className="home-brand-action">
-          <StoryLink url={story.ctaUrl}>{story.ctaLabel} <HomeIcon name="arrow" size={17} /></StoryLink>
-        </div>
-      )}
     </section>
   );
 }

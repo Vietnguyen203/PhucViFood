@@ -9,6 +9,7 @@ import { HomeBanner } from "../components/HomeBanner";
 import { HomeSideRails } from "../components/HomeSideRails";
 import { VideoSection } from "../components/VideoSection";
 import { HomeIcon } from "../components/Icon";
+import { CategoryRowsSection, ConsultationSection, FeaturedProductSection, FoodStorySection, GiftComboSection, useCategoryRows } from "../components/HomeSections";
 import { useRevealOnScroll } from "../components/useRevealOnScroll";
 import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
@@ -92,23 +93,14 @@ function ProductsSection() {
   );
 }
 
-/** Số sản phẩm nổi bật tối đa ở trang chủ. */
-const FEATURED_LIMIT = 8;
-
-/** Sản phẩm nổi bật: những sản phẩm admin tick "nổi bật" (đang bán). Không có sản phẩm nào thì ẩn cả khối. */
-function FeaturedSection() {
-  const { data, error } = useAsync((signal) => fetchProducts({ featured: true, pageSize: FEATURED_LIMIT }, signal), [], LIVE);
-  if (error || !data || data.items.length === 0) return null;
-  return (
-    <section className="home-products-wrap is-featured" id="featured" aria-labelledby="featured-title">
-      <div className="home-section">
-        <SectionHeading eyebrow="Phúc Vị gợi ý" title="Sản phẩm nổi bật" id="featured-title" />
-        <div className="home-product-grid">
-          {data.items.map((product) => <ProductCard product={product} key={product.id} />)}
-        </div>
-      </div>
-    </section>
-  );
+/**
+ * Sản phẩm theo danh mục (ảnh danh mục + 4 sản phẩm mỗi hàng). Chưa có danh mục nào có sản phẩm, hoặc lỗi tải danh mục,
+ * thì dùng lưới sản phẩm chung để khách vẫn xem được hàng.
+ */
+function CatalogSection() {
+  const { data, error } = useCategoryRows();
+  if (data === undefined && !error) return <section className="home-products-wrap" id="best-sellers"><div className="home-section"><p className="home-loading">Đang tải sản phẩm...</p></div></section>;
+  return data && data.length > 0 ? <CategoryRowsSection rows={data} /> : <ProductsSection />;
 }
 
 /** Câu chuyện thương hiệu (admin sửa ở /admin/brand-story). Admin tắt thì không hiện; lỗi mạng thì dùng nội dung mặc định. */
@@ -131,9 +123,12 @@ export default function HomePage() {
         <ShortcutCircles />
         <CreatorSection />
         <VideoSection />
-        <FeaturedSection />
-        <ProductsSection />
+        <FeaturedProductSection />
+        <CatalogSection />
+        <FoodStorySection />
+        <GiftComboSection />
         <BrandStoryBlock />
+        <ConsultationSection />
       </main>
       <HomeSideRails startSelector=".home-banner" endSelector="#brand-story" />
       <HomeFooter />

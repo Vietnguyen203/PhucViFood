@@ -1268,3 +1268,213 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 }
 @media (min-width: 900px) { .home-rail-cards { padding: 48px 30px 64px; } }
 @media (min-width: 1600px) { .home-rail-cards { display: none; } }
+
+/* ───────── Nút dùng chung ở các khối mới trang chủ ───────── */
+.home-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1.5px solid var(--color-primary); background: #fff; color: var(--color-primary);
+  font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.home-btn:hover { background: color-mix(in srgb, var(--color-primary) 8%, #fff); }
+.home-btn.primary { background: var(--color-primary); color: #fff; }
+.home-btn.primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
+.home-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.home-btn:focus-visible, .home-cat-more:focus-visible, .home-combo-more:focus-visible, .home-feature-thumbs button:focus-visible, .home-consult-form button:focus-visible {
+  outline: 2px solid var(--color-primary); outline-offset: 3px;
+}
+
+/* ───────── Sản phẩm nổi bật: thẻ chi tiết lớn ───────── */
+.home-feature-card {
+  display: grid; gap: 22px; max-width: 1000px; margin: 0 auto; padding: 16px;
+  border: 1px solid var(--color-line); border-radius: 18px; background: #fff;
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--color-primary-dark) 8%, transparent);
+}
+.home-feature-image { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--color-bg); }
+.home-feature-image img { width: 100%; height: 100%; object-fit: cover; }
+.home-feature-image .home-product-badge { position: absolute; top: 12px; left: 12px; }
+.home-feature-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.home-feature-tag {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
+  background: var(--color-primary); color: #fff; font-size: 12px; font-weight: 700;
+}
+.home-feature-body h3 { margin: 4px 0 0; font: 700 24px/1.25 "Be Vietnam Pro", sans-serif; color: var(--color-primary-dark); }
+.home-feature-body h3 a { color: inherit; }
+.home-feature-body h3 a:hover { color: var(--color-primary); }
+.home-feature-unit { margin: 0; color: var(--color-muted); font-size: 14px; }
+.home-feature-desc { margin: 0; color: var(--color-text); font-size: 14.5px; line-height: 1.7; }
+.home-feature-body .combo-contents { width: 100%; }
+.home-feature-body .combo-contents h2 { margin-top: 2px; }
+.home-feature-price { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+.home-feature-price strong { color: var(--color-primary); font-size: 28px; font-weight: 800; }
+.home-feature-price del { color: var(--color-muted); font-size: 15px; }
+.home-feature-stock { margin: 0; color: var(--color-success); font-size: 13px; font-weight: 600; }
+.home-feature-stock.is-out { color: var(--color-danger); }
+.home-feature-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.home-feature-thumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.home-feature-thumbs button {
+  width: 64px; height: 64px; padding: 0; overflow: hidden; border-radius: 12px; cursor: pointer;
+  border: 2px solid var(--color-line); background: #fff; opacity: 0.75; transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+.home-feature-thumbs button:hover { opacity: 1; }
+.home-feature-thumbs button[aria-pressed="true"] { border-color: var(--color-primary); opacity: 1; }
+.home-feature-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 768px) {
+  .home-feature-card { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 34px; padding: 22px; }
+  .home-feature-body h3 { font-size: 28px; }
+}
+
+/* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm mỗi hàng ───────── */
+.home-cat-rows { display: grid; gap: 34px; }
+.home-cat-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.home-cat-row-head h3 { margin: 0; font: 700 22px/1.25 "Be Vietnam Pro", sans-serif; color: var(--color-primary-dark); }
+.home-cat-row-head h3 a { color: inherit; }
+.home-cat-row-head h3 a:hover { color: var(--color-primary); }
+.home-cat-more {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 6px 0 14px;
+  border-radius: 999px; border: 1.5px solid var(--color-primary); color: var(--color-primary); font-size: 13.5px; font-weight: 700;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.home-cat-more svg { width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--color-primary); color: #fff; }
+.home-cat-more:hover { background: var(--color-primary); color: #fff; }
+.home-cat-row-body { display: grid; gap: 12px; }
+.home-cat-tile {
+  position: relative; display: flex; align-items: flex-end; min-height: 96px; overflow: hidden; border-radius: 16px; padding: 16px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: #fff;
+}
+.home-cat-tile span { font: 700 22px/1.2 "Be Vietnam Pro", sans-serif; }
+.home-cat-tile.has-image { padding: 0; aspect-ratio: 16 / 7; min-height: 0; background: var(--color-bg); }
+.home-cat-tile img { width: 100%; height: 100%; object-fit: cover; }
+.home-cat-products { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+/* Điện thoại: danh mục chưa có ảnh thì bỏ ô màu (tên đã có ở tiêu đề hàng) cho đỡ dài. */
+@media (max-width: 767px) { .home-cat-tile:not(.has-image) { display: none; } }
+@media (min-width: 768px) {
+  .home-cat-products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 1100px) {
+  .home-cat-row-body { grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+  .home-cat-tile, .home-cat-tile.has-image { aspect-ratio: auto; min-height: 100%; }
+  .home-cat-tile span { font-size: 26px; }
+}
+
+/* ───────── Câu chuyện ẩm thực ───────── */
+.home-story { background: var(--color-bg); border-top: 1px solid var(--color-line); }
+.home-story-inner { max-width: 1240px; margin: 0 auto; padding: 56px 18px; display: grid; gap: 24px; align-items: center; }
+.home-story-image { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 18px; background: #fff; }
+.home-story-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.home-story-image:hover img { transform: scale(1.03); }
+.home-story-eyebrow { color: var(--color-primary); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.home-story-copy h2 { margin: 8px 0 6px; font: 700 28px/1.25 "Be Vietnam Pro", sans-serif; color: var(--color-primary-dark); }
+.home-story-copy h2 a { color: inherit; }
+.home-story-copy h2 a:hover { color: var(--color-primary); }
+.home-story-copy time { color: var(--color-muted); font-size: 13px; }
+.home-story-copy p { margin: 12px 0 0; color: var(--color-text); font-size: 15px; line-height: 1.75; }
+.home-story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
+.home-story-all { color: var(--color-primary); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 900px) {
+  .home-story-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 72px 30px; }
+  .home-story-copy h2 { font-size: 34px; }
+}
+
+/* ───────── Set quà & combo ───────── */
+.home-combo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+.home-combo-card {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px;
+  border: 1px solid var(--color-line); background: #fff; transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.home-combo-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--color-primary-dark) 12%, transparent); }
+.home-combo-image { position: relative; display: block; aspect-ratio: 1; background: var(--color-bg); }
+.home-combo-image img { width: 100%; height: 100%; object-fit: cover; }
+.home-combo-image .home-product-badge { position: absolute; top: 10px; left: 10px; }
+.home-combo-body { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: 12px; }
+.home-combo-body h3 { margin: 0; font-size: 15px; line-height: 1.35; color: var(--color-primary-dark); }
+.home-combo-body h3 a { color: inherit; }
+.home-combo-items { margin: 0; color: var(--color-muted); font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.home-combo-body .home-btn { margin-top: auto; width: 100%; min-height: 40px; font-size: 13px; }
+.home-combo-more {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; min-height: 160px;
+  border-radius: 16px; border: 1.5px dashed var(--color-primary); color: var(--color-primary); text-align: center; font-weight: 700;
+  transition: background-color 0.2s ease;
+}
+.home-combo-more svg { width: 40px; height: 40px; padding: 10px; border-radius: 50%; border: 1.5px solid currentColor; }
+.home-combo-more:hover { background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
+@media (min-width: 768px) {
+  .home-combo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .home-combo-grid.has-more { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 0.6fr); }
+}
+/* Màn vừa và điện thoại: ô "Xem thêm" thành một dải ngang dưới các thẻ. */
+@media (max-width: 1099px) {
+  .home-combo-grid.has-more { grid-template-columns: 1fr 1fr; }
+  .home-combo-more { grid-column: 1 / -1; flex-direction: row; min-height: 56px; padding: 10px 16px; }
+  .home-combo-more svg { width: 32px; height: 32px; padding: 7px; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .home-combo-grid.has-more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ───────── Câu chuyện thương hiệu: chữ bên trái, ảnh món ăn nền bên phải mờ dần sang trái ───────── */
+.home-brand.has-backdrop {
+  position: relative; overflow: hidden; isolation: isolate; text-align: left; align-items: flex-start;
+  padding-bottom: 180px;
+}
+.home-brand.has-backdrop .home-brand-photo {
+  position: absolute; inset: auto 0 0 0; height: 220px; z-index: -1;
+  background-size: cover; background-position: 70% center;
+}
+.home-brand.has-backdrop .home-brand-photo::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 30%, transparent) 45%, transparent 100%);
+}
+.home-brand.has-backdrop .home-brand-copy { max-width: 560px; }
+.home-brand.has-backdrop .home-brand-copy > p { margin-left: 0; color: var(--color-text); }
+.home-brand.has-backdrop .home-brand-action { margin-top: 18px; }
+.home-brand.has-backdrop .home-brand-action a { display: inline-flex; border-radius: 999px; }
+@media (min-width: 900px) {
+  .home-brand.has-backdrop { display: block; padding-top: 72px; padding-bottom: 72px; }
+  .home-brand.has-backdrop .home-brand-photo { inset: 0 0 0 30%; height: auto; background-position: right center; }
+  .home-brand.has-backdrop .home-brand-photo::after {
+    background: linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 55%, transparent) 30%, transparent 60%);
+  }
+}
+
+/* ───────── Để lại số điện thoại nhận tư vấn ───────── */
+.home-consult { padding: 40px 18px; background: var(--color-bg); }
+.home-consult-inner {
+  max-width: 1100px; margin: 0 auto; padding: 28px 22px; display: grid; gap: 20px; align-items: center;
+  border-radius: 20px; background: var(--color-primary-dark); color: #fff;
+}
+.home-consult-copy > span { color: var(--color-accent); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.home-consult-copy h2 { margin: 8px 0 8px; font: 700 24px/1.3 "Be Vietnam Pro", sans-serif; color: #fff; }
+.home-consult-copy p { margin: 0; color: color-mix(in srgb, #fff 82%, transparent); font-size: 14px; line-height: 1.6; }
+.home-consult-field { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: #fff; }
+.home-consult-field input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--color-text); font-size: 15px;
+}
+.home-consult-field input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 0; }
+.home-consult-form button {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: var(--color-primary); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.home-consult-form button:hover { background: var(--color-primary-dark); }
+.home-consult-form button:disabled { opacity: 0.7; cursor: progress; }
+.home-consult-error { margin: 8px 12px 0; color: #ffd9d4; font-size: 13.5px; font-weight: 600; }
+.home-consult-done { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 18px; border-radius: 14px; background: color-mix(in srgb, #fff 12%, transparent); font-weight: 600; }
+@media (max-width: 420px) {
+  .home-consult-field { flex-direction: column; border-radius: 16px; }
+  .home-consult-form button { justify-content: center; }
+}
+@media (min-width: 900px) {
+  .home-consult { padding: 56px 30px; }
+  .home-consult-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px; padding: 36px 40px; }
+  .home-consult-copy h2 { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-combo-card, .home-story-image img, .home-btn, .home-cat-more { transition: none; }
+  .home-combo-card:hover { transform: none; }
+  .home-story-image:hover img { transform: none; }
+}
+.home-combo-body .home-price { flex-wrap: wrap; row-gap: 0; }

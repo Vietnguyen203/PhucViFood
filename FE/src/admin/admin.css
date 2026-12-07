@@ -475,3 +475,11 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 
 /* Ảnh còn thiếu hoặc sai: viền khung ảnh màu lỗi (kèm dòng chữ lỗi bên dưới, không chỉ dựa vào màu). */
 .ad-image-field.invalid .ad-image-box { outline: 2px solid var(--color-danger); outline-offset: -2px; }
+
+/* Món trong combo (form sản phẩm): mỗi dòng gồm chọn sản phẩm, số lượng, nút bỏ. */
+.ad-combo { border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 12px 12px; margin: 10px 0; display: grid; gap: 8px; }
+.ad-combo legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
+.ad-combo-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px auto; gap: 8px; align-items: center; }
+.ad-combo-row input { text-align: center; }
+.ad-combo > .ad-btn { justify-self: start; }
+.ad-combo .ad-info, .ad-combo .ad-error { margin: 0; }

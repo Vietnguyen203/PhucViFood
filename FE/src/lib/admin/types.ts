@@ -1,3 +1,4 @@
+import type { ComboItem } from "../combo";
 // Kiểu dữ liệu của API quản trị (tiền là số nguyên VND; enum là tên chuỗi).
 import type { LandingBlock, LandingTheme } from "../landing";
 export interface AdminCategory { id: string; name: string; slug: string; imageUrl: string | null; sortOrder: number; isActive: boolean; createdAt: string }
@@ -7,6 +8,8 @@ export interface AdminProduct {
   name: string; slug: string; sku: string | null; description: string | null; unit: string | null;
   price: number; originalPrice: number | null; discountPercent: number | null; imageUrl: string | null;
   stockQuantity: number; isVisible: boolean; isFeatured: boolean; createdAt: string; updatedAt: string;
+  /** Combo / set quà và các món bên trong. */
+  isCombo: boolean; comboItems: ComboItem[];
 }
 
 export interface StockMovement {

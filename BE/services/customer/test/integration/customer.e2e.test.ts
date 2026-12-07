@@ -125,6 +125,7 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
     for (const s of originalSettings) await prisma.setting.update({ where: { key: s.key }, data: { value: s.value as number, updatedBy: null } });
     await prisma.exportLog.deleteMany({ where: { exportedBy: { in: adminIds } } });
     await prisma.customer.deleteMany({ where: { fullName: { startsWith: 'IT ' } } });
+    await prisma.consultationRequest.deleteMany({ where: { note: { startsWith: 'IT ' } } });
     await app.close();
     await ordering.stop();
   });
@@ -528,6 +529,51 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
       expect((await download('/customers/export?sort=phone', t)).res.status).toBe(400);
       expect((await download('/customers/export', token('AFFILIATE'))).res.status).toBe(403);
       expect(await prisma.exportLog.count({ where: { exportedBy: adminId } })).toBe(0);
+    });
+  });
+  // ═════════════════════════ Yêu cầu tư vấn (khách để lại SĐT ở trang chủ) ═════════════════════════
+  describe('yêu cầu tư vấn', () => {
+    const send = (body: object) => api('POST', '/public/consultation-requests', { body });
+
+    it('khách gửi không cần đăng nhập; SĐT chuẩn hóa +84; sai SĐT báo lỗi; gửi lại trong 24 giờ không tạo trùng', async () => {
+      const phone = newPhone();
+      const r = await send({ phone, note: 'IT gọi giờ hành chính', sourcePath: '/' });
+      expect(r.status).toBe(201);
+      expect(r.body.data).toEqual({ received: true });
+      expect((await send({ phone: '12345', note: 'IT sai' })).status).toBe(400);
+      expect((await send({ phone, note: 'IT gửi lại' })).status).toBe(201);
+      const rows = await prisma.consultationRequest.findMany({ where: { phone: toE164(phone) } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ status: 1, note: 'IT gọi giờ hành chính', sourcePath: '/' });
+    });
+
+    it('chỉ ADMIN xem và cập nhật; lọc theo trạng thái, tìm theo SĐT gõ kiểu 09...; đếm số đang chờ', async () => {
+      const phone = newPhone();
+      await send({ phone, note: 'IT danh sách' });
+      expect((await api('GET', '/consultation-requests')).status).toBe(401);
+      expect((await api('GET', '/consultation-requests', { token: token('AFFILIATE') })).status).toBe(403);
+
+      const adminId = uuidv7();
+      const t = admin(adminId);
+      const list = await api('GET', `/consultation-requests?q=${phone}&filter[status]=NEW`, { token: t });
+      expect(list.status).toBe(200);
+      expect(list.body.data).toHaveLength(1);
+      const item = list.body.data[0];
+      expect(item).toMatchObject({ phone: toE164(phone), status: 'NEW', note: 'IT danh sách' });
+      const before = (await api('GET', '/consultation-requests/pending-count', { token: t })).body.data.count as number;
+      expect(before).toBeGreaterThanOrEqual(1);
+
+      expect((await api('PATCH', `/consultation-requests/${item.id}`, { token: t, body: { status: 'DONE' } })).status).toBe(400);
+      const upd = await api('PATCH', `/consultation-requests/${item.id}`, { token: t, body: { status: 'CONTACTED', adminNote: 'Đã gọi, hẹn mai' } });
+      expect(upd.status).toBe(200);
+      expect(upd.body.data).toMatchObject({ status: 'CONTACTED', adminNote: 'Đã gọi, hẹn mai', handledBy: adminId });
+      expect((await api('GET', '/consultation-requests/pending-count', { token: t })).body.data.count).toBe(before - 1);
+      expect((await api('GET', `/consultation-requests?q=${phone}&filter[status]=NEW`, { token: t })).body.data).toHaveLength(0);
+      expect((await api('PATCH', `/consultation-requests/${uuidv7()}`, { token: t, body: { status: 'SPAM' } })).status).toBe(404);
+
+      // Đã liên hệ xong thì lần gửi sau của cùng SĐT là yêu cầu mới.
+      await send({ phone, note: 'IT lần hai' });
+      expect(await prisma.consultationRequest.count({ where: { phone: toE164(phone) } })).toBe(2);
     });
   });
 });

@@ -85,6 +85,7 @@ const router = createBrowserRouter([
           { path: "orders", ...admin(() => import("./admin/OrdersPage")) },
           { path: "orders/:id", ...admin(() => import("./admin/OrderDetailPage")) },
           { path: "care-queue", ...admin(() => import("./admin/CskhPage")) },
+          { path: "consultations", ...admin(() => import("./admin/ConsultationsPage")) },
           { path: "bank-transactions", ...admin(() => import("./admin/BankTransactionsPage")) },
           { path: "affiliates", ...admin(() => import("./admin/AffiliatesPage")) },
           { path: "commissions", ...admin(() => import("./admin/CommissionsPage")) },

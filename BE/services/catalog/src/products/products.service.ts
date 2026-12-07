@@ -3,15 +3,37 @@ import { AppException } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { slugify } from '@phucvi/shared-library/utils';
-import type { Category, Product } from '../../generated/client';
+import type { Category, Prisma, Product, ProductComboItem } from '../../generated/client';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
-import type { CreateProductDto, UpdateProductDto } from './dto';
+import type { ComboItemDto, CreateProductDto, UpdateProductDto } from './dto';
 
 export const PRODUCTS_SERVICE = Symbol('PRODUCTS_SERVICE');
 export const PUBLIC_PRODUCTS_SERVICE = Symbol('PUBLIC_PRODUCTS_SERVICE');
 
-type ProductWithCategory = Product & { category?: Pick<Category, 'id' | 'name' | 'slug'> | null };
+type ComboMember = Pick<Product, 'id' | 'name' | 'slug' | 'imageUrl' | 'unit' | 'isVisible' | 'deletedAt'>;
+type ProductWithCategory = Product & {
+  category?: Pick<Category, 'id' | 'name' | 'slug'> | null;
+  comboItems?: (ProductComboItem & { product: ComboMember })[];
+};
+
+/** Kèm danh mục và (với combo) các món bên trong theo thứ tự admin xếp. */
+export const PRODUCT_INCLUDE = {
+  category: { select: { id: true, name: true, slug: true } },
+  comboItems: {
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    include: { product: { select: { id: true, name: true, slug: true, imageUrl: true, unit: true, isVisible: true, deletedAt: true } } },
+  },
+} satisfies Prisma.ProductInclude;
+
+/**
+ * Món trong combo. Khách: món đã ẩn hoặc đã xóa vẫn hiện tên (set vẫn gồm món đó) nhưng không có slug để không dẫn tới trang 404.
+ */
+const comboView = (p: ProductWithCategory, forPublic: boolean) =>
+  (p.comboItems ?? []).map((i) => ({
+    productId: i.productId, name: i.product.name, imageUrl: i.product.imageUrl, unit: i.product.unit, quantity: i.quantity,
+    slug: forPublic && (!i.product.isVisible || i.product.deletedAt) ? null : i.product.slug,
+  }));
 
 const categoryView = (c?: Pick<Category, 'id' | 'name' | 'slug'>) => (c ? { id: c.id, name: c.name, slug: c.slug } : undefined);
 
@@ -27,6 +49,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
   name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
   imageUrl: p.imageUrl, stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
+  isCombo: p.isCombo, comboItems: comboView(p, false),
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
 
@@ -35,6 +58,7 @@ export const toPublicProductView = (p: ProductWithCategory) => ({
   id: p.id, name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
   imageUrl: p.imageUrl, inStock: p.stockQuantity > 0, category: categoryView(p.category ?? undefined),
+  isCombo: p.isCombo, comboItems: comboView(p, true),
 });
 
 const isUnique = (e: unknown) => (e as { code?: string }).code === 'P2002';
@@ -43,6 +67,12 @@ function uniqueMessage(e: unknown): string {
   const target = JSON.stringify((e as { meta?: { target?: unknown } }).meta?.target ?? '');
   return target.includes('sku') ? 'SKU đã được dùng cho sản phẩm khác' : 'Slug sản phẩm đã tồn tại';
 }
+
+const comboError = (message: string) => AppException.validation([{ field: 'comboItems', messages: [message] }]);
+
+/** Bản ghi combo_items để tạo, theo đúng thứ tự gửi lên. */
+const comboRows = (comboId: string, items: ComboItemDto[]) =>
+  items.map((i, idx) => ({ comboId, productId: i.productId, quantity: i.quantity, sortOrder: idx }));
 
 function assertPrices(price: number | bigint, originalPrice: number | bigint | null | undefined): void {
   if (originalPrice !== null && originalPrice !== undefined && BigInt(originalPrice) < BigInt(price)) {
@@ -57,10 +87,10 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     super(prisma.product, {
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price', 'stockQuantity'],
-      filterableFields: { categoryId: 'uuid', isVisible: 'boolean', isFeatured: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
+      filterableFields: { categoryId: 'uuid', isVisible: 'boolean', isFeatured: 'boolean', isCombo: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
       foldedSearchField: 'searchText', // tìm không phân biệt dấu (tên, SKU, slug, quy cách, mô tả)
       softDeleteField: 'deletedAt',
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: PRODUCT_INCLUDE,
     });
   }
 
@@ -74,9 +104,29 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     }
   }
 
+  /**
+   * Kiểm tra món trong combo: không trùng, không chứa chính nó, món phải là sản phẩm thường còn tồn tại (không lồng combo).
+   * Sản phẩm không phải combo thì không được có món.
+   */
+  private async assertCombo(comboId: string | null, isCombo: boolean, items: ComboItemDto[] | undefined): Promise<void> {
+    if (!isCombo) {
+      if (items?.length) throw comboError('chỉ combo mới có danh sách món');
+      return;
+    }
+    if (!items?.length) throw comboError('combo cần ít nhất 1 món');
+    const ids = items.map((i) => i.productId);
+    if (new Set(ids).size !== ids.length) throw comboError('mỗi sản phẩm chỉ chọn một lần, tăng số lượng nếu cần nhiều');
+    if (comboId && ids.includes(comboId)) throw comboError('combo không thể chứa chính nó');
+    const found = await this.prisma.product.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, isCombo: true } });
+    if (found.length !== ids.length) throw comboError('có món không tồn tại hoặc đã bị xóa');
+    if (found.some((p) => p.isCombo)) throw comboError('không đưa combo vào trong combo khác');
+  }
+
   override async create(dto: CreateProductDto) {
     if (dto.categoryId) await this.assertCategory(dto.categoryId);
     assertPrices(dto.price, dto.originalPrice);
+    const isCombo = dto.isCombo ?? false;
+    await this.assertCombo(null, isCombo, dto.comboItems);
     const slug = dto.slug ?? (await makeUniqueSlug(slugify(dto.name), 'san-pham', async (s) => (await this.prisma.product.count({ where: { slug: s } })) > 0));
     const stock = dto.stockQuantity ?? 0;
     try {
@@ -85,17 +135,17 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
           data: {
             categoryId: dto.categoryId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
             price: BigInt(dto.price), originalPrice: dto.originalPrice === undefined ? null : BigInt(dto.originalPrice),
-            imageUrl: dto.imageUrl, stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false,
+            imageUrl: dto.imageUrl, stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false, isCombo,
           },
-          include: this.config.include,
         });
+        if (isCombo) await tx.productComboItem.createMany({ data: comboRows(p.id, dto.comboItems!) });
         // Tồn đầu kỳ cũng ghi vào sổ cái để lịch sử tồn kho luôn đầy đủ.
         if (stock > 0) {
           await tx.stockMovement.create({ data: { productId: p.id, delta: stock, reason: StockMovementReasonCode.ADMIN_ADJUSTMENT, note: 'Tồn đầu kỳ' } });
         }
-        return p;
+        return tx.product.findUniqueOrThrow({ where: { id: p.id }, include: PRODUCT_INCLUDE });
       });
-      return toAdminProductView(created as ProductWithCategory);
+      return toAdminProductView(created);
     } catch (e) {
       if (isUnique(e)) throw AppException.conflict(uniqueMessage(e));
       throw e;
@@ -108,18 +158,29 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     // Kiểm tra giá gốc theo giá mới (hoặc giá hiện có nếu không đổi).
     // originalPrice: null nghĩa là bỏ giá gốc (hết giảm giá); undefined là giữ nguyên.
     assertPrices(dto.price ?? current.price, dto.originalPrice === undefined ? current.originalPrice : dto.originalPrice);
+    const isCombo = dto.isCombo ?? current.isCombo;
+    // Không gửi comboItems thì giữ danh sách cũ (vẫn phải hợp lệ nếu vừa bật combo).
+    const items = dto.comboItems ?? (isCombo ? (current.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity })) : undefined);
+    await this.assertCombo(id, isCombo, items);
+    if (isCombo && !current.isCombo && (await this.prisma.productComboItem.count({ where: { productId: id } }))) {
+      throw comboError('sản phẩm này đang là món trong combo khác nên không thể thành combo');
+    }
     try {
-      const updated = await this.prisma.product.update({
+      const updated = await this.prisma.$transaction(async (tx) => {
+        if (!isCombo || dto.comboItems) await tx.productComboItem.deleteMany({ where: { comboId: id } });
+        if (isCombo && dto.comboItems) await tx.productComboItem.createMany({ data: comboRows(id, dto.comboItems) });
+        return tx.product.update({
         where: { id },
         data: {
           categoryId: dto.categoryId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
           price: dto.price === undefined ? undefined : BigInt(dto.price),
           originalPrice: dto.originalPrice === undefined ? undefined : dto.originalPrice === null ? null : BigInt(dto.originalPrice),
-          imageUrl: dto.imageUrl, isVisible: dto.isVisible, isFeatured: dto.isFeatured,
+          imageUrl: dto.imageUrl, isVisible: dto.isVisible, isFeatured: dto.isFeatured, isCombo: dto.isCombo,
         },
-        include: this.config.include,
+        include: PRODUCT_INCLUDE,
+        });
       });
-      return toAdminProductView(updated as ProductWithCategory);
+      return toAdminProductView(updated);
     } catch (e) {
       if (isUnique(e)) throw AppException.conflict(uniqueMessage(e));
       throw e;
@@ -137,11 +198,11 @@ export class PublicProductsService extends PrismaCrudService<ProductWithCategory
     super(prisma.product, {
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price'],
-      filterableFields: { categoryId: 'uuid', price: 'bigint', isFeatured: 'boolean' }, // filter[isFeatured]=true: khối Sản phẩm nổi bật
+      filterableFields: { categoryId: 'uuid', price: 'bigint', isFeatured: 'boolean', isCombo: 'boolean' }, // isFeatured: khối Sản phẩm nổi bật; isCombo: khối Set quà & combo
       foldedSearchField: 'searchText',
       softDeleteField: 'deletedAt',
       baseWhere: PublicProductsService.VISIBLE,
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: PRODUCT_INCLUDE,
     });
   }
 
@@ -152,10 +213,10 @@ export class PublicProductsService extends PrismaCrudService<ProductWithCategory
   async findBySlug(slug: string) {
     const p = await this.prisma.product.findFirst({
       where: { slug: slug.toLowerCase(), deletedAt: null, ...PublicProductsService.VISIBLE },
-      include: this.config.include,
+      include: PRODUCT_INCLUDE,
     });
     if (!p) throw AppException.notFound('Sản phẩm không tồn tại');
-    return toPublicProductView(p as ProductWithCategory);
+    return toPublicProductView(p);
   }
 
   async listCategories() {

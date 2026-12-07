@@ -49,6 +49,8 @@ export enum StockMovementReasonCode { ORDER_PLACED = 1, ORDER_CANCELLED = 2, ADM
  * IGNORED tiền ra hoặc khác tài khoản nhận. Ba loại giữa cần admin xem.
  */
 export enum BankTransactionResultCode { MATCHED = 1, NO_ORDER = 2, AMOUNT_MISMATCH = 3, NOT_PAYABLE = 4, IGNORED = 5 }
+/** Yêu cầu tư vấn khách để lại SĐT ở trang chủ (customer.consultation_requests.status): NEW chờ gọi, CONTACTED đã liên hệ, SPAM số rác. */
+export enum ConsultationStatusCode { NEW = 1, CONTACTED = 2, SPAM = 3 }
 
 /** Chuyển qua lại giữa tên chuỗi (dùng ngoài DB) và mã số (lưu trong DB). */
 export interface EnumCodec<Name extends string> {
@@ -119,3 +121,4 @@ export const LandingThemeCodec = createCodec(LandingThemeCode);
 export const CreatorKindCodec = createCodec(CreatorKindCode);
 export const BankTransactionResultCodec = createCodec(BankTransactionResultCode);
 export const ShortcutDeviceCodec = createCodec(ShortcutDeviceCode);
+export const ConsultationStatusCodec = createCodec(ConsultationStatusCode);

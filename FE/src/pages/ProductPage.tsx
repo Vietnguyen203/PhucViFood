@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ComboContents } from "../components/ComboContents";
 import { Link, useNavigate, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { ProductCard } from "../components/ProductCard";
@@ -104,6 +105,7 @@ export default function ProductPage() {
                   {wish.has(p.id) ? "♥ Đã lưu yêu thích" : "♡ Lưu vào yêu thích"}
                 </button>
 
+                {p.isCombo && p.comboItems && <ComboContents items={p.comboItems} />}
                 {p.description && <section className="shop-desc"><h2>Mô tả</h2><p>{p.description}</p></section>}
                 <p className="shop-small">Giá và phí giao hàng chính thức được tính lại khi đặt hàng. Số lượng còn lại được kiểm tra lúc đặt.</p>
               </div>
