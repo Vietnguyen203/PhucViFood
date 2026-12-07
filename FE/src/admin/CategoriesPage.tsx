@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AdminCategory } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
+import { ImageField } from "./ImageField";
 import { Badge, ConfirmModal, ErrorBox, Field, FormModal, Loading, Pager, useAction, useList } from "./ui";
 
 function CategoryForm({ category, onClose, onSaved }: { category?: AdminCategory; onClose: () => void; onSaved: () => void }) {
@@ -9,11 +10,13 @@ function CategoryForm({ category, onClose, onSaved }: { category?: AdminCategory
   const [name, setName] = useState(category?.name ?? "");
   const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
+  const [imageUrl, setImageUrl] = useState(category?.imageUrl ?? "");
   return (
     <FormModal title={category ? "Sửa danh mục" : "Thêm danh mục"} onClose={onClose}
       onSubmit={async () => {
         // Đường dẫn (slug) tự sinh từ tên khi tạo và giữ nguyên khi sửa, nên không có ô nhập.
-        const body = { name: name.trim(), sortOrder: Number(sortOrder || 0), isActive };
+        // Ảnh: bỏ trống khi sửa nghĩa là gỡ ảnh (null); khi tạo thì không gửi.
+        const body = { name: name.trim(), sortOrder: Number(sortOrder || 0), isActive, imageUrl: imageUrl.trim() || (category ? null : undefined) };
         if (category) await adm(`/categories/${category.id}`, { method: "PATCH", body });
         else await adm("/categories", { method: "POST", body });
         notify("Đã lưu danh mục");
@@ -23,6 +26,8 @@ function CategoryForm({ category, onClose, onSaved }: { category?: AdminCategory
         <>
           <Field label="Tên danh mục *" error={err.name}><input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus /></Field>
           <Field label="Thứ tự hiển thị" error={err.sortOrder} hint="Số nhỏ hiện trước."><input value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} inputMode="numeric" /></Field>
+          <ImageField label="Ảnh danh mục" value={imageUrl} onChange={setImageUrl} error={err.imageUrl} maxSide={1200} aspect="3:4"
+            hint="Hiện ở ô bên trái mỗi hàng danh mục trên trang chủ: dọc trên máy tính, cắt ngang trên điện thoại nên để chủ thể ở giữa ảnh. Bỏ trống thì dùng ô màu kèm tên danh mục." />
           <label className="ad-check"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Đang hoạt động (hiện trên cửa hàng)</label>
         </>
       )}
@@ -46,10 +51,11 @@ export default function CategoriesPage() {
       {list.data && list.data.items.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
-            <thead><tr><th>Tên</th><th className="num">Thứ tự</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th></th><th>Tên</th><th className="num">Thứ tự</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
               {list.data.items.map((c) => (
                 <tr key={c.id}>
+                  <td>{c.imageUrl ? <img className="ad-thumb" src={c.imageUrl} alt="" /> : <div className="ad-thumb" title="Chưa có ảnh" />}</td>
                   <td><b>{c.name}</b></td><td className="num">{c.sortOrder}</td>
                   <td>{c.isActive ? <Badge tone="green">Hoạt động</Badge> : <Badge>Đã ẩn</Badge>}</td>
                   <td className="actions">
