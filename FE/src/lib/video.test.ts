@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFacebookShareLink, playableVideo, resolveVideo, videoProviderLabel, videoThumb, youtubeId } from './video';
+import { isFacebookShareLink, playableVideo, previewEmbed, resolveVideo, videoThumb, youtubeId } from './video';
 
 describe('mã video YouTube', () => {
   it('đọc các dạng link', () => {
@@ -71,13 +71,18 @@ describe('ảnh bìa', () => {
   });
 });
 
-describe('tên nền tảng trên thẻ video chưa có ảnh bìa', () => {
-  it('theo nền tảng; tệp video là "Video"; link lạ, rỗng thì null', () => {
-    expect(videoProviderLabel('https://www.facebook.com/reel/2160817904641498')).toBe('Facebook');
-    expect(videoProviderLabel('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('TikTok');
-    expect(videoProviderLabel('https://vimeo.com/123456789')).toBe('Vimeo');
-    expect(videoProviderLabel('https://youtu.be/dQw4w9WgXcQ')).toBe('YouTube');
-    expect(videoProviderLabel('https://cdn.x.vn/a.mp4')).toBe('Video');
-    for (const v of ['https://example.com/x', '', null]) expect(videoProviderLabel(v), String(v)).toBeNull();
+describe('khung xem trước cho thẻ video', () => {
+  it('Facebook, Vimeo: cùng khung nhúng nhưng tắt tự phát', () => {
+    const fb = previewEmbed('https://www.facebook.com/reel/2160817904641498');
+    expect(fb).toContain('facebook.com/plugins/video.php');
+    expect(fb).toContain('autoplay=false');
+    expect(fb).not.toContain('autoplay=true');
+    expect(previewEmbed('https://vimeo.com/123456789')).toContain('autoplay=0');
+  });
+  it('TikTok dùng khung nhúng (không tự phát sẵn)', () => {
+    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/embed/v2/7234567890123456789');
+  });
+  it('YouTube (đã có ảnh bìa), tệp video, link lạ, rỗng: không cần khung xem trước', () => {
+    for (const v of ['https://youtu.be/dQw4w9WgXcQ', 'https://cdn.x.vn/a.mp4', 'https://example.com/x', '', null]) expect(previewEmbed(v), String(v)).toBeNull();
   });
 });
