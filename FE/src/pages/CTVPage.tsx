@@ -4,6 +4,7 @@ import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { useCart } from "../context/CartContext";
 import { useReferralCode } from "../lib/ctvLink";
+import { useEventPage } from "../lib/stockTracking";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { fetchProducts } from "../lib/catalog";
 import { formatVnd } from "../lib/money";
@@ -225,6 +226,8 @@ const faqs = [
 function Header() {
   const [open, setOpen] = useState(false);
   const { count, openCart } = useCart();
+  // Mục Sự kiện giống menu cửa hàng: landing page đang hiện mới nhất, ai cũng thấy (không cần đăng nhập); không có thì ẩn.
+  const eventPage = useEventPage();
   return (
     <header className="site-header">
       <Link to="/" className="logo-link" aria-label="Phúc Vị Foods, về trang chủ">
@@ -246,6 +249,11 @@ function Header() {
         <a href="#faq" onClick={() => setOpen(false)}>
           Hỏi đáp
         </a>
+        {eventPage && (
+          <Link to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
+            Sự kiện
+          </Link>
+        )}
       </nav>
       <div className="header-actions">
         <button className="cart-icon" onClick={openCart} aria-label={`Giỏ hàng, ${count} sản phẩm`}>

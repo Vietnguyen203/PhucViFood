@@ -9,7 +9,7 @@ import { Badge, ConfirmModal, ErrorBox, Field, FormModal, Loading, Pager, useAct
 function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
   const [f, setF] = useState({
-    title: article?.title ?? "", slug: article?.slug ?? "", category: article?.category ?? "", excerpt: article?.excerpt ?? "",
+    title: article?.title ?? "", category: article?.category ?? "", excerpt: article?.excerpt ?? "",
     coverImageUrl: article?.coverImageUrl ?? "", body: article?.body ?? "", isPublished: article?.isPublished ?? true,
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -18,7 +18,8 @@ function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; on
       onSubmit={async () => {
         const body = {
           title: f.title.trim(), category: f.category.trim(), excerpt: f.excerpt.trim(), coverImageUrl: f.coverImageUrl.trim(),
-          body: f.body.trim(), isPublished: f.isPublished, ...(f.slug.trim() ? { slug: f.slug.trim().toLowerCase() } : {}),
+          // Đường dẫn do hệ thống tự sinh từ tiêu đề khi tạo, giữ nguyên khi sửa (link đã chia sẻ không hỏng).
+          body: f.body.trim(), isPublished: f.isPublished,
         };
         if (article) await adm(`/articles/${article.id}`, { method: "PATCH", body });
         else await adm("/articles", { method: "POST", body });
@@ -28,10 +29,7 @@ function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; on
       {(err) => (
         <>
           <Field label="Tiêu đề *" error={err.title}><input value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={200} autoFocus /></Field>
-          <div className="ad-grid2 ad-form-balanced">
-            <Field label="Chuyên mục *" error={err.category}><input value={f.category} onChange={(e) => set("category", e.target.value)} maxLength={60} placeholder="Vd Bí quyết vào bếp" /></Field>
-            <Field label="Đường dẫn (slug)" error={err.slug} hint="Bỏ trống để tự tạo từ tiêu đề."><input value={f.slug} onChange={(e) => set("slug", e.target.value)} maxLength={120} placeholder="tu-dong-tu-tieu-de" /></Field>
-          </div>
+          <Field label="Chuyên mục *" error={err.category}><input value={f.category} onChange={(e) => set("category", e.target.value)} maxLength={60} placeholder="Vd Bí quyết vào bếp" /></Field>
           <Field label="Mô tả ngắn *" error={err.excerpt} hint="Hiện ở danh sách bài viết."><textarea rows={2} value={f.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={300} /></Field>
           <ImageField label="Ảnh bìa *" value={f.coverImageUrl} onChange={(v) => set("coverImageUrl", v)} error={err.coverImageUrl} maxSide={1400} aspect="16:9" hint="Ảnh ngang, hiện đầu bài và ở danh sách." />
           <Field label="Nội dung *" error={err.body} hint="Đoạn cách nhau một dòng trống. Dòng bắt đầu bằng ## là tiêu đề phụ; các dòng bắt đầu bằng - là danh sách.">
@@ -71,7 +69,7 @@ export default function ArticlesPage() {
               {items.map((a) => (
                 <tr key={a.id}>
                   <td><img className="ad-cat-thumb" src={a.coverImageUrl} alt="" /></td>
-                  <td><b>{a.title}</b><div className="ad-muted">/news/{a.slug}</div></td>
+                  <td><b>{a.title}</b></td>
                   <td>{a.category}</td>
                   <td>{formatArticleDate(a.publishedAt) || "—"}</td>
                   <td>{a.isPublished ? <Badge tone="green">Đang đăng</Badge> : <Badge>Bản nháp</Badge>}</td>

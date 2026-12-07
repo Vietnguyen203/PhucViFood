@@ -4,7 +4,6 @@ import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
 import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
-import { slugify } from "../lib/slug";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { LandingBlockPreview } from "./LandingBlockPreview";
 import { useProductSource } from "../components/useProductSource";
@@ -20,10 +19,10 @@ import { BlockFields } from "./LandingBlockFields";
 import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
 
 
-interface Form { title: string; theme: LandingTheme; slug: string; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
+interface Form { title: string; theme: LandingTheme; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
 
 const toForm = (p?: AdminLandingPage): Form => ({
-  title: p?.title ?? "", theme: p?.theme ?? "DEFAULT", slug: p?.slug ?? "", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
+  title: p?.title ?? "", theme: p?.theme ?? "DEFAULT", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
   isPublished: p?.isPublished ?? false, blocks: p?.blocks ?? [emptyBlock("hero")],
 });
 
@@ -81,8 +80,6 @@ export default function LandingPageEditor() {
   const [activeBlock, setActiveBlock] = useState<number | null>(null);
   // Trang mới: chọn mẫu trước khi vào form.
   const [picked, setPicked] = useState(!isNew);
-  // Trang mới: đường dẫn tự đi theo tên trang cho tới khi admin tự sửa ô đường dẫn. Trang đã có: giữ nguyên (đổi thì link cũ hỏng).
-  const [slugAuto, setSlugAuto] = useState(isNew);
   const [reloadKey, setReloadKey] = useState(0);
   const [copying, setCopying] = useState(false);
   // Khóa ổn định cho từng khối (đổi chỗ khối không làm lẫn trạng thái ô nhập giữa các khối).
@@ -92,7 +89,6 @@ export default function LandingPageEditor() {
   useEffect(() => { setKeys((k) => (k.length === form.blocks.length ? k : freshKeys(form.blocks.length))); }, [form.blocks.length]);
 
   useEffect(() => {
-    setSlugAuto(isNew);
     setPicked(!isNew);
     setActiveBlock(null);
     if (isNew) { setSaved(null); setForm(toForm()); setLoading(false); return; }
@@ -110,7 +106,7 @@ export default function LandingPageEditor() {
   const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
   function pickTemplate(t: LandingTemplate) {
-    setForm({ ...toForm(), title: t.title, theme: t.theme, slug: slugify(t.title), seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
+    setForm({ ...toForm(), title: t.title, theme: t.theme, seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
     setPicked(true);
   }
 
@@ -139,7 +135,6 @@ export default function LandingPageEditor() {
     setBusy(true);
     const body = {
       title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
-      ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
     };
     try {
       const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });
@@ -147,7 +142,7 @@ export default function LandingPageEditor() {
       notify("Đã lưu");
       if (isNew) navigate(`/admin/landing-pages/${r.data.id}`, { replace: true });
     } catch (e) {
-      const pageErrors = e instanceof ApiError && e.status === 409 ? { slug: `${e.message}: đổi đường dẫn khác.` } : fieldErrors(e);
+      const pageErrors = fieldErrors(e);
       delete pageErrors.blocks;
       setErrors(pageErrors);
       let parsed: { general: string[]; issues: BlockIssue[] } = { general: [], issues: [] };
@@ -162,7 +157,7 @@ export default function LandingPageEditor() {
     } finally { setBusy(false); }
   }
 
-  const setTitle = (title: string) => setForm((f) => ({ ...f, title, slug: slugAuto ? slugify(title) : f.slug }));
+  const setTitle = (title: string) => setForm((f) => ({ ...f, title }));
 
   if (loading) return <Loading loading />;
   if (loadError) return <><p><Link to="/admin/landing-pages">← Landing page</Link></p><ErrorBox error={loadError} onRetry={() => setReloadKey((k) => k + 1)} /></>;
@@ -206,24 +201,16 @@ export default function LandingPageEditor() {
         <h2 id="lp-info">Thông tin trang</h2>
         <div className="ad-grid2">
           <Field label="Tên trang *" error={errors.title}><input value={form.title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="Vd Quà Tết 2027" /></Field>
-          <Field label="Đường dẫn (slug)" error={errors.slug}
-            hint={slugAuto ? "Tự tạo theo tên trang; sửa ô này nếu muốn đường dẫn khác." : isNew ? "Chữ thường không dấu, nối bằng gạch ngang." : "Đổi sau khi đã chia sẻ thì link cũ sẽ hỏng."}>
-            <input value={form.slug} maxLength={80} placeholder="tu-tao-theo-ten-trang"
-              onChange={(e) => { setSlugAuto(false); set("slug", e.target.value); }}
-              onBlur={() => set("slug", slugify(form.slug))} />
+          <Field label="Chủ đề màu" error={errors.theme} hint="Đổi màu nút, tiêu đề và nền của trang theo dịp; Màu thương hiệu giữ như cửa hàng.">
+            <select value={form.theme} onChange={(e) => set("theme", e.target.value as LandingTheme)}>
+              {LANDING_THEMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
           </Field>
         </div>
+        {/* Đường dẫn do hệ thống tự sinh từ tên trang lúc tạo và giữ nguyên khi sửa (link đã chia sẻ không hỏng). */}
         <p className="ad-lp-url">
-          Link trang: <code>{window.location.origin}/landing/{slugify(form.slug) || "…"}</code>
-          {!slugAuto && slugify(form.title) && slugify(form.slug) !== slugify(form.title) && (
-            <button type="button" className="ad-link" onClick={() => { setSlugAuto(true); set("slug", slugify(form.title)); }}>Tạo lại theo tên trang</button>
-          )}
+          {saved ? <>Link trang: <code>{window.location.origin}/landing/{saved.slug}</code></> : "Link trang được tạo tự động theo tên trang khi lưu."}
         </p>
-        <Field label="Chủ đề màu" error={errors.theme} hint="Đổi màu nút, tiêu đề và nền của trang theo dịp; Màu thương hiệu giữ như cửa hàng.">
-          <select value={form.theme} onChange={(e) => set("theme", e.target.value as LandingTheme)}>
-            {LANDING_THEMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </Field>
         <Field label="Mô tả khi chia sẻ" error={errors.seoDescription} hint="Hiện trên Google, Facebook, Zalo khi gửi link (tối đa 300 ký tự).">
           <textarea rows={2} value={form.seoDescription} maxLength={300} onChange={(e) => set("seoDescription", e.target.value)} />
         </Field>

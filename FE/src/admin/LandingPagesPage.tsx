@@ -47,7 +47,7 @@ export default function LandingPagesPage() {
             <tbody>
               {items.map((p) => (
                 <tr key={p.id}>
-                  <td><Link to={`/admin/landing-pages/${p.id}`}><b>{p.title}</b></Link><div className="ad-muted">/landing/{p.slug}</div></td>
+                  <td><Link to={`/admin/landing-pages/${p.id}`}><b>{p.title}</b></Link></td>
                   <td>{p.blocks.length}</td>
                   <td>{fmtDateTime(p.updatedAt)}</td>
                   <td>

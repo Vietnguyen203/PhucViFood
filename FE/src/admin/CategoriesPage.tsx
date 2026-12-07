@@ -46,11 +46,11 @@ export default function CategoriesPage() {
       {list.data && list.data.items.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
-            <thead><tr><th>Tên</th><th>Slug</th><th className="num">Thứ tự</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>Tên</th><th className="num">Thứ tự</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
               {list.data.items.map((c) => (
                 <tr key={c.id}>
-                  <td><b>{c.name}</b></td><td className="ad-muted">{c.slug}</td><td className="num">{c.sortOrder}</td>
+                  <td><b>{c.name}</b></td><td className="num">{c.sortOrder}</td>
                   <td>{c.isActive ? <Badge tone="green">Hoạt động</Badge> : <Badge>Đã ẩn</Badge>}</td>
                   <td className="actions">
                     <div className="ad-row-actions">

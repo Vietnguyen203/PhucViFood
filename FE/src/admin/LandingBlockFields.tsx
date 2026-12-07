@@ -118,9 +118,13 @@ function ProductsFields({ block: b, onChange }: Props<"products">) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Product[]>([]);
   const [searching, setSearching] = useState(false);
+  // Tên sản phẩm theo slug để danh sách đã chọn hiện tên thay vì đường dẫn (khối chỉ lưu slug).
+  const [names, setNames] = useState<Record<string, string>>({});
+  const remember = (items: Product[]) => setNames((m) => ({ ...m, ...Object.fromEntries(items.map((p) => [p.slug, p.name])) }));
   useEffect(() => {
     const ctl = new AbortController();
     fetchCategories(ctl.signal).then(setCategories).catch(() => setCategories([]));
+    fetchProducts({ pageSize: 100 }, ctl.signal).then((r) => remember(r.items)).catch(() => undefined);
     return () => ctl.abort();
   }, []);
   useEffect(() => {
@@ -129,7 +133,7 @@ function ProductsFields({ block: b, onChange }: Props<"products">) {
     const ctl = new AbortController();
     const t = window.setTimeout(() => {
       setSearching(true);
-      fetchProducts({ q: term, pageSize: 8 }, ctl.signal).then((r) => setFound(r.items)).catch(() => setFound([])).finally(() => setSearching(false));
+      fetchProducts({ q: term, pageSize: 8 }, ctl.signal).then((r) => { setFound(r.items); remember(r.items); }).catch(() => setFound([])).finally(() => setSearching(false));
     }, 300);
     return () => { window.clearTimeout(t); ctl.abort(); };
   }, [q]);
@@ -163,11 +167,11 @@ function ProductsFields({ block: b, onChange }: Props<"products">) {
         <ol className="ad-lp-chosen" aria-label="Sản phẩm đã chọn">
           {slugs.map((s, i) => (
             <li key={s}>
-              <code>{s}</code>
+              <span>{names[s] ?? <span className="ad-muted">Sản phẩm đang ẩn hoặc đã ngừng bán</span>}</span>
               <span className="ad-row-actions">
                 <IconButton icon="up" label="Lên" disabled={i === 0} onClick={() => setSlugs(moveItem(slugs, i, -1))} />
                 <IconButton icon="down" label="Xuống" disabled={i === slugs.length - 1} onClick={() => setSlugs(moveItem(slugs, i, 1))} />
-                <IconButton icon="close" label={`Bỏ ${s}`} tone="danger" onClick={() => setSlugs(slugs.filter((x) => x !== s))} />
+                <IconButton icon="close" label={`Bỏ ${names[s] ?? "sản phẩm này"}`} tone="danger" onClick={() => setSlugs(slugs.filter((x) => x !== s))} />
               </span>
             </li>
           ))}
