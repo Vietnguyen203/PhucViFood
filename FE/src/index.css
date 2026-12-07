@@ -1493,7 +1493,7 @@ footer {
     display: flex;
     align-items: center;
     flex-direction: row;
-    gap: 27px;
+    gap: 22px;
     padding: 0;
     background: transparent;
     box-shadow: none;
@@ -1502,8 +1502,9 @@ footer {
   .site-header nav a {
     padding: 9px 0;
     border: 0;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
   }
   .site-header nav a:hover {
     color: var(--color-primary);
@@ -1522,7 +1523,7 @@ footer {
   }
   .login-link {
     padding: 0 9px;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
   }
   .header-signup {
@@ -1530,7 +1531,7 @@ footer {
     border-radius: 9px;
     background: var(--color-primary);
     color: #fff;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
   }
   .hero {
