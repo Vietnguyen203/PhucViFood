@@ -30,8 +30,16 @@
   z-index: 60;
   top: 0;
   padding: 0 17px;
-  background: #fffdf9f2;
   border-bottom: 1px solid #eadfd3;
+}
+/* Nền mờ của đầu trang nằm ở lớp riêng: backdrop-filter đặt thẳng lên .home-header sẽ biến nó thành khung chứa
+   của phần tử position: fixed bên trong, làm menu điện thoại bị nhốt trong chiều cao đầu trang thay vì phủ cả màn hình. */
+.home-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #fffdf9f2;
   backdrop-filter: blur(14px);
 }
 .home-logo {
