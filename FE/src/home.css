@@ -1256,3 +1256,15 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .has-photo ul a, .has-photo ul div { color: #fff; }
 .has-photo:not(.is-partner) .home-rail-btn { background: #fff; color: var(--color-primary-dark); }
 .has-photo:not(.is-partner) .home-rail-btn:hover { background: #f5dfdb; }
+/* Màn hình chưa đủ rộng cho hai dải dọc: hai thẻ nằm trong trang (1 cột trên điện thoại, 2 cột từ 640px), ẩn khi đã có dải dọc. */
+.home-rail-cards { display: grid; gap: 16px; max-width: 1240px; margin: 0 auto; padding: 40px 18px 48px; }
+.home-rail-cards .home-rail-card.has-photo .home-rail-photo { min-height: 170px; }
+.home-rail-cards .home-rail-image { max-height: 480px; }
+.home-rail-cards .home-rail-body { max-width: 420px; margin-left: auto; margin-right: auto; }
+.home-rail-cards .has-photo:not(.is-partner) .home-rail-photo { background-position: center 38%; }
+@media (min-width: 640px) {
+  .home-rail-cards { grid-template-columns: 1fr 1fr; }
+  .home-rail-cards.is-single { grid-template-columns: minmax(0, 520px); justify-content: center; }
+}
+@media (min-width: 900px) { .home-rail-cards { padding: 48px 30px 64px; } }
+@media (min-width: 1600px) { .home-rail-cards { display: none; } }

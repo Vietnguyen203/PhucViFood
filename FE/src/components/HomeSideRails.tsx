@@ -56,6 +56,7 @@ export function SideRailCard({ rail, side }: { rail: SideRail; side: "left" | "r
  * Hai dải dọc hai bên trang chủ (chỉ màn hình rộng, xem CSS), nội dung admin sửa ở /admin/side-rails.
  * Chỉ hiện khi đã cuộn qua banner đầu trang (`startSelector`) và ẩn trước khi chạm `endSelector`.
  * Hai dải nằm chung một khung flex nên luôn cao bằng nhau.
+ * Màn hình hẹp hơn (không có chỗ hai bên): cùng nội dung hiện thành hai thẻ nằm trong trang, ngay trên chân trang.
  */
 export function HomeSideRails({ startSelector, endSelector }: { startSelector: string; endSelector: string }) {
   const { data, error } = useAsync((signal) => fetchSideRails(signal), [], LIVE);
@@ -93,10 +94,16 @@ export function HomeSideRails({ startSelector, endSelector }: { startSelector: s
       ? <aside className="home-rail" aria-label={label}><SideRailCard rail={rail} side={side} /></aside>
       : <div className="home-rail" aria-hidden="true" />;
   };
+  const sides = (["left", "right"] as const).filter((side) => rails[side].isVisible);
   return (
-    <div ref={setBox} className={`home-rails${shown ? " is-shown" : ""}`} inert={!shown}>
-      {slot("left", rails.left.title)}
-      {slot("right", rails.right.title)}
-    </div>
+    <>
+      <div ref={setBox} className={`home-rails${shown ? " is-shown" : ""}`} inert={!shown}>
+        {slot("left", rails.left.title)}
+        {slot("right", rails.right.title)}
+      </div>
+      <section className={`home-rail-cards${sides.length === 1 ? " is-single" : ""}`} aria-label="Hỗ trợ khách hàng và cộng tác viên">
+        {sides.map((side) => <div className="home-rail" key={side}><SideRailCard rail={rails[side]} side={side} /></div>)}
+      </section>
+    </>
   );
 }
