@@ -829,6 +829,9 @@
     color: #fff;
     font-size: 13px;
     font-weight: 700;
+    /* Không xuống dòng, không bị co khi menu chật. */
+    white-space: nowrap;
+    flex: none;
   }
   .home-hero {
     height: 640px;
@@ -878,6 +881,14 @@
     padding-left: max(30px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
     padding-right: max(30px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
   }
+}
+
+/* Màn 900-1199px: menu đủ chữ nên thu khoảng cách và cỡ chữ để nút "Đăng ký CTV" không bị đẩy ra ngoài hay xuống dòng. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .home-header { padding: 0 18px; gap: 12px; }
+  .home-header nav { gap: 14px; }
+  .home-header nav a { font-size: 13.5px; }
+  .home-ctv-button { padding: 0 12px; }
 }
 
 @media (min-width: 1300px) {
