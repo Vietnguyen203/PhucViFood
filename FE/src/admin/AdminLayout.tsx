@@ -4,6 +4,7 @@ import { AdminProvider, useAdmin } from "./AdminContext";
 import { formatTitle } from "../lib/pageTitle";
 import { AppShell, type NavGroup } from "./AppShell";
 import { AdminBell } from "./NotificationBell";
+import type { AdIconName } from "./icons";
 import { useRobotsMeta } from "../lib/seo";
 import "./admin.css";
 
@@ -16,6 +17,18 @@ const NAV: NavGroup[] = [
   { group: "Hệ thống", items: [["/admin/accounts", "Tài khoản"], ["/admin/settings", "Cấu hình bán hàng"]] },
 ];
 
+/** Icon từng mục và từng nhóm (khoá `group:<tên nhóm>`): dùng khi menu thu gọn thành dải icon trên máy tính. "/" là link Về cửa hàng. */
+const ICONS: Record<string, AdIconName> = {
+  "group:Tổng quan": "dashboard", "/admin": "dashboard", "/admin/reports": "chart",
+  "group:Bán hàng": "bag", "/admin/orders": "bag", "/admin/vouchers": "ticket", "/admin/bank-transactions": "bank", "/admin/care-queue": "headset", "/admin/customers": "users",
+  "group:Sản phẩm": "stock", "/admin/products": "stock", "/admin/categories": "tag",
+  "group:Nội dung": "image", "/admin/banners": "image", "/admin/shortcuts": "circles", "/admin/articles": "ledger", "/admin/landing-pages": "layout",
+  "/admin/brand-story": "book", "/admin/side-rails": "columns", "/admin/creators": "star", "/admin/videos": "video",
+  "group:Cộng tác viên": "users", "/admin/affiliates": "users", "/admin/commissions": "coins", "/admin/payout-requests": "inbox", "/admin/payouts": "wallet", "/admin/adjustments": "minus",
+  "group:Hệ thống": "gear", "/admin/accounts": "userCog", "/admin/settings": "gear",
+  "/": "store",
+};
+
 function Shell() {
   useRobotsMeta();
   const { session } = useAdmin();
@@ -23,7 +36,7 @@ function Shell() {
   const section = NAV.flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
   useEffect(() => { document.title = formatTitle(`${section ? section[1] : "Quản trị"} (quản trị)`); }, [section]);
   if (!session) return <Navigate to="/login" replace />;
-  return <AppShell area="Quản trị" nav={NAV} rootPath="/admin" bell={<AdminBell />} collapsible><Outlet /></AppShell>;
+  return <AppShell area="Quản trị" nav={NAV} rootPath="/admin" bell={<AdminBell />} collapsible icons={ICONS}><Outlet /></AppShell>;
 }
 
 /** Gốc của khu quản trị: cấp ngữ cảnh đăng nhập cho cả trang đăng nhập lẫn các trang trong khung. */

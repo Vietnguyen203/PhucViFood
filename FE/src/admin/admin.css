@@ -282,7 +282,9 @@
    Mục có icon: icon + chữ. Thu gọn: dải 72px chỉ còn icon (chữ, tiêu đề nhóm, tài khoản ẩn nhưng giữ chỗ nên không nhảy);
    rê chuột hoặc dùng bàn phím vào dải thì mở rộng 250px đè lên nội dung. Nút cuối menu ghim mở hoặc thu gọn. */
 .ad-side nav a:has(.ad-nav-label) { display: flex; align-items: center; gap: 12px; }
-.ad-side nav a svg, .ad-rail-toggle svg { flex: none; }
+.ad-side nav a svg, .ad-rail-toggle svg, .ad-nav-group h3 button svg { flex: none; }
+.ad-nav-group h3 button:has(svg) { justify-content: flex-start; gap: 12px; }
+.ad-nav-group h3 button .ad-nav-label { flex: 1; }
 /* Tên khu xuống dòng dưới "Phúc Vị" (không bị cắt hay ngắt giữa chữ cạnh chuông). */
 .ad-shell:has(.ad-rail-toggle) .ad-brand small { display: block; margin: 2px 0 0; }
 .ad-rail-toggle { display: none; }
@@ -292,12 +294,16 @@
   .ad-shell.is-rail .ad-side { position: fixed; z-index: 44; left: 0; width: 72px; overflow-x: hidden; white-space: nowrap; transition: width .18s ease, box-shadow .18s ease; }
   .ad-shell.is-rail .ad-side:hover, .ad-shell.is-rail .ad-side.kbd-open { width: 250px; box-shadow: 10px 0 32px rgba(59, 8, 15, .28); }
   .ad-shell.is-rail .ad-main { margin-left: 72px; }
+  /* Dải hẹp không hiện thanh cuộn (vẫn cuộn bằng con lăn) để icon nằm giữa; mở rộng thì hiện thanh cuộn mảnh. */
+  .ad-shell.is-rail .ad-side { scrollbar-width: none; }
+  .ad-shell.is-rail .ad-side:hover, .ad-shell.is-rail .ad-side.kbd-open { scrollbar-width: thin; }
   /* Icon nằm giữa dải 72px: lề menu 10px + lề mục 17px + nửa icon 9px = 36px. */
-  .ad-shell.is-rail .ad-side nav a, .ad-shell.is-rail .ad-rail-toggle { padding-left: 17px; }
+  .ad-shell.is-rail .ad-side nav a, .ad-shell.is-rail .ad-rail-toggle, .ad-shell.is-rail .ad-nav-group h3 button { padding-left: 17px; }
   .ad-shell.is-rail .ad-brand { padding-left: 66px; padding-right: 12px; }
   .ad-shell.is-rail .ad-bell-dock { left: 17px; }
   .ad-nav-label, .ad-shell.is-rail .ad-side h3, .ad-shell.is-rail .ad-brand, .ad-shell.is-rail .ad-user { transition: opacity .12s ease; }
-  .ad-shell.is-rail .ad-side:not(:hover, .kbd-open) :is(.ad-nav-label, h3, .ad-brand, .ad-user) { opacity: 0; }
+  .ad-shell.is-rail .ad-nav-chevron { transition: opacity .12s ease, transform .15s; }
+  .ad-shell.is-rail .ad-side:not(:hover, .kbd-open) :is(.ad-nav-label, h3:not(:has(svg)), .ad-nav-chevron, .ad-brand, .ad-user) { opacity: 0; }
   .ad-shell.is-rail .ad-side:not(:hover, .kbd-open) .ad-user { pointer-events: none; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: reduce) {

@@ -25,7 +25,7 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
   /** Mỗi nhóm menu thành mục thả xuống (bấm tiêu đề để mở/đóng); nhóm chứa trang đang mở tự mở, trạng thái được ghi nhớ. */
   collapsible?: boolean;
   /**
-   * Icon cho từng mục (theo đường dẫn). Có icon thì trên máy tính menu thu gọn được thành dải icon: rê chuột hoặc dùng
+   * Icon cho từng mục (theo đường dẫn; nhóm thả xuống theo khoá `group:<tên nhóm>`). Có icon thì trên máy tính menu thu gọn được thành dải icon: rê chuột hoặc dùng
    * bàn phím vào dải thì menu mở rộng đè lên nội dung; nút cuối menu ghim menu luôn mở hoặc luôn gọn (được ghi nhớ).
    */
   icons?: Record<string, AdIconName>;
@@ -72,7 +72,7 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
                 <h3>
                   <button type="button" className={g.group === activeGroup ? "has-active" : undefined} aria-expanded={expanded} aria-controls={panelId}
                     onClick={(e) => { e.stopPropagation(); toggle(g.group); }}>
-                    <span>{g.group}</span><span className="ad-nav-chevron" aria-hidden="true" />
+                    {icons?.[`group:${g.group}`] ? label(`group:${g.group}`, g.group) : <span>{g.group}</span>}<span className="ad-nav-chevron" aria-hidden="true" />
                   </button>
                 </h3>
                 <div id={panelId} className="ad-nav-items" hidden={!expanded}>{links}</div>
