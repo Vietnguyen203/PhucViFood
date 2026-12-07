@@ -475,6 +475,31 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('Landing page', () => {
     const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
 
+    it('mục Sự kiện trên menu: admin gắn trang; khách chỉ thấy khi trang đang bật; bỏ gắn hoặc xóa trang thì ẩn', async () => {
+      await cleanup();
+      const t = admin();
+      const pub = async () => (await api('GET', '/public/catalog-settings')).body.data.eventPage;
+      try {
+        const page = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'A' }] } })).body.data;
+        expect((await api('GET', '/landing-pages/event-nav')).status).toBe(401);
+        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: 'abc' } })).status).toBe(400);
+        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: uuidv7() } })).status).toBe(404);
+        const set = await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: page.id } });
+        expect(set.status).toBe(200);
+        expect((await api('GET', '/landing-pages/event-nav', { token: t })).body.data).toEqual({ landingPageId: page.id });
+        expect(await pub()).toBeNull(); // bản nháp: chưa hiện trên menu
+        await api('PATCH', `/landing-pages/${page.id}`, { token: t, body: { isPublished: true } });
+        expect(await pub()).toEqual({ slug: page.slug, title: page.title });
+        await api('DELETE', `/landing-pages/${page.id}`, { token: t });
+        expect(await pub()).toBeNull();
+        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: null } })).body.data).toEqual({ landingPageId: null });
+        expect((await api('GET', '/landing-pages/event-nav', { token: t })).body.data).toEqual({ landingPageId: null });
+      } finally {
+        await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: null } });
+        await cleanup();
+      }
+    });
+
     it('chủ đề màu: mặc định DEFAULT, đổi được, khách nhận theme; giá trị lạ 400', async () => {
       await cleanup();
       const t = admin();
@@ -1305,7 +1330,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       const off = await api('PATCH', `/catalog-settings/${STOCK_TRACKING_KEY}`, { token: admin(), body: { value: false } });
       expect(off.status).toBe(200);
       expect(off.body.data.value).toBe(false);
-      expect((await api('GET', '/public/catalog-settings')).body.data).toEqual({ stockTrackingEnabled: false });
+      expect((await api('GET', '/public/catalog-settings')).body.data).toMatchObject({ stockTrackingEnabled: false });
     });
 
     it('khi tắt: đặt vượt tồn vẫn được, không trừ kho, không ghi sổ; trả hàng không cộng gì', async () => {

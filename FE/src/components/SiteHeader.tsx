@@ -5,6 +5,7 @@ import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { customerAuth } from "../lib/customerAuth";
+import { useEventPage } from "../lib/stockTracking";
 import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { SearchBox } from "./SearchBox";
@@ -25,6 +26,8 @@ export function HomeHeader() {
   const account = signedInTo(authStorage());
   // Chuông cho khách mua hàng: có phiên khách là hiện, kể cả khi trình duyệt đang đăng nhập thêm admin hoặc CTV.
   const customer = customerAuth.session();
+  // Mục Sự kiện: landing page admin gắn; chưa gắn hoặc trang đang ẩn thì không hiện (Tin tức vẫn ở chân trang).
+  const eventPage = useEventPage();
 
   return (
     <>
@@ -49,9 +52,11 @@ export function HomeHeader() {
           <Link to="/info/about" onClick={() => setOpen(false)}>
             Về Phúc Vị
           </Link>
-          <Link to="/news" onClick={() => setOpen(false)}>
-            Tin tức
-          </Link>
+          {eventPage && (
+            <Link to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
+              Sự kiện
+            </Link>
+          )}
           <Link to="/orders" onClick={() => setOpen(false)}>
             Tra cứu đơn
           </Link>
