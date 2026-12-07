@@ -984,8 +984,9 @@ button.home-creator-card:hover { transform: translateY(-3px); box-shadow: 0 14px
 .home-banner-main .is-product img { position: relative; object-fit: contain; }
 
 /* ───────── Hàng danh mục hình tròn ───────── */
-.home-circles { max-width: 1200px; margin: 0 auto; padding: 22px 18px 0; }
-.home-circles ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 16px clamp(30px, 6vw, 80px); } /* máy tính: giãn rộng theo bề ngang */
+.home-circles { max-width: 1240px; margin: 0 auto; padding: 22px 18px 0; }
+/* Máy tính: chia đều cả bề ngang nội dung (1240px, cùng mép với các khu bên dưới, nằm giữa hai dải dọc); auto-fit gộp cột trống nên ít ô vẫn giãn hết hàng. */
+.home-circles ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); justify-items: center; gap: 16px 12px; }
 /* Desktop: ô tròn nhỏ gọn để banner nổi bật; điện thoại có cỡ riêng (xem @media bên dưới). */
 .home-circle-link { display: grid; justify-items: center; gap: 6px; width: 84px; color: var(--color-primary-dark); text-decoration: none; }
 .home-circle { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f4e3bd; border: 2px solid #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-dark) 14.1%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
@@ -996,7 +997,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 @media (max-width: 760px) {
   /* Điện thoại: một hàng ô nhỏ chia đều bề ngang (tới 6 ô vừa màn hình, nhiều hơn thì vuốt ngang). */
   .home-circles { padding-top: 16px; }
-  .home-circles ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
+  .home-circles ul { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
   .home-circles li { scroll-snap-align: start; }
   .home-circle-link { width: auto; gap: 5px; }
   .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 12.2%, transparent); }
