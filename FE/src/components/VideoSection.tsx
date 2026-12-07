@@ -1,13 +1,14 @@
 import { SectionHeading } from "./SectionHeading";
 import { useRef, useState } from "react";
-import { fetchVideos, previewEmbed, resolveVideo, videoThumb } from "../lib/video";
+import { fetchVideos, resolveVideo, videoProviderLabel, videoThumb } from "../lib/video";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { ReelViewer } from "./ReelViewer";
 
 /**
  * Mục video trang chủ kiểu Reels: dãy thẻ dọc 9:16 cuộn ngang (vuốt trên điện thoại, nút mũi tên trên máy tính);
- * bấm một thẻ thì mở trình xem toàn màn hình và lướt sang video khác. Ảnh bìa: ảnh admin đặt, ảnh YouTube,
- * khung đầu của tệp video, hoặc khung xem trước (Facebook, TikTok, Vimeo, tắt tự phát). Chưa có video nào thì ẩn cả mục.
+ * bấm một thẻ thì mở trình xem toàn màn hình và lướt sang video khác. Ảnh bìa: ảnh admin đặt, ảnh YouTube, khung đầu
+ * của tệp video; Facebook, TikTok, Vimeo chưa có ảnh bìa thì hiện thẻ màu kèm tên video và nền tảng (không nhúng sẵn
+ * khung của họ, bấm mới tải). Chưa có video nào thì ẩn cả mục.
  */
 export function VideoSection() {
   const { data } = useAsync((signal) => fetchVideos(signal), [], LIVE);
@@ -26,14 +27,18 @@ export function VideoSection() {
           {items.map((v, i) => {
             const src = resolveVideo(v.videoUrl)!;
             const thumb = videoThumb(v.videoUrl, v.thumbnailUrl);
-            const preview = thumb ? null : previewEmbed(v.videoUrl);
+            const provider = videoProviderLabel(v.videoUrl);
             return (
               <li key={v.id}>
                 <button className="reel-card" onClick={() => setOpen(i)} aria-label={`Xem video: ${v.title}`}>
                   {thumb ? <img src={thumb} alt="" loading="lazy" />
                     : src.kind === "file" ? <video src={`${src.src}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
-                    : preview ? <iframe className="reel-card-preview" src={preview} title="" aria-hidden="true" tabIndex={-1} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-                    : <span className="reel-card-blank" aria-hidden="true" />}
+                    : (
+                      <span className="reel-card-blank" aria-hidden="true">
+                        {provider && <small>{provider}</small>}
+                        <b>{v.title}</b>
+                      </span>
+                    )}
                   <span className="reel-card-play" aria-hidden="true">▶</span>
                 </button>
               </li>

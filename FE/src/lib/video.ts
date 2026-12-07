@@ -54,14 +54,16 @@ export function playableVideo(raw: string | null | undefined): Extract<VideoSour
   return s && s.kind !== 'link' ? s : null;
 }
 
+const PROVIDER_LABEL = { youtube: 'YouTube', vimeo: 'Vimeo', tiktok: 'TikTok', facebook: 'Facebook' } as const;
+
 /**
- * Khung xem trước cho thẻ video chưa có ảnh bìa (Facebook, TikTok, Vimeo): cùng khung nhúng nhưng TẮT tự phát,
- * nên chỉ hiện khung hình đầu của video. YouTube đã có ảnh bìa; tệp video dùng khung đầu của thẻ video; link lạ không có.
+ * Tên nền tảng hiện trên thẻ video chưa có ảnh bìa. Trang chủ không nhúng sẵn khung Facebook/TikTok/Vimeo để làm hình
+ * xem trước (tải chậm, nhiều script ngoài); khách bấm thẻ mới tải video. Tệp video: "Video"; link lạ (chỉ mở tab mới): null.
  */
-export function previewEmbed(raw: string | null | undefined): string | null {
+export function videoProviderLabel(raw: string | null | undefined): string | null {
   const s = resolveVideo(raw);
-  if (!s || s.kind !== 'iframe' || s.provider === 'youtube') return null;
-  return s.src.replace('autoplay=1', 'autoplay=0').replace('autoplay=true', 'autoplay=false');
+  if (!s) return null;
+  return s.kind === 'iframe' ? PROVIDER_LABEL[s.provider] : s.kind === 'file' ? 'Video' : null;
 }
 
 /** Ảnh bìa YouTube (không tải khung phát cho tới khi khách bấm). */
