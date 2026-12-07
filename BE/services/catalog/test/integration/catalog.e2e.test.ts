@@ -475,27 +475,23 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('Landing page', () => {
     const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
 
-    it('mục Sự kiện trên menu: admin gắn trang; khách chỉ thấy khi trang đang bật; bỏ gắn hoặc xóa trang thì ẩn', async () => {
+    it('mục Sự kiện trên menu: tự lấy trang đang hiện có ngày đăng mới nhất; bản nháp không tính', async () => {
       await cleanup();
       const t = admin();
       const pub = async () => (await api('GET', '/public/catalog-settings')).body.data.eventPage;
+      // Trang đang hiện sẵn trong DB dùng chung (nếu có) không được làm lệch kết quả: đặt ngày đăng của trang thử ở tương lai.
+      const later = (days: number) => new Date(Date.now() + days * 86_400_000);
       try {
-        const page = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'A' }] } })).body.data;
-        expect((await api('GET', '/landing-pages/event-nav')).status).toBe(401);
-        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: 'abc' } })).status).toBe(400);
-        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: uuidv7() } })).status).toBe(404);
-        const set = await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: page.id } });
-        expect(set.status).toBe(200);
-        expect((await api('GET', '/landing-pages/event-nav', { token: t })).body.data).toEqual({ landingPageId: page.id });
-        expect(await pub()).toBeNull(); // bản nháp: chưa hiện trên menu
-        await api('PATCH', `/landing-pages/${page.id}`, { token: t, body: { isPublished: true } });
-        expect(await pub()).toEqual({ slug: page.slug, title: page.title });
-        await api('DELETE', `/landing-pages/${page.id}`, { token: t });
-        expect(await pub()).toBeNull();
-        expect((await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: null } })).body.data).toEqual({ landingPageId: null });
-        expect((await api('GET', '/landing-pages/event-nav', { token: t })).body.data).toEqual({ landingPageId: null });
+        const a = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, isPublished: true, blocks: [{ type: 'hero', title: 'A' }] } })).body.data;
+        const b = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, isPublished: true, blocks: [{ type: 'hero', title: 'B' }] } })).body.data;
+        const draft = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'C' }] } })).body.data;
+        await prisma.landingPage.update({ where: { id: a.id }, data: { publishedAt: later(300) } });
+        await prisma.landingPage.update({ where: { id: b.id }, data: { publishedAt: later(301) } });
+        await prisma.landingPage.update({ where: { id: draft.id }, data: { publishedAt: later(302) } });
+        expect(await pub()).toEqual({ slug: b.slug, title: b.title });
+        await api('PATCH', `/landing-pages/${b.id}`, { token: t, body: { isPublished: false } });
+        expect(await pub()).toEqual({ slug: a.slug, title: a.title });
       } finally {
-        await api('PUT', '/landing-pages/event-nav', { token: t, body: { landingPageId: null } });
         await cleanup();
       }
     });

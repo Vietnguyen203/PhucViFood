@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AdminLandingPage } from "../lib/admin/types";
 import { duplicateBody } from "../lib/landing";
-import { resetStoreSettings } from "../lib/stockTracking";
+import { fetchStoreSettings, resetStoreSettings, type StoreSettings } from "../lib/stockTracking";
 import { useAdmin } from "./AdminContext";
 import { AdIcon, IconButton } from "./icons";
 import { Badge, ConfirmModal, ErrorBox, fmtDateTime, Loading, Pager, useAction, useList } from "./ui";
@@ -17,20 +17,14 @@ export default function LandingPagesPage() {
   const navigate = useNavigate();
   const [copying, setCopying] = useState<AdminLandingPage | null>(null);
   const items = list.data?.items ?? [];
-  // Trang gắn ở mục "Sự kiện" trên menu cửa hàng (undefined: đang tải hoặc lỗi).
-  const [eventNavId, setEventNavId] = useState<string | null | undefined>(undefined);
-  const [navKey, setNavKey] = useState(0);
+  // Trang menu "Sự kiện" đang mở (máy chủ tự chọn trang đang hiện có ngày đăng mới nhất); undefined: đang tải hoặc lỗi.
+  const [eventPage, setEventPage] = useState<StoreSettings["eventPage"] | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    adm<{ landingPageId: string | null }>("/landing-pages/event-nav").then((r) => { if (live) setEventNavId(r.data.landingPageId); }, () => { if (live) setEventNavId(undefined); });
-    return () => { live = false; };
-  }, [adm, navKey]);
-  const setEventNav = (id: string | null) => void act.run(async () => {
-    await adm("/landing-pages/event-nav", { method: "PUT", body: { landingPageId: id } });
     resetStoreSettings();
-    setNavKey((k) => k + 1);
-  }, id ? "Đã gắn lên menu Sự kiện" : "Đã bỏ khỏi menu Sự kiện");
-  const pinned = items.find((p) => p.id === eventNavId);
+    fetchStoreSettings().then((s) => { if (live) setEventPage(s.eventPage); }, () => { if (live) setEventPage(undefined); });
+    return () => { live = false; };
+  }, [list.data]);
 
   return (
     <>
@@ -38,12 +32,11 @@ export default function LandingPagesPage() {
         <h1>Landing page</h1>
         <Link className="ad-btn primary" to="/admin/landing-pages/new">+ Tạo trang</Link>
       </div>
-      <p className="ad-muted">Trang chiến dịch (Tết, Noel, quà doanh nghiệp...) ghép từ các khối. Muốn khách thấy, gắn trang lên mục Sự kiện trên menu, hoặc đặt link trang ở banner, ô tròn trang chủ.</p>
+      <p className="ad-muted">Trang chiến dịch (Tết, Noel, quà doanh nghiệp...) ghép từ các khối. Trang đang hiện mới nhất tự lên mục Sự kiện trên menu; có thể đặt thêm link trang ở banner, ô tròn trang chủ.</p>
       <p className="ad-muted" role="status">
-        Mục <b>Sự kiện</b> trên menu cửa hàng: {eventNavId === undefined ? "…" : !eventNavId ? "chưa gắn trang nào nên menu đang ẩn mục này." : pinned
-          ? <>mở trang <b>{pinned.title}</b>{pinned.isPublished ? "." : " (đang là bản nháp nên menu vẫn ẩn; bật hiển thị để khách thấy)."}</>
-          : "đang gắn một trang không có ở trang danh sách này (có thể đã bị xóa, khi đó menu ẩn mục này)."}
-        {" "}Bấm "Gắn lên menu" ở trang muốn dùng.
+        Mục <b>Sự kiện</b> trên menu cửa hàng tự mở trang đang hiện có ngày đăng mới nhất
+        {eventPage === undefined ? "." : eventPage ? <>: hiện là <b>{eventPage.title}</b>.</> : ". Chưa có trang nào đang hiện nên menu ẩn mục này."}
+        {" "}Muốn đổi trang trên menu, ẩn trang đang lên menu hoặc bật hiển thị trang mới.
       </p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && items.length === 0} />
@@ -59,13 +52,10 @@ export default function LandingPagesPage() {
                   <td>{fmtDateTime(p.updatedAt)}</td>
                   <td>
                     {p.isPublished ? <Badge tone="green">Đang hiện</Badge> : <Badge>Bản nháp</Badge>}
-                    {p.id === eventNavId && <> <Badge tone="blue">Menu Sự kiện</Badge></>}
+                    {p.isPublished && p.slug === eventPage?.slug && <> <Badge tone="blue">Menu Sự kiện</Badge></>}
                   </td>
                   <td className="actions">
                     <div className="ad-row-actions">
-                      {p.id === eventNavId
-                        ? <button type="button" className="ad-btn small" disabled={act.busy} onClick={() => setEventNav(null)}>Bỏ khỏi menu</button>
-                        : <button type="button" className="ad-btn small" disabled={act.busy || eventNavId === undefined} onClick={() => setEventNav(p.id)}>Gắn lên menu</button>}
                       <Link className="ad-icon-btn" to={`/admin/landing-pages/${p.id}`} title="Sửa" aria-label={`Sửa ${p.title}`}><AdIcon name="edit" /></Link>
                       <IconButton icon={p.isPublished ? "eyeOff" : "eye"} label={p.isPublished ? "Ẩn trang" : "Hiện trang"} disabled={act.busy}
                         onClick={() => void act.run(() => adm(`/landing-pages/${p.id}`, { method: "PATCH", body: { isPublished: !p.isPublished } }), p.isPublished ? "Đã ẩn" : "Đã hiện")} />

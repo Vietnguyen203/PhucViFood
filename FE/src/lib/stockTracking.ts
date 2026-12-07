@@ -7,7 +7,7 @@ const TTL_MS = 60_000;
 /** Cấu hình công khai của catalog (GET /public/catalog-settings). */
 export interface StoreSettings {
   stockTrackingEnabled: boolean;
-  /** Landing page gắn ở mục "Sự kiện" trên menu; null thì ẩn mục này. */
+  /** Landing page của mục "Sự kiện" trên menu (trang đang hiện mới đăng nhất); null thì ẩn mục này. */
   eventPage: { slug: string; title: string } | null;
 }
 
@@ -36,7 +36,7 @@ export function resetStockTracking(): void {
 }
 export const resetStoreSettings = resetStockTracking;
 
-/** Landing page của mục Sự kiện trên menu; null khi chưa gắn, đang tải hoặc lỗi (lúc đó menu ẩn mục này). */
+/** Landing page của mục Sự kiện trên menu; null khi không có trang đang hiện, đang tải hoặc lỗi (lúc đó menu ẩn mục này). */
 export function useEventPage(): StoreSettings['eventPage'] {
   const [value, setValue] = useState<StoreSettings['eventPage']>(null);
   useEffect(() => {

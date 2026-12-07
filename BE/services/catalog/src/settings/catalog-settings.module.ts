@@ -1,13 +1,11 @@
-import { Controller, Get, Global, Inject, Injectable, Module, Param, Patch, Put } from '@nestjs/common';
+import { Controller, Get, Global, Inject, Injectable, Module, Param, Patch } from '@nestjs/common';
 import { AppException, ParamTypes, ValidBody } from '@phucvi/shared-library/api';
 import { Public, Roles } from '@phucvi/shared-library/auth';
-import { IsDefined, IsUUID, ValidateIf } from 'class-validator';
+import { IsDefined } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Khóa lưu trong bảng site_contents (value là true/false). */
 export const STOCK_TRACKING_KEY = 'settings.stock_tracking_enabled';
-/** Landing page admin gắn vào mục "Sự kiện" trên menu cửa hàng (value là id trang dạng chuỗi). */
-export const EVENT_NAV_KEY = 'nav.event_landing_page_id';
 
 /** Cấu hình catalog admin sửa được, cùng dạng với order-settings để trang Cấu hình bán hàng hiển thị chung. */
 const EDITABLE: Record<string, { kind: 'bool'; description: string }> = {
@@ -27,29 +25,14 @@ export class CatalogSettingsService {
     return row?.value === true;
   }
 
-  /** Id landing page đang gắn ở mục Sự kiện (null: chưa gắn). */
-  async eventNavId(): Promise<string | null> {
-    const row = await this.prisma.siteContent.findUnique({ where: { key: EVENT_NAV_KEY } });
-    return typeof row?.value === 'string' ? row.value : null;
-  }
-
-  /** Gắn (hoặc bỏ gắn khi null) landing page vào mục Sự kiện; trang phải tồn tại, có thể đang là bản nháp. */
-  async setEventNav(landingPageId: string | null) {
-    if (landingPageId === null) {
-      await this.prisma.siteContent.deleteMany({ where: { key: EVENT_NAV_KEY } });
-      return { landingPageId: null };
-    }
-    const page = await this.prisma.landingPage.findUnique({ where: { id: landingPageId }, select: { id: true } });
-    if (!page) throw AppException.notFound('Landing page không tồn tại');
-    await this.prisma.siteContent.upsert({ where: { key: EVENT_NAV_KEY }, create: { key: EVENT_NAV_KEY, value: landingPageId }, update: { value: landingPageId } });
-    return { landingPageId };
-  }
-
-  /** Trang khách thấy ở mục Sự kiện: chỉ khi trang đã gắn còn tồn tại và đang bật hiển thị. */
+  /**
+   * Trang khách thấy ở mục "Sự kiện" trên menu: landing page đang bật hiển thị có ngày đăng (lần bật đầu tiên) mới nhất.
+   * Không có trang nào đang hiện thì null, menu ẩn mục này.
+   */
   async publicEventPage(): Promise<{ slug: string; title: string } | null> {
-    const id = await this.eventNavId();
-    if (!id) return null;
-    return this.prisma.landingPage.findFirst({ where: { id, isPublished: true }, select: { slug: true, title: true } });
+    return this.prisma.landingPage.findFirst({
+      where: { isPublished: true }, orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }], select: { slug: true, title: true },
+    });
   }
 
   async listEditable() {
@@ -73,29 +56,6 @@ export class CatalogSettingsService {
 export class UpdateCatalogSettingDto {
   @IsDefined()
   value!: boolean;
-}
-
-export class SetEventNavDto {
-  /** null: bỏ gắn, menu ẩn mục Sự kiện. */
-  @ValidateIf((_, v) => v !== null) @IsUUID()
-  landingPageId!: string | null;
-}
-
-/** Admin gắn landing page vào mục "Sự kiện" trên menu cửa hàng. Đăng ký trước CRUD landing-pages để không bị hiểu là :id. */
-@Roles('ADMIN')
-@Controller('landing-pages/event-nav')
-export class EventNavController {
-  constructor(@Inject(CatalogSettingsService) private readonly settings: CatalogSettingsService) {}
-
-  @Get()
-  async get() {
-    return { landingPageId: await this.settings.eventNavId() };
-  }
-
-  @Put()
-  set(@ValidBody(SetEventNavDto) dto: SetEventNavDto) {
-    return this.settings.setEventNav(dto.landingPageId);
-  }
 }
 
 /** Admin xem và sửa cấu hình catalog (hiện chỉ có công tắc quản lý tồn kho). */
@@ -132,5 +92,5 @@ class PublicCatalogSettingsController {
 }
 
 @Global()
-@Module({ controllers: [EventNavController, CatalogSettingsController, PublicCatalogSettingsController], providers: [CatalogSettingsService], exports: [CatalogSettingsService] })
+@Module({ controllers: [CatalogSettingsController, PublicCatalogSettingsController], providers: [CatalogSettingsService], exports: [CatalogSettingsService] })
 export class CatalogSettingsModule {}

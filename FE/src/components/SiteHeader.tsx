@@ -26,7 +26,7 @@ export function HomeHeader() {
   const account = signedInTo(authStorage());
   // Chuông cho khách mua hàng: có phiên khách là hiện, kể cả khi trình duyệt đang đăng nhập thêm admin hoặc CTV.
   const customer = customerAuth.session();
-  // Mục Sự kiện: landing page admin gắn; chưa gắn hoặc trang đang ẩn thì không hiện (Tin tức vẫn ở chân trang).
+  // Mục Sự kiện: landing page đang hiện có ngày đăng mới nhất; không có trang nào đang hiện thì ẩn (Tin tức vẫn ở chân trang).
   const eventPage = useEventPage();
 
   return (
