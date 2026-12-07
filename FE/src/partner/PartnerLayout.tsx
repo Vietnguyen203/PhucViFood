@@ -17,7 +17,7 @@ import "../admin/admin.css";
 /** Menu khu CTV, chia nhóm như khu quản trị. Chưa được duyệt thì chỉ có mục Hồ sơ. */
 const NAV: NavGroup[] = [
   { group: "Tổng quan", items: [["/affiliate/account", "Tổng quan"]] },
-  { group: "Bán hàng", items: [["/affiliate/account/links", "Link giới thiệu"], ["/affiliate/account/orders", "Đơn hàng"]] },
+  { group: "Bán hàng", items: [["/affiliate/account/links", "Link giới thiệu"], ["/affiliate/account/orders", "Đơn hàng"], ["/affiliate/account/customers", "Khách hàng"]] },
   { group: "Thu nhập", items: [["/affiliate/account/commissions", "Hoa hồng"], ["/affiliate/account/payouts", "Chi trả và khoản trừ"]] },
   { group: "Tài khoản", items: [["/affiliate/account/profile", "Hồ sơ"]] },
 ];

@@ -124,6 +124,7 @@ const router = createBrowserRouter([
           { path: "commissions", ...named(() => import("./partner/EarningsPages"), "CommissionsPage") },
           { path: "payouts", ...named(() => import("./partner/EarningsPages"), "PayoutsPage") },
           { path: "orders", ...named(() => import("./partner/EarningsPages"), "OrdersPage") },
+          { path: "customers", ...admin(() => import("./partner/CustomersPage")) },
           { path: "profile", ...admin(() => import("./partner/ProfilePage")) },
         ],
       },

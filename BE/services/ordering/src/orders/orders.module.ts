@@ -11,15 +11,17 @@ import { CustomerStatsController, InternalOrdersController } from '../stats/stat
 import { BankTransactionsController, PaymentOptionsController, SepayController, VnpayController } from '../payments/payments.controller';
 import { SepayService } from '../payments/sepay.service';
 import { VnpayService } from '../payments/vnpay.service';
-import { AdminOrdersController, AffiliateOrdersController, MyOrdersController, PublicOrdersController } from './orders.controller';
+import { AffiliateCustomersService } from '../stats/affiliate-customers.service';
+import { AdminOrdersController, AffiliateCustomersController, AffiliateOrdersController, MyOrdersController, PublicOrdersController } from './orders.controller';
 import { OrderExpiryService } from './order-expiry.service';
 import { OrderNotifier } from './order-notifier.service';
 import { OrderPlacementService } from './order-placement.service';
 import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
 
 @Module({
-  controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, MyOrdersController, CustomerStatsController, InternalOrdersController, OrderSettingsController],
+  controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, AffiliateCustomersController, MyOrdersController, CustomerStatsController, InternalOrdersController, OrderSettingsController],
   providers: [
+    AffiliateCustomersService,
     AdminStatsService, VnpayService, SepayService,
     OrderPlacementService, OrderNotifier, OrdersService, AffiliateOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
     CatalogClient, AffiliateClient, CustomerClient, InternalKeyGuard,

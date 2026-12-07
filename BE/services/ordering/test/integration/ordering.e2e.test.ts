@@ -705,6 +705,43 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect((await api('GET', `/me/orders/${(await dbOrder(c.body.data.code)).id}`, { token: t })).status).toBe(404); // đơn của CTV khác
     });
 
+    it('khách hàng của CTV: gộp theo khách, bỏ đơn hủy, chỉ tên viết tắt và tỉnh; số liệu cho biểu đồ', async () => {
+      const mine = fake.addAffiliate({ code: `it${rand(6)}` });
+      const other = fake.addAffiliate({ code: `it${rand(6)}` });
+      const userId = uuidv7();
+      fake.userToAffiliate.set(userId, mine.id);
+      const t = token('AFFILIATE', userId);
+
+      const loyal = newPhone();
+      await place({ referralCode: mine.code, phone: loyal });
+      await place({ referralCode: mine.code, phone: loyal });
+      await place({ referralCode: mine.code }); // khách đặt 1 lần
+      const cancelled = await place({ referralCode: mine.code }); // khách chỉ có đơn hủy: không tính
+      expect((await api('POST', `/orders/${(await dbOrder(cancelled.body.data.code)).id}/cancel`, { token: admin(), body: { reason: 'IT hủy' } })).status).toBe(200);
+      await place({ referralCode: other.code }); // khách của CTV khác
+
+      const list = await api('GET', '/me/customers?sort=-orders', { token: t });
+      expect(list.status).toBe(200);
+      expect(list.body.meta.pagination.total).toBe(2);
+      expect(list.body.data.map((c: any) => c.orders)).toEqual([2, 1]);
+      expect(list.body.data[0]).toMatchObject({ province: 'Thành phố Hà Nội', name: expect.stringMatching(/^[A-ZĐ](\.[A-ZĐ])+$/) });
+      expect(JSON.stringify(list.body)).not.toMatch(/customerId|shipPhone|phone|addressLine|ship_name|\+84/);
+      expect((await api('GET', '/me/customers?sort=sai', { token: t })).status).toBe(400);
+
+      const sum = await api('GET', '/me/customers/summary', { token: t });
+      expect(sum.status).toBe(200);
+      expect(sum.body.data.totals).toEqual({ customers: 2, returning: 1, oneTime: 1 });
+      expect(sum.body.data.timeline).toHaveLength(30);
+      expect(sum.body.data.timeline.at(-1).newCustomers).toBe(2); // cả hai khách đặt đơn đầu hôm nay
+      expect(sum.body.data.byProvince).toEqual([{ province: 'Thành phố Hà Nội', customers: 2 }]);
+      expect(sum.body.data.topCustomers.map((c: any) => c.orders)).toEqual([2, 1]);
+      const months = await api('GET', '/me/customers/summary?interval=month', { token: t });
+      expect(months.body.data.timeline).toHaveLength(12);
+      expect(months.body.data.timeline.at(-1).newCustomers).toBe(2);
+      expect((await api('GET', '/me/customers/summary?interval=year', { token: t })).status).toBe(400);
+      expect((await api('GET', '/me/customers', { token: admin() })).status).toBe(403);
+    });
+
     it('tài khoản chưa có hồ sơ CTV: 404; affiliate lỗi: 503', async () => {
       expect((await api('GET', '/me/orders', { token: token('AFFILIATE') })).status).toBe(404);
       fake.mode.affiliate = 'down';

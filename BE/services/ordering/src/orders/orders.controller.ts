@@ -1,3 +1,4 @@
+import { AffiliateCustomersService } from '../stats/affiliate-customers.service';
 import { Controller, Get, Headers, HttpCode, Inject, Logger, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { AppException, ParamTypes, ValidBody } from '@phucvi/shared-library/api';
 import { CurrentUser, Public, Roles, type AuthUser } from '@phucvi/shared-library/auth';
@@ -210,5 +211,37 @@ export class AffiliateOrdersController {
   @Get(':id') @ParamTypes(Object, String)
   async get(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.findOne(id, { affiliateId: await this.affiliateIdOf(user) });
+  }
+}
+
+/** Khách hàng do CTV giới thiệu: danh sách và số liệu cho biểu đồ. Chỉ tên viết tắt và tỉnh/thành, không SĐT hay địa chỉ. */
+@Roles('AFFILIATE')
+@Controller('me/customers')
+export class AffiliateCustomersController {
+  constructor(
+    @Inject(AffiliateCustomersService) private readonly customers: AffiliateCustomersService,
+    @Inject(AffiliateClient) private readonly affiliates: AffiliateClient,
+  ) {}
+
+  private async affiliateIdOf(user: AuthUser): Promise<string> {
+    let found;
+    try {
+      found = await this.affiliates.lookupByUser(user.id);
+    } catch (e) {
+      throw toClientError(e, 'Không tra được hồ sơ cộng tác viên, vui lòng thử lại');
+    }
+    if (!found) throw AppException.notFound('Tài khoản chưa có hồ sơ cộng tác viên');
+    return found.affiliateId;
+  }
+
+  /** Số liệu cho biểu đồ: tổng khách, khách quay lại, khách mới theo ngày (30 ngày) hoặc tháng (12 tháng), theo tỉnh, khách nhiều đơn nhất. */
+  @Get('summary') @ParamTypes(Object, Object)
+  async summary(@CurrentUser() user: AuthUser, @Query('interval') interval?: string) {
+    return this.customers.summary(await this.affiliateIdOf(user), interval);
+  }
+
+  @Get() @ParamTypes(Object, Object)
+  async list(@CurrentUser() user: AuthUser, @Query() query: Record<string, unknown>) {
+    return this.customers.list(await this.affiliateIdOf(user), query);
   }
 }
