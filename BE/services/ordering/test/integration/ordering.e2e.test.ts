@@ -724,7 +724,8 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(list.status).toBe(200);
       expect(list.body.meta.pagination.total).toBe(2);
       expect(list.body.data.map((c: any) => c.orders)).toEqual([2, 1]);
-      expect(list.body.data[0]).toMatchObject({ province: 'Thành phố Hà Nội', name: expect.stringMatching(/^[A-ZĐ](\.[A-ZĐ])+$/) });
+      expect(list.body.data[0]).toMatchObject({ province: 'Thành phố Hà Nội', name: expect.stringMatching(/^[\p{Lu}\d](\.[\p{Lu}\d])+$/u) }); // tên viết tắt (tên test có thể có chữ số)
+      expect(JSON.stringify(list.body)).not.toContain('IT Khách'); // không lộ tên đầy đủ
       expect(JSON.stringify(list.body)).not.toMatch(/customerId|shipPhone|phone|addressLine|ship_name|\+84/);
       expect((await api('GET', '/me/customers?sort=sai', { token: t })).status).toBe(400);
 
