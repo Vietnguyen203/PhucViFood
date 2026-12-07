@@ -24,6 +24,16 @@ const PATHS: Record<string, ReactNode> = {
   unlock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   userCog: <><circle cx="9" cy="8" r="4" /><path d="M2 20c.6-3.6 3.4-6 7-6 1.2 0 2.3.3 3.3.7" /><circle cx="18" cy="17" r="2.2" /><path d="M18 12.8v1.1M18 20.1v1.1M14.4 15l1 .6M20.6 18.4l1 .6M14.4 19l1-.6M20.6 15.6l1-.6" /></>,
+  // Icon menu thanh bên (khu CTV).
+  dashboard: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  bag: <><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" /><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.9.7 3.2 2.5 3.5 5.2" /></>,
+  coins: <><ellipse cx="10" cy="7" rx="6" ry="3" /><path d="M4 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7" /><path d="M8 17.8c.6 1.3 2.9 2.2 6 2.2 3.3 0 6-1.3 6-3v-5c0-1.4-1.8-2.5-4.3-2.9" /></>,
+  wallet: <><path d="M4 7a2 2 0 0 1 2-2h11v4" /><rect x="4" y="7" width="16" height="12" rx="2" /><path d="M16 13h1.5" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20c.8-3.7 3.8-6 7.5-6s6.7 2.3 7.5 6" /></>,
+  store: <><path d="M4 9l1.5-5h13L20 9" /><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path d="M5 11v9h14v-9M10 20v-5h4v5" /></>,
+  sidebar: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M9 4.5v15" /></>,
 };
 
 export type AdIconName = keyof typeof PATHS;

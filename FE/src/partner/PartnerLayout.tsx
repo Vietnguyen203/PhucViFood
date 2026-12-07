@@ -7,6 +7,7 @@ import type { PartnerProfile } from "../lib/partner";
 import { AdminProvider, useAdmin } from "../admin/AdminContext";
 import { AppShell, type NavGroup } from "../admin/AppShell";
 import { PartnerBell } from "../admin/NotificationBell";
+import type { AdIconName } from "../admin/icons";
 import { formatTitle } from "../lib/pageTitle";
 import { useRobotsMeta } from "../lib/seo";
 import { ErrorBox, Loading } from "../admin/ui";
@@ -22,6 +23,11 @@ const NAV: NavGroup[] = [
   { group: "Tài khoản", items: [["/affiliate/account/profile", "Hồ sơ"]] },
 ];
 const PENDING_NAV: NavGroup[] = [{ group: "Tài khoản", items: [["/affiliate/account", "Hồ sơ"]] }];
+/** Icon từng mục: dùng khi menu thu gọn thành dải icon trên máy tính. "/" là link Về cửa hàng. */
+const ICONS: Record<string, AdIconName> = {
+  "/affiliate/account": "dashboard", "/affiliate/account/links": "link", "/affiliate/account/orders": "bag", "/affiliate/account/customers": "users",
+  "/affiliate/account/commissions": "coins", "/affiliate/account/payouts": "wallet", "/affiliate/account/profile": "user", "/": "store",
+};
 
 function Shell() {
   useRobotsMeta();
@@ -41,7 +47,7 @@ function Shell() {
   const profile = state.data;
   const active = profile?.status === "ACTIVE";
   return (
-    <AppShell area="Cộng tác viên" nav={active ? NAV : PENDING_NAV} rootPath="/affiliate/account" bell={active ? <PartnerBell /> : undefined}>
+    <AppShell area="Cộng tác viên" nav={active ? NAV : PENDING_NAV} rootPath="/affiliate/account" icons={active ? ICONS : undefined} bell={active ? <PartnerBell /> : undefined}>
       <ErrorBox error={state.error} onRetry={state.reload} />
       {state.loading && profile === undefined ? <Loading loading /> : null}
       {profile === null && <ProfileForm onSaved={state.reload} />}

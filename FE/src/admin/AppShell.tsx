@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { activeGroupName, ensureOpen, parseOpenGroups, toggleGroup } from "../lib/navGroups";
 import { useAdmin } from "./AdminContext";
 import { ChangePasswordModal } from "./ChangePasswordModal";
-import { IconButton } from "./icons";
+import { AdIcon, IconButton, type AdIconName } from "./icons";
 import { Toasts, useTableLabels } from "./ui";
 
 export interface NavGroup { group: string; items: Array<[to: string, label: string]> }
@@ -20,10 +20,15 @@ function writeStorage(key: string, value: string): void {
  * Khung chung của khu quản trị và khu cộng tác viên (cùng một thiết kế): tên khu, menu theo nhóm, link về cửa hàng,
  * tài khoản đang đăng nhập (đổi mật khẩu, đăng xuất), thanh trên cùng có nút mở menu trên điện thoại.
  */
-export function AppShell({ area, nav, rootPath, children, bell, collapsible = false }: {
+export function AppShell({ area, nav, rootPath, children, bell, collapsible = false, icons }: {
   area: string; nav: NavGroup[]; rootPath: string; children: ReactNode; bell?: ReactNode;
   /** Mỗi nhóm menu thành mục thả xuống (bấm tiêu đề để mở/đóng); nhóm chứa trang đang mở tự mở, trạng thái được ghi nhớ. */
   collapsible?: boolean;
+  /**
+   * Icon cho từng mục (theo đường dẫn). Có icon thì trên máy tính menu thu gọn được thành dải icon: rê chuột hoặc dùng
+   * bàn phím vào dải thì menu mở rộng đè lên nội dung; nút cuối menu ghim menu luôn mở hoặc luôn gọn (được ghi nhớ).
+   */
+  icons?: Record<string, AdIconName>;
 }) {
   const { session, logout } = useAdmin();
   const [open, setOpen] = useState(false);
@@ -39,13 +44,26 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
   useEffect(() => { setOpenGroups((o) => ensureOpen(o, activeGroup)); }, [activeGroup]);
   useEffect(() => { if (collapsible) writeStorage(storageKey, JSON.stringify(openGroups)); }, [collapsible, storageKey, openGroups]);
   const toggle = (group: string) => setOpenGroups((o) => toggleGroup(o, group));
+  const railKey = `pv.nav.rail.${rootPath}`;
+  const [railPref, setRailPref] = useState(() => readStorage(railKey) === "1");
+  // Chỉ thu gọn khi có icon (vd CTV chưa được duyệt thì menu chỉ có chữ, luôn mở).
+  const rail = !!icons && railPref;
+  const [kbdOpen, setKbdOpen] = useState(false);
+  const setRailMode = (on: boolean) => { setRailPref(on); writeStorage(railKey, on ? "1" : "0"); };
+  const label = (to: string, text: string) => {
+    const icon = icons?.[to];
+    return icon ? <><AdIcon name={icon} /><span className="ad-nav-label">{text}</span></> : text;
+  };
   return (
-    <div className="ad-shell">
-      <aside className={`ad-side${open ? " open" : ""}`}>
+    <div className={`ad-shell${rail ? " is-rail" : ""}`}>
+      <aside className={`ad-side${open ? " open" : ""}${kbdOpen ? " kbd-open" : ""}`}
+        // Dải icon: dùng bàn phím vào menu thì mở rộng (bấm chuột thì không, để menu thu lại khi rời chuột).
+        onFocus={rail ? (e) => setKbdOpen(e.target.matches(":focus-visible")) : undefined}
+        onBlur={rail ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbdOpen(false); } : undefined}>
         <Link className="ad-brand" to="/" title="Về trang chủ cửa hàng" aria-label={`Phúc Vị ${area}, về trang chủ cửa hàng`}>Phúc Vị <small>{area}</small></Link>
         <nav onClick={() => setOpen(false)}>
           {nav.map((g, i) => {
-            const links = g.items.map(([to, label]) => <NavLink key={to} to={to} end={to === rootPath} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>);
+            const links = g.items.map(([to, text]) => <NavLink key={to} to={to} end={to === rootPath} className={({ isActive }) => (isActive ? "active" : "")} title={rail ? text : undefined}>{label(to, text)}</NavLink>);
             if (!collapsible) return <div key={g.group}><h3>{g.group}</h3>{links}</div>;
             const expanded = openGroups.includes(g.group);
             const panelId = `${baseId}-g${i}`;
@@ -61,8 +79,13 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
               </div>
             );
           })}
-          <div className="ad-nav-back"><Link to="/">← Về cửa hàng</Link></div>
+          <div className="ad-nav-back"><Link to="/">{icons ? label("/", "Về cửa hàng") : "← Về cửa hàng"}</Link></div>
         </nav>
+        {icons && (
+          <button type="button" className="ad-rail-toggle" aria-pressed={rail} onClick={() => setRailMode(!rail)}>
+            <AdIcon name="sidebar" /><span className="ad-nav-label">{rail ? "Giữ menu luôn mở" : "Thu gọn menu"}</span>
+          </button>
+        )}
         {session && (
           <div className="ad-user">
             <span title={session.user.email}>{session.user.email}</span>
