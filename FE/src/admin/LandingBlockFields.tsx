@@ -27,7 +27,14 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
         <Text label="Tiêu đề *" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
       <Area label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
-      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect="4:3" hint="Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà." />
+      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
+        hint={b.layout === "cover" ? "Ảnh ngang 16:9, chủ thể nên ở giữa hoặc bên phải (chữ nằm góc dưới bên trái)." : "Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà."} />
+      <Field label="Kiểu đầu trang" hint={b.layout === "cover" && !b.imageUrl ? "Ảnh tràn cần có ảnh." : undefined}>
+        <select value={b.layout ?? "split"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cover" ? "cover" : undefined })}>
+          <option value="split">Chữ một bên, ảnh một bên</option>
+          <option value="cover">Ảnh tràn, chữ đè lên ảnh</option>
+        </select>
+      </Field>
       <div className="ad-grid2">
         <Text label="Chữ trên nút" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
         <Text label="Đích bấm của nút" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
@@ -50,6 +57,43 @@ function TextFields({ block: b, onChange }: Props<"text">) {
           </select>
         </Field>
       )}
+    </>
+  );
+}
+
+function LetterFields({ block: b, onChange }: Props<"letter">) {
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Nhãn nhỏ" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Thư ngỏ" />
+        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+      </div>
+      <Text label="Lời chào" value={b.greeting} max={120} onChange={(v) => onChange({ ...b, greeting: v })} placeholder="Vd Kính gửi Quý khách," />
+      <Area label="Nội dung *" value={b.text} max={3000} rows={8} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <Text label="Chữ ký" value={b.signature} max={120} onChange={(v) => onChange({ ...b, signature: v })} placeholder="Vd Phúc Vị Foods" />
+    </>
+  );
+}
+
+function AudienceFields({ block: b, onChange }: Props<"audience">) {
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Món quà dành tặng ai" />
+        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      </div>
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm người nhận" make={() => ({ label: "" })} onChange={(items) => onChange({ ...b, items })}
+        render={(it, set) => (
+          <div className="ad-grid2">
+            <Text label="Người nhận *" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Ông bà, bố mẹ" />
+            <Text label="Mô tả ngắn" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
+          </div>
+        )} />
+      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1200} aspect="3:4" hint="Không bắt buộc. Ảnh dọc 3:4." />
+      <div className="ad-grid2">
+        <Text label="Chữ trên nút" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
+        <Text label="Đích bấm của nút" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+      </div>
     </>
   );
 }
@@ -225,6 +269,8 @@ export function BlockFields({ block, onChange }: { block: LandingBlock; onChange
   switch (block.type) {
     case "hero": return <HeroFields block={block} onChange={onChange} />;
     case "text": return <TextFields block={block} onChange={onChange} />;
+    case "letter": return <LetterFields block={block} onChange={onChange} />;
+    case "audience": return <AudienceFields block={block} onChange={onChange} />;
     case "products": return <ProductsFields block={block} onChange={onChange} />;
     case "links": return <LinksFields block={block} onChange={onChange} />;
     case "features": return <FeaturesFields block={block} onChange={onChange} />;

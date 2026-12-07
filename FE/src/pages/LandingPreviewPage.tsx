@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LandingBlocks } from "../components/LandingBlocks";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
-import { isPreviewFocus, isPreviewMessage, PREVIEW_MESSAGE, resolveBlocks, type ResolvedBlock } from "../lib/landing";
+import { isPreviewFocus, isPreviewMessage, PREVIEW_MESSAGE, resolveBlocks, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { useProductSource } from "../components/useProductSource";
 import "../home.css";
 
@@ -12,7 +12,7 @@ import "../home.css";
  */
 export default function LandingPreviewPage() {
   const source = useProductSource();
-  const [page, setPage] = useState<{ title: string; blocks: ResolvedBlock[] } | null>(null);
+  const [page, setPage] = useState<{ title: string; theme: LandingTheme; blocks: ResolvedBlock[] } | null>(null);
   const seq = useRef(0);
   // Khối admin đang sửa: cuộn tới khi đổi khối (mượt) và giữ ở đó khi nội dung cập nhật lại (không mượt, đỡ giật).
   const [focus, setFocus] = useState<number | null>(null);
@@ -30,8 +30,8 @@ export default function LandingPreviewPage() {
       if (isPreviewFocus(e.data)) { setFocus(e.data.index); return; }
       if (!isPreviewMessage(e.data)) return;
       const n = ++seq.current;
-      const { title, blocks } = e.data;
-      void resolveBlocks(blocks, source).then((resolved) => { if (n === seq.current) setPage({ title, blocks: resolved }); });
+      const { title, theme, blocks } = e.data;
+      void resolveBlocks(blocks, source).then((resolved) => { if (n === seq.current) setPage({ title, theme, blocks: resolved }); });
     };
     window.addEventListener("message", onMessage);
     // Báo trang cha đã sẵn sàng nhận nội dung.
@@ -42,7 +42,7 @@ export default function LandingPreviewPage() {
     <div className="home-page">
       <HomeHeader />
       <main>
-        {page ? <LandingBlocks title={page.title || "Tên trang"} blocks={page.blocks} />
+        {page ? <LandingBlocks title={page.title || "Tên trang"} theme={page.theme} blocks={page.blocks} />
           : <div className="lp-page"><p className="lp-empty" role="status">Đang chờ nội dung xem trước...</p></div>}
       </main>
       <HomeFooter />

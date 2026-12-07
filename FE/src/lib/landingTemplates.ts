@@ -1,5 +1,5 @@
 import { SHIPPING_ESTIMATE } from './cart';
-import type { LandingBlock } from './landing';
+import type { LandingBlock, LandingTheme } from './landing';
 import { formatVnd } from './money';
 import { PRICE_RANGES } from './priceRange';
 import { HOTLINE } from './siteLinks';
@@ -17,7 +17,7 @@ export function placeholderBlocks(blocks: readonly LandingBlock[]): number[] {
   return blocks.flatMap((b, i) => (JSON.stringify(b).includes(PLACEHOLDER_MARK) ? [i] : []));
 }
 
-export interface LandingTemplate { key: string; label: string; description: string; title: string; seoDescription: string; blocks: LandingBlock[] }
+export interface LandingTemplate { key: string; label: string; description: string; title: string; theme: LandingTheme; seoDescription: string; blocks: LandingBlock[] }
 
 /** Cam kết đúng chính sách hiện tại (xem /info/shipping, /info/payment, /info/returns). */
 const POLICY_FEATURES: LandingBlock = {
@@ -36,15 +36,22 @@ const PRICE_LINKS = (title: string): LandingBlock => ({
   items: PRICE_RANGES.map((r) => ({ label: r.label, linkUrl: `/search?gia=${r.key}` })),
 });
 
+/** Thư ngỏ theo dịp: nội dung để admin tự viết. */
+const LETTER = (eyebrow: string, title: string): LandingBlock => ({
+  type: 'letter', eyebrow, title, greeting: 'Kính gửi Quý khách,',
+  text: `${PLACEHOLDER_MARK} lời ngỏ của Phúc Vị gửi khách dịp này: ý nghĩa của mùa lễ, tâm huyết khi chọn quà.`, signature: 'Phúc Vị Foods',
+});
+
 const CALL_CTA = (title: string, text: string): LandingBlock => ({ type: 'cta', title, text, ctaLabel: `Gọi ${HOTLINE.display}`, ctaUrl: HOTLINE.tel });
 
 export const LANDING_TEMPLATES: LandingTemplate[] = [
   {
-    key: 'tet', label: 'Quà Tết', description: 'Đầu trang, câu chuyện, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà.',
-    title: 'Quà Tết', seoDescription: 'Quà Tết từ Phúc Vị Foods: đặc sản Việt tuyển chọn, giao tận nơi.',
+    key: 'tet', label: 'Quà Tết', description: 'Ảnh tràn đầu trang, thư ngỏ, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu đỏ vàng.',
+    title: 'Quà Tết', theme: 'TET', seoDescription: 'Quà Tết từ Phúc Vị Foods: đặc sản Việt tuyển chọn, giao tận nơi.',
     blocks: [
-      { type: 'hero', eyebrow: 'Quà Tết', title: 'Quà Tết đậm vị Việt, trao trọn yêu thương', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về bộ quà Tết năm nay.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
-      { type: 'text', title: 'Ý nghĩa món quà', text: `${PLACEHOLDER_MARK} câu chuyện, ý nghĩa của bộ quà, đối tượng nên tặng.`, imageSide: 'right' },
+      { type: 'hero', layout: 'cover', eyebrow: 'Quà Tết', title: 'Quà Tết đậm vị Việt, trao trọn yêu thương', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về bộ quà Tết năm nay.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
+      LETTER('Thư ngỏ', 'Gửi lời chúc xuân an khang'),
+      { type: 'audience', title: 'Quà Tết dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Họ hàng, bạn bè' }, { label: 'Thầy cô' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà Tết', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       POLICY_FEATURES,
@@ -52,8 +59,8 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     ],
   },
   {
-    key: 'valentine', label: 'Valentine 14/2', description: 'Đầu trang, lời nhắn, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà.',
-    title: 'Quà Valentine', seoDescription: 'Quà Valentine 14/2 từ Phúc Vị Foods: món ngon trao người thương.',
+    key: 'valentine', label: 'Valentine 14/2', description: 'Đầu trang, lời nhắn, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu hồng đỏ.',
+    title: 'Quà Valentine', theme: 'VALENTINE', seoDescription: 'Quà Valentine 14/2 từ Phúc Vị Foods: món ngon trao người thương.',
     blocks: [
       { type: 'hero', eyebrow: 'Valentine 14/2', title: 'Trao vị ngon, gửi yêu thương', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà Valentine năm nay.`, ctaLabel: 'Xem quà Valentine', ctaUrl: '/search' },
       { type: 'text', title: 'Món quà cho người thương', text: `${PLACEHOLDER_MARK} gợi ý cách chọn quà, lời chúc kèm theo.`, imageSide: 'left' },
@@ -64,11 +71,12 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     ],
   },
   {
-    key: 'women-day', label: 'Quốc tế Phụ nữ 8/3', description: 'Đầu trang, lời tri ân, sản phẩm, chọn theo ngân sách, cam kết, đặt quà số lượng.',
-    title: 'Quà 8/3', seoDescription: 'Quà tặng 8/3 từ Phúc Vị Foods cho mẹ, vợ, đồng nghiệp nữ.',
+    key: 'women-day', label: 'Quốc tế Phụ nữ 8/3', description: 'Đầu trang, lời tri ân, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, đặt quà số lượng. Màu hồng đỏ.',
+    title: 'Quà 8/3', theme: 'VALENTINE', seoDescription: 'Quà tặng 8/3 từ Phúc Vị Foods cho mẹ, vợ, đồng nghiệp nữ.',
     blocks: [
       { type: 'hero', eyebrow: 'Quốc tế Phụ nữ 8/3', title: 'Quà ngon tặng một nửa thế giới', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà 8/3.`, ctaLabel: 'Xem quà 8/3', ctaUrl: '/search' },
-      { type: 'text', title: 'Lời tri ân gửi phái đẹp', text: `${PLACEHOLDER_MARK} tặng ai (mẹ, vợ, đồng nghiệp), ý nghĩa món quà.`, imageSide: 'right' },
+      { type: 'text', title: 'Lời tri ân gửi phái đẹp', text: `${PLACEHOLDER_MARK} ý nghĩa món quà, lời chúc gửi phái đẹp.`, imageSide: 'right' },
+      { type: 'audience', title: 'Quà 8/3 dành tặng ai', items: [{ label: 'Mẹ' }, { label: 'Vợ, người yêu' }, { label: 'Đồng nghiệp nữ' }], ctaLabel: 'Xem quà 8/3', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà 8/3', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       POLICY_FEATURES,
@@ -76,11 +84,12 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     ],
   },
   {
-    key: 'mid-autumn', label: 'Trung thu', description: 'Đầu trang, câu chuyện, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà.',
-    title: 'Quà Trung thu', seoDescription: 'Quà Trung thu từ Phúc Vị Foods: quà biếu đậm vị Việt dịp Rằm tháng Tám.',
+    key: 'mid-autumn', label: 'Trung thu', description: 'Ảnh tràn đầu trang, thư ngỏ, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu cam, tím đêm.',
+    title: 'Quà Trung thu', theme: 'MID_AUTUMN', seoDescription: 'Quà Trung thu từ Phúc Vị Foods: quà biếu đậm vị Việt dịp Rằm tháng Tám.',
     blocks: [
-      { type: 'hero', eyebrow: 'Rằm tháng Tám', title: 'Trung thu đoàn viên, quà biếu trọn vị', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà Trung thu năm nay.`, ctaLabel: 'Xem quà Trung thu', ctaUrl: '/search' },
-      { type: 'text', title: 'Quà biếu mùa trăng', text: `${PLACEHOLDER_MARK} câu chuyện mùa đoàn viên, gợi ý biếu ông bà, đối tác.`, imageSide: 'left' },
+      { type: 'hero', layout: 'cover', eyebrow: 'Rằm tháng Tám', title: 'Trung thu đoàn viên, quà biếu trọn vị', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà Trung thu năm nay.`, ctaLabel: 'Xem quà Trung thu', ctaUrl: '/search' },
+      LETTER('Thư ngỏ', 'Mùa trăng đoàn viên'),
+      { type: 'audience', title: 'Quà Trung thu dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Gia đình, người thân' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Trung thu', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà Trung thu', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       POLICY_FEATURES,
@@ -88,8 +97,8 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     ],
   },
   {
-    key: 'vn-women-day', label: 'Phụ nữ Việt Nam 20/10', description: 'Đầu trang, sản phẩm, lời chúc, chọn theo ngân sách, cam kết, gọi đặt quà.',
-    title: 'Quà 20/10', seoDescription: 'Quà tặng 20/10 từ Phúc Vị Foods cho người phụ nữ bạn yêu thương.',
+    key: 'vn-women-day', label: 'Phụ nữ Việt Nam 20/10', description: 'Đầu trang, sản phẩm, lời chúc, chọn theo ngân sách, cam kết, gọi đặt quà. Màu hồng đỏ.',
+    title: 'Quà 20/10', theme: 'VALENTINE', seoDescription: 'Quà tặng 20/10 từ Phúc Vị Foods cho người phụ nữ bạn yêu thương.',
     blocks: [
       { type: 'hero', eyebrow: 'Ngày Phụ nữ Việt Nam 20/10', title: 'Gửi yêu thương qua từng món quà', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà 20/10.`, ctaLabel: 'Xem quà 20/10', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà 20/10', productSlugs: [] },
@@ -101,7 +110,7 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
   },
   {
     key: 'teachers-day', label: 'Nhà giáo Việt Nam 20/11', description: 'Đầu trang, lời tri ân, sản phẩm, chọn theo ngân sách, cam kết, đặt quà theo lớp.',
-    title: 'Quà 20/11', seoDescription: 'Quà tri ân thầy cô ngày 20/11 từ Phúc Vị Foods.',
+    title: 'Quà 20/11', theme: 'DEFAULT', seoDescription: 'Quà tri ân thầy cô ngày 20/11 từ Phúc Vị Foods.',
     blocks: [
       { type: 'hero', eyebrow: 'Ngày Nhà giáo Việt Nam 20/11', title: 'Món quà tri ân thầy cô', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà 20/11.`, ctaLabel: 'Xem quà 20/11', ctaUrl: '/search' },
       { type: 'text', title: 'Tấm lòng tri ân', text: `${PLACEHOLDER_MARK} ý nghĩa món quà, gợi ý cho phụ huynh và học sinh.`, imageSide: 'left' },
@@ -112,10 +121,12 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     ],
   },
   {
-    key: 'noel', label: 'Noel, cuối năm', description: 'Đầu trang, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà.',
-    title: 'Quà Noel', seoDescription: 'Quà Noel và cuối năm từ Phúc Vị Foods.',
+    key: 'noel', label: 'Noel, cuối năm', description: 'Ảnh tràn đầu trang, thư ngỏ, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu xanh thông, đỏ.',
+    title: 'Quà Noel', theme: 'NOEL', seoDescription: 'Quà Noel và cuối năm từ Phúc Vị Foods.',
     blocks: [
-      { type: 'hero', eyebrow: 'Mùa Giáng sinh', title: 'Món quà ấm áp cho mùa lễ cuối năm', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà Noel.`, ctaLabel: 'Xem gợi ý quà', ctaUrl: '/search' },
+      { type: 'hero', layout: 'cover', eyebrow: 'Mùa Giáng sinh', title: 'Món quà ấm áp cho mùa lễ cuối năm', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà Noel.`, ctaLabel: 'Xem gợi ý quà', ctaUrl: '/search' },
+      LETTER('Thư ngỏ', 'Gửi lời chúc mùa lễ an lành'),
+      { type: 'audience', title: 'Quà Noel dành tặng ai', items: [{ label: 'Gia đình, người thân' }, { label: 'Bạn bè, đồng nghiệp' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem gợi ý quà', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà tặng', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       POLICY_FEATURES,
@@ -124,7 +135,7 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
   },
   {
     key: 'sale', label: 'Khuyến mãi, săn sale', description: 'Đầu trang, thể lệ chương trình, sản phẩm khuyến mãi, chọn theo ngân sách, cam kết, mua ngay.',
-    title: 'Khuyến mãi', seoDescription: 'Chương trình khuyến mãi của Phúc Vị Foods.',
+    title: 'Khuyến mãi', theme: 'DEFAULT', seoDescription: 'Chương trình khuyến mãi của Phúc Vị Foods.',
     blocks: [
       { type: 'hero', eyebrow: 'Khuyến mãi', title: 'Ưu đãi đặc sản, săn ngay kẻo lỡ', text: `${PLACEHOLDER_MARK} tên chương trình, thời gian áp dụng, mức ưu đãi.`, ctaLabel: 'Mua ngay', ctaUrl: '/search' },
       { type: 'text', title: 'Thể lệ chương trình', text: `${PLACEHOLDER_MARK} thời gian, sản phẩm áp dụng, mã giảm giá (nếu có), điều kiện đi kèm.` },
@@ -136,7 +147,7 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
   },
   {
     key: 'business', label: 'Quà doanh nghiệp', description: 'Đầu trang, lý do chọn, sản phẩm, cam kết, liên hệ báo giá số lượng lớn.',
-    title: 'Quà tặng doanh nghiệp', seoDescription: 'Quà tặng doanh nghiệp từ Phúc Vị Foods: đặc sản Việt cho đối tác, nhân viên.',
+    title: 'Quà tặng doanh nghiệp', theme: 'DEFAULT', seoDescription: 'Quà tặng doanh nghiệp từ Phúc Vị Foods: đặc sản Việt cho đối tác, nhân viên.',
     blocks: [
       { type: 'hero', eyebrow: 'Quà doanh nghiệp', title: 'Quà tặng đối tác, nhân viên mang vị Việt', text: `${PLACEHOLDER_MARK} giới thiệu dịch vụ quà tặng doanh nghiệp.`, ctaLabel: `Gọi ${HOTLINE.display}`, ctaUrl: HOTLINE.tel },
       { type: 'text', title: 'Vì sao chọn quà từ Phúc Vị', text: `${PLACEHOLDER_MARK} điểm mạnh của sản phẩm, cách đóng gói, cách đặt số lượng lớn.`, imageSide: 'left' },
@@ -145,5 +156,5 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
       CALL_CTA('Nhận tư vấn và báo giá', 'Cho chúng tôi biết số lượng và ngân sách, Phúc Vị sẽ gợi ý phần quà phù hợp.'),
     ],
   },
-  { key: 'blank', label: 'Trang trống', description: 'Chỉ có khối đầu trang, tự thêm các khối khác.', title: '', seoDescription: '', blocks: [{ type: 'hero', title: '' }] },
+  { key: 'blank', label: 'Trang trống', description: 'Chỉ có khối đầu trang, tự thêm các khối khác.', title: '', theme: 'DEFAULT', seoDescription: '', blocks: [{ type: 'hero', title: '' }] },
 ];

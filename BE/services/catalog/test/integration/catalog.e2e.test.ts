@@ -475,6 +475,21 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('Landing page', () => {
     const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
 
+    it('chủ đề màu: mặc định DEFAULT, đổi được, khách nhận theme; giá trị lạ 400', async () => {
+      await cleanup();
+      const t = admin();
+      const created = await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'A' }] } });
+      expect(created.body.data.theme).toBe('DEFAULT');
+      const page = created.body.data;
+      expect((await api('PATCH', `/landing-pages/${page.id}`, { token: t, body: { theme: 'XMAS' } })).status).toBe(400);
+      const upd = await api('PATCH', `/landing-pages/${page.id}`, { token: t, body: { theme: 'TET', isPublished: true } });
+      expect(upd.body.data.theme).toBe('TET');
+      expect((await api('GET', `/public/landing-pages/${page.slug}`)).body.data.theme).toBe('TET');
+      const withTheme = await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, theme: 'NOEL', blocks: [{ type: 'letter', text: 'Thư' }] } });
+      expect(withTheme.body.data).toMatchObject({ theme: 'NOEL', blocks: [{ type: 'letter', text: 'Thư' }] });
+      await cleanup();
+    });
+
     it('admin ghép khối, xem trước bản nháp; khách chỉ thấy trang đang bật, sản phẩm đúng thứ tự và đang bán', async () => {
       await cleanup();
       const t = admin();

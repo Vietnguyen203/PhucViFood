@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, moveItem, type LandingBlock, type LandingBlockType } from "../lib/landing";
+import { BLOCK_INFO, BLOCK_TYPES, duplicateBody, emptyBlock, groupBlockErrors, LANDING_THEMES, moveItem, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { slugify } from "../lib/slug";
 import { LandingLivePreview } from "./LandingLivePreview";
@@ -20,10 +20,10 @@ import { BlockFields } from "./LandingBlockFields";
 import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
 
 
-interface Form { title: string; slug: string; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
+interface Form { title: string; theme: LandingTheme; slug: string; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
 
 const toForm = (p?: AdminLandingPage): Form => ({
-  title: p?.title ?? "", slug: p?.slug ?? "", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
+  title: p?.title ?? "", theme: p?.theme ?? "DEFAULT", slug: p?.slug ?? "", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
   isPublished: p?.isPublished ?? false, blocks: p?.blocks ?? [emptyBlock("hero")],
 });
 
@@ -79,7 +79,7 @@ export default function LandingPageEditor() {
   const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
   function pickTemplate(t: LandingTemplate) {
-    setForm({ ...toForm(), title: t.title, slug: slugify(t.title), seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
+    setForm({ ...toForm(), title: t.title, theme: t.theme, slug: slugify(t.title), seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
     setPicked(true);
   }
 
@@ -96,7 +96,7 @@ export default function LandingPageEditor() {
     }
     setBusy(true);
     const body = {
-      title: form.title.trim(), seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
+      title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
       ...(slugify(form.slug) ? { slug: slugify(form.slug) } : {}),
     };
     try {
@@ -171,6 +171,11 @@ export default function LandingPageEditor() {
             <button type="button" className="ad-link" onClick={() => { setSlugAuto(true); set("slug", slugify(form.title)); }}>Tạo lại theo tên trang</button>
           )}
         </p>
+        <Field label="Chủ đề màu" error={errors.theme} hint="Đổi màu nút, tiêu đề và nền của trang theo dịp; Màu thương hiệu giữ như cửa hàng.">
+          <select value={form.theme} onChange={(e) => set("theme", e.target.value as LandingTheme)}>
+            {LANDING_THEMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </Field>
         <Field label="Mô tả khi chia sẻ" error={errors.seoDescription} hint="Hiện trên Google, Facebook, Zalo khi gửi link (tối đa 300 ký tự).">
           <textarea rows={2} value={form.seoDescription} maxLength={300} onChange={(e) => set("seoDescription", e.target.value)} />
         </Field>
@@ -200,7 +205,7 @@ export default function LandingPageEditor() {
             {errs && <ul className="ad-error ad-lp-errors" role="alert">{errs.map((m, j) => <li key={j}>{m}</li>)}</ul>}
             <div className="ad-lp-block-body"><div className="ad-lp-block-grid">
               <div className="ad-lp-block-fields"><BlockFields block={b} onChange={(nb) => setBlock(i, nb)} /></div>
-              <LandingBlockPreview block={b} isFirstHero={i === form.blocks.findIndex((x) => x.type === "hero")} source={productSource} />
+              <LandingBlockPreview block={b} isFirstHero={i === form.blocks.findIndex((x) => x.type === "hero")} theme={form.theme} source={productSource} />
             </div></div>
           </section>
         );
@@ -241,7 +246,7 @@ export default function LandingPageEditor() {
             navigate(`/admin/landing-pages/${r.data.id}`);
           }} />
       )}
-      {showPreview && <LandingLivePreview title={form.title} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} />}
+      {showPreview && <LandingLivePreview title={form.title} theme={form.theme} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} />}
     </div>
     </WishlistProvider></CartProvider>
   );

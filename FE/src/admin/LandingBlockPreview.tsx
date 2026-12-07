@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LandingBlockView } from "../components/LandingBlocks";
-import { resolveBlocks, type LandingBlock, type ProductSource, type ResolvedBlock } from "../lib/landing";
+import { resolveBlocks, type LandingBlock, type LandingTheme, type ProductSource, type ResolvedBlock } from "../lib/landing";
 
 /** Chờ gõ xong chừng này (ms) mới tải lại sản phẩm của khối sản phẩm. */
 const PRODUCT_DELAY_MS = 400;
@@ -10,7 +10,7 @@ const PRODUCT_DELAY_MS = 400;
  * khung (container query) nên cột hẹp hiển thị như trên điện thoại. Khung để `inert`: bấm nhầm link trong hình xem trước
  * không rời trang đang sửa.
  */
-export function LandingBlockPreview({ block, isFirstHero, source }: { block: LandingBlock; isFirstHero: boolean; source: ProductSource }) {
+export function LandingBlockPreview({ block, isFirstHero, theme, source }: { block: LandingBlock; isFirstHero: boolean; theme: LandingTheme; source: ProductSource }) {
   const [resolved, setResolved] = useState<ResolvedBlock | null>(null);
   const isProducts = block.type === "products";
   useEffect(() => {
@@ -24,7 +24,7 @@ export function LandingBlockPreview({ block, isFirstHero, source }: { block: Lan
   return (
     <div className="ad-lp-block-preview">
       <span className="ad-lp-block-preview-label" aria-hidden="true">Xem trước</span>
-      <div className="lp-root" inert>
+      <div className="lp-root" data-theme={theme} inert>
         <div className="lp-page"><LandingBlockView block={view} isFirstHero={isFirstHero} /></div>
       </div>
     </div>

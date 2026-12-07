@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { landingTarget, paragraphs, type ResolvedBlock } from "../lib/landing";
+import { landingTarget, paragraphs, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
 import "../landing.css";
@@ -34,8 +34,10 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
   switch (block.type) {
     case "hero": {
       const Title = isFirstHero ? "h1" : "h2";
+      // Ảnh tràn: ảnh làm nền, chữ đè lên (lớp phủ tối để chữ sáng đọc được). Thiếu ảnh thì về kiểu thường.
+      const cover = block.layout === "cover" && !!block.imageUrl;
       return (
-        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}`}>
+        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}${cover ? " is-cover" : ""}`}>
           <div className="lp-hero-text">
             {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
             <Title>{block.title}</Title>
@@ -54,6 +56,37 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
             <Paragraphs text={block.text} />
           </div>
           {block.imageUrl && <img className="lp-text-image" src={block.imageUrl} alt="" loading="lazy" />}
+        </section>
+      );
+    case "letter":
+      return (
+        <section className="lp-section">
+          <article className="lp-letter">
+            {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
+            {block.title && <h2>{block.title}</h2>}
+            {block.greeting && <p className="lp-letter-greeting">{block.greeting}</p>}
+            <Paragraphs text={block.text} />
+            {block.signature && <p className="lp-letter-signature">{block.signature}</p>}
+          </article>
+        </section>
+      );
+    case "audience":
+      return (
+        <section className={`lp-section lp-audience${block.imageUrl ? " has-image" : ""}`}>
+          <div className="lp-audience-body">
+            {block.title && <h2>{block.title}</h2>}
+            <Paragraphs text={block.text} />
+            <ul className="lp-audience-list">
+              {block.items.map((it, i) => (
+                <li key={i}>
+                  <span className="lp-audience-icon" aria-hidden="true"><HomeIcon name="heart" size={16} /></span>
+                  <span><b>{it.label}</b>{it.text && <small>{it.text}</small>}</span>
+                </li>
+              ))}
+            </ul>
+            {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
+          </div>
+          {block.imageUrl && <img className="lp-audience-image" src={block.imageUrl} alt="" loading="lazy" />}
         </section>
       );
     case "products":
@@ -126,10 +159,10 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
 }
 
 /** Hiển thị các khối của landing page theo thứ tự admin xếp. Không có khối đầu trang thì dùng tên trang làm tiêu đề. */
-export function LandingBlocks({ title, blocks }: { title: string; blocks: ResolvedBlock[] }) {
+export function LandingBlocks({ title, theme, blocks }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[] }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
   return (
-    <div className="lp-root">
+    <div className="lp-root" data-theme={theme}>
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. */}

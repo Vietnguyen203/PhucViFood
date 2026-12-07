@@ -53,6 +53,50 @@
 .lp-cta { margin-top: 56px; padding: 40px 22px; border-radius: 20px; background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); text-align: center; }
 .lp-cta p { max-width: 640px; margin: 0 auto 12px; color: var(--color-muted); font-size: 15px; line-height: 1.7; }
 
+/* --lp-on-accent: màu chữ trên nền --color-accent (mặc định đỏ/tím đậm; Noel nhấn đỏ nên chữ trắng). */
+/* Chủ đề màu theo sự kiện: đổi token --color-* trong phạm vi landing (nút, giá, tiêu đề trong khối đều đổi theo).
+   DEFAULT giữ màu thương hiệu. Màu mới đã được duyệt riêng cho landing; chữ trắng trên --color-primary đạt tương phản ≥ 4.5:1. */
+.lp-root[data-theme="TET"] { --color-primary: #b3191f; --color-primary-dark: #5a0b0e; --color-accent: #e3b04b; --lp-bg: #fbefe0; }
+.lp-root[data-theme="VALENTINE"] { --color-primary: #b0264f; --color-primary-dark: #4f1029; --color-accent: #eaa0b4; --lp-bg: #fbf0f2; }
+.lp-root[data-theme="MID_AUTUMN"] { --color-primary: #b3541e; --color-primary-dark: #2a2350; --color-accent: #e8b13a; --lp-bg: #f8f1e5; }
+.lp-root[data-theme="NOEL"] { --color-primary: #1f5c3f; --color-primary-dark: #12301f; --color-accent: #c8323a; --lp-bg: #f2f5ef; --lp-on-accent: #fff; }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) { background: var(--lp-bg); }
+/* Nền trang có chủ đề: kẻ viền màu nhấn trên đầu và tiêu đề mục có gạch nhấn. */
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) { border-top: 4px solid var(--color-accent); }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-heading h2::after { content: ""; display: block; width: 48px; height: 3px; margin: 10px auto 0; border-radius: 2px; background: var(--color-accent); }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-cta { background: var(--color-primary-dark); }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-cta h2 { color: #fff; }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-cta p { color: color-mix(in srgb, #fff 82%, transparent); }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-cta .lp-cta-btn { background: var(--color-accent); border-color: var(--color-accent); color: var(--lp-on-accent, var(--color-primary-dark)); }
+.lp-root[data-theme]:not([data-theme="DEFAULT"]) .lp-cta .lp-cta-btn:hover { background: #fff; border-color: #fff; color: var(--color-primary-dark); }
+
+/* Đầu trang ảnh tràn: ảnh làm nền, lớp phủ tối, chữ sáng. */
+.lp-hero.is-cover { position: relative; display: flex; align-items: flex-end; min-height: 420px; margin-top: 20px; padding: 28px 22px; overflow: hidden; border-radius: 20px; }
+.lp-hero.is-cover .lp-hero-image { position: absolute; inset: 0; z-index: 0; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.lp-hero.is-cover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, color-mix(in srgb, #000 72%, transparent), color-mix(in srgb, #000 18%, transparent) 70%); }
+.lp-hero.is-cover .lp-hero-text { position: relative; z-index: 2; max-width: 640px; text-align: left; }
+.lp-hero.is-cover h1, .lp-hero.is-cover h2 { color: #fff; }
+.lp-hero.is-cover p { color: color-mix(in srgb, #fff 88%, transparent); }
+.lp-hero.is-cover .lp-eyebrow { background: var(--color-accent); color: var(--lp-on-accent, var(--color-primary-dark)); }
+
+/* Thư ngỏ: khung giấy giữa trang, viền màu nhấn. */
+.lp-letter { max-width: 760px; margin: 0 auto; padding: 32px 22px; border: 1px solid var(--color-line); border-top: 4px solid var(--color-accent); border-radius: 16px; background: var(--color-surface); text-align: center; }
+.lp-letter h2 { margin: 14px 0 18px; color: var(--color-primary-dark); font: 700 26px/1.25 "Be Vietnam Pro", sans-serif; }
+.lp-letter p { margin: 0 0 14px; color: var(--color-text); font-size: 15px; line-height: 1.85; text-align: left; }
+.lp-letter .lp-letter-greeting { font-weight: 700; color: var(--color-primary-dark); }
+.lp-letter .lp-letter-signature { margin: 22px 0 0; font-weight: 700; color: var(--color-primary); text-align: right; }
+
+/* Tặng ai: danh sách người nhận, có thể kèm ảnh. */
+.lp-audience { display: grid; gap: 24px; align-items: center; }
+.lp-audience h2 { margin: 0 0 12px; color: var(--color-primary-dark); font: 700 26px/1.25 "Be Vietnam Pro", sans-serif; }
+.lp-audience-body > p { margin: 0 0 12px; color: var(--color-muted); font-size: 15px; line-height: 1.7; }
+.lp-audience-list { display: grid; gap: 10px; margin: 16px 0 8px; padding: 0; list-style: none; }
+.lp-audience-list li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--color-surface); }
+.lp-audience-list b { display: block; color: var(--color-primary-dark); font-size: 15px; }
+.lp-audience-list small { display: block; margin-top: 3px; color: var(--color-muted); font-size: 13px; line-height: 1.6; }
+.lp-audience-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--color-primary) 12%, transparent); color: var(--color-primary); }
+.lp-audience-image { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; }
+
 @container lp (min-width: 600px) {
   .lp-links, .lp-features, .lp-quotes { grid-template-columns: 1fr 1fr; }
 }
@@ -67,6 +111,11 @@
   .lp-hero h1, .lp-hero h2 { font-size: 42px; }
   .lp-text.has-image { grid-template-columns: 1fr 1fr; gap: 48px; }
   .lp-text.is-left .lp-text-image { order: -1; }
+  .lp-hero.is-cover { min-height: 540px; padding: 56px; }
+  .lp-hero.is-cover h1, .lp-hero.is-cover h2 { font-size: 46px; }
+  .lp-letter { padding: 48px 56px; }
+  .lp-audience.has-image { grid-template-columns: 1.1fr 0.9fr; gap: 48px; }
+  .lp-audience-list { grid-template-columns: 1fr 1fr; }
   .lp-links { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .lp-features { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .lp-quotes { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }

@@ -39,6 +39,9 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 export const BannerSlot = { MAIN: 'MAIN', SIDE: 'SIDE' } as const;
 export type BannerSlot = (typeof BannerSlot)[keyof typeof BannerSlot];
 
+export const LandingTheme = { DEFAULT: 'DEFAULT', TET: 'TET', MID_AUTUMN: 'MID_AUTUMN', NOEL: 'NOEL', VALENTINE: 'VALENTINE' } as const;
+export type LandingTheme = (typeof LandingTheme)[keyof typeof LandingTheme];
+
 export const CreatorKind = { KOL: 'KOL', KOC: 'KOC' } as const;
 export type CreatorKind = (typeof CreatorKind)[keyof typeof CreatorKind];
 

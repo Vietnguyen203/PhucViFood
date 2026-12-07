@@ -6,8 +6,10 @@ import type { Product } from './types';
  * Khuôn khối giống backend (catalog/src/landing-pages/blocks.ts); backend kiểm tra lại khi lưu.
  */
 export type LandingBlock =
-  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; /** cover: ảnh tràn, chữ đè lên ảnh (cần ảnh); mặc định chữ một bên, ảnh một bên. */ layout?: 'split' | 'cover' }
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
+  | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
+  | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
   | { type: 'links'; title?: string; text?: string; items: LandingLinkItem[] }
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
@@ -20,9 +22,23 @@ export type LandingBlockType = LandingBlock['type'];
 /** Khối như khách nhận: khối sản phẩm kèm sẵn sản phẩm đang bán (backend lọc). */
 export type ResolvedBlock = Exclude<LandingBlock, { type: 'products' }> | (Extract<LandingBlock, { type: 'products' }> & { products: Product[] });
 
+/** Chủ đề màu theo sự kiện (giống LandingTheme ở backend); DEFAULT là màu thương hiệu. */
+export type LandingTheme = 'DEFAULT' | 'TET' | 'MID_AUTUMN' | 'NOEL' | 'VALENTINE';
+export const LANDING_THEMES: Array<{ value: LandingTheme; label: string }> = [
+  { value: 'DEFAULT', label: 'Màu thương hiệu' },
+  { value: 'TET', label: 'Tết: đỏ, vàng' },
+  { value: 'VALENTINE', label: 'Valentine: hồng đỏ' },
+  { value: 'MID_AUTUMN', label: 'Trung thu: cam, tím đêm' },
+  { value: 'NOEL', label: 'Noel: xanh thông, đỏ' },
+];
+export function isLandingTheme(v: unknown): v is LandingTheme {
+  return LANDING_THEMES.some((t) => t.value === v);
+}
+
 export interface PublicLandingPage {
   slug: string;
   title: string;
+  theme: LandingTheme;
   seoDescription: string | null;
   coverImageUrl: string | null;
   publishedAt: string | null;
@@ -54,6 +70,8 @@ export function paragraphs(text: string | undefined): string[] {
 export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string }> = {
   hero: { label: 'Đầu trang', hint: 'Tiêu đề lớn, ảnh và một nút chính.' },
   text: { label: 'Đoạn giới thiệu', hint: 'Câu chuyện, ý nghĩa bộ quà; có thể kèm ảnh.' },
+  letter: { label: 'Thư ngỏ', hint: 'Lời ngỏ gửi khách theo dịp: lời chào, nội dung, chữ ký.' },
+  audience: { label: 'Tặng ai', hint: 'Gợi ý người nhận phù hợp (ông bà, đối tác...), có thể kèm ảnh và nút.' },
   products: { label: 'Sản phẩm', hint: 'Chọn từng sản phẩm hoặc lấy theo danh mục.' },
   links: { label: 'Ô dẫn đường', hint: 'Vd chọn theo khoảng giá, theo người nhận.' },
   features: { label: 'Cam kết', hint: 'Chỉ ghi điều đúng với chính sách thật của cửa hàng.' },
@@ -67,6 +85,8 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
   switch (type) {
     case 'hero': return { type, title: '' };
     case 'text': return { type, text: '', imageSide: 'right' };
+    case 'letter': return { type, text: '' };
+    case 'audience': return { type, items: [{ label: '' }] };
     case 'products': return { type, productSlugs: [] };
     case 'links': return { type, items: [{ label: '', linkUrl: '' }] };
     case 'features': return { type, items: [{ title: '' }] };
@@ -88,6 +108,7 @@ export function moveItem<T>(list: readonly T[], i: number, dir: -1 | 1): T[] {
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',
   productSlugs: 'Sản phẩm', categorySlug: 'Danh mục', limit: 'Số sản phẩm', items: 'Danh sách', label: 'Tên ô', linkUrl: 'Đích bấm', name: 'Tên khách', role: 'Mô tả khách', type: 'Loại khối',
+  layout: 'Kiểu đầu trang', greeting: 'Lời chào', signature: 'Chữ ký',
 };
 
 /** "items[1].label: bắt buộc" thành "Mục 2 · Tên ô: bắt buộc". */
@@ -111,10 +132,10 @@ export function groupBlockErrors(messages: readonly string[]): { general: string
 }
 
 /** Dữ liệu tạo bản sao của một trang: cùng khối và ảnh chia sẻ, tên thêm "(bản sao)", đường dẫn tự sinh từ tên mới, luôn là bản nháp. */
-export function duplicateBody(p: { title: string; seoDescription: string | null; coverImageUrl: string | null; blocks: LandingBlock[] }) {
+export function duplicateBody(p: { title: string; theme: LandingTheme; seoDescription: string | null; coverImageUrl: string | null; blocks: LandingBlock[] }) {
   const suffix = ' (bản sao)';
   return {
-    title: `${p.title.slice(0, 200 - suffix.length)}${suffix}`,
+    title: `${p.title.slice(0, 200 - suffix.length)}${suffix}`, theme: p.theme,
     seoDescription: p.seoDescription ?? '', coverImageUrl: p.coverImageUrl ?? '', blocks: p.blocks, isPublished: false,
   };
 }
@@ -147,7 +168,7 @@ export async function resolveBlocks(blocks: readonly LandingBlock[], src: Produc
 
 /** Tin nhắn trang admin gửi sang khung xem trước (cùng nguồn). */
 export const PREVIEW_MESSAGE = 'pv-landing-preview';
-export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; blocks: LandingBlock[] }
+export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; theme: LandingTheme; blocks: LandingBlock[] }
 /** Cuộn khung xem trước tới khối thứ `index` (khối admin đang sửa). */
 export const PREVIEW_FOCUS = 'pv-landing-preview-focus';
 export interface PreviewFocusMessage { type: typeof PREVIEW_FOCUS; index: number }
@@ -157,5 +178,5 @@ export function isPreviewFocus(v: unknown): v is PreviewFocusMessage {
 }
 export function isPreviewMessage(v: unknown): v is PreviewMessage {
   const m = v as Partial<PreviewMessage> | null;
-  return !!m && m.type === PREVIEW_MESSAGE && typeof m.title === 'string' && Array.isArray(m.blocks);
+  return !!m && m.type === PREVIEW_MESSAGE && typeof m.title === 'string' && isLandingTheme(m.theme) && Array.isArray(m.blocks);
 }

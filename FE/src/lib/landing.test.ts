@@ -35,9 +35,9 @@ describe('nhân bản landing page', () => {
   it('giữ khối, thêm "(bản sao)", luôn là bản nháp, không mang theo đường dẫn', async () => {
     const { duplicateBody } = await import('./landing');
     const blocks = [{ type: 'cta' as const, title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }];
-    const b = duplicateBody({ title: 'Quà Tết', seoDescription: null, coverImageUrl: '/a.png', blocks });
-    expect(b).toEqual({ title: 'Quà Tết (bản sao)', seoDescription: '', coverImageUrl: '/a.png', blocks, isPublished: false });
-    expect(duplicateBody({ title: 'x'.repeat(200), seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);
+    const b = duplicateBody({ title: 'Quà Tết', theme: 'TET', seoDescription: null, coverImageUrl: '/a.png', blocks });
+    expect(b).toEqual({ title: 'Quà Tết (bản sao)', theme: 'TET', seoDescription: '', coverImageUrl: '/a.png', blocks, isPublished: false });
+    expect(duplicateBody({ title: 'x'.repeat(200), theme: 'DEFAULT', seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);
   });
 });
 
@@ -62,7 +62,8 @@ describe('xem trước: gắn sản phẩm', () => {
   });
   it('chỉ nhận đúng dạng tin nhắn xem trước', async () => {
     const { isPreviewMessage, PREVIEW_MESSAGE } = await import('./landing');
-    expect(isPreviewMessage({ type: PREVIEW_MESSAGE, title: 'x', blocks: [] })).toBe(true);
+    expect(isPreviewMessage({ type: PREVIEW_MESSAGE, title: 'x', theme: 'NOEL', blocks: [] })).toBe(true);
+    expect(isPreviewMessage({ type: PREVIEW_MESSAGE, title: 'x', theme: 'XMAS', blocks: [] })).toBe(false);
     expect(isPreviewMessage({ type: 'khac', title: 'x', blocks: [] })).toBe(false);
     expect(isPreviewMessage(null)).toBe(false);
   });
@@ -91,7 +92,7 @@ describe('đoạn mẫu chưa sửa', () => {
   it('tìm đúng khối còn chữ mẫu', async () => {
     const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
-    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1]);
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 2]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
   });
 });

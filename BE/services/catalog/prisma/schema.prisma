@@ -77,6 +77,7 @@ model LandingPage {
   seoDescription String?   @map("seo_description")
   coverImageUrl  String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
   blocks         Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
+  theme          Int       @default(1) @db.SmallInt // LandingThemeCode: chủ đề màu theo sự kiện
   isPublished    Boolean   @default(false) @map("is_published")
   publishedAt    DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

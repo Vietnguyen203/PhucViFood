@@ -8,8 +8,8 @@ import { BANNER_LINK_RE } from '../common/validators';
  * Lưu trong cột JSON nên kiểm tra kỹ ở đây: chỉ giữ trường đã biết, cắt khoảng trắng, giới hạn độ dài.
  */
 export type LandingBlock =
-  /** Đầu trang: tiêu đề lớn, ảnh và một nút. */
-  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  /** Đầu trang: tiêu đề lớn, ảnh và một nút. layout 'cover' = ảnh tràn cả khối, chữ đè lên (cần có ảnh); mặc định ảnh cạnh chữ. */
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; layout?: 'split' | 'cover' }
   /** Đoạn kể chuyện, có thể kèm ảnh bên trái hoặc phải. */
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
   /** Lưới sản phẩm: chọn từng sản phẩm (theo slug, giữ thứ tự) hoặc lấy theo danh mục. */
@@ -20,11 +20,15 @@ export type LandingBlock =
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). */
   | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
+  /** Thư ngỏ: lời chào gửi khách, có tiêu đề nhỏ, lời chào đầu thư và tên ký cuối thư. */
+  | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
+  /** Tặng ai: danh sách người nhận (ông bà, đồng nghiệp...), kèm ảnh và một nút. */
+  | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   /** Lời kêu gọi cuối trang (vd đặt quà doanh nghiệp: gọi hotline, nhắn Zalo). */
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
 export type LandingBlockType = LandingBlock['type'];
-export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'products', 'links', 'features', 'testimonials', 'cta'];
+export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'products', 'links', 'features', 'testimonials', 'cta'];
 export const MAX_BLOCKS = 30;
 export const MAX_PRODUCTS = 24;
 
@@ -85,12 +89,36 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
   let block: LandingBlock | null = null;
   switch (raw.type) {
     case 'hero': {
+      const layout = raw.layout;
+      if (layout !== undefined && layout !== 'split' && layout !== 'cover') errors.push(`${path}.layout: chỉ nhận split hoặc cover`);
       const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
       const ctaUrl = r.link(raw, 'ctaUrl', path, false);
       if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
       block = clean({
         type: 'hero' as const, eyebrow: r.str(raw, 'eyebrow', path, 60, false), title: r.str(raw, 'title', path, 150, true) ?? '',
         text: r.str(raw, 'text', path, 600, false), imageUrl: r.image(raw, 'imageUrl', path), ctaLabel, ctaUrl,
+        layout: layout === 'cover' ? 'cover' as const : undefined,
+      });
+      if (layout === 'cover' && !block.imageUrl) errors.push(`${path}: kiểu ảnh tràn cần có ảnh`);
+      break;
+    }
+    case 'letter':
+      block = clean({
+        type: 'letter' as const, eyebrow: r.str(raw, 'eyebrow', path, 60, false), title: r.str(raw, 'title', path, 150, false),
+        greeting: r.str(raw, 'greeting', path, 120, false), text: r.str(raw, 'text', path, 3000, true) ?? '', signature: r.str(raw, 'signature', path, 120, false),
+      });
+      break;
+    case 'audience': {
+      const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
+      const ctaUrl = r.link(raw, 'ctaUrl', path, false);
+      if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
+      block = clean({
+        type: 'audience' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
+          const p = `${path}.items[${i}]`;
+          return clean({ label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false) });
+        }),
+        imageUrl: r.image(raw, 'imageUrl', path), ctaLabel, ctaUrl,
       });
       break;
     }

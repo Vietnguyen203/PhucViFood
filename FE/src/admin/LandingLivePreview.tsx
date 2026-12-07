@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PREVIEW_FOCUS, PREVIEW_MESSAGE, type LandingBlock, type PreviewFocusMessage, type PreviewMessage } from "../lib/landing";
+import { PREVIEW_FOCUS, PREVIEW_MESSAGE, type LandingBlock, type LandingTheme, type PreviewFocusMessage, type PreviewMessage } from "../lib/landing";
 
 type Device = "desktop" | "phone";
 /** Bề rộng giả lập: điện thoại phổ biến và màn máy tính mà cửa hàng thiết kế. */
@@ -11,7 +11,7 @@ const UPDATE_DELAY_MS = 300;
  * Xem trước landing page theo nội dung đang sửa (chưa cần lưu). Trang khách chạy trong iframe với bề rộng thật của
  * điện thoại hoặc máy tính rồi thu nhỏ cho vừa khung, nên bố cục đúng như khách thấy.
  */
-export function LandingLivePreview({ title, blocks, focusIndex, onClose }: { title: string; blocks: LandingBlock[]; /** Khối đang sửa: khung xem trước cuộn tới. */ focusIndex: number | null; onClose: () => void }) {
+export function LandingLivePreview({ title, theme, blocks, focusIndex, onClose }: { title: string; theme: LandingTheme; blocks: LandingBlock[]; /** Khối đang sửa: khung xem trước cuộn tới. */ focusIndex: number | null; onClose: () => void }) {
   const [device, setDevice] = useState<Device>("phone");
   const [ready, setReady] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -29,11 +29,11 @@ export function LandingLivePreview({ title, blocks, focusIndex, onClose }: { tit
   useEffect(() => {
     if (!ready) return;
     const t = window.setTimeout(() => {
-      const msg: PreviewMessage = { type: PREVIEW_MESSAGE, title, blocks };
+      const msg: PreviewMessage = { type: PREVIEW_MESSAGE, title, theme, blocks };
       frame.current?.contentWindow?.postMessage(msg, window.location.origin);
     }, UPDATE_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [ready, title, blocks]);
+  }, [ready, title, theme, blocks]);
 
   useEffect(() => {
     if (!ready || focusIndex === null) return;

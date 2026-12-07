@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsArray, IsBoolean, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
+import { LandingTheme } from '@phucvi/shared-library/contracts';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
 import { IsImageRef, IsSlug, trim, trimLower } from '../common/validators';
 
 /** Danh sách khối kiểm tra chi tiết ở blocks.ts (parseLandingBlocks), lỗi trả về theo vị trí khối. */
@@ -22,6 +23,10 @@ export class CreateLandingPageDto {
   @IsArray()
   blocks!: unknown[];
 
+  /** Chủ đề màu theo sự kiện (DEFAULT, TET, MID_AUTUMN, NOEL, VALENTINE); bỏ trống khi tạo = DEFAULT. */
+  @IsOptional() @IsIn(Object.values(LandingTheme))
+  theme?: LandingTheme;
+
   /** Bật = khách thấy; ngày đăng được đặt lần đầu bật. */
   @IsOptional() @IsBoolean()
   isPublished?: boolean;
@@ -42,6 +47,10 @@ export class UpdateLandingPageDto {
 
   @IsOptional() @IsArray()
   blocks?: unknown[];
+
+  /** Chủ đề màu theo sự kiện (DEFAULT, TET, MID_AUTUMN, NOEL, VALENTINE); bỏ trống khi tạo = DEFAULT. */
+  @IsOptional() @IsIn(Object.values(LandingTheme))
+  theme?: LandingTheme;
 
   @IsOptional() @IsBoolean()
   isPublished?: boolean;

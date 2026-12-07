@@ -12,7 +12,7 @@ const errs = (input: unknown) => {
 };
 
 describe('khối landing page', () => {
-  it('nhận đủ 7 loại khối, cắt khoảng trắng, bỏ trường rỗng và trường lạ', () => {
+  it('nhận các loại khối cơ bản, cắt khoảng trắng, bỏ trường rỗng và trường lạ', () => {
     const blocks = ok([
       { type: 'hero', title: '  Quà Tết  ', eyebrow: '', ctaLabel: 'Xem quà', ctaUrl: '/search', hacker: '<script>' },
       { type: 'text', text: 'Câu chuyện', imageUrl: '/api/public/uploads/0193a2b4-0000-7000-8000-000000000000.webp', imageSide: 'left' },
@@ -52,5 +52,27 @@ describe('khối landing page', () => {
 
   it('danh sách rỗng hợp lệ (trang mới tạo)', () => {
     expect(ok([])).toEqual([]);
+  });
+});
+
+describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
+  const img = '/api/public/uploads/0193a2b4-0000-7000-8000-000000000000.webp';
+  it('thư ngỏ: chỉ bắt buộc nội dung, giữ lời chào và chữ ký', () => {
+    expect(ok([{ type: 'letter', greeting: ' Kính gửi Quý khách, ', text: 'Nội dung', signature: 'Phúc Vị Foods' }])).toEqual([
+      { type: 'letter', greeting: 'Kính gửi Quý khách,', text: 'Nội dung', signature: 'Phúc Vị Foods' },
+    ]);
+    expect(errs([{ type: 'letter', text: '' }])).toEqual(['blocks[0].text: bắt buộc']);
+  });
+  it('tặng ai: 1-8 người nhận, nút cần đủ hai trường', () => {
+    expect(ok([{ type: 'audience', title: 'Tặng ai', items: [{ label: 'Ông bà, bố mẹ' }], imageUrl: img, ctaLabel: 'Xem quà', ctaUrl: '/search' }])[0])
+      .toMatchObject({ type: 'audience', items: [{ label: 'Ông bà, bố mẹ' }], imageUrl: img });
+    expect(errs([{ type: 'audience', items: [] }])).toEqual(['blocks[0].items: cần từ 1 đến 8 mục']);
+    expect(errs([{ type: 'audience', items: [{ label: 'A' }], ctaLabel: 'Xem' }])).toEqual(['blocks[0]: nút cần đủ cả chữ trên nút và đích bấm']);
+  });
+  it('đầu trang ảnh tràn: cần ảnh; split là mặc định nên không lưu', () => {
+    expect(ok([{ type: 'hero', title: 'A', imageUrl: img, layout: 'cover' }])[0]).toMatchObject({ layout: 'cover' });
+    expect(ok([{ type: 'hero', title: 'A', layout: 'split' }])[0]).not.toHaveProperty('layout');
+    expect(errs([{ type: 'hero', title: 'A', layout: 'cover' }])).toEqual(['blocks[0]: kiểu ảnh tràn cần có ảnh']);
+    expect(errs([{ type: 'hero', title: 'A', layout: 'full' }])).toEqual(['blocks[0].layout: chỉ nhận split hoặc cover']);
   });
 });

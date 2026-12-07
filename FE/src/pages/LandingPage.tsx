@@ -21,7 +21,7 @@ export default function LandingPage() {
     <div className="home-page">
       <HomeHeader />
       <main>
-        {page ? <LandingBlocks title={page.title} blocks={page.blocks} />
+        {page ? <LandingBlocks title={page.title} theme={page.theme} blocks={page.blocks} />
           : loading ? <div className="lp-page"><p className="lp-empty" role="status">Đang tải trang...</p></div>
           : (
             <div className="lp-page lp-empty" role="alert">
