@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_TYPES, emptyBlock, groupBlockErrors, landingTarget, moveItem, paragraphs } from './landing';
+import { BLOCK_TYPES, checkRequired, describeIssue, emptyBlock, landingTarget, moveItem, paragraphs, parseBlockIssues, type LandingBlock } from './landing';
 
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
@@ -23,11 +23,40 @@ describe('landing page', () => {
     for (const t of BLOCK_TYPES) expect(emptyBlock(t).type).toBe(t);
   });
 
-  it('lỗi backend chia theo khối, tên trường dễ đọc', () => {
-    const r = groupBlockErrors(['blocks: tối đa 30 khối', 'blocks[0].title: bắt buộc', 'blocks[2].items[1].linkUrl: sai', 'blocks[2]: nút cần đủ cả chữ trên nút và đích bấm']);
+  it('lỗi backend: gắn đúng khối và ô, lỗi cả khối gắn về ô liên quan; tên trường dễ đọc', () => {
+    const blocks: LandingBlock[] = [{ type: 'hero', title: '', layout: 'cover' }, { type: 'text', text: 'x' }, { type: 'cta', title: 'A', ctaLabel: '', ctaUrl: '/x' }];
+    const r = parseBlockIssues(['blocks: tối đa 30 khối', 'blocks[0].title: bắt buộc', 'blocks[0]: kiểu ảnh tràn cần có ảnh', 'blocks[2].items[1].linkUrl: sai', 'blocks[2]: nút cần đủ cả chữ trên nút và đích bấm', 'blocks[1]: lỗi lạ'], blocks);
     expect(r.general).toEqual(['tối đa 30 khối']);
-    expect(r.byBlock[0]).toEqual(['Tiêu đề: bắt buộc']);
-    expect(r.byBlock[2]).toEqual(['Mục 2 · Đích bấm: sai', 'nút cần đủ cả chữ trên nút và đích bấm']);
+    expect(r.issues).toEqual([
+      { block: 0, path: 'title', message: 'bắt buộc' },
+      { block: 0, path: 'imageUrl', message: 'kiểu ảnh tràn cần có ảnh' },
+      { block: 2, path: 'items[1].linkUrl', message: 'sai' },
+      { block: 2, path: 'ctaLabel', message: 'nút cần đủ cả chữ trên nút và đích bấm' },
+      { block: 1, path: '', message: 'lỗi lạ' },
+    ]);
+    expect(r.issues.map(describeIssue)).toEqual(['Tiêu đề: bắt buộc', 'Ảnh: kiểu ảnh tràn cần có ảnh', 'Mục 2 · Đích bấm: sai', 'Chữ trên nút: nút cần đủ cả chữ trên nút và đích bấm', 'lỗi lạ']);
+  });
+
+  it('kiểm tra trường bắt buộc ngay ở trình duyệt, theo thứ tự khối', () => {
+    const blocks: LandingBlock[] = [
+      { type: 'hero', title: ' ', layout: 'cover', ctaLabel: 'Xem' },
+      { type: 'products', productSlugs: [] },
+      { type: 'links', items: [{ label: 'A', linkUrl: '' }] },
+      { type: 'letter', text: 'Thư' },
+      { type: 'cta', title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' },
+    ];
+    expect(checkRequired(blocks)).toEqual([
+      { block: 0, path: 'title', message: 'bắt buộc' },
+      { block: 0, path: 'imageUrl', message: 'kiểu ảnh tràn cần có ảnh' },
+      { block: 0, path: 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' },
+      { block: 1, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' },
+      { block: 2, path: 'items[0].linkUrl', message: 'bắt buộc' },
+    ]);
+    expect(checkRequired([{ type: 'products', categorySlug: 'kho-ca' }, ...BLOCK_TYPES.filter((t) => t === 'products').map(() => ({ type: 'products' as const, productSlugs: ['a'] }))])).toEqual([]);
+  });
+
+  it('khối vừa thêm (còn trống) đều bị báo thiếu trường bắt buộc', () => {
+    for (const t of BLOCK_TYPES) expect(checkRequired([emptyBlock(t)]).length, t).toBeGreaterThan(0);
   });
 });
 

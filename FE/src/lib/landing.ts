@@ -119,16 +119,67 @@ function humanize(rest: string): string {
   return `${m[1] !== undefined ? `Mục ${Number(m[1]) + 1} · ` : ''}${field}: ${m[3]}`;
 }
 
-/** Lỗi backend trả cho trường blocks ("blocks[2].items[0].label: bắt buộc") chia theo khối để hiện ngay dưới khối đó. */
-export function groupBlockErrors(messages: readonly string[]): { general: string[]; byBlock: Record<number, string[]> } {
+/** Một chỗ cần sửa trong khối: `path` là trường trong khối ("title", "items[0].label"); "" là cả khối. */
+export interface BlockIssue { block: number; path: string; message: string }
+
+const REQUIRED = 'bắt buộc';
+const blank = (v: string | undefined) => !v || !v.trim();
+
+/**
+ * Kiểm tra trường bắt buộc ngay ở trình duyệt, cùng quy tắc với backend (catalog/src/landing-pages/blocks.ts), để báo
+ * đúng ô thiếu trước khi gửi. Backend vẫn kiểm tra lại (độ dài, dạng link...).
+ */
+export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
+  const out: BlockIssue[] = [];
+  const need = (block: number, path: string, v: string | undefined) => { if (blank(v)) out.push({ block, path, message: REQUIRED }); };
+  const pair = (block: number, label: string | undefined, url: string | undefined) => {
+    if (blank(label) !== blank(url)) out.push({ block, path: blank(label) ? 'ctaLabel' : 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' });
+  };
+  blocks.forEach((b, i) => {
+    switch (b.type) {
+      case 'hero':
+        need(i, 'title', b.title);
+        if (b.layout === 'cover' && blank(b.imageUrl)) out.push({ block: i, path: 'imageUrl', message: 'kiểu ảnh tràn cần có ảnh' });
+        pair(i, b.ctaLabel, b.ctaUrl);
+        break;
+      case 'text': case 'letter': need(i, 'text', b.text); break;
+      case 'audience': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
+      case 'products':
+        if (!b.productSlugs?.length && blank(b.categorySlug)) out.push({ block: i, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' });
+        break;
+      case 'links': b.items.forEach((it, j) => { need(i, `items[${j}].label`, it.label); need(i, `items[${j}].linkUrl`, it.linkUrl); }); break;
+      case 'features': b.items.forEach((it, j) => need(i, `items[${j}].title`, it.title)); break;
+      case 'testimonials': b.items.forEach((it, j) => { need(i, `items[${j}].name`, it.name); need(i, `items[${j}].text`, it.text); }); break;
+      case 'cta': need(i, 'title', b.title); need(i, 'ctaLabel', b.ctaLabel); need(i, 'ctaUrl', b.ctaUrl); break;
+    }
+  });
+  return out;
+}
+
+/** Lỗi cả khối mà backend trả: gắn về ô liên quan để còn đánh dấu và nhảy tới. */
+const WHOLE_BLOCK_FIELD: Array<[RegExp, (b: LandingBlock | undefined) => string]> = [
+  [/ảnh tràn cần có ảnh/, () => 'imageUrl'],
+  [/chọn ít nhất một sản phẩm/, () => 'productSlugs'],
+  [/nút cần đủ/, (b) => (b && 'ctaLabel' in b && blank(b.ctaLabel) ? 'ctaLabel' : 'ctaUrl')],
+];
+
+/** Lỗi backend cho trường blocks ("blocks[2].items[0].label: bắt buộc") thành từng chỗ cần sửa; lỗi không theo khối để riêng. */
+export function parseBlockIssues(messages: readonly string[], blocks: readonly LandingBlock[]): { general: string[]; issues: BlockIssue[] } {
   const general: string[] = [];
-  const byBlock: Record<number, string[]> = {};
+  const issues: BlockIssue[] = [];
   for (const m of messages) {
-    const hit = /^blocks\[(\d+)\]\.?/.exec(m);
+    const hit = /^blocks\[(\d+)\](?:\.([A-Za-z]+(?:\[\d+\]\.[A-Za-z]+)?))?\s*:\s*(.*)$/.exec(m);
     if (!hit) { general.push(m.replace(/^blocks:\s*/, '')); continue; }
-    (byBlock[Number(hit[1])] ??= []).push(humanize(m.slice(hit[0].length).trim()));
+    const block = Number(hit[1]);
+    const path = hit[2] ?? WHOLE_BLOCK_FIELD.find(([re]) => re.test(hit[3]))?.[1](blocks[block]) ?? '';
+    issues.push({ block, path, message: hit[3] });
   }
-  return { general, byBlock };
+  return { general, issues };
+}
+
+/** Câu dễ đọc cho một chỗ cần sửa, vd "Mục 2 · Tên ô: bắt buộc". */
+export function describeIssue(i: BlockIssue): string {
+  return i.path ? humanize(`${i.path}: ${i.message}`) : i.message;
 }
 
 /** Dữ liệu tạo bản sao của một trang: cùng khối và ảnh chia sẻ, tên thêm "(bản sao)", đường dẫn tự sinh từ tên mới, luôn là bản nháp. */

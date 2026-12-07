@@ -57,7 +57,7 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
 
   const has = value.trim() !== "";
   return (
-    <div className="ad-image-field">
+    <div className={`ad-image-field${error ? " invalid" : ""}`}>
       <span className="ad-image-label">{label}</span>
       <div className="ad-image-body">
         <div className="ad-image-box">

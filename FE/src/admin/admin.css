@@ -440,3 +440,6 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 /* Biểu đồ cột nhiều mốc (30 ngày): nhãn thưa được tràn ra ngoài cột hẹp thay vì bị cắt */
 .ad-chart.is-dense .ad-bar span { overflow: visible; }
 @media (max-width: 600px) { .ad-chart.is-dense .ad-bar:nth-child(even) span { visibility: hidden; } }
+
+/* Ảnh còn thiếu hoặc sai: viền khung ảnh màu lỗi (kèm dòng chữ lỗi bên dưới, không chỉ dựa vào màu). */
+.ad-image-field.invalid .ad-image-box { outline: 2px solid var(--color-danger); outline-offset: -2px; }

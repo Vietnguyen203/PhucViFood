@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCategories, fetchProducts } from "../lib/catalog";
 import { moveItem, type LandingBlock } from "../lib/landing";
 import type { Category, Product } from "../lib/types";
@@ -9,12 +9,26 @@ import { Field } from "./ui";
 type Of<T extends LandingBlock["type"]> = Extract<LandingBlock, { type: T }>;
 type Props<T extends LandingBlock["type"]> = { block: Of<T>; onChange: (b: Of<T>) => void };
 
-/** Ô chữ một dòng; xóa hết thì bỏ trường (trường không bắt buộc). */
-function Text({ label, value, onChange, max, hint, placeholder }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; placeholder?: string }) {
-  return <Field label={label} hint={hint}><input value={value ?? ""} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} /></Field>;
+/** Lỗi theo trường của khối đang hiển thị: tra theo đường dẫn ("title", "items[0].label"); trong danh sách mục thì có tiền tố. */
+const ErrorsCtx = createContext<{ prefix: string; errorAt: (path: string) => string | undefined }>({ prefix: "", errorAt: () => undefined });
+function useError(path: string | undefined): string | undefined {
+  const { prefix, errorAt } = useContext(ErrorsCtx);
+  return path === undefined ? undefined : errorAt(prefix + path);
 }
-function Area({ label, value, onChange, max, hint, rows = 3 }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; rows?: number }) {
-  return <Field label={label} hint={hint}><textarea rows={rows} value={value ?? ""} maxLength={max} onChange={(e) => onChange(e.target.value)} /></Field>;
+
+/** Ô chữ một dòng; xóa hết thì bỏ trường (trường không bắt buộc). `path`: tên trường để hiện lỗi đúng ô. */
+function Text({ label, value, onChange, max, hint, placeholder, path }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; placeholder?: string; path?: string }) {
+  const error = useError(path);
+  return <Field label={label} hint={hint} error={error}><input value={value ?? ""} maxLength={max} placeholder={placeholder} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
+}
+function Area({ label, value, onChange, max, hint, rows = 3, path }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; rows?: number; path?: string }) {
+  const error = useError(path);
+  return <Field label={label} hint={hint} error={error}><textarea rows={rows} value={value ?? ""} maxLength={max} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
+}
+/** Ảnh của khối, có hiện lỗi (vd ảnh tràn mà chưa có ảnh). */
+function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { path: string }) {
+  const { path, ...rest } = props;
+  return <ImageField {...rest} error={useError(path)} />;
 }
 
 const LINK_HINT = "Trang trong cửa hàng (vd /search?gia=100-200, /categories/kho-ca), link http(s) như Zalo, hoặc tel:0972658293.";
@@ -23,11 +37,11 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Nhãn nhỏ" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Quà Tết 2027" />
-        <Text label="Tiêu đề *" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+        <Text label="Nhãn nhỏ" path="eyebrow" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Quà Tết 2027" />
+        <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
-      <Area label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
-      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
+      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
         hint={b.layout === "cover" ? "Ảnh ngang 16:9, chủ thể nên ở giữa hoặc bên phải (chữ nằm góc dưới bên trái)." : "Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà."} />
       <Field label="Kiểu đầu trang" hint={b.layout === "cover" && !b.imageUrl ? "Ảnh tràn cần có ảnh." : undefined}>
         <select value={b.layout ?? "split"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cover" ? "cover" : undefined })}>
@@ -36,8 +50,8 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
         </select>
       </Field>
       <div className="ad-grid2">
-        <Text label="Chữ trên nút" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
-        <Text label="Đích bấm của nút" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
+        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
       </div>
     </>
   );
@@ -46,9 +60,9 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
 function TextFields({ block: b, onChange }: Props<"text">) {
   return (
     <>
-      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
-      <Area label="Nội dung *" value={b.text} max={3000} rows={6} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
-      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1400} aspect="4:3" />
+      <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={6} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1400} aspect="4:3" />
       {b.imageUrl && (
         <Field label="Vị trí ảnh (máy tính)">
           <select value={b.imageSide ?? "right"} onChange={(e) => onChange({ ...b, imageSide: e.target.value === "left" ? "left" : "right" })}>
@@ -65,12 +79,12 @@ function LetterFields({ block: b, onChange }: Props<"letter">) {
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Nhãn nhỏ" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Thư ngỏ" />
-        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+        <Text label="Nhãn nhỏ" path="eyebrow" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Thư ngỏ" />
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
-      <Text label="Lời chào" value={b.greeting} max={120} onChange={(v) => onChange({ ...b, greeting: v })} placeholder="Vd Kính gửi Quý khách," />
-      <Area label="Nội dung *" value={b.text} max={3000} rows={8} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
-      <Text label="Chữ ký" value={b.signature} max={120} onChange={(v) => onChange({ ...b, signature: v })} placeholder="Vd Phúc Vị Foods" />
+      <Text label="Lời chào" path="greeting" value={b.greeting} max={120} onChange={(v) => onChange({ ...b, greeting: v })} placeholder="Vd Kính gửi Quý khách," />
+      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={8} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <Text label="Chữ ký" path="signature" value={b.signature} max={120} onChange={(v) => onChange({ ...b, signature: v })} placeholder="Vd Phúc Vị Foods" />
     </>
   );
 }
@@ -79,20 +93,20 @@ function AudienceFields({ block: b, onChange }: Props<"audience">) {
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Món quà dành tặng ai" />
-        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Món quà dành tặng ai" />
+        <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
       <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm người nhận" make={() => ({ label: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <div className="ad-grid2">
-            <Text label="Người nhận *" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Ông bà, bố mẹ" />
-            <Text label="Mô tả ngắn" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
+            <Text label="Người nhận *" path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Ông bà, bố mẹ" />
+            <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
           </div>
         )} />
-      <ImageField label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1200} aspect="3:4" hint="Không bắt buộc. Ảnh dọc 3:4." />
+      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1200} aspect="3:4" hint="Không bắt buộc. Ảnh dọc 3:4." />
       <div className="ad-grid2">
-        <Text label="Chữ trên nút" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
-        <Text label="Đích bấm của nút" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
+        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
       </div>
     </>
   );
@@ -120,15 +134,16 @@ function ProductsFields({ block: b, onChange }: Props<"products">) {
     return () => { window.clearTimeout(t); ctl.abort(); };
   }, [q]);
   const slugs = b.productSlugs ?? [];
+  const productsError = useError("productSlugs");
   const setSlugs = (next: string[]) => onChange({ ...b, productSlugs: next });
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
-        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
+        <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
-      <Field label="Thêm sản phẩm" hint="Gõ ít nhất 2 chữ để tìm. Chỉ sản phẩm đang bán mới hiện cho khách.">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên sản phẩm"
+      <Field label="Thêm sản phẩm" hint="Gõ ít nhất 2 chữ để tìm. Chỉ sản phẩm đang bán mới hiện cho khách." error={productsError}>
+        <input type="search" aria-invalid={productsError ? true : undefined} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên sản phẩm"
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); /* Enter ở ô tìm không lưu cả trang */ }} />
       </Field>
       {searching && <p className="ad-muted" role="status">Đang tìm...</p>}
@@ -173,6 +188,12 @@ function ProductsFields({ block: b, onChange }: Props<"products">) {
   );
 }
 
+/** Lỗi trong mục thứ `index` của danh sách: các ô bên trong tra lỗi theo "items[index].<trường>". */
+function ItemErrors({ index, children }: { index: number; children: ReactNode }) {
+  const parent = useContext(ErrorsCtx);
+  return <ErrorsCtx.Provider value={{ prefix: `${parent.prefix}items[${index}].`, errorAt: parent.errorAt }}>{children}</ErrorsCtx.Provider>;
+}
+
 /** Danh sách mục (ô dẫn đường, cam kết, cảm nhận): thêm, bớt, đổi thứ tự. */
 function ItemList<T>({ items, max, onChange, make, render, addLabel }: {
   items: T[]; max: number; onChange: (items: T[]) => void; make: () => T; render: (item: T, set: (v: T) => void) => ReactNode; addLabel: string;
@@ -187,7 +208,7 @@ function ItemList<T>({ items, max, onChange, make, render, addLabel }: {
             <IconButton icon="down" label="Xuống" disabled={i === items.length - 1} onClick={() => onChange(moveItem(items, i, 1))} />
             <IconButton icon="trash" label={`Xóa mục ${i + 1}`} tone="danger" disabled={items.length <= 1} onClick={() => onChange(items.filter((_, j) => j !== i))} />
           </div>
-          {render(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))))}
+          <ItemErrors index={i}>{render(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))))}</ItemErrors>
         </fieldset>
       ))}
       <button type="button" className="ad-btn small" disabled={items.length >= max} onClick={() => onChange([...items, make()])}>+ {addLabel}</button>
@@ -199,17 +220,17 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn quà theo ngân sách" />
-        <Text label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn quà theo ngân sách" />
+        <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
       <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm ô" make={() => ({ label: "", linkUrl: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <>
             <div className="ad-grid2">
-              <Text label="Tên ô *" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Dưới 100.000₫" />
-              <Text label="Đích bấm *" value={it.linkUrl} max={300} onChange={(v) => set({ ...it, linkUrl: v })} placeholder="/search?gia=duoi-100" />
+              <Text label="Tên ô *" path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Dưới 100.000₫" />
+              <Text label="Đích bấm *" path="linkUrl" value={it.linkUrl} max={300} onChange={(v) => set({ ...it, linkUrl: v })} placeholder="/search?gia=duoi-100" />
             </div>
-            <Text label="Mô tả ngắn" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
+            <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
             <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />
           </>
         )} />
@@ -221,12 +242,12 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
 function FeaturesFields({ block: b, onChange }: Props<"features">) {
   return (
     <>
-      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Vì sao chọn Phúc Vị" />
+      <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Vì sao chọn Phúc Vị" />
       <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm cam kết" make={() => ({ title: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <div className="ad-grid2">
-            <Text label="Cam kết *" value={it.title} max={80} onChange={(v) => set({ ...it, title: v })} />
-            <Text label="Giải thích" value={it.text} max={300} onChange={(v) => set({ ...it, text: v })} />
+            <Text label="Cam kết *" path="title" value={it.title} max={80} onChange={(v) => set({ ...it, title: v })} />
+            <Text label="Giải thích" path="text" value={it.text} max={300} onChange={(v) => set({ ...it, text: v })} />
           </div>
         )} />
     </>
@@ -236,15 +257,15 @@ function FeaturesFields({ block: b, onChange }: Props<"features">) {
 function TestimonialsFields({ block: b, onChange }: Props<"testimonials">) {
   return (
     <>
-      <Text label="Tiêu đề" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Khách hàng nói gì" />
+      <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Khách hàng nói gì" />
       <ItemList<(typeof b.items)[number]> items={b.items} max={12} addLabel="Thêm cảm nhận" make={() => ({ name: "", text: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <>
             <div className="ad-grid2">
-              <Text label="Tên khách *" value={it.name} max={60} onChange={(v) => set({ ...it, name: v })} />
-              <Text label="Mô tả khách" value={it.role} max={80} onChange={(v) => set({ ...it, role: v })} placeholder="Vd Khách ở Hà Nội" />
+              <Text label="Tên khách *" path="name" value={it.name} max={60} onChange={(v) => set({ ...it, name: v })} />
+              <Text label="Mô tả khách" path="role" value={it.role} max={80} onChange={(v) => set({ ...it, role: v })} placeholder="Vd Khách ở Hà Nội" />
             </div>
-            <Area label="Cảm nhận *" value={it.text} max={600} onChange={(v) => set({ ...it, text: v })} />
+            <Area label="Cảm nhận *" path="text" value={it.text} max={600} onChange={(v) => set({ ...it, text: v })} />
           </>
         )} />
     </>
@@ -254,18 +275,22 @@ function TestimonialsFields({ block: b, onChange }: Props<"testimonials">) {
 function CtaFields({ block: b, onChange }: Props<"cta">) {
   return (
     <>
-      <Text label="Tiêu đề *" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Đặt quà cho doanh nghiệp" />
-      <Area label="Mô tả" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Đặt quà cho doanh nghiệp" />
+      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       <div className="ad-grid2">
-        <Text label="Chữ trên nút *" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
-        <Text label="Đích bấm của nút *" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <Text label="Chữ trên nút *" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
+        <Text label="Đích bấm của nút *" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
       </div>
     </>
   );
 }
 
 /** Các ô nhập của một khối, theo loại khối. */
-export function BlockFields({ block, onChange }: { block: LandingBlock; onChange: (b: LandingBlock) => void }) {
+export function BlockFields({ block, onChange, errorAt }: { block: LandingBlock; onChange: (b: LandingBlock) => void; /** Lỗi theo trường trong khối (undefined: không lỗi). */ errorAt?: (path: string) => string | undefined }) {
+  return <ErrorsCtx.Provider value={{ prefix: "", errorAt: errorAt ?? (() => undefined) }}><BlockFieldsByType block={block} onChange={onChange} /></ErrorsCtx.Provider>;
+}
+
+function BlockFieldsByType({ block, onChange }: { block: LandingBlock; onChange: (b: LandingBlock) => void }) {
   switch (block.type) {
     case "hero": return <HeroFields block={block} onChange={onChange} />;
     case "text": return <TextFields block={block} onChange={onChange} />;
