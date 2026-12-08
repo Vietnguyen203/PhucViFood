@@ -26,7 +26,7 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
   collapsible?: boolean;
   /**
    * Icon cho từng mục (theo đường dẫn; nhóm thả xuống theo khoá `group:<tên nhóm>`). Có icon thì trên máy tính menu thu gọn được thành dải icon: rê chuột hoặc dùng
-   * bàn phím vào dải thì menu mở rộng đè lên nội dung; nút cuối menu ghim menu luôn mở hoặc luôn gọn (được ghi nhớ).
+   * bàn phím vào dải thì menu mở rộng đè lên nội dung; nút icon cạnh chuông ở đầu menu ghim menu luôn mở hoặc luôn gọn (được ghi nhớ).
    */
   icons?: Record<string, AdIconName>;
 }) {
@@ -81,11 +81,6 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
           })}
           <div className="ad-nav-back"><Link to="/">{icons ? label("/", "Về cửa hàng") : "← Về cửa hàng"}</Link></div>
         </nav>
-        {icons && (
-          <button type="button" className="ad-rail-toggle" aria-pressed={rail} onClick={() => setRailMode(!rail)}>
-            <AdIcon name="sidebar" /><span className="ad-nav-label">{rail ? "Giữ menu luôn mở" : "Thu gọn menu"}</span>
-          </button>
-        )}
         {session && (
           <div className="ad-user">
             <span title={session.user.email}>{session.user.email}</span>
@@ -96,7 +91,18 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
       </aside>
       <div className="ad-main">
         <header className="ad-top"><button className="ad-btn ad-menu" onClick={() => setOpen((o) => !o)} aria-label="Mở menu">☰</button><span>Phúc Vị Foods · {area}</span></header>
-        {bell && session && <div className="ad-bell-dock">{bell}</div>}
+        {/* Đầu thanh menu (máy tính): nút thu gọn menu (chỉ icon) cạnh chuông thông báo. Điện thoại: chuông ở góc thanh trên. */}
+        {((bell && session) || icons) && (
+          <div className="ad-bell-dock">
+            {icons && (
+              <button type="button" className="ad-rail-toggle" onClick={() => setRailMode(!rail)}
+                aria-label={rail ? "Mở rộng menu" : "Thu gọn menu"} title={rail ? "Mở rộng menu" : "Thu gọn menu"}>
+                <AdIcon name="sidebar" size={20} />
+              </button>
+            )}
+            {bell && session && bell}
+          </div>
+        )}
         <main className="ad-content" ref={mainRef}>{children}</main>
       </div>
       {pw && <ChangePasswordModal onClose={() => setPw(false)} />}

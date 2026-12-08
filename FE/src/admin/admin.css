@@ -1,13 +1,13 @@
 /* Giao diện quản trị: độc lập với giao diện cửa hàng (mọi lớp bắt đầu bằng ad-). */
 .ad-shell, .ad-login, .ad-vars { font: 15px/1.55 "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--color-text); }
-.ad-shell { display: flex; min-height: 100vh; background: var(--color-bg); }
-.ad-side { width: 250px; background: var(--color-primary-dark); color: #f1e2d6; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
-.ad-brand { display: block; font: 700 24px/1.2 "Be Vietnam Pro", sans-serif; padding: 20px 20px 14px; color: #fff; text-decoration: none; }
+.ad-shell { --ad-side-w: 280px; display: flex; min-height: 100vh; background: var(--color-bg); }
+.ad-side { width: var(--ad-side-w); background: var(--color-primary-dark); color: #f1e2d6; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
+.ad-brand { display: block; font: 700 26px/1.2 "Be Vietnam Pro", sans-serif; padding: 22px 22px 16px; color: #fff; text-decoration: none; }
 .ad-brand:hover { color: var(--color-accent); }
-.ad-brand small { font: 500 13px "Be Vietnam Pro", sans-serif; color: var(--color-accent); margin-left: 6px; }
+.ad-brand small { font: 500 14px "Be Vietnam Pro", sans-serif; color: var(--color-accent); margin-left: 6px; }
 .ad-side nav { flex: 1; padding: 0 10px; }
-.ad-side h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--color-accent); opacity: .85; margin: 16px 10px 4px; }
-.ad-side nav a { display: block; padding: 9px 12px; border-radius: 10px; font-weight: 500; color: inherit; text-decoration: none; }
+.ad-side h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--color-accent); opacity: .85; margin: 16px 10px 4px; }
+.ad-side nav a { display: block; padding: 11px 14px; font-size: 16px; border-radius: 10px; font-weight: 500; color: inherit; text-decoration: none; }
 .ad-side nav a:hover { background: rgba(255, 255, 255, .1); }
 .ad-side nav a.active { background: var(--color-accent); color: var(--color-primary-dark); font-weight: 700; }
 .ad-user { padding: 12px 14px; border-top: 1px solid rgba(255, 255, 255, .14); display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -58,8 +58,8 @@
 .ad-filter-actions .ad-btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; }
 .ad-field { display: grid; gap: 4px; margin-bottom: 10px; }
 .ad-field > span { font-size: 13px; font-weight: 600; color: var(--color-text); }
-.ad-field input, .ad-field select, .ad-field textarea { border: 1px solid #dfd0c6; border-radius: 10px; padding: 8px 12px; font: inherit; background: #fff; width: 100%; box-sizing: border-box; }
-.ad-field input:focus, .ad-field select:focus, .ad-field textarea:focus { outline: 2px solid color-mix(in srgb, var(--color-primary) 20%, transparent); border-color: var(--color-primary); }
+.ad-field input, .ad-field select, .ad-field textarea, .ad-combo-search, .ad-combo-qty input { border: 1px solid #dfd0c6; border-radius: 10px; padding: 8px 12px; font: inherit; background: #fff; width: 100%; box-sizing: border-box; }
+.ad-field input:focus, .ad-field select:focus, .ad-field textarea:focus, .ad-combo-search:focus, .ad-combo-qty input:focus { outline: 2px solid color-mix(in srgb, var(--color-primary) 20%, transparent); border-color: var(--color-primary); }
 .ad-field.invalid input, .ad-field.invalid select, .ad-field.invalid textarea { border-color: var(--color-danger); }
 .ad-field em { color: var(--color-danger); font-style: normal; font-size: 12px; }
 .ad-field small { color: var(--color-muted); }
@@ -270,7 +270,7 @@
 .ad-nav-back { margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff1f; }
 /* Nhóm menu thả xuống (khu quản trị): tiêu đề nhóm là nút mở/đóng, mũi tên xoay theo trạng thái. */
 .ad-side .ad-nav-group h3 { margin: 6px 0 2px; }
-.ad-nav-group h3 button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.ad-nav-group h3 button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
 .ad-nav-group h3 button:hover { background: rgba(255, 255, 255, .08); }
 .ad-nav-group h3 button.has-active { opacity: 1; color: #fff; }
 .ad-nav-chevron { flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
@@ -280,27 +280,30 @@
 
 /* ───────── Menu thu gọn thành dải icon (khu CTV, chỉ máy tính) ─────────
    Mục có icon: icon + chữ. Thu gọn: dải 72px chỉ còn icon (chữ, tiêu đề nhóm, tài khoản ẩn nhưng giữ chỗ nên không nhảy);
-   rê chuột hoặc dùng bàn phím vào dải thì mở rộng 250px đè lên nội dung. Nút cuối menu ghim mở hoặc thu gọn. */
+   rê chuột hoặc dùng bàn phím vào dải thì mở rộng hết cỡ đè lên nội dung. Nút icon cạnh chuông ghim mở hoặc thu gọn. */
 .ad-side nav a:has(.ad-nav-label) { display: flex; align-items: center; gap: 12px; }
-.ad-side nav a svg, .ad-rail-toggle svg, .ad-nav-group h3 button svg { flex: none; }
+.ad-side nav a svg, .ad-nav-group h3 button svg { flex: none; width: 20px; height: 20px; }
 .ad-nav-group h3 button:has(svg) { justify-content: flex-start; gap: 12px; }
 .ad-nav-group h3 button .ad-nav-label { flex: 1; }
 /* Tên khu xuống dòng dưới "Phúc Vị" (không bị cắt hay ngắt giữa chữ cạnh chuông). */
 .ad-shell:has(.ad-rail-toggle) .ad-brand small { display: block; margin: 2px 0 0; }
 .ad-rail-toggle { display: none; }
 @media (min-width: 901px) {
-  .ad-rail-toggle { display: flex; align-items: center; gap: 12px; margin: 4px 10px 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; opacity: .85; }
-  .ad-rail-toggle:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
+  /* Nút thu gọn: tròn, chỉ icon, cùng kiểu với chuông (đặt trong .ad-bell-dock, xem notification-bell.css). */
+  .ad-rail-toggle { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28); background: transparent; color: #f1e2d6; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+  .ad-rail-toggle:hover { background: rgba(255, 255, 255, .12); border-color: var(--color-accent); color: var(--color-accent); }
+  .ad-rail-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .ad-shell.is-rail .ad-side { position: fixed; z-index: 44; left: 0; width: 72px; overflow-x: hidden; white-space: nowrap; transition: width .18s ease, box-shadow .18s ease; }
-  .ad-shell.is-rail .ad-side:hover, .ad-shell.is-rail .ad-side.kbd-open { width: 250px; box-shadow: 10px 0 32px rgba(59, 8, 15, .28); }
+  .ad-shell.is-rail .ad-side:hover, .ad-shell.is-rail .ad-side.kbd-open { width: var(--ad-side-w); box-shadow: 10px 0 32px rgba(59, 8, 15, .28); }
   .ad-shell.is-rail .ad-main { margin-left: 72px; }
   /* Dải hẹp không hiện thanh cuộn (vẫn cuộn bằng con lăn) để icon nằm giữa; mở rộng thì hiện thanh cuộn mảnh. */
   .ad-shell.is-rail .ad-side { scrollbar-width: none; }
   .ad-shell.is-rail .ad-side:hover, .ad-shell.is-rail .ad-side.kbd-open { scrollbar-width: thin; }
   /* Icon nằm giữa dải 72px: lề menu 10px + lề mục 17px + nửa icon 9px = 36px. */
-  .ad-shell.is-rail .ad-side nav a, .ad-shell.is-rail .ad-rail-toggle, .ad-shell.is-rail .ad-nav-group h3 button { padding-left: 17px; }
-  .ad-shell.is-rail .ad-brand { padding-left: 66px; padding-right: 12px; }
-  .ad-shell.is-rail .ad-bell-dock { left: 17px; }
+  .ad-shell.is-rail .ad-side nav a, .ad-shell.is-rail .ad-nav-group h3 button { padding-left: 17px; }
+  /* Dải gọn: nút thu gọn và chuông xếp dọc giữa dải 72px; tên khu chừa chỗ cao bằng hai nút để menu bắt đầu bên dưới. */
+  .ad-shell.is-rail .ad-brand { min-height: 112px; padding-left: 66px; padding-right: 12px; }
+  .ad-shell.is-rail .ad-bell-dock { width: 72px; padding: 0; flex-direction: column; align-items: center; gap: 8px; }
   .ad-nav-label, .ad-shell.is-rail .ad-side h3, .ad-shell.is-rail .ad-brand, .ad-shell.is-rail .ad-user { transition: opacity .12s ease; }
   .ad-shell.is-rail .ad-nav-chevron { transition: opacity .12s ease, transform .15s; }
   .ad-shell.is-rail .ad-side:not(:hover, .kbd-open) :is(.ad-nav-label, h3:not(:has(svg)), .ad-nav-chevron, .ad-brand, .ad-user) { opacity: 0; }
@@ -313,7 +316,7 @@
 /* ───────── Chuông thông báo (khu quản trị) ─────────
    Máy tính: nằm cạnh tên khu ở đầu thanh menu trái (luôn thấy, không đè nội dung).
    Điện thoại: nằm ở góc phải thanh trên cùng. */
-.ad-shell:has(.ad-bell-dock) .ad-brand { padding-right: 58px; }
+.ad-shell:has(.ad-bell-dock) .ad-brand { padding-right: 110px; }
 
 /* ───────── Landing page: trang ghép khối ───────── */
 .ad-lp-editor { max-width: 1240px; }
@@ -479,7 +482,18 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 /* Món trong combo (form sản phẩm): mỗi dòng gồm chọn sản phẩm, số lượng, nút bỏ. */
 .ad-combo { border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 12px 12px; margin: 10px 0; display: grid; gap: 8px; }
 .ad-combo legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
-.ad-combo-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px auto; gap: 8px; align-items: center; }
-.ad-combo-row input { text-align: center; }
-.ad-combo > .ad-btn { justify-self: start; }
+/* Phiếu tick chọn món: danh sách cuộn trong khung, món đã tick nổi nền nhạt và có ô số lượng. */
+.ad-combo-search { width: 100%; }
+.ad-combo-list { list-style: none; margin: 0; padding: 4px; max-height: 300px; overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; display: grid; gap: 2px; }
+.ad-combo-list > li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; }
+.ad-combo-list > li.ad-muted { padding: 10px; }
+.ad-combo-list > li.is-picked { background: color-mix(in srgb, var(--color-primary) 7%, #fff); }
+.ad-combo-list label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ad-combo-list label input { flex: none; width: 18px; height: 18px; accent-color: var(--color-primary); }
+.ad-combo-list label span { min-width: 0; display: grid; }
+.ad-combo-list label b { font-weight: 600; overflow-wrap: anywhere; }
+.ad-combo-list label small { color: var(--color-muted); font-size: 12px; }
+.ad-combo-list label:has(input:disabled) { cursor: not-allowed; opacity: 0.55; }
+.ad-combo-qty { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-muted); }
+.ad-combo-qty input { width: 52px; padding: 4px 6px; text-align: center; }
 .ad-combo .ad-info, .ad-combo .ad-error { margin: 0; }

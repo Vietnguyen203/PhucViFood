@@ -31,3 +31,13 @@ export function comboDraftProblem(lines: ComboDraftLine[]): string | null {
   if (filled.some((l) => { const q = Number(l.quantity); return !Number.isInteger(q) || q < 1 || q > 99; })) return 'Số lượng mỗi món từ 1 đến 99.';
   return null;
 }
+
+/** Số món tối đa trong một combo (khớp giới hạn của backend). */
+export const COMBO_MAX_ITEMS = 20;
+
+/** Tick / bỏ tick một sản phẩm trong phiếu chọn món: tick thì thêm cuối danh sách với số lượng 1, bỏ tick thì gỡ ra. */
+export function toggleComboLine(lines: ComboDraftLine[], productId: string, checked: boolean): ComboDraftLine[] {
+  const has = lines.some((l) => l.productId === productId);
+  if (checked) return has || lines.length >= COMBO_MAX_ITEMS ? lines : [...lines, { productId, quantity: '1' }];
+  return lines.filter((l) => l.productId !== productId);
+}

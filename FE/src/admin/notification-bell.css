@@ -1,5 +1,7 @@
 /* Chuông thông báo: dùng chung admin, CTV và khách (cửa hàng không có biến --ad-*, nên mỗi biến kèm giá trị dự phòng). */
-.ad-bell-dock { position: fixed; z-index: 45; top: 16px; left: 204px; }
+/* Đầu thanh menu admin/CTV: các nút (thu gọn menu, chuông) dồn về mép phải của thanh menu. */
+.ad-bell-dock { position: fixed; z-index: 45; top: 18px; left: 0; width: var(--ad-side-w, 280px); padding-right: 16px; box-sizing: border-box; display: flex; justify-content: flex-end; align-items: center; gap: 8px; pointer-events: none; }
+.ad-bell-dock > * { pointer-events: auto; }
 .ad-bell { position: relative; }
 .ad-bell-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28); background: transparent; color: #f1e2d6; display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .ad-bell-btn:hover { background: rgba(255, 255, 255, .12); border-color: var(--color-accent); color: var(--color-accent); }
@@ -29,7 +31,7 @@
 .ad-bell-text small { color: var(--color-muted); font-size: 12px; }
 .ad-bell-empty { padding: 14px; margin: 0; color: var(--color-muted); font-size: 14px; }
 @media (max-width: 900px) {
-  .ad-bell-dock { position: absolute; top: 8px; left: auto; right: 12px; }
+  .ad-bell-dock { position: absolute; top: 8px; left: auto; right: 12px; width: auto; padding: 0; }
   .ad-main { position: relative; }
   .ad-bell-panel { left: auto; right: -4px; }
 }
