@@ -1400,6 +1400,17 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-cat-marquee:hover .home-cat-marquee-track,
 .home-cat-marquee:focus-within .home-cat-marquee-track,
 .home-cat-marquee:active .home-cat-marquee-track { animation-play-state: paused; }
+/* Điện thoại: ảnh danh mục làm nền cả khối, phần trên để lộ ảnh, sản phẩm nằm (và chạy) phía trên ảnh. */
+@media (max-width: 767px) {
+  .home-cat-row-body.has-backdrop { position: relative; isolation: isolate; overflow: hidden; padding: 120px 10px 12px; border-radius: 16px; }
+  .home-cat-row-body.has-backdrop .home-cat-tile { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; border-radius: 0; }
+  /* Phủ tối nhẹ phía dưới để thẻ trắng tách khỏi ảnh. */
+  .home-cat-row-body.has-backdrop .home-cat-tile::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--color-primary-dark) 45%, transparent) 100%);
+  }
+  .home-cat-row-body.has-backdrop .home-cat-tile:hover img { transform: none; }
+}
 @keyframes home-cat-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (min-width: 768px) {
   .home-cat-marquee { --marquee-gap: 16px; --marquee-cols: 4; }

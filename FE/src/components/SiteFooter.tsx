@@ -1,25 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { HomeIcon } from "./Icon";
+import { useMediaQuery } from "./useMediaQuery";
 import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
 
 const SOCIALS: Array<[SocialKey, string]> = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"]];
 
 /** Từ cỡ này trở lên (máy tính bảng, máy tính) các cột chân trang luôn mở; nhỏ hơn thì thu gọn thành mục bấm mở. */
 const WIDE_QUERY = "(min-width: 600px)";
-
-function useWide(): boolean {
-  const get = () => typeof window !== "undefined" && window.matchMedia?.(WIDE_QUERY).matches === true;
-  const [wide, setWide] = useState(get);
-  useEffect(() => {
-    const mq = window.matchMedia?.(WIDE_QUERY);
-    if (!mq) return;
-    const on = () => setWide(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
 
 /** Một cột chân trang: trên điện thoại là mục thu gọn (bấm tiêu đề để mở), trên màn rộng luôn mở và không bấm được. */
 function FooterSection({ title, wide, className = "", children }: { title: string; wide: boolean; className?: string; children: ReactNode }) {
@@ -40,7 +28,7 @@ function FooterSection({ title, wide, className = "", children }: { title: strin
 }
 
 export function HomeFooter() {
-  const wide = useWide();
+  const wide = useMediaQuery(WIDE_QUERY);
   return (
     <footer className="home-footer">
       <div className="home-footer-main">

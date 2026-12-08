@@ -16,6 +16,7 @@ import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
 import { SectionHeading } from "./SectionHeading";
+import { useMediaQuery } from "./useMediaQuery";
 
 const productPath = (p: Pick<Product, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
 
@@ -93,6 +94,9 @@ export function FeaturedProductSection() {
 const ROW_SIZE = 4;
 /** Số sản phẩm tối đa chạy trong băng chuyền của một danh mục (còn lại xem ở trang danh mục). */
 const MARQUEE_LIMIT = 24;
+/** Điện thoại (khớp mốc 768px trong home.css): 2 thẻ một hàng. */
+const MOBILE_ROW_QUERY = "(max-width: 767px)";
+const MOBILE_ROW_SIZE = 2;
 
 interface CategoryRow { category: Category; items: Product[]; total: number }
 
@@ -100,6 +104,11 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
   const { category, items, total } = row;
   const to = `/categories/${encodeURIComponent(category.slug)}`;
   const titleId = `cat-row-${category.id}`;
+  // Điện thoại chỉ thấy 2 thẻ một lúc nên từ 3 sản phẩm đã chạy băng chuyền; màn rộng thấy 4 thẻ.
+  const mobile = useMediaQuery(MOBILE_ROW_QUERY);
+  const running = items.length > (mobile ? MOBILE_ROW_SIZE : ROW_SIZE);
+  // Điện thoại + danh mục có ảnh: ảnh làm nền cả khối, sản phẩm chạy phía trên.
+  const backdrop = mobile && !!category.imageUrl;
   return (
     <section className="home-cat-row" aria-labelledby={titleId}>
       <div className="home-cat-row-head">
@@ -110,14 +119,14 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
           </Link>
         )}
       </div>
-      <div className="home-cat-row-body">
+      <div className={`home-cat-row-body${backdrop ? " has-backdrop" : ""}`}>
         {/* Ô đầu hàng: có ảnh thì chỉ hiện ảnh (tên đã ở tiêu đề hàng); chưa có ảnh thì ô màu kèm tên để không trống. */}
         <Link className={`home-cat-tile${category.imageUrl ? " has-image" : ""}`} to={to} tabIndex={-1} aria-hidden="true">
           {category.imageUrl
             ? <img src={category.imageUrl} alt="" loading="lazy" />
             : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
-        {items.length > ROW_SIZE ? (
+        {running ? (
           <CategoryMarquee items={items} label={`Sản phẩm ${category.name}`} />
         ) : (
         <div className="home-cat-products">
