@@ -8,7 +8,7 @@ const AUTOPLAY_MS = 4000;
 /**
  * Bộ ảnh trang sản phẩm: ảnh lớn kèm hàng ảnh nhỏ để chọn. Có nút ‹ › trên ảnh lớn, phím ← → khi đang focus bộ ảnh,
  * vuốt ngang trên điện thoại; bấm ảnh lớn để xem phóng to (hộp thoại, Esc để đóng). Chỉ một ảnh thì hiện như ảnh đơn (không có nút, không có hàng ảnh nhỏ).
- * Nhiều ảnh thì tự chuyển như banner; dừng khi rê chuột, focus, chạm, mở ảnh phóng to, tab bị ẩn, khách bấm nút tạm dừng,
+ * Nhiều ảnh thì tự chuyển như banner; dừng khi rê chuột, dùng bàn phím, chạm, mở ảnh phóng to, tab bị ẩn,
  * hoặc máy đặt giảm chuyển động. Chuyển tay thì đếm lại từ đầu.
  */
 export function ProductGallery({ images, name, badge }: { images: string[]; name: string; badge?: React.ReactNode }) {
@@ -25,14 +25,13 @@ export function ProductGallery({ images, name, badge }: { images: string[]; name
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [stopped, setStopped] = useState(false); // khách bấm Tạm dừng
   const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   useEffect(() => {
     const onVis = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
-  const autoplay = many && !reduceMotion && !stopped;
+  const autoplay = many && !reduceMotion;
   const running = autoplay && !hover && !focused && !touching && !zoomOpen && !hidden;
   useEffect(() => {
     if (!running) return;
@@ -80,12 +79,6 @@ export function ProductGallery({ images, name, badge }: { images: string[]; name
             <button type="button" className="shop-gallery-nav prev" aria-label="Ảnh trước" onClick={() => step(-1)}>‹</button>
             <button type="button" className="shop-gallery-nav next" aria-label="Ảnh sau" onClick={() => step(1)}>›</button>
             <span className="shop-gallery-count" aria-hidden="true">{active + 1}/{n}</span>
-            {!reduceMotion && (
-              <button type="button" className="shop-gallery-play" aria-pressed={stopped} onClick={() => setStopped((v) => !v)}
-                aria-label={stopped ? "Cho ảnh tự chuyển" : "Tạm dừng ảnh tự chuyển"} title={stopped ? "Cho ảnh tự chuyển" : "Tạm dừng ảnh tự chuyển"}>
-                {stopped ? "▶" : "❚❚"}
-              </button>
-            )}
           </>
         )}
       </div>
