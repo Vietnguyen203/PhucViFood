@@ -48,7 +48,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
   id: p.id, categoryId: p.categoryId, category: categoryView(p.category ?? undefined),
   name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
-  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
+  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, videoUrls: p.videoUrls, stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
   isCombo: p.isCombo, comboItems: comboView(p, false),
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
@@ -57,7 +57,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
 export const toPublicProductView = (p: ProductWithCategory) => ({
   id: p.id, name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
-  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, inStock: p.stockQuantity > 0, category: categoryView(p.category ?? undefined),
+  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, videoUrls: p.videoUrls, inStock: p.stockQuantity > 0, category: categoryView(p.category ?? undefined),
   isCombo: p.isCombo, comboItems: comboView(p, true),
 });
 
@@ -138,7 +138,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
           data: {
             categoryId: dto.categoryId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
             price: BigInt(dto.price), originalPrice: dto.originalPrice === undefined ? null : BigInt(dto.originalPrice),
-            imageUrl: dto.imageUrl, galleryUrls: uniqueUrls(dto.galleryUrls), stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false, isCombo,
+            imageUrl: dto.imageUrl, galleryUrls: uniqueUrls(dto.galleryUrls), videoUrls: uniqueUrls(dto.videoUrls), stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false, isCombo,
           },
         });
         if (isCombo) await tx.productComboItem.createMany({ data: comboRows(p.id, dto.comboItems!) });
@@ -178,7 +178,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
           categoryId: dto.categoryId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
           price: dto.price === undefined ? undefined : BigInt(dto.price),
           originalPrice: dto.originalPrice === undefined ? undefined : dto.originalPrice === null ? null : BigInt(dto.originalPrice),
-          imageUrl: dto.imageUrl, galleryUrls: dto.galleryUrls && uniqueUrls(dto.galleryUrls), isVisible: dto.isVisible, isFeatured: dto.isFeatured, isCombo: dto.isCombo,
+          imageUrl: dto.imageUrl, galleryUrls: dto.galleryUrls && uniqueUrls(dto.galleryUrls), videoUrls: dto.videoUrls && uniqueUrls(dto.videoUrls), isVisible: dto.isVisible, isFeatured: dto.isFeatured, isCombo: dto.isCombo,
         },
         include: PRODUCT_INCLUDE,
         });

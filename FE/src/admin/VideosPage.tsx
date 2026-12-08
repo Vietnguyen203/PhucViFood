@@ -69,7 +69,7 @@ function VideoForm({ video, onClose, onSaved }: { video?: AdminVideo; onClose: (
             <Field label="Thứ tự (nhỏ hiện trước)" error={err.sortOrder}><input value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} inputMode="numeric" /></Field>
           </div>
           <Field label="Link video *" error={err.videoUrl}>
-            <input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="Link YouTube, Vimeo, TikTok, Facebook hoặc tệp .mp4" maxLength={500} />
+            <input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="Link YouTube, Vimeo, TikTok, Facebook hoặc tệp .mp4" maxLength={2000} />
           </Field>
           <p className="ad-muted">
             {!f.videoUrl.trim() ? "Dán link video bất kỳ. YouTube, Vimeo, TikTok, Facebook và tệp .mp4/.webm phát ngay trên trang chủ."

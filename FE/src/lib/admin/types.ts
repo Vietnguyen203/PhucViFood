@@ -9,6 +9,8 @@ export interface AdminProduct {
   price: number; originalPrice: number | null; discountPercent: number | null; imageUrl: string | null;
   /** Ảnh phụ theo thứ tự hiển thị (API cũ chưa có). */
   galleryUrls?: string[];
+  /** Link video của sản phẩm (dán trong form sản phẩm). */
+  videoUrls?: string[];
   stockQuantity: number; isVisible: boolean; isFeatured: boolean; createdAt: string; updatedAt: string;
   /** Combo / set quà và các món bên trong. */
   isCombo: boolean; comboItems: ComboItem[];

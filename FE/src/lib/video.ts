@@ -79,6 +79,41 @@ export interface PublicVideo { id: string; title: string; videoUrl: string; thum
 
 /** Số sản phẩm tối đa một video gắn vào (khớp backend). */
 export const MAX_VIDEO_PRODUCTS = 20;
+/** Số link video tối đa dán trong form sản phẩm (khớp backend). */
+export const MAX_PRODUCT_VIDEOS = 8;
+/** Độ dài tối đa của link video (khớp backend IsVideoUrl). */
+export const VIDEO_URL_MAX = 2000;
+
+/** Lý do link video không dùng được (null là được). Theo quy tắc backend: http(s), tối đa 2000 ký tự; thêm chặn link chia sẻ rút gọn của Facebook. */
+export function videoLinkProblem(raw: string): string | null {
+  const u = raw.trim();
+  if (u.length > VIDEO_URL_MAX) return `link dài ${u.length} ký tự, tối đa ${VIDEO_URL_MAX}.`;
+  const src = resolveVideo(u);
+  if (!src) return 'link phải bắt đầu bằng http:// hoặc https://.';
+  try { if (!new URL(u).hostname.includes('.')) return 'link không có tên miền đầy đủ.'; } catch { return 'link không hợp lệ.'; }
+  if (isFacebookShareLink(u)) return 'link chia sẻ rút gọn của Facebook không phát được, hãy dùng link facebook.com/reel/... hoặc .../videos/...';
+  return null;
+}
+
+/**
+ * Video ở trang sản phẩm: video dán trong form sản phẩm trước (tiêu đề là tên sản phẩm), rồi video gắn sản phẩm ở trang Video;
+ * bỏ link trùng.
+ */
+export function productVideoList(product: { name: string; videoUrls?: string[] | null }, linked: PublicVideo[]): PublicVideo[] {
+  // Khóa so trùng theo video thật (vd youtu.be/x và youtube.com/watch?v=x là một video).
+  const key = (url: string) => {
+    const src = resolveVideo(url);
+    return !src ? url : src.kind === 'iframe' || src.kind === 'file' ? src.src : src.href;
+  };
+  const own = (product.videoUrls ?? []).map((url, i) => ({ id: `own-${i}`, title: product.name, videoUrl: url, thumbnailUrl: null }));
+  const seen = new Set<string>();
+  return [...own, ...linked].filter((v) => {
+    const k = key(v.videoUrl);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 /** Video trang chủ; có productId thì là video gắn với sản phẩm đó (trang chi tiết). */
 export async function fetchVideos(signal?: AbortSignal, productId?: string): Promise<PublicVideo[]> {

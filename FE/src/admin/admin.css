@@ -501,6 +501,12 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-gallery-body { display: grid; gap: 12px; padding: 12px; border: 1px dashed #dfd0c6; border-radius: 14px; background: #fffdf9; }
 .ad-gallery-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .ad-gallery-list li { display: grid; gap: 6px; }
+/* Ô video không có ảnh bìa: nền màu thương hiệu, ký hiệu ▶ và tên nguồn (YouTube, TikTok...). */
+.ad-video-tile {
+  display: grid; place-items: center; align-content: center; gap: 4px; aspect-ratio: 1; border-radius: 10px;
+  background: var(--color-primary-dark); color: #fff; font-size: 22px;
+}
+.ad-video-tile small { font-size: 12px; font-weight: 600; }
 /* Ảnh phụ backend sẽ không nhận: viền đỏ (lý do ở title và câu lỗi dưới ô). */
 .ad-gallery-list li.invalid img { outline: 3px solid var(--color-danger); outline-offset: -3px; }
 .ad-gallery-list img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #eee3d6; }

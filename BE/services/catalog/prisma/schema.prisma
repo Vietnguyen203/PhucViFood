@@ -172,6 +172,8 @@ model Product {
   imageUrl      String?   @map("image_url")
   /// Ảnh phụ (ngoài ảnh chính), theo thứ tự hiển thị; tối đa 8 (CHECK trong migration).
   galleryUrls   String[]  @default([]) @map("gallery_urls")
+  /// Link video của sản phẩm (YouTube, TikTok, Facebook, .mp4...), tối đa 8 (CHECK trong DB).
+  videoUrls     String[]  @default([]) @map("video_urls")
   stockQuantity Int       @default(0) @map("stock_quantity")
   /// Tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường để tìm kiếm không phân biệt dấu. Do trigger trong database giữ, app không ghi.
   searchText    String    @default("") @map("search_text")

@@ -18,6 +18,8 @@ export interface Product {
   imageUrl: string | null;
   /** Ảnh phụ theo thứ tự hiển thị (API cũ chưa có). */
   galleryUrls?: string[];
+  /** Link video của sản phẩm (dán trong form sản phẩm). */
+  videoUrls?: string[];
   inStock: boolean;
   category?: Category;
   /** Combo / set quà và các món bên trong (API cũ chưa có thì coi như sản phẩm thường). */

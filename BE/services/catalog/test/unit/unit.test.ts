@@ -96,6 +96,13 @@ describe('DTO sản phẩm', () => {
     expect(uniqueUrls([img(2), img(1), img(2)])).toEqual([img(2), img(1)]);
   });
 
+  it('video sản phẩm: tối đa 8 link http(s), link dài (Facebook) vẫn nhận', async () => {
+    const yt = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    expect(await errors(product({ videoUrls: [yt, 'https://www.facebook.com/reel/' + '1'.repeat(600)] }))).toEqual([]);
+    expect(await errors(product({ videoUrls: Array.from({ length: 9 }, (_, i) => `${yt}&i=${i}`) }))).toContain('videoUrls');
+    expect(await errors(plainToInstance(UpdateProductDto, { videoUrls: ['javascript:alert(1)'] }))).toContain('videoUrls');
+  });
+
   it('cập nhật không nhận stockQuantity (tồn kho chỉ đổi qua sổ cái)', async () => {
     const dto = plainToInstance(UpdateProductDto, { price: 1000, stockQuantity: 5 });
     expect(await errors(dto)).toContain('stockQuantity');

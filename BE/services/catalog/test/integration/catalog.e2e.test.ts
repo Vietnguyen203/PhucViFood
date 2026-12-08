@@ -860,6 +860,12 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(mine((await api('GET', `/public/videos?productId=${p1.id}`)).body.data)).toEqual([]);
       expect(mine((await api('GET', `/public/videos?productId=${p2.id}`)).body.data)).toEqual([`IT video ${key} SP`]);
       expect(mine((await api('GET', '/public/videos')).body.data)).toEqual([`IT video ${key} SP`]);
+      // Link video dán trong form sản phẩm: lưu theo thứ tự, bỏ trùng, khách thấy ở API sản phẩm.
+      const yt = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+      const pv = await api('PATCH', `/products/${p1.id}`, { token: t, body: { videoUrls: [yt, 'https://cdn.example.com/a.mp4', yt] } });
+      expect(pv.status).toBe(200);
+      expect(pv.body.data.videoUrls).toEqual([yt, 'https://cdn.example.com/a.mp4']);
+      expect((await api('GET', `/public/products/${p1.slug}`)).body.data.videoUrls).toEqual([yt, 'https://cdn.example.com/a.mp4']);
       // Chặn: sản phẩm không tồn tại, productId sai định dạng.
       const bad = await api('POST', '/videos', { token: t, body: mk({ productIds: ['01930000-0000-7000-8000-00000000dead'] }) });
       expect(bad.status).toBe(400);

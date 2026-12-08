@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFacebookShareLink, playableVideo, previewEmbed, resolveVideo, videoThumb, youtubeId } from './video';
+import { isFacebookShareLink, playableVideo, previewEmbed, productVideoList, resolveVideo, videoLinkProblem, videoThumb, youtubeId } from './video';
 
 describe('mã video YouTube', () => {
   it('đọc các dạng link', () => {
@@ -84,5 +84,38 @@ describe('khung xem trước cho thẻ video', () => {
   });
   it('YouTube (đã có ảnh bìa), tệp video, link lạ, rỗng: không cần khung xem trước', () => {
     for (const v of ['https://youtu.be/dQw4w9WgXcQ', 'https://cdn.x.vn/a.mp4', 'https://example.com/x', '', null]) expect(previewEmbed(v), String(v)).toBeNull();
+  });
+});
+
+describe('videoLinkProblem', () => {
+  it('nhận link video thường và link Facebook dài', () => {
+    expect(videoLinkProblem('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(videoLinkProblem('https://www.facebook.com/reel/' + '1'.repeat(600))).toBeNull();
+    expect(videoLinkProblem('https://cdn.example.com/a.mp4')).toBeNull();
+  });
+  it('từ chối link quá dài, không phải http(s), không tên miền, link chia sẻ rút gọn Facebook', () => {
+    expect(videoLinkProblem('https://cdn.example.com/' + 'a'.repeat(2000))).toMatch(/tối đa 2000/);
+    expect(videoLinkProblem('javascript:alert(1)')).toMatch(/http/);
+    expect(videoLinkProblem('http://localhost/a.mp4')).toMatch(/tên miền/);
+    expect(videoLinkProblem('https://www.facebook.com/share/r/abc123/')).toMatch(/rút gọn/);
+  });
+});
+
+describe('productVideoList', () => {
+  const linked = [
+    { id: 'v1', title: 'Video A', videoUrl: 'https://youtu.be/dQw4w9WgXcQ', thumbnailUrl: null },
+    { id: 'v2', title: 'Video B', videoUrl: 'https://cdn.example.com/b.mp4', thumbnailUrl: 'https://cdn.example.com/b.jpg' },
+  ];
+  it('video dán trong sản phẩm đứng trước, bỏ link trùng với video gắn ở trang Video', () => {
+    const list = productVideoList({ name: 'Miến gà', videoUrls: ['https://cdn.example.com/b.mp4', 'https://cdn.example.com/c.mp4'] }, linked);
+    expect(list.map((v) => v.videoUrl)).toEqual(['https://cdn.example.com/b.mp4', 'https://cdn.example.com/c.mp4', 'https://youtu.be/dQw4w9WgXcQ']);
+    expect(list[0]).toMatchObject({ title: 'Miến gà', thumbnailUrl: null });
+  });
+  it('cùng một video YouTube dán hai kiểu link thì chỉ hiện một lần', () => {
+    const list = productVideoList({ name: 'Miến gà', videoUrls: ['https://www.youtube.com/watch?v=dQw4w9WgXcQ'] }, linked);
+    expect(list.map((v) => v.videoUrl)).toEqual(['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://cdn.example.com/b.mp4']);
+  });
+  it('không có video nào thì rỗng', () => {
+    expect(productVideoList({ name: 'X' }, [])).toEqual([]);
   });
 });

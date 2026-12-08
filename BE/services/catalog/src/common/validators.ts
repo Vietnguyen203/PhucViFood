@@ -58,8 +58,8 @@ export const IsVideoUrl = (options?: ValidationOptions) => (object: object, prop
   registerDecorator({
     name: 'isVideoUrl', target: object.constructor, propertyName, options,
     validator: {
-      validate: (v: unknown) => typeof v === 'string' && v.length <= 500 && isURL(v, { require_protocol: true, protocols: ['http', 'https'] }),
-      defaultMessage: () => 'videoUrl phải là link http(s) của video',
+      validate: (v: unknown) => typeof v === 'string' && v.length <= IMAGE_URL_MAX && isURL(v, { require_protocol: true, protocols: ['http', 'https'] }),
+      defaultMessage: (args) => `${args?.property ?? 'videoUrl'} phải là link http(s) của video (tối đa ${IMAGE_URL_MAX} ký tự)`,
     },
   });
 };

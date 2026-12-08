@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
-import { IsImageRef, IsSlug, trim, trimLower } from '../common/validators';
+import { IsImageRef, IsSlug, IsVideoUrl, trim, trimLower } from '../common/validators';
 
 const MAX_PRICE = 1_000_000_000; // 1 tỷ VND cho một sản phẩm là đủ rộng và an toàn trong JSON
 /** Một món trong combo. */
@@ -15,6 +15,8 @@ export class ComboItemDto {
 const MAX_COMBO_ITEMS = 20;
 /** Số ảnh phụ tối đa (khớp CHECK trong database). */
 export const MAX_GALLERY_IMAGES = 8;
+/** Số video tối đa của một sản phẩm (khớp CHECK trong DB). */
+export const MAX_PRODUCT_VIDEOS = 8;
 const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
 
 export class CreateProductDto {
@@ -53,6 +55,10 @@ export class CreateProductDto {
   /** Ảnh phụ theo thứ tự hiển thị (ngoài ảnh chính). Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_GALLERY_IMAGES) @IsImageRef({ each: true })
   galleryUrls?: string[];
+
+  /** Link video về sản phẩm theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PRODUCT_VIDEOS) @IsVideoUrl({ each: true })
+  videoUrls?: string[];
 
   /** Tồn đầu kỳ khi tạo. Sau đó chỉ đổi bằng điều chỉnh tồn kho hoặc theo đơn hàng. */
   @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
@@ -107,6 +113,10 @@ export class UpdateProductDto {
   /** Ảnh phụ theo thứ tự hiển thị (ngoài ảnh chính). Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_GALLERY_IMAGES) @IsImageRef({ each: true })
   galleryUrls?: string[];
+
+  /** Link video về sản phẩm theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PRODUCT_VIDEOS) @IsVideoUrl({ each: true })
+  videoUrls?: string[];
 
   @IsOptional() @IsBoolean()
   isVisible?: boolean;

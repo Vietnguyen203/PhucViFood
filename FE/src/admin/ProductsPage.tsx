@@ -7,6 +7,7 @@ import { COMBO_MAX_ITEMS, comboDraftProblem, comboRetailTotal, comboSummary, tog
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { GalleryField } from "./GalleryField";
+import { VideoLinksField } from "./VideoLinksField";
 import { galleryProblem } from "../lib/productGallery";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
@@ -14,11 +15,11 @@ import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
+const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
+  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -120,6 +121,7 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           imageUrl: f.imageUrl.trim() || (product ? null : undefined),
           // Ảnh phụ: gửi đủ danh sách (thay toàn bộ, [] là gỡ hết).
           galleryUrls: f.galleryUrls,
+          videoUrls: f.videoUrls,
         };
         // Combo: gửi đủ danh sách món (thay toàn bộ). Tắt combo: backend tự xóa danh sách món.
         body.isCombo = f.isCombo;
@@ -156,6 +158,7 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           </div>
           <ImageField label="Ảnh chính" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" hint="Ảnh hiện ở thẻ sản phẩm, giỏ hàng và đầu trang sản phẩm. PNG, JPEG hoặc WebP." />
           <GalleryField value={f.galleryUrls} onChange={(v) => set("galleryUrls", v)} error={err.galleryUrls} />
+          <VideoLinksField value={f.videoUrls} onChange={(v) => set("videoUrls", v)} error={err.videoUrls} />
           <Field label="Mô tả" error={err.description}><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} /></Field>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           {/* Combo tạo bằng nút "Tạo combo / set quà" riêng; tick món ở phiếu dưới. Combo hiện ở khối "Set quà & combo" trang chủ. */}
