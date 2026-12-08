@@ -845,7 +845,7 @@ export default function App() {
   return (
     <>
       <Header />
-      <main>
+      <main className="ctv-landing">
         <Hero />
         <Steps />
         <Products />

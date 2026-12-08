@@ -1686,3 +1686,47 @@ footer {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
 }
 .tier-grid.single { grid-template-columns: minmax(0, 460px); justify-content: center; }
+
+/* ───────── Trang CTV trên điện thoại: gọn, ít cuộn ─────────
+   Tiêu đề nhỏ lại, bỏ hai khung minh họa (điện thoại, bảng thu nhập) vì chữ bên trong quá nhỏ để đọc,
+   sản phẩm và cảm nhận vuốt ngang thay vì xếp chồng, các bước thành hàng icon + chữ. */
+@media (max-width: 767px) {
+  .ctv-landing .hero { padding: 28px 16px 36px; }
+  .ctv-landing .hero h1 { margin: 14px 0 12px; font-size: clamp(26px, 8vw, 32px); line-height: 1.15; }
+  .ctv-landing .hero-copy > p { font-size: 15px; line-height: 1.6; }
+  .ctv-landing .phone-wrap, .ctv-landing .dashboard-card { display: none; }
+
+  .ctv-landing .section { padding: 44px 16px; }
+  .ctv-landing .section-heading { margin-bottom: 22px; }
+  .ctv-landing .section-heading h2, .ctv-landing .dashboard-intro h2, .ctv-landing .faq-intro h2 {
+    font-size: clamp(20px, 6vw, 24px); text-wrap: balance;
+  }
+  .ctv-landing .section-heading p { font-size: 14px; line-height: 1.6; }
+
+  /* Các bước: icon trái, chữ phải. */
+  .ctv-landing .steps-grid { gap: 10px; }
+  .ctv-landing .step-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 16px; }
+  .ctv-landing .step-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; }
+  .ctv-landing .step-card h3 { margin: 2px 0 4px; padding-right: 36px; }
+  .ctv-landing .step-card p { font-size: 13.5px; line-height: 1.55; }
+  .ctv-landing .step-number { top: 12px; right: 14px; font-size: 28px; }
+
+  /* Sản phẩm, cảm nhận: hàng vuốt ngang, thẻ kế tiếp ló ra để biết còn nữa. */
+  .ctv-landing .product-grid, .ctv-landing .testimonial-grid {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin: 0 -16px; padding: 4px 16px 14px; scroll-padding-inline: 16px; scrollbar-width: none;
+  }
+  .ctv-landing .product-grid::-webkit-scrollbar, .ctv-landing .testimonial-grid::-webkit-scrollbar { display: none; }
+  .ctv-landing .product-card { flex: 0 0 72%; scroll-snap-align: start; }
+  .ctv-landing .product-image { height: 180px; }
+  .ctv-landing .product-content { padding: 12px; }
+  .ctv-landing .product-content h3 { min-height: 0; font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .ctv-landing .testimonial-card { flex: 0 0 85%; scroll-snap-align: start; padding: 20px; }
+  .ctv-landing .testimonial-card > p { min-height: 0; }
+
+  .ctv-landing .dashboard-section { gap: 0; padding: 44px 16px; }
+  .ctv-landing .dashboard-intro ul { margin: 16px 0 22px; }
+  .ctv-landing .faq-section { gap: 24px; padding: 44px 16px; }
+  .ctv-landing .final-cta { min-height: 0; padding: 44px 18px; }
+  .ctv-landing .final-cta h2 { font-size: clamp(22px, 6.6vw, 26px); text-wrap: balance; }
+}
