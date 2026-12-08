@@ -13,14 +13,17 @@ export const IsSlug = (options?: ValidationOptions) => (object: object, property
   });
 };
 
+/** Độ dài tối đa của link ảnh: đủ cho link ảnh Facebook/Google (thường 500–1000 ký tự); cột ảnh là TEXT. */
+export const IMAGE_URL_MAX = 2000;
+
 /** Ảnh: link http(s) đầy đủ, hoặc đường dẫn ảnh đã tải lên hệ thống (/api/public/uploads/<uuid>.<đuôi>). */
 export const IsImageRef = (options?: ValidationOptions) => (object: object, propertyName: string): void => {
   registerDecorator({
     name: 'isImageRef', target: object.constructor, propertyName, options,
     validator: {
-      validate: (v: unknown) => typeof v === 'string' && v.length <= 500 && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] })),
+      validate: (v: unknown) => typeof v === 'string' && v.length <= IMAGE_URL_MAX && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] })),
       // Ghi đúng tên trường (imageUrl, galleryUrls...) và nói rõ giới hạn độ dài.
-      defaultMessage: (args) => `${args?.property ?? 'imageUrl'} phải là link http(s) (tối đa 500 ký tự) hoặc ảnh đã tải lên`,
+      defaultMessage: (args) => `${args?.property ?? 'imageUrl'} phải là link http(s) (tối đa ${IMAGE_URL_MAX} ký tự) hoặc ảnh đã tải lên`,
     },
   });
 };

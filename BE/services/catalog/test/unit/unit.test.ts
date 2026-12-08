@@ -88,8 +88,10 @@ describe('DTO sản phẩm', () => {
     expect(await errors(product({ galleryUrls: [img(1), '/api/public/uploads/0193a2b4-0000-7000-8000-000000000000.webp'] }))).toEqual([]);
     expect(await errors(product({ galleryUrls: Array.from({ length: 9 }, (_, i) => img(i)) }))).toContain('galleryUrls');
     expect(await errors(product({ galleryUrls: [img(1), 'javascript:alert(1)'] }))).toContain('galleryUrls');
-    const msg = (await validate(product({ galleryUrls: ['https://cdn.example.com/' + 'a'.repeat(500)] }))).find((e) => e.property === 'galleryUrls');
-    expect(Object.values(msg?.constraints ?? {}).join()).toMatch(/^galleryUrls .*500 ký tự/);
+    // Link dài như link ảnh Facebook (~600 ký tự) vẫn nhận; quá 2000 thì báo đúng tên trường.
+    expect(await errors(product({ galleryUrls: ['https://scontent.fbcdn.net/v/' + 'a'.repeat(600)] }))).toEqual([]);
+    const msg = (await validate(product({ galleryUrls: ['https://cdn.example.com/' + 'a'.repeat(2000)] }))).find((e) => e.property === 'galleryUrls');
+    expect(Object.values(msg?.constraints ?? {}).join()).toMatch(/^galleryUrls .*2000 ký tự/);
     expect(await errors(plainToInstance(UpdateProductDto, { galleryUrls: 'https://cdn.example.com/a.jpg' }))).toContain('galleryUrls');
     expect(uniqueUrls([img(2), img(1), img(2)])).toEqual([img(2), img(1)]);
   });

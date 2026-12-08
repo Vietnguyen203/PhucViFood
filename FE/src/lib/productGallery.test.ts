@@ -42,8 +42,11 @@ describe('imageUrlProblem / galleryProblem', () => {
     expect(imageUrlProblem(up)).toBeNull();
     expect(imageUrlProblem('https://cdn.example.com/a.jpg?x=1')).toBeNull();
   });
-  it('từ chối link quá 500 ký tự, giao thức lạ, đường dẫn nội bộ sai, không có tên miền', () => {
-    expect(imageUrlProblem('https://cdn.example.com/' + 'a'.repeat(500))).toMatch(/tối đa 500/);
+  it('nhận link dài như link ảnh Facebook (~600 ký tự)', () => {
+    expect(imageUrlProblem('https://scontent.fbcdn.net/v/' + 'a'.repeat(600))).toBeNull();
+  });
+  it('từ chối link quá 2000 ký tự, giao thức lạ, đường dẫn nội bộ sai, không có tên miền', () => {
+    expect(imageUrlProblem('https://cdn.example.com/' + 'a'.repeat(2000))).toMatch(/tối đa 2000/);
     expect(imageUrlProblem('javascript:alert(1)')).toMatch(/http/);
     expect(imageUrlProblem('/images/a.png')).toMatch(/tải lên/);
     expect(imageUrlProblem('http://localhost/a.png')).toMatch(/hợp lệ/);

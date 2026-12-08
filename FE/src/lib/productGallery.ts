@@ -4,12 +4,12 @@
 export const GALLERY_MAX = 8;
 
 /** Độ dài tối đa của một đường dẫn ảnh (khớp backend IsImageRef). */
-export const IMAGE_URL_MAX = 500;
+export const IMAGE_URL_MAX = 2000;
 const UPLOAD_URL_RE = /^\/api\/public\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/;
 
 /**
  * Lý do đường dẫn ảnh không được backend nhận (null là hợp lệ). Theo cùng quy tắc với IsImageRef của catalog:
- * ảnh đã tải lên (/api/public/uploads/<uuid>.<đuôi>) hoặc link http(s) có tên miền đầy đủ, tối đa 500 ký tự.
+ * ảnh đã tải lên (/api/public/uploads/<uuid>.<đuôi>) hoặc link http(s) có tên miền đầy đủ, tối đa 2000 ký tự.
  */
 export function imageUrlProblem(url: string): string | null {
   const u = url.trim();
