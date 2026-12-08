@@ -1654,3 +1654,9 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   /* Hết hàng: ảnh đã có nhãn "Hết hàng", bỏ nút tròn rỗng. */
   .home-cat-row-body .home-product-info > button:disabled { display: none; }
 }
+
+/* Điện thoại: tiêu đề mục co theo bề ngang màn hình để cố nằm gọn một dòng (tối thiểu 18px). */
+@media (max-width: 767px) {
+  .home-section-heading h2, .home-section-heading.has-eyebrow h2 { font-size: clamp(18px, 5.4vw, 26px); text-wrap: balance; }
+  .home-section-heading p { font-size: 13px; line-height: 1.55; }
+}
