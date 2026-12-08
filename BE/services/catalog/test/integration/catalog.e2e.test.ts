@@ -720,11 +720,13 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
         data: { categoryId, name, slug: `it-${key}`, sku: over.sku ?? `IT-${key}`, unit: over.unit ?? null, description: over.description ?? null, price: 100_000n, stockQuantity: 5, isVisible: over.visible ?? true },
       });
     };
+    // Mã riêng cho mỗi test: chỉ chữ số, để mã ngẫu nhiên không tình cờ chứa từ đang tìm (vd "sboib" chứa "bo" làm "Cá lóc" khớp "Bò").
+    const numKey = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
     const ids = async (q: string, path = '/public/products', token?: string) =>
       ((await api('GET', `${path}?q=${encodeURIComponent(q)}`, { token })).body.data as Array<{ id: string }>).map((x) => x.id);
 
     it('gõ không dấu, hoa thường hoặc đảo từ đều ra sản phẩm có dấu', async () => {
-      const key = rand(5);
+      const key = numKey();
       const p = await mk(`IT Bò xuyên tiêu ${key}`, { description: 'Đặc sản vùng cao, thịt khô giòn' });
       const other = await mk(`IT Cá lóc khô ${key}`);
       for (const q of [`bo xuyen tieu ${key}`, `BÒ XUYÊN TIÊU ${key}`, `tieu xuyen bo ${key}`, `Bò ${key}`, `xuyen ${key}`, `dac san vung cao ${key}`, `dac san ${key}`]) {
@@ -738,7 +740,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
 
     it('ô tìm có đ, ơ, ư, ê... vẫn ra đúng', async () => {
-      const key = rand(5);
+      const key = numKey();
       const p = await mk(`IT Đường thốt nốt ${key}`, { unit: 'hộp 500g' });
       for (const q of [`duong thot not ${key}`, `Đường ${key}`, `thốt nốt ${key}`, `hop 500g ${key}`]) expect(await ids(q), q).toContain(p.id);
     });
@@ -755,7 +757,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
 
     it('đổi tên, mô tả thì chỉ mục theo kịp; admin tìm theo SKU và mã không dấu', async () => {
       const t = admin();
-      const key = rand(5);
+      const key = numKey();
       const cat = await dbCategory();
       const created = await api('POST', '/products', { token: t, body: { categoryId: cat.id, name: `IT Mắm tôm ${key}`, description: 'Gốm Bát Tràng', price: 50_000, stockQuantity: 3, sku: `IT-MAM-${key}`.toUpperCase() } });
       expect(created.status).toBe(201);
@@ -772,7 +774,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     });
 
     it('khách chỉ tìm thấy sản phẩm đang bán, không lộ cột tìm kiếm', async () => {
-      const key = rand(5);
+      const key = numKey();
       const shown = await mk(`IT Trà sen ${key}`);
       const hidden = await mk(`IT Trà sen ẩn ${key}`, { visible: false });
       const r = await api('GET', `/public/products?q=${encodeURIComponent(`tra sen ${key}`)}`);
