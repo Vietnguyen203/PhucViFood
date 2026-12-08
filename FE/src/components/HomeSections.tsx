@@ -109,13 +109,11 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
         )}
       </div>
       <div className="home-cat-row-body">
-        {/* Ô ảnh danh mục: tên và nút nằm trên ảnh (nền tối dần) để ô có vai trò rõ như banner của hàng. */}
+        {/* Ô đầu hàng: có ảnh thì chỉ hiện ảnh (tên đã ở tiêu đề hàng); chưa có ảnh thì ô màu kèm tên để không trống. */}
         <Link className={`home-cat-tile${category.imageUrl ? " has-image" : ""}`} to={to} tabIndex={-1} aria-hidden="true">
-          {category.imageUrl && <img src={category.imageUrl} alt="" loading="lazy" />}
-          <span className="home-cat-tile-text">
-            <b>{category.name}</b>
-            <small>Xem tất cả <HomeIcon name="arrow" size={14} /></small>
-          </span>
+          {category.imageUrl
+            ? <img src={category.imageUrl} alt="" loading="lazy" />
+            : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
