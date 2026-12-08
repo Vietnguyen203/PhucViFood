@@ -713,7 +713,8 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
 
   describe('tìm kiếm sản phẩm không phân biệt dấu', () => {
     const mk = async (name: string, over: { description?: string; sku?: string; unit?: string; visible?: boolean; categoryId?: string } = {}) => {
-      const key = rand();
+      // Slug và SKU cũng được tìm: chỉ dùng chữ số để chuỗi ngẫu nhiên không tình cờ chứa từ đang tìm (vd "bo" trong "k3bo9x").
+      const key = String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
       const categoryId = over.categoryId ?? (await dbCategory()).id;
       return prisma.product.create({
         data: { categoryId, name, slug: `it-${key}`, sku: over.sku ?? `IT-${key}`, unit: over.unit ?? null, description: over.description ?? null, price: 100_000n, stockQuantity: 5, isVisible: over.visible ?? true },
