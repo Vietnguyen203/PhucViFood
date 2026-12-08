@@ -132,8 +132,9 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
         ) : (
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
-          {/* Hàng chưa đủ 4 sản phẩm: ô kế tiếp dẫn sang trang danh mục (lọc giá, sắp xếp) để hàng không bị trống. */}
-          {items.length < ROW_SIZE && (
+          {/* Hàng chưa đủ 4 sản phẩm (không có ảnh nền): ô kế tiếp dẫn sang trang danh mục (lọc giá, sắp xếp) để hàng không bị trống.
+              Có ảnh nền thì chỗ trống đã là ảnh, dùng link nhỏ ở mép bên dưới. */}
+          {!backdrop && items.length < ROW_SIZE && (
             <Link className="home-cat-fill" to={to} style={{ "--fill-span": ROW_SIZE - items.length } as CSSProperties}>
               <span className="home-cat-fill-text">
                 <b>Khám phá {category.name}</b>
@@ -143,6 +144,13 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             </Link>
           )}
         </div>
+        )}
+        {/* Mép phải mờ phủ lên khối có ảnh nền: rê chuột (máy tính) thì đậm lên, bấm vào mở trang danh mục đầy đủ. */}
+        {backdrop && (
+          <Link className="home-cat-explore" to={to} aria-label={`Khám phá ${category.name}`} title={`Khám phá ${category.name}`}>
+            <span className="home-cat-explore-icon"><HomeIcon name="arrow" size={18} /></span>
+            <span className="home-cat-explore-text">Khám phá</span>
+          </Link>
         )}
       </div>
     </section>

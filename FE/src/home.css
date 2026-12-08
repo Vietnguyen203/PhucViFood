@@ -1446,8 +1446,40 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-dark) 18%, transparent), color-mix(in srgb, var(--color-primary-dark) 40%, transparent));
 }
 .home-cat-row-body.has-backdrop .home-cat-tile:hover img { transform: scale(1.08); }
+/* Mép phải mờ: dải chuyển màu phủ lên mép khối (kể cả một phần thẻ cuối), bấm vào mở trang danh mục.
+   Bình thường mờ để không che sản phẩm; rê chuột hoặc focus thì đậm lên. */
+.home-cat-explore {
+  /* Bắt đầu dưới hàng nút tim của thẻ để không che nút đó; mép trên mờ dần cho liền với khối. */
+  position: absolute; top: 76px; right: 0; bottom: 0; z-index: 2; width: clamp(56px, 8vw, 104px); /* hẹp lại khi thẻ hẹp để không che nút giỏ */
+  mask-image: linear-gradient(180deg, transparent, #000 56px); border-bottom-right-radius: 18px;
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px; padding-right: 14px;
+  color: #fff; font-size: 12.5px; font-weight: 700; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-primary-dark) 45%, transparent) 70%);
+  opacity: 0.6; transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+.home-cat-explore-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: color-mix(in srgb, #fff 85%, transparent); color: var(--color-primary); text-shadow: none;
+  transition: transform 0.2s ease;
+}
+/* Dải hẹp (dưới 1100px) không đủ chỗ cho chữ: chỉ còn mũi tên. */
+@media (max-width: 1099px) { .home-cat-explore-text { display: none; } .home-cat-explore { padding-right: 10px; } }
+.home-cat-explore:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: -4px; border-radius: 0 18px 18px 0; }
+@media (hover: hover) {
+  .home-cat-explore:hover {
+    opacity: 1;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-primary-dark) 78%, transparent) 60%);
+  }
+  .home-cat-explore:hover .home-cat-explore-icon { transform: scale(1.1); }
+}
 @media (max-width: 767px) {
   .home-cat-row-body.has-backdrop { padding: 14px 10px; border-radius: 16px; }
+  /* Điện thoại: dải hẹp, chỉ mũi tên. */
+  /* Thẻ trên điện thoại có nút giỏ tròn sát mép phải: dải chỉ để nhìn, chạm xuyên xuống thẻ; chỉ nút mũi tên (giữa dải) bấm được. */
+  .home-cat-explore { top: 64px; width: 48px; padding-right: 6px; border-bottom-right-radius: 16px; pointer-events: none; }
+  .home-cat-explore-icon { pointer-events: auto; }
+  .home-cat-explore-icon { width: 30px; height: 30px; }
+  .home-cat-explore-text { display: none; }
 }
 @media (min-width: 768px) {
   .home-cat-marquee { --marquee-gap: 16px; --marquee-cols: 4; }
@@ -1472,7 +1504,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-cat-tile-text b { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-cat-tile img, .home-cat-fill, .home-cat-more { transition: none; }
+  .home-cat-tile img, .home-cat-fill, .home-cat-more, .home-cat-explore, .home-cat-explore-icon { transition: none; }
   .home-cat-tile:hover img, .home-cat-fill:hover { transform: none; }
   .home-cat-fill svg, .home-cat-more svg { animation: none; }
 }
