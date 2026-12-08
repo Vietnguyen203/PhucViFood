@@ -87,10 +87,12 @@ export function FeaturedProductSection() {
   );
 }
 
-/* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm, nhiều hơn thì có mũi tên sang trang danh mục ───────── */
+/* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm, nhiều hơn thì băng chuyền chạy liên tục ───────── */
 
 /** Số sản phẩm hiện cạnh ảnh danh mục. */
 const ROW_SIZE = 4;
+/** Số sản phẩm tối đa chạy trong băng chuyền của một danh mục (còn lại xem ở trang danh mục). */
+const MARQUEE_LIMIT = 24;
 
 interface CategoryRow { category: Category; items: Product[]; total: number }
 
@@ -115,6 +117,9 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             ? <img src={category.imageUrl} alt="" loading="lazy" />
             : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
+        {items.length > ROW_SIZE ? (
+          <CategoryMarquee items={items} label={`Sản phẩm ${category.name}`} />
+        ) : (
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
           {/* Hàng chưa đủ 4 sản phẩm: ô kế tiếp dẫn sang trang danh mục (lọc giá, sắp xếp) để hàng không bị trống. */}
@@ -128,8 +133,31 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             </Link>
           )}
         </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Hơn 4 sản phẩm: băng chuyền chạy liên tục qua hết sản phẩm của danh mục (tối đa MARQUEE_LIMIT).
+ * Nhân đôi danh sách để vòng lặp liền mạch; bản sao ẩn với trình đọc màn hình và không nhận focus.
+ * Rê chuột, chạm hoặc focus vào thì dừng; máy bật giảm chuyển động thì thành hàng cuộn ngang tay.
+ */
+function CategoryMarquee({ items, label }: { items: Product[]; label: string }) {
+  // Mỗi sản phẩm ~4 giây để tốc độ chạy như nhau dù danh mục nhiều hay ít.
+  const style = { "--marquee-duration": `${items.length * 4}s` } as CSSProperties;
+  return (
+    <div className="home-cat-marquee" role="region" aria-label={label} style={style}>
+      <div className="home-cat-marquee-track">
+        {items.map((p) => <div className="home-cat-marquee-item" key={p.id}><ProductCard product={p} /></div>)}
+        {items.map((p) => (
+          <div className="home-cat-marquee-item is-clone" key={`clone-${p.id}`} aria-hidden="true" inert>
+            <ProductCard product={p} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -140,7 +168,7 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
 export function useCategoryRows() {
   return useAsync(async (signal) => {
     const categories = await fetchCategories(signal);
-    const pages = await Promise.all(categories.map((c) => fetchProducts({ categoryId: c.id, pageSize: ROW_SIZE }, signal)));
+    const pages = await Promise.all(categories.map((c) => fetchProducts({ categoryId: c.id, pageSize: MARQUEE_LIMIT }, signal)));
     return categories
       .map((category, i): CategoryRow => ({ category, items: pages[i].items, total: pages[i].pagination.total }))
       .filter((r) => r.items.length > 0);
