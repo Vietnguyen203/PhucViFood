@@ -546,13 +546,6 @@ main:focus { outline: none; }
 .shop-videos h2 { margin: 0 0 14px; font-size: 20px; color: var(--color-primary-dark); }
 .shop-recent { margin-top: 40px; }
 .shop-recent h2 { margin: 0 0 14px; font-size: 20px; color: var(--color-primary-dark); }
-.shop-recent ul { display: flex; gap: 12px; overflow-x: auto; margin: 0; padding: 2px 2px 8px; list-style: none; scroll-snap-type: x proximity; }
-.shop-recent li { flex: 0 0 140px; scroll-snap-align: start; }
-.shop-recent a { display: grid; gap: 8px; color: var(--color-text); text-decoration: none; font-size: 13.5px; line-height: 1.35; }
-.shop-recent img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #fff; border: 1px solid var(--color-line); }
-.shop-recent span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.shop-recent a:hover span { color: var(--color-primary); }
-.shop-recent a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: 14px; }
 @media (max-width: 760px) {
   .shop-recent h2 { font-size: 18px; }
   .shop-recent li { flex-basis: 112px; }
@@ -564,3 +557,66 @@ main:focus { outline: none; }
 .shop-gallery-fade { animation: shop-gallery-fade .45s ease both; }
 @keyframes shop-gallery-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .shop-gallery-fade { animation: none; } }
+
+/* ───────── Trang sản phẩm: tiêu đề thống nhất (cùng phông, đậm 700; thang 30 / 22 / 16px, điện thoại 24 / 19 / 16px) ───────── */
+.shop-detail-info h1, .shop-desc h2, .shop-videos h2, .shop-related h2, .shop-recent h2, .shop-aside h2, .combo-contents h2 {
+  font-family: "Be Vietnam Pro", sans-serif; font-weight: 700; letter-spacing: -.01em; color: var(--color-primary-dark);
+}
+.shop-detail-info h1 { font-size: 30px; line-height: 1.25; }
+.shop-desc h2, .shop-videos h2, .shop-related h2, .shop-recent h2 { margin: 0 0 16px; font-size: 22px; line-height: 1.3; }
+.shop-aside h2, .combo-contents h2, .combo-contents.is-compact h2 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+.shop-related, .shop-recent { margin-top: 44px; }
+@media (max-width: 767px) {
+  .shop-detail-info h1 { font-size: 24px; }
+  .shop-desc h2, .shop-videos h2, .shop-related h2, .shop-recent h2 { font-size: 19px; }
+  .shop-related, .shop-recent { margin-top: 32px; }
+}
+
+/* Mô tả + video: màn rộng thì cùng một hàng (video là cột 2 ô bên phải), hẹp hơn thì xếp chồng. */
+.shop-info-row { display: grid; gap: 24px; margin-top: 36px; }
+.shop-info-row > .shop-desc, .shop-info-row > .shop-videos { margin-top: 0; }
+.shop-info-row.has-both .shop-videos { padding: 26px 24px; border: 1px solid var(--color-line); border-radius: 20px; background: #fff; }
+.shop-info-row.has-both .shop-videos h2 { padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
+@media (min-width: 1024px) {
+  .shop-info-row.has-both { grid-template-columns: minmax(0, 1fr) 400px; align-items: stretch; }
+  .shop-info-row.has-both .reels-row > li { width: calc((100% - 12px) / 2); }
+  .shop-info-row.has-both .marquee.reels-marquee { --marquee-cols: 2; --marquee-gap: 12px; max-width: none; }
+}
+@media (max-width: 767px) {
+  .shop-info-row { margin-top: 24px; gap: 20px; }
+  .shop-info-row.has-both .shop-videos { padding: 18px 16px; }
+}
+
+/* Cột phải dưới cam kết: "Mua theo combo" hoặc vài gợi ý, mỗi dòng ảnh nhỏ + tên + giá + nút thêm giỏ. */
+.shop-aside { padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: #fff; }
+.shop-aside ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.shop-mini-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.shop-mini-row + .shop-mini-row { padding-top: 10px; border-top: 1px solid var(--color-line); }
+.shop-mini-link { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--color-text); text-decoration: none; border-radius: 10px; }
+.shop-mini-link img { width: 60px; height: 60px; flex: none; object-fit: cover; border-radius: 10px; border: 1px solid var(--color-line); background: #fff; }
+.shop-mini-text { display: grid; gap: 2px; min-width: 0; }
+.shop-mini-text b, .shop-mini-text small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.shop-mini-text b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.shop-mini-text small { color: var(--color-muted); font-size: 12.5px; line-height: 1.4; }
+.shop-mini-price { display: flex; align-items: baseline; gap: 8px; }
+.shop-mini-price strong { color: var(--color-primary); font-size: 15px; font-weight: 700; }
+.shop-mini-price del { color: var(--color-muted); font-size: 12.5px; }
+.shop-mini-link:hover b { color: var(--color-primary); }
+.shop-mini-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.shop-mini-add { width: 40px; height: 40px; display: grid; place-items: center; border: 1.5px solid var(--color-primary); border-radius: 50%; background: #fff; color: var(--color-primary); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.shop-mini-add:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 8%, #fff); }
+.shop-mini-add.is-added { background: var(--color-primary); color: #fff; }
+.shop-mini-add:disabled { opacity: .4; cursor: not-allowed; }
+.shop-mini-add:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .shop-mini-add { transition: none; } }
+
+/* Lưới gợi ý và đã xem: 4 cột (màn rộng), 3 cột (máy tính bảng); ít thẻ thì nằm bên trái theo cột. */
+@media (min-width: 768px) {
+  .shop-related .home-product-grid, .shop-recent .home-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 20px; }
+}
+@media (min-width: 1024px) {
+  .shop-related .home-product-grid, .shop-recent .home-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shop-related .home-product-grid > :nth-child(n+4), .shop-recent .home-product-grid > :nth-child(n+4) { display: none; }
+}

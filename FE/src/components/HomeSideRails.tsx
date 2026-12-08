@@ -54,11 +54,11 @@ export function SideRailCard({ rail, side }: { rail: SideRail; side: "left" | "r
 
 /**
  * Hai dải dọc hai bên trang chủ (chỉ màn hình rộng, xem CSS), nội dung admin sửa ở /admin/side-rails.
- * Chỉ hiện khi đã cuộn qua banner đầu trang (`startSelector`) và ẩn trước khi chạm `endSelector`.
+ * Dùng ở trang chủ và trang sản phẩm. Chỉ hiện khi đã cuộn qua `startSelector` (nếu có) và ẩn trước khi chạm `endSelector`.
  * Hai dải nằm chung một khung flex nên luôn cao bằng nhau.
  * Màn hình hẹp hơn (không có chỗ hai bên): cùng nội dung hiện thành hai thẻ nằm trong trang, ngay trên chân trang.
  */
-export function HomeSideRails({ startSelector, endSelector }: { startSelector: string; endSelector: string }) {
+export function HomeSideRails({ startSelector, endSelector }: { /** Bỏ trống: hiện ngay từ đầu trang (vd trang sản phẩm). */ startSelector?: string; endSelector: string }) {
   const { data, error } = useAsync((signal) => fetchSideRails(signal), [], LIVE);
   const rails = data ?? (error ? DEFAULT_SIDE_RAILS : null);
   const [shown, setShown] = useState(false);
@@ -68,7 +68,7 @@ export function HomeSideRails({ startSelector, endSelector }: { startSelector: s
     let frame = 0;
     const update = () => {
       frame = 0;
-      const start = document.querySelector(startSelector);
+      const start = startSelector ? document.querySelector(startSelector) : null;
       const end = document.querySelector(endSelector) ?? document.querySelector("footer");
       const startBottom = start ? start.getBoundingClientRect().bottom : 0;
       const height = box?.offsetHeight ?? 0;

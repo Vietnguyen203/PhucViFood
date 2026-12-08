@@ -19,7 +19,7 @@ const DESKTOP_SLOTS = 4;
  * Băng chuyền tự chạy: điện thoại từ 3 video, màn rộng khi nhiều hơn 4 video (thấy 4 ô một lúc).
  * Rê chuột, chạm hoặc focus thì dừng; máy bật giảm chuyển động thì thành hàng cuộn tay.
  */
-export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: string }) {
+export function VideoReels({ videos, label, slots = DESKTOP_SLOTS }: { videos: PublicVideo[]; label: string; /** Số ô thấy cùng lúc ở màn rộng (cột hẹp cạnh mô tả dùng 2). */ slots?: number }) {
   const [open, setOpen] = useState<number | null>(null);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const items = videos.filter((v) => resolveVideo(v.videoUrl));
@@ -38,7 +38,7 @@ export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: st
       </button>
     );
   };
-  const running = items.length >= (mobile ? MOBILE_RUN_FROM : DESKTOP_SLOTS + 1);
+  const running = items.length >= (mobile ? MOBILE_RUN_FROM : slots + 1);
 
   return (
     <>
