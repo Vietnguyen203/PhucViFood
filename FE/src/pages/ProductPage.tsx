@@ -14,6 +14,7 @@ import { ApiError, describeError } from "../lib/api";
 import { fetchProductBySlug, fetchRelated } from "../lib/catalog";
 import { descriptionBlocks } from "../lib/productDescription";
 import { productImages } from "../lib/productGallery";
+import { freeShipHint, pushRecent, readRecent, type RecentProduct } from "../lib/productExtras";
 import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
@@ -24,10 +25,12 @@ import "../home.css";
 
 const store = safeStorage();
 const MAX_QTY = 99;
+/** Chiều cao mô tả khi thu gọn (px), khớp shop.css. */
+const DESC_COLLAPSED_PX = 420;
 
 export default function ProductPage() {
   const { slug = "" } = useParams();
-  const { add } = useCart();
+  const { add, subtotal } = useCart();
   const wish = useWishlist();
   const navigate = useNavigate();
   const [qty, setQty] = useState(1);
@@ -51,6 +54,40 @@ export default function ProductPage() {
 
   // Đổi sản phẩm thì về số lượng 1 và lên đầu trang.
   useEffect(() => { setQty(1); window.scrollTo({ top: 0 }); }, [slug]);
+
+  // Sản phẩm đã xem (lưu ở máy khách): lấy danh sách cũ trước rồi mới ghi sản phẩm này, để hàng "đã xem" không chứa chính nó.
+  const [recent, setRecent] = useState<RecentProduct[]>([]);
+  useEffect(() => {
+    if (!p) return;
+    setRecent(readRecent(store).filter((r) => r.id !== p.id));
+    pushRecent(store, { id: p.id, slug: p.slug, name: p.name, imageUrl: p.imageUrl });
+  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Chia sẻ: dùng bảng chia sẻ của máy nếu có, không thì sao chép link.
+  const [shareNote, setShareNote] = useState("");
+  async function share() {
+    if (!p) return;
+    const url = window.location.origin + window.location.pathname;
+    try {
+      if (navigator.share) { await navigator.share({ title: p.name, url }); return; }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Đã sao chép link sản phẩm");
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return; // khách đóng bảng chia sẻ
+      setShareNote("Không sao chép được, hãy sao chép link trên thanh địa chỉ");
+    }
+    window.setTimeout(() => setShareNote(""), 2500);
+  }
+
+  // Mô tả dài thì thu gọn, có nút Xem thêm.
+  const descRef = useRef<HTMLDivElement>(null);
+  const [descLong, setDescLong] = useState(false);
+  const [descOpen, setDescOpen] = useState(false);
+  useEffect(() => {
+    setDescOpen(false);
+    const el = descRef.current;
+    setDescLong(!!el && el.scrollHeight > DESC_COLLAPSED_PX + 120); // chỉ thu khi phần bị ẩn đủ dài
+  }, [p?.description]);
 
   // Ghi nhận lượt xem cho CTV (nếu khách vào qua link CTV): một lần mỗi sản phẩm mỗi lần mở trang.
   const viewed = useRef<string | null>(null);
@@ -127,9 +164,28 @@ export default function ProductPage() {
                       <button className="shop-btn primary" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
                     </div>
                   )}
-                  <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
-                    <HomeIcon name="heart" size={16} /> {wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
-                  </button>
+                  {buyable && (() => {
+                    // Tạm tính theo giỏ hiện có cộng số lượng đang chọn; phí chính thức chốt lúc đặt hàng.
+                    const hint = freeShipHint(subtotal, p.price * qty);
+                    return (
+                      <div className={`shop-freeship${hint.reached ? " is-reached" : ""}`}>
+                        <p><HomeIcon name="truck" size={16} /><span>{hint.reached
+                          ? <>Đơn của bạn được <b>miễn phí giao hàng</b></>
+                          : <>Mua thêm <b>{formatVnd(hint.remaining)}</b> để được miễn phí giao hàng</>}</span></p>
+                        <div className="shop-freeship-bar" role="progressbar" aria-label="Tiến tới miễn phí giao hàng" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hint.percent}>
+                          <span style={{ width: `${hint.percent}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  <div className="shop-buy-extra">
+                    <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
+                      <HomeIcon name="heart" size={16} /> {wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
+                    </button>
+                    <button type="button" className="shop-wish" onClick={() => void share()}><HomeIcon name="share" size={16} /> Chia sẻ</button>
+                    <span className="sr-only" role="status">{shareNote}</span>
+                    {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
+                  </div>
                 </div>
 
                 {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
@@ -150,11 +206,16 @@ export default function ProductPage() {
             {descBlocks.length > 0 && (
               <section className="shop-desc" aria-labelledby="product-desc-title">
                 <h2 id="product-desc-title">Mô tả sản phẩm</h2>
-                <div className="shop-desc-body">
+                <div id="product-desc-body" ref={descRef} className={`shop-desc-body${descLong && !descOpen ? " is-collapsed" : ""}`}>
                   {descBlocks.map((b, i) => b.kind === "heading"
                     ? <h3 key={i}>{b.text}</h3>
                     : <p key={i}>{b.lines.map((l, j) => <span key={j}>{l.label && <b>{l.label}: </b>}{l.text}</span>)}</p>)}
                 </div>
+                {descLong && (
+                  <button type="button" className="shop-desc-toggle" aria-expanded={descOpen} aria-controls="product-desc-body" onClick={() => setDescOpen((o) => !o)}>
+                    {descOpen ? "Thu gọn" : "Xem thêm"} <HomeIcon name="chevron" size={16} />
+                  </button>
+                )}
               </section>
             )}
             <p className="shop-small shop-detail-note">Giá và phí giao hàng chính thức được tính lại khi đặt hàng. Số lượng còn lại được kiểm tra lúc đặt.</p>
@@ -163,6 +224,21 @@ export default function ProductPage() {
               <section className="shop-related">
                 <h2>Sản phẩm cùng danh mục</h2>
                 <div className="home-product-grid">{related.data.map((r) => <ProductCard product={r} key={r.id} />)}</div>
+              </section>
+            )}
+            {recent.length > 0 && (
+              <section className="shop-recent" aria-labelledby="recent-title">
+                <h2 id="recent-title">Sản phẩm bạn đã xem</h2>
+                <ul>
+                  {recent.slice(0, 8).map((r) => (
+                    <li key={r.id}>
+                      <Link to={`/products/${encodeURIComponent(r.slug)}`}>
+                        <img src={r.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading="lazy" />
+                        <span>{r.name}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
             {buyable && (

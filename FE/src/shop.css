@@ -499,3 +499,59 @@ main:focus { outline: none; }
   .shop-buy .shop-qty button { width: 44px; min-height: 44px; }
   .shop-wish { min-height: 44px; }
 }
+
+/* ───────── Trang sản phẩm: phóng to ảnh, miễn phí giao hàng, chia sẻ, mô tả thu gọn, đã xem ───────── */
+.shop-gallery-zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.shop-gallery-zoom:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+.shop-lightbox {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: color-mix(in srgb, #000 88%, transparent); color: #fff;
+}
+.shop-lightbox[open] { display: grid; place-items: center; }
+.shop-lightbox::backdrop { background: transparent; }
+.shop-lightbox > img { max-width: min(92vw, 1100px); max-height: 86dvh; object-fit: contain; border-radius: 12px; background: #fff; }
+.shop-lightbox .shop-gallery-nav { position: fixed; }
+.shop-lightbox .shop-gallery-count { position: fixed; right: auto; left: 50%; translate: -50% 0; bottom: 20px; }
+.shop-lightbox-close {
+  position: fixed; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: color-mix(in srgb, #fff 92%, transparent); color: var(--color-primary-dark); font-size: 28px; line-height: 1;
+}
+.shop-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.shop-freeship { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-accent) 10%, #fff); }
+.shop-freeship p { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 13.5px; color: var(--color-text); }
+.shop-freeship p svg { flex: none; margin-top: 2px; color: var(--color-primary); }
+.shop-freeship b { color: var(--color-primary); }
+.shop-freeship-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 12%, #fff); overflow: hidden; }
+.shop-freeship-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-accent), var(--color-primary)); transition: width .3s ease; }
+.shop-freeship.is-reached .shop-freeship-bar span { background: var(--color-primary); }
+.shop-buy-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: -4px; }
+.shop-buy-box .shop-buy-extra .shop-wish { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.shop-share-note { font-size: 13px; color: var(--color-primary); font-weight: 600; }
+
+.shop-desc-body.is-collapsed { max-height: 420px; overflow: hidden; position: relative; }
+.shop-desc-body.is-collapsed::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, #fff); pointer-events: none; }
+.shop-desc-toggle {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-line)); background: #fff; color: var(--color-primary); font: inherit; font-weight: 700; font-size: 14px;
+}
+.shop-desc-toggle:hover { border-color: var(--color-primary); }
+.shop-desc-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.shop-desc-toggle svg { transition: transform .2s; }
+.shop-desc-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.shop-recent { margin-top: 40px; }
+.shop-recent h2 { margin: 0 0 14px; font-size: 20px; color: var(--color-primary-dark); }
+.shop-recent ul { display: flex; gap: 12px; overflow-x: auto; margin: 0; padding: 2px 2px 8px; list-style: none; scroll-snap-type: x proximity; }
+.shop-recent li { flex: 0 0 140px; scroll-snap-align: start; }
+.shop-recent a { display: grid; gap: 8px; color: var(--color-text); text-decoration: none; font-size: 13.5px; line-height: 1.35; }
+.shop-recent img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #fff; border: 1px solid var(--color-line); }
+.shop-recent span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.shop-recent a:hover span { color: var(--color-primary); }
+.shop-recent a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: 14px; }
+@media (max-width: 760px) {
+  .shop-recent h2 { font-size: 18px; }
+  .shop-recent li { flex-basis: 112px; }
+  .shop-desc-body.is-collapsed { max-height: 420px; }
+}
+@media (prefers-reduced-motion: reduce) { .shop-freeship-bar span, .shop-desc-toggle svg { transition: none; } }
