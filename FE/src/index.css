@@ -1689,7 +1689,7 @@ footer {
 
 /* ───────── Trang CTV trên điện thoại: gọn, ít cuộn ─────────
    Tiêu đề nhỏ lại, bỏ hai khung minh họa (điện thoại, bảng thu nhập) vì chữ bên trong quá nhỏ để đọc,
-   sản phẩm và cảm nhận vuốt ngang thay vì xếp chồng, các bước thành hàng icon + chữ. */
+   sản phẩm và cảm nhận vuốt ngang thay vì xếp chồng, các bước thành một hàng icon. */
 @media (max-width: 767px) {
   .ctv-landing .hero { padding: 28px 16px 36px; }
   .ctv-landing .hero h1 { margin: 14px 0 12px; font-size: clamp(26px, 8vw, 32px); line-height: 1.15; }
@@ -1703,13 +1703,13 @@ footer {
   }
   .ctv-landing .section-heading p { font-size: 14px; line-height: 1.6; }
 
-  /* Các bước: icon trái, chữ phải. */
-  .ctv-landing .steps-grid { gap: 10px; }
-  .ctv-landing .step-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 16px; }
-  .ctv-landing .step-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; }
-  .ctv-landing .step-card h3 { margin: 2px 0 4px; padding-right: 36px; }
-  .ctv-landing .step-card p { font-size: 13.5px; line-height: 1.55; }
-  .ctv-landing .step-number { top: 12px; right: 14px; font-size: 28px; }
+  /* Các bước: một hàng 3 icon kèm tên ngắn; câu giải thích ẩn khỏi mắt (trình đọc màn hình vẫn đọc). */
+  .ctv-landing .steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ctv-landing .step-card { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
+  .ctv-landing .step-icon { position: relative; width: 56px; height: 56px; border-radius: 50%; }
+  .ctv-landing .step-card h3 { margin: 10px 0 0; font-size: 13px; line-height: 1.35; text-wrap: balance; }
+  .ctv-landing .step-card p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ctv-landing .step-number { display: none; }
 
   /* Sản phẩm, cảm nhận: hàng vuốt ngang, thẻ kế tiếp ló ra để biết còn nữa. */
   .ctv-landing .product-grid, .ctv-landing .testimonial-grid {
