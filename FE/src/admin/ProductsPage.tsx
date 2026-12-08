@@ -6,17 +6,18 @@ import { ApiError } from "../lib/api";
 import { COMBO_MAX_ITEMS, comboDraftProblem, comboRetailTotal, comboSummary, toggleComboLine, type ComboDraftLine } from "../lib/combo";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
+import { GalleryField } from "./GalleryField";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
 import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
+const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
+  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -114,6 +115,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           originalPrice,
           // Sửa: bỏ trống ảnh nghĩa là gỡ ảnh (gửi null); tạo mới thì bỏ qua trường.
           imageUrl: f.imageUrl.trim() || (product ? null : undefined),
+          // Ảnh phụ: gửi đủ danh sách (thay toàn bộ, [] là gỡ hết).
+          galleryUrls: f.galleryUrls,
         };
         // Combo: gửi đủ danh sách món (thay toàn bộ). Tắt combo: backend tự xóa danh sách món.
         body.isCombo = f.isCombo;
@@ -148,7 +151,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
               ? <Field label="Tồn kho hiện tại"><input value={String(product.stockQuantity)} readOnly disabled title='Đổi tồn kho bằng "Điều chỉnh kho" để có ghi chú trong sổ kho' /></Field>
               : <Field label="Tồn kho ban đầu" error={err.stockQuantity}><input value={f.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)} inputMode="numeric" /></Field>)}
           </div>
-          <ImageField value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" />
+          <ImageField label="Ảnh chính" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" hint="Ảnh hiện ở thẻ sản phẩm, giỏ hàng và đầu trang sản phẩm. PNG, JPEG hoặc WebP." />
+          <GalleryField value={f.galleryUrls} onChange={(v) => set("galleryUrls", v)} error={err.galleryUrls} />
           <Field label="Mô tả" error={err.description}><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} /></Field>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           {/* Combo tạo bằng nút "Tạo combo / set quà" riêng; tick món ở phiếu dưới. Combo hiện ở khối "Set quà & combo" trang chủ. */}

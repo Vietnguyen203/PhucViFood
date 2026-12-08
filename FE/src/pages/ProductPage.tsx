@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
 import { ProductCard } from "../components/ProductCard";
+import { ProductGallery } from "../components/ProductGallery";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { PLEDGES } from "../components/TrustStrip";
@@ -12,6 +13,7 @@ import { useWishlist } from "../context/WishlistContext";
 import { ApiError, describeError } from "../lib/api";
 import { fetchProductBySlug, fetchRelated } from "../lib/catalog";
 import { descriptionBlocks } from "../lib/productDescription";
+import { productImages } from "../lib/productGallery";
 import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
@@ -60,6 +62,10 @@ export default function ProductPage() {
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
   const discounted = p && p.originalPrice !== null && p.originalPrice > p.price;
+  const images = useMemo(() => {
+    const list = p ? productImages(p) : [];
+    return list.length ? list : [PRODUCT_PLACEHOLDER];
+  }, [p]);
   const descBlocks = useMemo(() => (p?.description ? descriptionBlocks(p.description) : []), [p?.description]);
 
   return (
@@ -88,12 +94,10 @@ export default function ProductPage() {
               <Link to="/">Trang chủ</Link> / {p.category ? <Link to={`/categories/${p.category.slug}`}>{p.category.name}</Link> : <span>Sản phẩm</span>} / <span>{p.name}</span>
             </nav>
             <div className="shop-detail">
-              {/* Ảnh dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
+              {/* Bộ ảnh (ảnh chính + ảnh phụ) dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
               <div className="shop-detail-media">
-                <div className="shop-detail-image">
-                  <img src={p.imageUrl ?? PRODUCT_PLACEHOLDER} alt={p.name} />
-                  {buyable && p.discountPercent > 0 && <span>{formatDiscount(p.discountPercent)}</span>}
-                </div>
+                <ProductGallery images={images} name={p.name}
+                  badge={buyable && p.discountPercent > 0 ? <span className="shop-detail-badge">{formatDiscount(p.discountPercent)}</span> : undefined} />
               </div>
               <div className="shop-detail-info">
                 {p.category && <Link className="shop-detail-cat" to={`/categories/${p.category.slug}`}>{p.category.name}</Link>}

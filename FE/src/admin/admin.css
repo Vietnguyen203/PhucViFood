@@ -497,3 +497,13 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-combo-qty { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-muted); }
 .ad-combo-qty input { width: 52px; padding: 4px 6px; text-align: center; }
 .ad-combo .ad-info, .ad-combo .ad-error { margin: 0; }
+
+/* Ảnh phụ sản phẩm: lưới ảnh nhỏ có nút đổi thứ tự và gỡ. */
+.ad-gallery-body { display: grid; gap: 12px; padding: 12px; border: 1px dashed #dfd0c6; border-radius: 14px; background: #fffdf9; }
+.ad-gallery-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ad-gallery-list li { display: grid; gap: 6px; }
+.ad-gallery-list img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #eee3d6; }
+.ad-gallery-tools { display: flex; justify-content: center; gap: 4px; }
+.ad-gallery-link { display: flex; gap: 8px; }
+.ad-gallery-link input { flex: 1; min-width: 0; }
+.ad-gallery-field.invalid .ad-gallery-body { border-color: var(--color-danger); }

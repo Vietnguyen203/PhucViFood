@@ -13,6 +13,8 @@ export class ComboItemDto {
 }
 
 const MAX_COMBO_ITEMS = 20;
+/** Số ảnh phụ tối đa (khớp CHECK trong database). */
+export const MAX_GALLERY_IMAGES = 8;
 const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
 
 export class CreateProductDto {
@@ -47,6 +49,10 @@ export class CreateProductDto {
 
   @IsOptional() @IsImageRef()
   imageUrl?: string;
+
+  /** Ảnh phụ theo thứ tự hiển thị (ngoài ảnh chính). Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_GALLERY_IMAGES) @IsImageRef({ each: true })
+  galleryUrls?: string[];
 
   /** Tồn đầu kỳ khi tạo. Sau đó chỉ đổi bằng điều chỉnh tồn kho hoặc theo đơn hàng. */
   @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
@@ -97,6 +103,10 @@ export class UpdateProductDto {
 
   @IsOptional() @IsImageRef()
   imageUrl?: string;
+
+  /** Ảnh phụ theo thứ tự hiển thị (ngoài ảnh chính). Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_GALLERY_IMAGES) @IsImageRef({ each: true })
+  galleryUrls?: string[];
 
   @IsOptional() @IsBoolean()
   isVisible?: boolean;

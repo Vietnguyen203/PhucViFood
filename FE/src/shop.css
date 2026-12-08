@@ -190,7 +190,34 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-detail-media { position: sticky; top: 100px; }
 .shop-detail-image { position: relative; border-radius: 20px; overflow: hidden; background: #fff; aspect-ratio: 1; border: 1px solid var(--color-line); box-shadow: 0 18px 40px color-mix(in srgb, var(--color-primary-dark) 8%, transparent); }
 .shop-detail-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.shop-detail-image span { position: absolute; top: 14px; left: 14px; background: var(--color-primary); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.shop-detail-badge { position: absolute; top: 14px; left: 14px; background: var(--color-primary); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+/* Bộ ảnh: nút ‹ › trên ảnh lớn, số thứ tự ảnh, hàng ảnh nhỏ cuộn ngang. */
+.shop-gallery { display: grid; gap: 12px; min-width: 0; }
+.shop-gallery-nav {
+  position: absolute; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-line);
+  background: color-mix(in srgb, #fff 88%, transparent); color: var(--color-primary-dark); font-size: 24px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; padding: 0 0 3px; box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary-dark) 12%, transparent);
+  opacity: .9; transition: opacity .15s, background-color .15s;
+}
+.shop-gallery-nav:hover { opacity: 1; background: #fff; }
+.shop-gallery-nav:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; opacity: 1; }
+.shop-gallery-nav.prev { left: 12px; }
+.shop-gallery-nav.next { right: 12px; }
+.shop-gallery-count {
+  position: absolute; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  background: color-mix(in srgb, var(--color-primary-dark) 70%, transparent); color: #fff;
+}
+.shop-gallery-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+.shop-gallery-thumbs button {
+  flex: 0 0 76px; height: 76px; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff;
+  border: 2px solid var(--color-line); opacity: .75; transition: border-color .15s, opacity .15s;
+}
+.shop-gallery-thumbs button:hover { opacity: 1; }
+.shop-gallery-thumbs button.is-active { border-color: var(--color-primary); opacity: 1; }
+.shop-gallery-thumbs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.shop-gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .shop-gallery-nav, .shop-gallery-thumbs button { transition: none; } }
+@media (max-width: 760px) { .shop-gallery-thumbs button { flex-basis: 60px; height: 60px; } .shop-gallery-nav { width: 36px; height: 36px; } }
 .shop-detail-info { display: grid; gap: 14px; align-content: start; }
 .shop-detail-info h1 { margin: 0; font-size: 30px; line-height: 1.25; color: var(--color-primary-dark); }
 .shop-detail-cat {

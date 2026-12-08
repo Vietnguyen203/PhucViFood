@@ -16,6 +16,8 @@ export interface Product {
   /** Phần trăm giảm so với giá gốc; 0 nếu không giảm. */
   discountPercent: number;
   imageUrl: string | null;
+  /** Ảnh phụ theo thứ tự hiển thị (API cũ chưa có). */
+  galleryUrls?: string[];
   inStock: boolean;
   category?: Category;
   /** Combo / set quà và các món bên trong (API cũ chưa có thì coi như sản phẩm thường). */

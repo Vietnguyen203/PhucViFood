@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeUniqueSlug } from '../../src/common/validators';
 import { loadConfig } from '../../src/config/app-config';
 import { CreateProductDto, UpdateProductDto } from '../../src/products/dto';
-import { discountPercent } from '../../src/products/products.service';
+import { discountPercent, uniqueUrls } from '../../src/products/products.service';
 import { AdjustStockDto, ReserveStockDto } from '../../src/stock/dto';
 import { plainToInstance } from 'class-transformer';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
@@ -81,6 +81,15 @@ describe('DTO sản phẩm', () => {
     ['tồn kho âm', { stockQuantity: -1 }, 'stockQuantity'],
   ])('từ chối: %s', async (_n, patch, field) => {
     expect(await errors(product(patch))).toContain(field);
+  });
+
+  it('ảnh phụ: tối đa 8, mỗi ảnh là link http(s) hoặc ảnh đã tải lên', async () => {
+    const img = (n: number) => `https://cdn.example.com/${n}.jpg`;
+    expect(await errors(product({ galleryUrls: [img(1), '/api/public/uploads/0193a2b4-0000-7000-8000-000000000000.webp'] }))).toEqual([]);
+    expect(await errors(product({ galleryUrls: Array.from({ length: 9 }, (_, i) => img(i)) }))).toContain('galleryUrls');
+    expect(await errors(product({ galleryUrls: [img(1), 'javascript:alert(1)'] }))).toContain('galleryUrls');
+    expect(await errors(plainToInstance(UpdateProductDto, { galleryUrls: 'https://cdn.example.com/a.jpg' }))).toContain('galleryUrls');
+    expect(uniqueUrls([img(2), img(1), img(2)])).toEqual([img(2), img(1)]);
   });
 
   it('cập nhật không nhận stockQuantity (tồn kho chỉ đổi qua sổ cái)', async () => {

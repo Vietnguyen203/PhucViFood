@@ -7,6 +7,8 @@ export interface AdminProduct {
   id: string; categoryId: string | null; category: { id: string; name: string; slug: string } | null;
   name: string; slug: string; sku: string | null; description: string | null; unit: string | null;
   price: number; originalPrice: number | null; discountPercent: number | null; imageUrl: string | null;
+  /** Ảnh phụ theo thứ tự hiển thị (API cũ chưa có). */
+  galleryUrls?: string[];
   stockQuantity: number; isVisible: boolean; isFeatured: boolean; createdAt: string; updatedAt: string;
   /** Combo / set quà và các món bên trong. */
   isCombo: boolean; comboItems: ComboItem[];

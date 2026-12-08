@@ -1037,6 +1037,20 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       const link = await api('POST', '/products', { token: t, body: { name: `IT ${rand(5)} Ảnh link`, price: 10_000, stockQuantity: 1, imageUrl: 'https://cdn.example.com/a.jpg' } });
       expect(link.status).toBe(201); // link http(s) vẫn dùng được
     });
+
+    it('ảnh phụ: lưu theo thứ tự, bỏ trùng, khách xem được; không gửi thì giữ, gửi [] thì xóa', async () => {
+      const t = admin();
+      const url = (await upload(PNG, 'image/png', t)).body.data.url as string;
+      const other = 'https://cdn.example.com/b.jpg';
+      const p = await api('POST', '/products', { token: t, body: { name: `IT ${rand(5)} Nhiều ảnh`, price: 10_000, stockQuantity: 1, galleryUrls: [other, url, other] } });
+      expect(p.status).toBe(201);
+      expect(p.body.data.galleryUrls).toEqual([other, url]);
+      expect((await api('GET', `/public/products/${p.body.data.slug}`)).body.data.galleryUrls).toEqual([other, url]);
+      expect((await api('PATCH', `/products/${p.body.data.id}`, { token: t, body: { name: `IT ${rand(5)} Đổi tên` } })).body.data.galleryUrls).toEqual([other, url]);
+      expect((await api('PATCH', `/products/${p.body.data.id}`, { token: t, body: { galleryUrls: [] } })).body.data.galleryUrls).toEqual([]);
+      const tooMany = Array.from({ length: 9 }, (_, i) => `https://cdn.example.com/${i}.jpg`);
+      expect((await api('PATCH', `/products/${p.body.data.id}`, { token: t, body: { galleryUrls: tooMany } })).status).toBe(400);
+    });
   });
 
   describe('tra tên sản phẩm theo mã (product-summaries)', () => {
