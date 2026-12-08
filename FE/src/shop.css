@@ -273,7 +273,6 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-desc-body p { margin: 0 0 12px; }
 .shop-desc-body p span { display: block; }
 .shop-desc-body b { color: var(--color-primary-dark); font-weight: 700; }
-.shop-detail-note { margin-top: 12px; }
 /* Món trong combo / set quà (trang sản phẩm và thẻ combo trang chủ). */
 .combo-contents h2 { font-size: 18px; color: var(--color-primary-dark); margin: 18px 0 8px; }
 .combo-contents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

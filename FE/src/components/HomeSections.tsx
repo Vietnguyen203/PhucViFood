@@ -108,8 +108,8 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
   // Điện thoại chỉ thấy 2 thẻ một lúc nên từ 3 sản phẩm đã chạy băng chuyền; màn rộng thấy 4 thẻ.
   const mobile = useMediaQuery(MOBILE_ROW_QUERY);
   const running = items.length > (mobile ? MOBILE_ROW_SIZE : ROW_SIZE);
-  // Điện thoại + danh mục có ảnh: ảnh làm nền cả khối, sản phẩm chạy phía trên.
-  const backdrop = mobile && !!category.imageUrl;
+  // Danh mục có ảnh: ảnh làm nền mờ cả khối (mọi cỡ màn hình), sản phẩm nằm và chạy phía trên.
+  const backdrop = !!category.imageUrl;
   return (
     <section className="home-cat-row" aria-labelledby={titleId}>
       <div className="home-cat-row-head">

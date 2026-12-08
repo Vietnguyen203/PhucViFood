@@ -218,7 +218,6 @@ export default function ProductPage() {
                 )}
               </section>
             )}
-            <p className="shop-small shop-detail-note">Giá và phí giao hàng chính thức được tính lại khi đặt hàng. Số lượng còn lại được kiểm tra lúc đặt.</p>
 
             {related.data && related.data.length > 0 && (
               <section className="shop-related">

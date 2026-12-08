@@ -1432,16 +1432,22 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .marquee-item { scroll-snap-align: start; }
   .marquee-item.is-clone { display: none; }
 }
-/* Điện thoại: ảnh danh mục làm nền cả khối, phần trên để lộ ảnh, sản phẩm nằm (và chạy) phía trên ảnh. */
+/* Danh mục có ảnh (mọi cỡ màn hình): ảnh làm nền mờ cả khối, sản phẩm nằm (và chạy) phía trên. */
+.home-cat-row-body.has-backdrop {
+  position: relative; isolation: isolate; overflow: hidden; grid-template-columns: minmax(0, 1fr);
+  padding: 22px; border-radius: 18px;
+}
+.home-cat-row-body.has-backdrop .home-cat-tile { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; min-height: 0; border-radius: 0; }
+/* Làm mờ ảnh; phóng nhẹ để mép mờ không lộ viền sáng. */
+.home-cat-row-body.has-backdrop .home-cat-tile img { filter: blur(6px) saturate(1.1); transform: scale(1.08); }
+/* Phủ một lớp màu thương hiệu nhạt để thẻ trắng nổi rõ trên ảnh. */
+.home-cat-row-body.has-backdrop .home-cat-tile::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-dark) 18%, transparent), color-mix(in srgb, var(--color-primary-dark) 40%, transparent));
+}
+.home-cat-row-body.has-backdrop .home-cat-tile:hover img { transform: scale(1.08); }
 @media (max-width: 767px) {
-  .home-cat-row-body.has-backdrop { position: relative; isolation: isolate; overflow: hidden; padding: 120px 10px 12px; border-radius: 16px; }
-  .home-cat-row-body.has-backdrop .home-cat-tile { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; border-radius: 0; }
-  /* Phủ tối nhẹ phía dưới để thẻ trắng tách khỏi ảnh. */
-  .home-cat-row-body.has-backdrop .home-cat-tile::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--color-primary-dark) 45%, transparent) 100%);
-  }
-  .home-cat-row-body.has-backdrop .home-cat-tile:hover img { transform: none; }
+  .home-cat-row-body.has-backdrop { padding: 14px 10px; border-radius: 16px; }
 }
 @media (min-width: 768px) {
   .home-cat-marquee { --marquee-gap: 16px; --marquee-cols: 4; }
