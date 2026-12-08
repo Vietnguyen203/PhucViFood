@@ -123,8 +123,8 @@ export default function ProductPage() {
                         />
                         <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
                       </div>
-                      <button className="shop-btn primary" onClick={() => add(p, qty)}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
-                      <button className="shop-btn" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                      <button className="shop-btn" onClick={() => add(p, qty)}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
+                      <button className="shop-btn primary" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
                     </div>
                   )}
                   <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
@@ -135,8 +135,10 @@ export default function ProductPage() {
                 {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
                 <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
                   {PLEDGES.map((pl) => {
-                    const body = <><HomeIcon name={pl.icon} size={18} /><span><b>{pl.title}</b><small>{pl.detail}</small></span></>;
-                    return <li key={pl.title}>{pl.external ? <a href={pl.to}>{body}</a> : <Link to={pl.to}>{body}</Link>}</li>;
+                    // Hàng ngang gọn: icon + tiêu đề; chi tiết hiện khi rê chuột (title) và vẫn được trình đọc màn hình đọc.
+                    const body = <><HomeIcon name={pl.icon} size={18} /><b>{pl.title}</b><span className="sr-only">: {pl.detail}</span></>;
+                    const tip = `${pl.title}: ${pl.detail}`;
+                    return <li key={pl.title}>{pl.external ? <a href={pl.to} title={tip}>{body}</a> : <Link to={pl.to} title={tip}>{body}</Link>}</li>;
                   })}
                 </ul>
 

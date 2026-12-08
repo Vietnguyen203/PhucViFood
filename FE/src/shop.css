@@ -229,24 +229,32 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-detail-unit { margin: -4px 0 0; color: var(--color-muted); font-size: 14px; }
 .shop-detail-unit b { color: var(--color-text); font-weight: 600; }
 /* Khối mua: giá, tình trạng, số lượng, nút, yêu thích. */
-.shop-buy-box { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--color-line); border-radius: 18px; background: #fff; }
-.shop-buy-box .shop-buy { margin: 0; }
-.shop-buy-box .shop-stock { margin: -4px 0 0; }
-.shop-buy-box .shop-wish { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+/* Khối mua nổi bật: viền đỏ nhạt + vạch nhấn trên, giá lớn, ba nút cùng một hàng (Mua ngay là nút chính). */
+.shop-buy-box {
+  position: relative; display: grid; gap: 14px; padding: 20px 20px 16px; border-radius: 18px; background: #fff; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-line));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-primary-dark) 10%, transparent);
+}
+.shop-buy-box::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--color-primary), var(--color-accent)); }
+.shop-buy-box .shop-buy { margin: 0; display: grid; grid-template-columns: auto 1fr 1fr; }
+.shop-buy-box .shop-stock { margin: -6px 0 0; }
+.shop-buy-box .shop-wish { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 0; }
 .shop-detail-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.shop-buy-box .shop-detail-price strong { font-size: 36px; line-height: 1.1; letter-spacing: -.01em; }
 .shop-save { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 10%, #fff); color: var(--color-primary); font-size: 13px; font-weight: 700; }
-.shop-buy .shop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; }
-/* Cam kết (giao hàng, thanh toán, đổi trả, hotline): lưới 2 cột gọn dưới khối mua. */
-.shop-pledges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.shop-pledges a { display: flex; align-items: flex-start; gap: 10px; height: 100%; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-accent) 10%, #fff); color: var(--color-text); text-decoration: none; }
+.shop-buy .shop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; white-space: nowrap; font-weight: 700; }
+.shop-buy .shop-qty { height: 48px; }
+/* Cam kết: một hàng ngang nhỏ dưới khối mua. */
+.shop-pledges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.shop-pledges a {
+  display: flex; align-items: center; gap: 6px; height: 100%; padding: 8px 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 10%, #fff); color: var(--color-primary-dark); text-decoration: none;
+}
 .shop-pledges a:hover { background: color-mix(in srgb, var(--color-accent) 18%, #fff); }
 .shop-pledges a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.shop-pledges svg { flex: none; margin-top: 2px; color: var(--color-primary); }
-.shop-pledges span { display: grid; min-width: 0; }
-.shop-pledges b { font-size: 13.5px; color: var(--color-primary-dark); }
-.shop-pledges small { font-size: 12.5px; color: var(--color-muted); }
+.shop-pledges svg { flex: none; color: var(--color-primary); }
+.shop-pledges b { font-size: 12.5px; line-height: 1.3; font-weight: 600; }
 .shop-muted { color: var(--color-muted); }
-.shop-detail-price strong { font-size: 32px; }
 .shop-stock { font-weight: 600; margin: 6px 0 14px; }
 .shop-stock.ok { color: #2f7d32; }
 .shop-stock.out { color: var(--color-primary); }
@@ -288,14 +296,17 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
   .shop-detail { grid-template-columns: 1fr; gap: 18px; }
   .shop-detail-media { position: static; }
   .shop-detail-info h1 { font-size: 24px; }
-  .shop-detail-price strong { font-size: 26px; }
-  .shop-buy-box { padding: 14px; }
+  .shop-buy-box .shop-detail-price strong { font-size: 30px; }
+  .shop-buy-box { padding: 18px 14px 14px; }
   .shop-desc { margin-top: 24px; padding: 18px 16px; }
   .shop-desc-body { font-size: 14.5px; }
   .shop-header-search input { width: 110px; }
   /* Ảnh sản phẩm thấp lại để giá và nút mua hiện ngay trên màn hình đầu */
   .shop-detail-image { aspect-ratio: 4 / 3; }
-  .shop-buy .shop-qty { flex: 0 0 100%; justify-content: space-between; }
+  .shop-buy-box .shop-buy { grid-template-columns: 1fr 1fr; }
+  .shop-buy .shop-qty { grid-column: 1 / -1; width: auto; justify-content: space-between; }
+  .shop-pledges a { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px; text-align: center; }
+  .shop-pledges b { font-size: 11.5px; }
   .shop-buy .shop-qty input { flex: 1; }
   .shop-buy > .shop-btn { flex: 1 1 0; }
 }
