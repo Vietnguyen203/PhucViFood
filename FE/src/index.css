@@ -299,7 +299,8 @@ img {
 .hero-stats span {
   margin-top: 4px;
   color: #8b7470;
-  font-size: 8px;
+  font-size: 12px;
+  line-height: 1.35;
 }
 .phone-wrap {
   width: 300px;

@@ -76,6 +76,27 @@
   font-size: 16px;
   font-weight: 600;
 }
+/* Menu điện thoại: cuộn được khi dài; logo đầu menu, danh mục dạng thẻ, tài khoản, nút gọi và đăng ký CTV ở cuối. */
+@media (max-width: 899px) { .home-header nav { overflow-y: auto; overscroll-behavior: contain; } }
+.home-header nav.open:has(.home-nav-logo) { padding-top: 18px; }
+.home-header nav a.home-nav-logo { display: block; width: 84px; height: 66px; margin: 0 0 8px; padding: 0; border: 0; }
+.home-nav-logo img { width: 100%; height: 100%; object-fit: contain; }
+.home-nav-extra:not(a) { display: grid; gap: 14px; margin-top: 18px; }
+.home-nav-cats p { margin: 0 0 8px; color: var(--color-muted); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.home-nav-cats > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-header nav .home-nav-cats a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-line); border-radius: 999px;
+  background: #fff; color: var(--color-primary-dark); font-size: 14px; font-weight: 600;
+}
+.home-header nav a.home-nav-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 3px; border-top: 1px solid #eee2d7; }
+.home-nav-ctas { display: grid; gap: 10px; }
+.home-header nav .home-nav-ctas a {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px;
+  font-size: 15px; font-weight: 700;
+}
+.home-header nav a.home-nav-call { background: color-mix(in srgb, var(--color-primary) 8%, #fff); color: var(--color-primary); }
+.home-header nav a.home-nav-partner { background: var(--color-primary); color: #fff; }
+@media (min-width: 900px) { .home-nav-extra, .home-header nav a.home-nav-logo { display: none !important; } }
 .home-nav-close {
   width: 40px;
   height: 40px;
@@ -1020,7 +1041,8 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-circles li { scroll-snap-align: start; }
   .home-circle-link { width: auto; gap: 5px; }
   .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 12.2%, transparent); }
-  .home-circle-name { font-size: 12.5px; }
+  /* Tên dài xuống 2 dòng cân nhau, mọi ô chừa đủ 2 dòng để hàng chữ thẳng. */
+  .home-circle-name { font-size: 12.5px; min-height: 2.6em; text-wrap: balance; }
 }
 /* Lọc sản phẩm theo danh mục */
 .home-category-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; }
@@ -1107,19 +1129,14 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-trust-text b { font-size: 14px; color: var(--color-primary-dark); }
 .home-trust-text small { font-size: 13px; color: var(--color-muted); }
 @media (max-width: 899px) {
-  /* Điện thoại, máy tính bảng: một hàng vuốt ngang, mỗi cam kết một ô gọn, ô cuối lấp ló để biết còn nữa. */
+  /* Điện thoại, máy tính bảng: ô gọn hơn. */
   .home-trust { margin-top: 12px; padding: 0 16px; }
-  .home-trust ul {
-    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-    border-radius: 16px; padding: 4px;
-  }
-  .home-trust ul::-webkit-scrollbar { display: none; }
-  .home-trust li { flex: 0 0 auto; scroll-snap-align: start; }
-  .home-trust a { gap: 9px; padding: 8px 12px 8px 8px; }
+  /* Lưới 2×2 (máy tính bảng: 4 cột) để thấy đủ cả 4 cam kết, không phải vuốt. */
+  .home-trust ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; border-radius: 16px; padding: 4px; }
+  .home-trust a { gap: 8px; padding: 8px; }
   .home-trust-icon { width: 34px; height: 34px; }
-  .home-trust-text b, .home-trust-text small { white-space: nowrap; }
-  .home-trust-text b { font-size: 13px; }
-  .home-trust-text small { font-size: 12px; }
+  .home-trust-text b { font-size: 13px; line-height: 1.3; }
+  .home-trust-text small { font-size: 12px; line-height: 1.35; }
 }
 
 /* ───────── Tiêu đề mục (SectionHeading): nhãn nhỏ, tiêu đề, câu phụ; link "Xem tất cả" bên phải khi có ───────── */
@@ -1561,3 +1578,19 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-story-image:hover img { transform: none; }
 }
 .home-combo-body .home-price { flex-wrap: wrap; row-gap: 0; }
+
+/* ───────── Điện thoại: vùng bấm tối thiểu ~40px cho các nút, link nhỏ ───────── */
+@media (min-width: 600px) and (max-width: 899px) { .home-trust ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Điện thoại: mỗi ô icon ở trên, chữ căn giữa bên dưới để tiêu đề nằm gọn một dòng. */
+@media (max-width: 599px) {
+  .home-trust a { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 6px; text-align: center; }
+  .home-trust-text { align-items: center; }
+}
+@media (max-width: 767px) {
+  .home-product-image > button { width: 40px; height: 40px; right: 6px; top: 6px; }
+  .home-product-info h3 .shop-card-link { display: block; padding: 6px 0; margin: -6px 0; }
+  .home-footer-brand > div a { width: 42px; height: 42px; }
+  .home-footer-links { gap: 0; }
+  .home-footer-links > a { display: flex; align-items: center; min-height: 40px; }
+  .home-story-all { display: inline-flex; align-items: center; min-height: 40px; }
+}

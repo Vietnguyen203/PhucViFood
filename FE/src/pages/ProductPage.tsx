@@ -32,6 +32,18 @@ export default function ProductPage() {
   usePageMeta({ title: p?.name, description: p ? productDescription(p) : null, image: p?.imageUrl, type: "product" });
   const related = useAsync(async (signal) => (p ? fetchRelated(p, 4, signal) : []), [p?.id]);
 
+  // Điện thoại: khi khối mua (số lượng, nút) cuộn khỏi màn hình thì hiện thanh mua dính đáy.
+  const buyRef = useRef<HTMLDivElement>(null);
+  const [buyInView, setBuyInView] = useState(true);
+  const buyable = !!p && canBuy(p.inStock, tracking);
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setBuyInView(e.isIntersecting), { rootMargin: "-70px 0px -40px 0px" }); // lề trên: phần bị đầu trang dính che
+    io.observe(el);
+    return () => io.disconnect();
+  }, [buyable, p?.id]);
+
   // Đổi sản phẩm thì về số lượng 1 và lên đầu trang.
   useEffect(() => { setQty(1); window.scrollTo({ top: 0 }); }, [slug]);
 
@@ -87,8 +99,8 @@ export default function ProductPage() {
                 {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
                 {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
 
-                {canBuy(p.inStock, tracking) && (
-                  <div className="shop-buy">
+                {buyable && (
+                  <div className="shop-buy" ref={buyRef}>
                     <div className="shop-qty" role="group" aria-label="Số lượng">
                       <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Giảm">−</button>
                       <input
@@ -116,6 +128,20 @@ export default function ProductPage() {
                 <h2>Sản phẩm cùng danh mục</h2>
                 <div className="home-product-grid">{related.data.map((r) => <ProductCard product={r} key={r.id} />)}</div>
               </section>
+            )}
+            {buyable && (
+              <>
+                {/* Thanh mua dính đáy (chỉ điện thoại, xem shop.css): cùng số lượng với khối mua phía trên. */}
+                <div className="shop-buybar-space" aria-hidden="true" />
+                <div className={`shop-buybar${buyInView ? "" : " is-shown"}`} inert={buyInView} aria-label="Mua nhanh" role="region">
+                  <div className="shop-buybar-price">
+                    <strong>{formatVnd(p.price * qty)}</strong>
+                    <small>{qty > 1 ? `${qty} × ${formatVnd(p.price)}` : p.unit ?? "Giá bán"}</small>
+                  </div>
+                  <button className="shop-btn" onClick={() => add(p, qty)}>Thêm vào giỏ</button>
+                  <button className="shop-btn primary" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                </div>
+              </>
             )}
           </>
         )}

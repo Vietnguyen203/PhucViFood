@@ -361,3 +361,61 @@ main:focus { outline: none; }
   .shop-account-row > span:nth-child(2) { grid-column: 2; grid-row: 1; }
   .shop-account-row > span:last-child { grid-column: 1 / -1; text-align: left; display: flex; justify-content: space-between; }
 }
+
+/* ───────── Thanh điều hướng dưới cùng (chỉ điện thoại, xem components/MobileTabBar.tsx) ───────── */
+.mobile-tabbar, .mobile-tabbar-space { display: none; }
+@media (max-width: 767px) {
+  .mobile-tabbar-space { display: block; height: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-tabbar {
+    position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; /* dưới đầu trang (60) để menu điện thoại phủ lên */
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: #fffdf9f5; backdrop-filter: blur(12px);
+    border-top: 1px solid var(--color-line);
+    box-shadow: 0 -6px 20px color-mix(in srgb, var(--color-primary-dark) 8%, transparent);
+  }
+  .mobile-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px;
+    padding: 4px 2px; border: 0; border-radius: 12px; background: none; color: var(--color-muted);
+    font: 600 11.5px/1.2 "Be Vietnam Pro", sans-serif; text-decoration: none; cursor: pointer;
+  }
+  .mobile-tab.is-active { color: var(--color-primary); }
+  .mobile-tab.is-active .mobile-tab-icon { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+  .mobile-tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  .mobile-tab-icon { position: relative; display: grid; place-items: center; width: 44px; height: 28px; border-radius: 999px; }
+  .mobile-tab-badge {
+    position: absolute; top: -4px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--color-primary); color: #fff; font: 700 10.5px/17px "Be Vietnam Pro", sans-serif; text-align: center;
+    box-shadow: 0 0 0 2px #fffdf9;
+  }
+  /* Yêu thích và tài khoản đã có ở thanh dưới: bỏ khỏi đầu trang cho đỡ chật (giỏ hàng giữ lại vì trang sản phẩm không có thanh dưới). */
+  .home-header .home-header-actions > a.home-wish, .home-header .home-header-actions > a.home-account { display: none !important; }
+}
+
+/* ───────── Trang sản phẩm: thanh mua dính đáy (chỉ điện thoại) ───────── */
+.shop-buybar, .shop-buybar-space { display: none; }
+@media (max-width: 767px) {
+  .shop-buybar-space { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .shop-buybar {
+    position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; /* dưới đầu trang (60) để menu điện thoại phủ lên */
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: #fffdf9f7; backdrop-filter: blur(12px);
+    border-top: 1px solid var(--color-line);
+    box-shadow: 0 -6px 20px color-mix(in srgb, var(--color-primary-dark) 10%, transparent);
+    transform: translateY(110%); transition: transform 0.22s ease;
+  }
+  .shop-buybar.is-shown { transform: none; }
+  .shop-buybar-price { flex: 1; min-width: 0; display: grid; }
+  .shop-buybar-price strong { color: var(--color-primary); font-size: 17px; line-height: 1.2; }
+  .shop-buybar-price small { color: var(--color-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shop-buybar .shop-btn { flex: none; min-height: 46px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) { .shop-buybar { transition: none; } }
+
+/* Điện thoại: đường dẫn, nút số lượng, nút yêu thích ở trang sản phẩm dễ chạm hơn. */
+@media (max-width: 767px) {
+  .shop-crumbs a { display: inline-flex; align-items: center; min-height: 40px; }
+  .shop-buy .shop-qty button { width: 44px; min-height: 44px; }
+  .shop-wish { min-height: 44px; }
+}

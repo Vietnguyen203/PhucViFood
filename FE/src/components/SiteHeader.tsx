@@ -4,14 +4,20 @@ import { signedInTo } from "../lib/account";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { fetchCategories } from "../lib/catalog";
 import { customerAuth } from "../lib/customerAuth";
 import { useEventPage } from "../lib/stockTracking";
+import { useAsync } from "../lib/useAsync";
 import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { SearchBox } from "./SearchBox";
 
 export function HomeHeader() {
   const [open, setOpen] = useState(false);
+  // Danh mục trong menu điện thoại: chỉ tải khi mở menu lần đầu (đầu trang có ở mọi trang, không tải thừa).
+  const [menuUsed, setMenuUsed] = useState(false);
+  useEffect(() => { if (open) setMenuUsed(true); }, [open]);
+  const menuCats = useAsync((signal) => (menuUsed ? fetchCategories(signal) : Promise.resolve([])), [menuUsed]);
   const [searching, setSearching] = useState(false);
   // Cuộn xuống thì đầu trang thu gọn và có bóng; có khoảng đệm (bật ở 40px, tắt dưới 8px) để không nhấp nháy quanh mốc.
   const [scrolled, setScrolled] = useState(false);
@@ -43,6 +49,10 @@ export function HomeHeader() {
           <button className="home-nav-close" onClick={() => setOpen(false)} aria-label="Đóng menu">
             <HomeIcon name="close" />
           </button>
+          {/* Chỉ trong menu điện thoại (ẩn ở màn rộng): logo đầu menu. */}
+          <Link className="home-nav-extra home-nav-logo" to="/" onClick={() => setOpen(false)} aria-label="Phúc Vị Foods, về trang chủ">
+            <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
+          </Link>
           <a href="/#categories" onClick={() => setOpen(false)}>
             Danh mục
           </a>
@@ -63,6 +73,26 @@ export function HomeHeader() {
           <Link className="partner-nav-link" to="/affiliate" onClick={() => setOpen(false)}>
             Cộng tác viên
           </Link>
+          {/* Phần thêm của menu điện thoại: danh mục sản phẩm, tài khoản, gọi hotline, đăng ký CTV. */}
+          <div className="home-nav-extra">
+            {(menuCats.data?.length ?? 0) > 0 && (
+              <div className="home-nav-cats">
+                <p>Danh mục sản phẩm</p>
+                <div>
+                  {menuCats.data!.map((c) => (
+                    <Link key={c.id} to={`/categories/${encodeURIComponent(c.slug)}`} onClick={() => setOpen(false)}>{c.name}</Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            <Link className="home-nav-row" to={account ?? "/login"} onClick={() => setOpen(false)}>
+              <HomeIcon name="user" size={18} /> {account ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
+            </Link>
+            <div className="home-nav-ctas">
+              <a className="home-nav-call" href="tel:0972658293"><HomeIcon name="phone" size={18} /> Gọi 097 265 82 93</a>
+              <Link className="home-nav-partner" to="/affiliate" onClick={() => setOpen(false)}>Đăng ký CTV</Link>
+            </div>
+          </div>
         </nav>
         <div className="home-header-actions">
           {searching ? (

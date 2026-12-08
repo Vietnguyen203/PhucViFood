@@ -22,10 +22,14 @@ export type HomeIconName =
   | "pin"
   | "check"
   | "wallet"
-  | "refresh";
+  | "refresh"
+  | "home"
+  | "grid";
 
 const homeIconPaths: Record<HomeIconName, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" />,
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   search: (
     <>

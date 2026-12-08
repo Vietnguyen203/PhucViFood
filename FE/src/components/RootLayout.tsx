@@ -4,6 +4,7 @@ import { CartProvider } from "../context/CartContext";
 import { WishlistProvider } from "../context/WishlistContext";
 import { useRobotsMeta } from "../lib/seo";
 import { CartDrawer } from "./CartDrawer";
+import { MobileTabBar } from "./MobileTabBar";
 import "../shop.css";
 
 /** Chuyển trang thì cuộn lên đầu, trừ khi đường dẫn có neo (#...) để trình duyệt tự cuộn tới đúng mục. */
@@ -19,7 +20,7 @@ function ScrollToTop() {
   return null;
 }
 
-/** Khung chung của mọi trang: giỏ hàng (dùng được ở mọi trang) và ngăn kéo giỏ hàng. */
+/** Khung chung của mọi trang: giỏ hàng (dùng được ở mọi trang), ngăn kéo giỏ hàng, thanh điều hướng dưới cùng trên điện thoại. */
 export default function RootLayout() {
   useRobotsMeta();
   // Giao diện cửa hàng thiết kế cho màn ~1280px (chữ 7-14px): màn lớn hơn thì phóng to theo bậc (xem cuối shop.css).
@@ -39,6 +40,7 @@ export default function RootLayout() {
         </a>
         <ScrollToTop />
         <Outlet />
+        <MobileTabBar />
         <CartDrawer />
       </WishlistProvider>
     </CartProvider>
