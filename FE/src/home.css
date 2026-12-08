@@ -1041,8 +1041,12 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-circles li { scroll-snap-align: start; }
   .home-circle-link { width: auto; gap: 5px; }
   .home-circle { width: 48px; height: 48px; border-width: 1.5px; box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 12.2%, transparent); }
-  /* Tên dài xuống 2 dòng cân nhau, mọi ô chừa đủ 2 dòng để hàng chữ thẳng. */
-  .home-circle-name { font-size: 12.5px; min-height: 2.6em; text-wrap: balance; }
+  /* Tên nằm một dòng: chữ nhỏ hơn chút, lề hai bên hẹp lại để 6 ô vừa màn 375px. */
+  /* Mỗi ô rộng theo tên (một dòng): vừa màn thì dàn đều, tên dài/nhiều ô thì vuốt ngang (tên do admin đặt nên độ dài không cố định). */
+  .home-circles { padding-left: 8px; padding-right: 8px; }
+  .home-circles ul { display: flex; justify-content: space-between; gap: 4px; }
+  .home-circles li { flex: none; }
+  .home-circle-name { font-size: 11px; white-space: nowrap; display: block; overflow: visible; }
 }
 /* Lọc sản phẩm theo danh mục */
 .home-category-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; }
@@ -1584,7 +1588,9 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 /* Điện thoại: mỗi ô icon ở trên, chữ căn giữa bên dưới để tiêu đề nằm gọn một dòng. */
 @media (max-width: 599px) {
   .home-trust a { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 6px; text-align: center; }
-  .home-trust-text { align-items: center; }
+  .home-trust-text { align-items: center; max-width: 100%; }
+  .home-trust-text b, .home-trust-text small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-trust-text small { font-size: 11.5px; }
 }
 @media (max-width: 767px) {
   .home-product-image > button { width: 40px; height: 40px; right: 6px; top: 6px; }
@@ -1593,4 +1599,22 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-footer-links { gap: 0; }
   .home-footer-links > a { display: flex; align-items: center; min-height: 40px; }
   .home-story-all { display: inline-flex; align-items: center; min-height: 40px; }
+}
+
+/* Điện thoại: thẻ sản phẩm nổi bật nằm ngang, ảnh nhỏ bên trái (trước đây ảnh vuông chiếm cả bề ngang). */
+@media (max-width: 767px) {
+  .home-feature-card { grid-template-columns: 124px minmax(0, 1fr); align-items: start; gap: 14px; padding: 12px; }
+  .home-feature-image { border-radius: 12px; }
+  .home-feature-image .home-product-badge { top: 6px; left: 6px; }
+  .home-feature-body { gap: 4px; }
+  .home-feature-tag { font-size: 11px; }
+  .home-feature-body h3 { margin: 2px 0 0; font-size: 17px; }
+  .home-feature-unit { font-size: 13px; }
+  .home-feature-desc { font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .home-feature-price strong { font-size: 20px; }
+  .home-feature-price del { font-size: 13px; }
+  .home-feature-actions { width: 100%; gap: 8px; margin-top: 6px; }
+  .home-feature-actions > * { flex: 1 1 auto; min-height: 40px; padding: 0 12px; font-size: 13px; }
+  .home-feature-thumbs { gap: 8px; margin-top: 14px; }
+  .home-feature-thumbs button { width: 52px; height: 52px; }
 }
