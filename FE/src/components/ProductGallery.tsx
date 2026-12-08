@@ -47,10 +47,11 @@ export function ProductGallery({ images, name, badge }: { images: string[]; name
     const box = thumbs.current;
     const el = box?.children[active] as HTMLElement | undefined;
     if (!box || !el) return;
-    const left = el.offsetLeft - box.offsetLeft;
-    if (left < box.scrollLeft) box.scrollLeft = left;
-    else if (left + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = left + el.offsetWidth - box.clientWidth;
-  }, [active]);
+    // Hàng hiện 4 ô: ảnh đang hiện ra ngoài khung thì trượt (mượt, trừ khi máy bật giảm chuyển động).
+    const left = el.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    const to = left < box.scrollLeft ? left : left + el.offsetWidth > box.scrollLeft + box.clientWidth ? left + el.offsetWidth - box.clientWidth : null;
+    if (to !== null) box.scrollTo({ left: to, behavior: reduceMotion ? "auto" : "smooth" });
+  }, [active, reduceMotion]);
 
   return (
     <div className="shop-gallery" role={many ? "region" : undefined} aria-roledescription={many ? "bộ ảnh" : undefined} aria-label={many ? `Ảnh ${name}` : undefined}

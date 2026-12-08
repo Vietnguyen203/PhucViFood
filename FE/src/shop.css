@@ -207,9 +207,11 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
   position: absolute; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
   background: color-mix(in srgb, var(--color-primary-dark) 70%, transparent); color: #fff;
 }
-.shop-gallery-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+/* Hàng ảnh nhỏ: đúng 4 ô; nhiều hơn thì trượt theo ảnh đang hiện (ảnh lớn tự chuyển nên hàng cũng tự trượt). */
+.shop-gallery-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.shop-gallery-thumbs::-webkit-scrollbar { display: none; }
 .shop-gallery-thumbs button {
-  flex: 0 0 76px; height: 76px; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff;
+  flex: 0 0 calc((100% - 3 * 10px) / 4); aspect-ratio: 1; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff;
   border: 2px solid var(--color-line); opacity: .75; transition: border-color .15s, opacity .15s;
 }
 .shop-gallery-thumbs button:hover { opacity: 1; }
@@ -217,7 +219,7 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-gallery-thumbs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .shop-gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .shop-gallery-nav, .shop-gallery-thumbs button { transition: none; } }
-@media (max-width: 760px) { .shop-gallery-thumbs button { flex-basis: 60px; height: 60px; } .shop-gallery-nav { width: 36px; height: 36px; } }
+@media (max-width: 760px) { .shop-gallery-nav { width: 36px; height: 36px; } }
 .shop-detail-info { display: grid; gap: 14px; align-content: start; }
 .shop-detail-info h1 { margin: 0; font-size: 30px; line-height: 1.25; color: var(--color-primary-dark); }
 .shop-detail-cat {
@@ -539,6 +541,9 @@ main:focus { outline: none; }
 .shop-desc-toggle svg { transition: transform .2s; }
 .shop-desc-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
+/* Video về sản phẩm: dùng lại thẻ video của trang chủ (home.css), tiêu đề cùng cỡ với các mục khác. */
+.shop-videos { margin-top: 40px; }
+.shop-videos h2 { margin: 0 0 14px; font-size: 20px; color: var(--color-primary-dark); }
 .shop-recent { margin-top: 40px; }
 .shop-recent h2 { margin: 0 0 14px; font-size: 20px; color: var(--color-primary-dark); }
 .shop-recent ul { display: flex; gap: 12px; overflow-x: auto; margin: 0; padding: 2px 2px 8px; list-style: none; scroll-snap-type: x proximity; }

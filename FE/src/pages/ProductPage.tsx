@@ -5,6 +5,8 @@ import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
 import { ProductCard } from "../components/ProductCard";
 import { ProductGallery } from "../components/ProductGallery";
+import { VideoReels } from "../components/VideoSection";
+import { fetchVideos } from "../lib/video";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { PLEDGES } from "../components/TrustStrip";
@@ -219,6 +221,8 @@ export default function ProductPage() {
               </section>
             )}
 
+            <ProductVideos productId={p.id} />
+
             {related.data && related.data.length > 0 && (
               <section className="shop-related">
                 <h2>Sản phẩm cùng danh mục</h2>
@@ -259,5 +263,20 @@ export default function ProductPage() {
       </main>
       <HomeFooter />
     </div>
+  );
+}
+
+/**
+ * Video về sản phẩm (admin gắn ở trang Video). Chưa có video, đang tải hoặc lỗi mạng thì không hiện gì:
+ * mục này chỉ bổ sung, không được che phần mua hàng.
+ */
+function ProductVideos({ productId }: { productId: string }) {
+  const { data } = useAsync((signal) => fetchVideos(signal, productId), [productId], LIVE);
+  if (!data?.length) return null;
+  return (
+    <section className="shop-videos" aria-labelledby="product-videos-title">
+      <h2 id="product-videos-title">Video về sản phẩm</h2>
+      <VideoReels videos={data} label="Video về sản phẩm" />
+    </section>
   );
 }

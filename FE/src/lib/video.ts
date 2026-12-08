@@ -74,11 +74,16 @@ export function videoThumb(videoUrl: string, thumbnailUrl?: string | null): stri
   return id ? youtubeThumb(id) : null;
 }
 
-/** Video như khách thấy ở trang chủ. */
+/** Video như khách thấy (trang chủ, trang sản phẩm). */
 export interface PublicVideo { id: string; title: string; videoUrl: string; thumbnailUrl: string | null }
 
-export async function fetchVideos(signal?: AbortSignal): Promise<PublicVideo[]> {
-  return (await api<PublicVideo[]>('/public/videos', { signal })).data;
+/** Số sản phẩm tối đa một video gắn vào (khớp backend). */
+export const MAX_VIDEO_PRODUCTS = 20;
+
+/** Video trang chủ; có productId thì là video gắn với sản phẩm đó (trang chi tiết). */
+export async function fetchVideos(signal?: AbortSignal, productId?: string): Promise<PublicVideo[]> {
+  const q = productId ? `?productId=${encodeURIComponent(productId)}` : '';
+  return (await api<PublicVideo[]>(`/public/videos${q}`, { signal })).data;
 }
 
 /** Link chia sẻ rút gọn của Facebook (không nhúng được, cần đổi sang link đầy đủ). */

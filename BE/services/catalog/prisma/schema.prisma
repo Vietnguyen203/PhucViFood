@@ -108,10 +108,15 @@ model Video {
   thumbnailUrl String? @map("thumbnail_url")
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
+  /// Sản phẩm liên quan: video hiện ở trang chi tiết các sản phẩm này (tối đa 20, CHECK trong DB).
+  productIds String[] @default([]) @map("product_ids") @db.Uuid
+  /// Hiện ở mục video trang chủ.
+  showOnHome Boolean  @default(true) @map("show_on_home")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([isActive, sortOrder])
+  @@index([productIds], map: "videos_product_ids_idx", type: Gin)
   @@map("videos")
   @@schema("catalog")
 }

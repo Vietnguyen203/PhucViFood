@@ -843,6 +843,31 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       await cleanup();
     });
 
+    it('video gắn sản phẩm: hiện ở trang sản phẩm đó; tắt "hiện ở trang chủ" thì trang chủ không có', async () => {
+      await cleanup();
+      const t = admin();
+      const key = rand(4);
+      const p1 = await dbProduct();
+      const p2 = await dbProduct();
+      const v = await api('POST', '/videos', { token: t, body: mk({ title: `IT video ${key} SP`, productIds: [p1.id, p1.id], showOnHome: false }) });
+      expect(v.status).toBe(201);
+      expect(v.body.data).toMatchObject({ productIds: [p1.id], showOnHome: false }); // bỏ trùng
+      const mine = (list: any[]) => list.filter((x) => x.title.startsWith(`IT video ${key}`)).map((x) => x.title);
+      expect(mine((await api('GET', `/public/videos?productId=${p1.id}`)).body.data)).toEqual([`IT video ${key} SP`]);
+      expect(mine((await api('GET', `/public/videos?productId=${p2.id}`)).body.data)).toEqual([]);
+      expect(mine((await api('GET', '/public/videos')).body.data)).toEqual([]); // không hiện ở trang chủ
+      await api('PATCH', `/videos/${v.body.data.id}`, { token: t, body: { productIds: [p2.id], showOnHome: true } });
+      expect(mine((await api('GET', `/public/videos?productId=${p1.id}`)).body.data)).toEqual([]);
+      expect(mine((await api('GET', `/public/videos?productId=${p2.id}`)).body.data)).toEqual([`IT video ${key} SP`]);
+      expect(mine((await api('GET', '/public/videos')).body.data)).toEqual([`IT video ${key} SP`]);
+      // Chặn: sản phẩm không tồn tại, productId sai định dạng.
+      const bad = await api('POST', '/videos', { token: t, body: mk({ productIds: ['01930000-0000-7000-8000-00000000dead'] }) });
+      expect(bad.status).toBe(400);
+      expect(JSON.stringify(bad.body)).toContain('productIds');
+      expect((await api('GET', '/public/videos?productId=abc')).status).toBe(400);
+      await cleanup();
+    });
+
     it('chặn: không đăng nhập, không phải ADMIN, link không hợp lệ', async () => {
       expect((await api('POST', '/videos', { body: mk() })).status).toBe(401);
       expect((await api('POST', '/videos', { token: token('AFFILIATE'), body: mk() })).status).toBe(403);

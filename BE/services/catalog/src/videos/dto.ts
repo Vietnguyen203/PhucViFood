@@ -1,6 +1,9 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { IsImageRef, IsVideoUrl, trim } from '../common/validators';
+
+/** Số sản phẩm tối đa một video gắn vào (khớp CHECK trong DB). */
+export const MAX_VIDEO_PRODUCTS = 20;
 
 export class CreateVideoDto {
   @Transform(trim) @IsString() @Length(1, 100)
@@ -19,6 +22,14 @@ export class CreateVideoDto {
 
   @IsOptional() @IsBoolean()
   isActive?: boolean;
+
+  /** Sản phẩm liên quan: video hiện ở trang chi tiết các sản phẩm này. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_VIDEO_PRODUCTS) @IsUUID('all', { each: true })
+  productIds?: string[];
+
+  /** Hiện ở mục video trang chủ (mặc định có). */
+  @IsOptional() @IsBoolean()
+  showOnHome?: boolean;
 }
 
 export class UpdateVideoDto {
@@ -36,4 +47,11 @@ export class UpdateVideoDto {
 
   @IsOptional() @IsBoolean()
   isActive?: boolean;
+
+  /** Gửi đủ danh sách sản phẩm liên quan (thay toàn bộ, [] là bỏ hết). */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_VIDEO_PRODUCTS) @IsUUID('all', { each: true })
+  productIds?: string[];
+
+  @IsOptional() @IsBoolean()
+  showOnHome?: boolean;
 }
