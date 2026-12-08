@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
+import { plainDescription } from "../lib/productDescription";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { describeError } from "../lib/api";
@@ -33,7 +34,7 @@ function FeaturedDetail({ product }: { product: Product }) {
   const tracking = useStockTracking();
   const available = canBuy(product.inStock, tracking);
   const onSale = available && product.discountPercent > 0;
-  const summary = excerpt(product.description, 260);
+  const summary = excerpt(plainDescription(product.description), 260);
   return (
     <article className="home-feature-card" aria-labelledby="featured-product-name">
       <Link className="home-feature-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">

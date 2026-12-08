@@ -17,6 +17,7 @@ import { ApiError, describeError } from "../lib/api";
 import { fetchProductBySlug } from "../lib/catalog";
 import { fetchCombosContaining, fetchSuggestions, MAX_COMBOS_SHOWN } from "../lib/productSuggestions";
 import { ProductAside } from "../components/ProductExtras";
+import { DescriptionBlocks } from "../components/ProductDescription";
 import { HomeSideRails } from "../components/HomeSideRails";
 import { descriptionBlocks } from "../lib/productDescription";
 import { productImages } from "../lib/productGallery";
@@ -242,9 +243,7 @@ export default function ProductPage() {
                 <section className="shop-desc" aria-labelledby="product-desc-title">
                   <h2 id="product-desc-title">Mô tả sản phẩm</h2>
                   <div id="product-desc-body" ref={descRef} className={`shop-desc-body${descLong && !descOpen ? " is-collapsed" : ""}`}>
-                    {descBlocks.map((b, i) => b.kind === "heading"
-                      ? <h3 key={i}>{b.text}</h3>
-                      : <p key={i}>{b.lines.map((l, j) => <span key={j}>{l.label && <b>{l.label}: </b>}{l.text}</span>)}</p>)}
+                    <DescriptionBlocks blocks={descBlocks} />
                   </div>
                   {descLong && (
                     <button type="button" className="shop-desc-toggle" aria-expanded={descOpen} aria-controls="product-desc-body" onClick={() => setDescOpen((o) => !o)}>

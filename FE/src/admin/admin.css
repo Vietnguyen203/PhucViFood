@@ -514,3 +514,17 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-gallery-link { display: flex; gap: 8px; }
 .ad-gallery-link input { flex: 1; min-width: 0; }
 .ad-gallery-field.invalid .ad-gallery-body { border-color: var(--color-danger); }
+
+/* Mô tả chi tiết dạng khối: mỗi khối một thẻ (tiêu đề + nội dung), nút lên/xuống/xóa ở góc. */
+.ad-section-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.ad-section { display: grid; gap: 8px; padding: 10px 12px 12px; border: 1px solid #ecdcd1; border-radius: 12px; background: #fffaf6; }
+.ad-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-section-head b { color: var(--color-primary-dark); font-size: 13px; }
+.ad-section-tools { display: flex; gap: 4px; }
+.ad-section-title, .ad-section-body { display: grid; gap: 4px; }
+.ad-section-title span, .ad-section-body span { color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.ad-section-title input { font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.ad-section-title input::placeholder { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.ad-section-body textarea { min-height: 96px; resize: vertical; }
+.ad-section-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.ad-section-foot small.is-warn { color: var(--color-danger); }

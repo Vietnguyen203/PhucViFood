@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { plainDescription } from './productDescription';
 import { useLocation } from 'react-router';
 import { formatVnd } from './money';
 import { formatTitle } from './pageTitle';
@@ -38,7 +39,7 @@ export function absoluteUrl(url: string | null | undefined, origin: string): str
 
 /** Mô tả sản phẩm cho meta: ưu tiên mô tả của admin, thiếu thì tự ghép từ tên, quy cách và giá. */
 export function productDescription(p: { name: string; unit: string | null; price: number; description: string | null }): string {
-  const own = cleanDescription(p.description);
+  const own = cleanDescription(plainDescription(p.description));
   if (own) return own;
   return cleanDescription(`Mua ${p.name}${p.unit ? ` (${p.unit})` : ''} giá ${formatVnd(p.price)}, giao tận nhà. Đặc sản Việt tuyển chọn từ Phúc Vị Foods.`);
 }

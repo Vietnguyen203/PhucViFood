@@ -270,7 +270,11 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-desc { margin-top: 36px; padding: 26px 28px; border: 1px solid var(--color-line); border-radius: 20px; background: #fff; }
 .shop-desc h2 { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); font-size: 20px; color: var(--color-primary-dark); }
 .shop-desc-body { max-width: 780px; font-size: 15px; line-height: 1.75; }
-.shop-desc-body h3 { margin: 20px 0 6px; color: var(--color-primary); font-size: 14px; font-weight: 800; letter-spacing: .05em; }
+.shop-desc-body h3 { margin: 26px 0 8px; color: var(--color-primary); font-size: 16px; line-height: 1.4; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.shop-desc-body strong { color: var(--color-primary-dark); font-weight: 700; }
+.shop-desc-body ul { margin: 0 0 12px; padding-left: 22px; list-style: disc; }
+.shop-desc-body li { margin: 0 0 4px; }
+.shop-desc-body li::marker { color: var(--color-primary); }
 .shop-desc-body h3:first-child { margin-top: 0; }
 .shop-desc-body p { margin: 0 0 12px; }
 .shop-desc-body p span { display: block; }

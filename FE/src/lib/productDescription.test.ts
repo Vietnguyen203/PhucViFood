@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { descriptionBlocks, isHeadingLine, splitLabel } from './productDescription';
+import { descriptionBlocks, inlineParts, isHeadingLine, plainDescription, splitLabel } from './productDescription';
 
 describe('isHeadingLine', () => {
   it('dòng viết hoa ngắn là tiêu đề', () => {
@@ -40,5 +40,33 @@ describe('descriptionBlocks', () => {
   });
   it('mô tả rỗng thì không có khối', () => {
     expect(descriptionBlocks('  \n ')).toEqual([]);
+  });
+});
+
+describe('đánh dấu của admin', () => {
+  it('## là tiêu đề, - và • là gạch đầu dòng, đoạn thường xen giữa', () => {
+    const raw = '## Cách dùng\n- Ngâm miến 3 phút\n• Cho **gói súp** vào\nChúc ngon miệng';
+    expect(descriptionBlocks(raw)).toEqual([
+      { kind: 'heading', text: 'Cách dùng' },
+      { kind: 'list', items: [{ label: null, text: 'Ngâm miến 3 phút' }, { label: null, text: 'Cho **gói súp** vào' }] },
+      { kind: 'para', lines: [{ label: null, text: 'Chúc ngon miệng' }] },
+    ]);
+  });
+  it('dòng viết hoa bọc ** vẫn là tiêu đề, bỏ dấu **', () => {
+    expect(descriptionBlocks('**THÀNH PHẦN**')).toEqual([{ kind: 'heading', text: 'THÀNH PHẦN' }]);
+  });
+  it('số âm hay dấu gạch không có khoảng trắng không phải gạch đầu dòng', () => {
+    expect(descriptionBlocks('-5 độ C')[0].kind).toBe('para');
+  });
+  it('inlineParts tách chữ đậm, ** lẻ giữ nguyên', () => {
+    expect(inlineParts('Thùng **6 hộp** loại **ngon**')).toEqual([
+      { text: 'Thùng ', bold: false }, { text: '6 hộp', bold: true }, { text: ' loại ', bold: false }, { text: 'ngon', bold: true },
+    ]);
+    expect(inlineParts('giá 2**3')).toEqual([{ text: 'giá 2**3', bold: false }]);
+    expect(inlineParts('<b>x</b>')).toEqual([{ text: '<b>x</b>', bold: false }]);
+  });
+  it('plainDescription bỏ ký hiệu', () => {
+    expect(plainDescription('## Cách dùng\n- Ngâm **3 phút**')).toBe('Cách dùng\nNgâm 3 phút');
+    expect(plainDescription(null)).toBe('');
   });
 });

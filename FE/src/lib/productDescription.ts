@@ -3,11 +3,22 @@
  * - Dòng viết HOA toàn bộ, ngắn (vd "THÀNH PHẦN", "HƯỚNG DẪN SỬ DỤNG") là tiêu đề nhỏ.
  * - Các dòng liền nhau là một đoạn (giữ xuống dòng); dòng trống tách đoạn.
  * - Dòng dạng "Nhãn: nội dung" (nhãn ngắn) tách nhãn để in đậm.
- * Không thêm, bớt hay sửa chữ của admin.
+ * Admin đánh dấu thêm (nút trong form sản phẩm chèn sẵn):
+ * - "## Tiêu đề" là tiêu đề nhỏ (không cần viết hoa).
+ * - "**chữ**" in đậm ở bất kỳ đâu trong dòng.
+ * - Dòng bắt đầu "- " hoặc "• " là gạch đầu dòng (các dòng liền nhau thành một danh sách).
+ * Chỉ tách thành chữ thường và chữ đậm để React hiển thị, không bao giờ chèn HTML.
+ * Không thêm, bớt hay sửa chữ của admin (trừ các ký hiệu đánh dấu).
  */
 
 export interface DescLine { label: string | null; text: string }
-export type DescBlock = { kind: 'heading'; text: string } | { kind: 'para'; lines: DescLine[] };
+export type DescBlock = { kind: 'heading'; text: string } | { kind: 'para'; lines: DescLine[] } | { kind: 'list'; items: DescLine[] };
+/** Một đoạn chữ trong dòng: thường hoặc in đậm. */
+export interface InlinePart { text: string; bold: boolean }
+
+const HEADING_MARK = /^\s*#{1,3}\s+(\S.*)$/;
+const BULLET_MARK = /^\s*[-•]\s+(\S.*)$/;
+const BOLD = /\*\*(.+?)\*\*/g;
 
 const MAX_HEADING = 60;
 const MAX_LABEL = 30;
@@ -34,12 +45,58 @@ export function splitLabel(line: string): DescLine {
 export function descriptionBlocks(raw: string): DescBlock[] {
   const blocks: DescBlock[] = [];
   let para: DescLine[] = [];
-  const flush = () => { if (para.length) { blocks.push({ kind: 'para', lines: para }); para = []; } };
+  let list: DescLine[] = [];
+  const flush = () => {
+    if (para.length) { blocks.push({ kind: 'para', lines: para }); para = []; }
+    if (list.length) { blocks.push({ kind: 'list', items: list }); list = []; }
+  };
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
     if (!line.trim()) { flush(); continue; }
-    if (isHeadingLine(line)) { flush(); blocks.push({ kind: 'heading', text: line.trim() }); continue; }
+    const marked = HEADING_MARK.exec(line);
+    if (marked) { flush(); blocks.push({ kind: 'heading', text: stripBold(marked[1].trim()) }); continue; }
+    if (isHeadingLine(stripBold(line))) { flush(); blocks.push({ kind: 'heading', text: stripBold(line.trim()) }); continue; }
+    const bullet = BULLET_MARK.exec(line);
+    if (bullet) {
+      if (para.length) { blocks.push({ kind: 'para', lines: para }); para = []; }
+      list.push(splitLabel(bullet[1]));
+      continue;
+    }
+    if (list.length) { blocks.push({ kind: 'list', items: list }); list = []; }
     para.push(splitLabel(line));
   }
   flush();
   return blocks;
+}
+
+/** Dòng là tiêu đề khối ("## ..." hoặc dòng VIẾT HOA ngắn): trả chữ tiêu đề, không phải thì null. */
+export function headingText(line: string): string | null {
+  const marked = HEADING_MARK.exec(line);
+  if (marked) return stripBold(marked[1].trim());
+  return isHeadingLine(stripBold(line)) ? stripBold(line.trim()) : null;
+}
+
+/** Bỏ cặp ** (giữ chữ bên trong). */
+export function stripBold(text: string): string {
+  return text.replace(BOLD, '$1');
+}
+
+/** Tách một dòng thành phần thường và phần in đậm theo cặp **...**; dấu ** lẻ giữ nguyên như chữ. */
+export function inlineParts(text: string): InlinePart[] {
+  const parts: InlinePart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(BOLD)) {
+    if (m.index > last) parts.push({ text: text.slice(last, m.index), bold: false });
+    parts.push({ text: m[1], bold: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), bold: false });
+  return parts;
+}
+
+/** Mô tả dạng chữ trơn (bỏ ký hiệu ##, **, gạch đầu dòng) cho thẻ meta SEO và đoạn tóm tắt ở trang chủ. */
+export function plainDescription(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .split(/\r?\n/)
+    .map((l) => stripBold(l.replace(HEADING_MARK, '$1').replace(BULLET_MARK, '$1')))
+    .join('\n');
 }
