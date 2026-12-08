@@ -5,9 +5,9 @@ import { formatVnd } from "../lib/money";
 import { HomeIcon, type HomeIconName } from "./Icon";
 
 /** Một cam kết: nội dung phải khớp trang chính sách mà nó dẫn tới (không hứa điều chính sách không có). */
-interface Pledge { icon: HomeIconName; title: string; detail: string; to: string; external?: boolean }
+export interface Pledge { icon: HomeIconName; title: string; detail: string; to: string; external?: boolean }
 
-const PLEDGES: Pledge[] = [
+export const PLEDGES: Pledge[] = [
   { icon: "truck", title: "Miễn phí giao hàng", detail: `Cho đơn từ ${formatVnd(SHIPPING_ESTIMATE.freeThreshold)}`, to: "/info/shipping" },
   { icon: "wallet", title: "Thanh toán khi nhận", detail: "Trả tiền mặt lúc nhận hàng", to: "/info/payment" },
   { icon: "refresh", title: "Hỗ trợ đổi trả", detail: "Khi hàng hư hỏng, giao sai", to: "/info/returns" },

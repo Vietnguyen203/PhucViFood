@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ComboContents } from "../components/ComboContents";
 import { Link, useNavigate, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
+import { HomeIcon } from "../components/Icon";
 import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
+import { PLEDGES } from "../components/TrustStrip";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { ApiError, describeError } from "../lib/api";
 import { fetchProductBySlug, fetchRelated } from "../lib/catalog";
+import { descriptionBlocks } from "../lib/productDescription";
 import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
@@ -57,6 +60,7 @@ export default function ProductPage() {
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
   const discounted = p && p.originalPrice !== null && p.originalPrice > p.price;
+  const descBlocks = useMemo(() => (p?.description ? descriptionBlocks(p.description) : []), [p?.description]);
 
   return (
     <div className="home-page">
@@ -84,44 +88,70 @@ export default function ProductPage() {
               <Link to="/">Trang chủ</Link> / {p.category ? <Link to={`/categories/${p.category.slug}`}>{p.category.name}</Link> : <span>Sản phẩm</span>} / <span>{p.name}</span>
             </nav>
             <div className="shop-detail">
-              <div className="shop-detail-image">
-                <img src={p.imageUrl ?? PRODUCT_PLACEHOLDER} alt={p.name} />
-                {canBuy(p.inStock, tracking) && p.discountPercent > 0 && <span>{formatDiscount(p.discountPercent)}</span>}
+              {/* Ảnh dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
+              <div className="shop-detail-media">
+                <div className="shop-detail-image">
+                  <img src={p.imageUrl ?? PRODUCT_PLACEHOLDER} alt={p.name} />
+                  {buyable && p.discountPercent > 0 && <span>{formatDiscount(p.discountPercent)}</span>}
+                </div>
               </div>
               <div className="shop-detail-info">
-                {p.category && <small>{p.category.name}</small>}
+                {p.category && <Link className="shop-detail-cat" to={`/categories/${p.category.slug}`}>{p.category.name}</Link>}
                 <h1>{p.name}</h1>
-                {p.unit && <p className="shop-muted">Quy cách: {p.unit}</p>}
-                <div className="home-price shop-detail-price">
-                  <strong>{formatVnd(p.price)}</strong>
-                  {discounted && <del>{formatVnd(p.originalPrice as number)}</del>}
-                </div>
-                {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
-                {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
+                {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
 
-                {buyable && (
-                  <div className="shop-buy" ref={buyRef}>
-                    <div className="shop-qty" role="group" aria-label="Số lượng">
-                      <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Giảm">−</button>
-                      <input
-                        inputMode="numeric" aria-label="Số lượng" value={qty}
-                        onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); setQty(Number.isFinite(n) ? Math.min(MAX_QTY, Math.max(1, n)) : 1); }}
-                      />
-                      <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
-                    </div>
-                    <button className="shop-btn primary" onClick={() => add(p, qty)}>Thêm vào giỏ</button>
-                    <button className="shop-btn" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                {/* Khối mua: giá, tình trạng, số lượng và nút trong một khung để dễ thấy. */}
+                <div className="shop-buy-box">
+                  <div className="home-price shop-detail-price">
+                    <strong>{formatVnd(p.price)}</strong>
+                    {discounted && <del>{formatVnd(p.originalPrice as number)}</del>}
+                    {discounted && p.discountPercent > 0 && <span className="shop-save">Tiết kiệm {formatVnd((p.originalPrice as number) - p.price)}</span>}
                   </div>
-                )}
-                <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
-                  {wish.has(p.id) ? "♥ Đã lưu yêu thích" : "♡ Lưu vào yêu thích"}
-                </button>
+                  {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
+                  {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
+                  {buyable && (
+                    <div className="shop-buy" ref={buyRef}>
+                      <div className="shop-qty" role="group" aria-label="Số lượng">
+                        <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Giảm">−</button>
+                        <input
+                          inputMode="numeric" aria-label="Số lượng" value={qty}
+                          onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); setQty(Number.isFinite(n) ? Math.min(MAX_QTY, Math.max(1, n)) : 1); }}
+                        />
+                        <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
+                      </div>
+                      <button className="shop-btn primary" onClick={() => add(p, qty)}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
+                      <button className="shop-btn" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                    </div>
+                  )}
+                  <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
+                    <HomeIcon name="heart" size={16} /> {wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
+                  </button>
+                </div>
+
+                {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
+                <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
+                  {PLEDGES.map((pl) => {
+                    const body = <><HomeIcon name={pl.icon} size={18} /><span><b>{pl.title}</b><small>{pl.detail}</small></span></>;
+                    return <li key={pl.title}>{pl.external ? <a href={pl.to}>{body}</a> : <Link to={pl.to}>{body}</Link>}</li>;
+                  })}
+                </ul>
 
                 {p.isCombo && p.comboItems && <ComboContents items={p.comboItems} />}
-                {p.description && <section className="shop-desc"><h2>Mô tả</h2><p>{p.description}</p></section>}
-                <p className="shop-small">Giá và phí giao hàng chính thức được tính lại khi đặt hàng. Số lượng còn lại được kiểm tra lúc đặt.</p>
               </div>
             </div>
+
+            {/* Mô tả tách thành khối riêng, rộng vừa đọc; dòng viết hoa thành tiêu đề, "Nhãn: nội dung" in đậm nhãn. */}
+            {descBlocks.length > 0 && (
+              <section className="shop-desc" aria-labelledby="product-desc-title">
+                <h2 id="product-desc-title">Mô tả sản phẩm</h2>
+                <div className="shop-desc-body">
+                  {descBlocks.map((b, i) => b.kind === "heading"
+                    ? <h3 key={i}>{b.text}</h3>
+                    : <p key={i}>{b.lines.map((l, j) => <span key={j}>{l.label && <b>{l.label}: </b>}{l.text}</span>)}</p>)}
+                </div>
+              </section>
+            )}
+            <p className="shop-small shop-detail-note">Giá và phí giao hàng chính thức được tính lại khi đặt hàng. Số lượng còn lại được kiểm tra lúc đặt.</p>
 
             {related.data && related.data.length > 0 && (
               <section className="shop-related">
