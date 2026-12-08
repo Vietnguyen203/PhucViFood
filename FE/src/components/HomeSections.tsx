@@ -16,6 +16,7 @@ import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
 import { SectionHeading } from "./SectionHeading";
+import { Marquee } from "./Marquee";
 import { useMediaQuery } from "./useMediaQuery";
 
 const productPath = (p: Pick<Product, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
@@ -127,7 +128,7 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
         {running ? (
-          <CategoryMarquee items={items} label={`Sản phẩm ${category.name}`} />
+          <Marquee className="home-cat-marquee" items={items} getKey={(p) => p.id} render={(p) => <ProductCard product={p} />} label={`Sản phẩm ${category.name}`} />
         ) : (
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
@@ -145,28 +146,6 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
         )}
       </div>
     </section>
-  );
-}
-
-/**
- * Hơn 4 sản phẩm: băng chuyền chạy liên tục qua hết sản phẩm của danh mục (tối đa MARQUEE_LIMIT).
- * Nhân đôi danh sách để vòng lặp liền mạch; bản sao ẩn với trình đọc màn hình và không nhận focus.
- * Rê chuột, chạm hoặc focus vào thì dừng; máy bật giảm chuyển động thì thành hàng cuộn ngang tay.
- */
-function CategoryMarquee({ items, label }: { items: Product[]; label: string }) {
-  // Mỗi sản phẩm ~4 giây để tốc độ chạy như nhau dù danh mục nhiều hay ít.
-  const style = { "--marquee-duration": `${items.length * 4}s` } as CSSProperties;
-  return (
-    <div className="home-cat-marquee" role="region" aria-label={label} style={style}>
-      <div className="home-cat-marquee-track">
-        {items.map((p) => <div className="home-cat-marquee-item" key={p.id}><ProductCard product={p} /></div>)}
-        {items.map((p) => (
-          <div className="home-cat-marquee-item is-clone" key={`clone-${p.id}`} aria-hidden="true" inert>
-            <ProductCard product={p} />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 

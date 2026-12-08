@@ -1041,6 +1041,9 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 /* Ít video thì nằm giữa; nhiều video thì vẫn cuộn từ đầu (không bị cắt mất thẻ đầu như justify-content: center). */
 .reels-row > li:first-child { margin-left: auto; }
 .reels-row > li:last-child { margin-right: auto; }
+/* Điện thoại: video chạy băng chuyền (VideoSection dùng Marquee), thấy ~2,4 thẻ như hàng cuộn cũ. */
+.marquee.reels-marquee { --marquee-cols: 2.4; padding: 4px 0 8px; }
+.reels-marquee .reel-card:hover { transform: none; }
 .reel-card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, #8f1d22 0%, var(--color-primary-dark) 70%, #2a0507 100%); box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primary-dark) 14.9%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
 .reel-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--color-primary-dark) 23.9%, transparent); }
 .reel-card:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
@@ -1278,6 +1281,8 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-rail-cards.is-single { grid-template-columns: minmax(0, 520px); justify-content: center; }
 }
 @media (min-width: 900px) { .home-rail-cards { padding: 48px 30px 64px; } }
+/* Điện thoại: bỏ hai thẻ hỗ trợ (Chăm sóc khách hàng, Đăng ký CTV) cuối trang chủ cho gọn. */
+@media (max-width: 767px) { .home-rail-cards { display: none; } }
 @media (min-width: 1600px) { .home-rail-cards { display: none; } }
 
 /* ───────── Nút dùng chung ở các khối mới trang chủ ───────── */
@@ -1391,15 +1396,21 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-cat-fill-text small { color: var(--color-muted); font-size: 12.5px; font-weight: 500; }
 .home-cat-fill:hover { background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
 .home-cat-fill:focus-visible, .home-cat-row-head h3 a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-/* Băng chuyền sản phẩm (danh mục có hơn 4 sản phẩm): 2 thẻ trên điện thoại, 4 thẻ từ 768px.
+/* Băng chuyền dùng chung (components/Marquee.tsx): số mục thấy cùng lúc = --marquee-cols, khoảng cách = --marquee-gap.
    Khoảng cách nằm trong padding của từng ô để dịch đúng -50% là khớp vòng lặp. */
-.home-cat-marquee { --marquee-gap: 12px; --marquee-cols: 2; container-type: inline-size; overflow: hidden; min-width: 0; }
-.home-cat-marquee-track { display: flex; width: max-content; animation: home-cat-marquee var(--marquee-duration, 30s) linear infinite; }
-.home-cat-marquee-item { display: flex; flex: none; width: calc((100cqw + var(--marquee-gap)) / var(--marquee-cols)); padding-right: var(--marquee-gap); }
-.home-cat-marquee-item > * { flex: 1; min-width: 0; }
-.home-cat-marquee:hover .home-cat-marquee-track,
-.home-cat-marquee:focus-within .home-cat-marquee-track,
-.home-cat-marquee:active .home-cat-marquee-track { animation-play-state: paused; }
+.marquee { --marquee-gap: 12px; --marquee-cols: 2; container-type: inline-size; overflow: hidden; min-width: 0; }
+.marquee-track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: marquee-run var(--marquee-duration, 30s) linear infinite; }
+.marquee-item { display: flex; flex: none; width: calc((100cqw + var(--marquee-gap)) / var(--marquee-cols)); padding-right: var(--marquee-gap); }
+.marquee-item > * { flex: 1; min-width: 0; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track, .marquee:active .marquee-track { animation-play-state: paused; }
+@keyframes marquee-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  /* Không tự chạy: thành hàng cuộn ngang bằng tay, bỏ bản sao. */
+  .marquee { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .marquee-track { animation: none; }
+  .marquee-item { scroll-snap-align: start; }
+  .marquee-item.is-clone { display: none; }
+}
 /* Điện thoại: ảnh danh mục làm nền cả khối, phần trên để lộ ảnh, sản phẩm nằm (và chạy) phía trên ảnh. */
 @media (max-width: 767px) {
   .home-cat-row-body.has-backdrop { position: relative; isolation: isolate; overflow: hidden; padding: 120px 10px 12px; border-radius: 16px; }
@@ -1411,7 +1422,6 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   }
   .home-cat-row-body.has-backdrop .home-cat-tile:hover img { transform: none; }
 }
-@keyframes home-cat-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (min-width: 768px) {
   .home-cat-marquee { --marquee-gap: 16px; --marquee-cols: 4; }
   .home-cat-row { padding: 20px; }
@@ -1438,11 +1448,6 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-cat-tile img, .home-cat-fill, .home-cat-more { transition: none; }
   .home-cat-tile:hover img, .home-cat-fill:hover { transform: none; }
   .home-cat-fill svg, .home-cat-more svg { animation: none; }
-  /* Không tự chạy: thành hàng cuộn ngang bằng tay, bỏ bản sao. */
-  .home-cat-marquee { overflow-x: auto; scroll-snap-type: x mandatory; }
-  .home-cat-marquee-track { animation: none; }
-  .home-cat-marquee-item { scroll-snap-align: start; }
-  .home-cat-marquee-item.is-clone { display: none; }
 }
 
 /* ───────── Câu chuyện ẩm thực ───────── */
