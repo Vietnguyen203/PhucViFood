@@ -1,7 +1,8 @@
-import { Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ParamTypes } from '@phucvi/shared-library/api';
 import { Public, Roles } from '@phucvi/shared-library/auth';
 import type { Request, Response } from 'express';
+import { ImportImageDto } from './dto';
 import { UploadsService } from './uploads.service';
 
 /** ADMIN tải ảnh sản phẩm lên: thân yêu cầu là ảnh thô, header Content-Type là image/png, image/jpeg hoặc image/webp. */
@@ -13,6 +14,12 @@ export class ProductImagesController {
   @Post() @HttpCode(201) @ParamTypes(Object)
   upload(@Req() req: Request) {
     return this.uploads.save(req);
+  }
+
+  /** Server tự tải ảnh từ link ngoài về và lưu như ảnh tải lên (link ảnh Facebook, Google... hay hết hạn). */
+  @Post('import') @HttpCode(201) @ParamTypes(ImportImageDto)
+  import(@Body() dto: ImportImageDto) {
+    return this.uploads.importFromUrl(dto.url);
   }
 }
 

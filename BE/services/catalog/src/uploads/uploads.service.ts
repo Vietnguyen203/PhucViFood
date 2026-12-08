@@ -7,7 +7,8 @@ import { AppException } from '@phucvi/shared-library/api';
 import type { Request } from 'express';
 import type { Readable } from 'node:stream';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
-import { detectImageType, IMAGE_MIMES, MAX_IMAGE_BYTES, MIME_BY_EXT, UPLOAD_NAME_RE, UPLOAD_PUBLIC_PREFIX } from './image-files';
+import { detectImageType, IMAGE_MIMES, MAX_IMAGE_BYTES, MIME_BY_EXT, UPLOAD_NAME_RE, UPLOAD_PUBLIC_PREFIX, type ImageType } from './image-files';
+import { fetchRemoteImage, RemoteImageError } from './remote-image';
 
 /** Đọc thân yêu cầu tối đa `max` byte; vượt thì dừng đọc và báo lỗi (không nạp hết vào bộ nhớ). */
 async function readLimited(req: Readable, max: number): Promise<Buffer> {
@@ -47,6 +48,27 @@ export class UploadsService {
     if (!type || type.mime !== declared) {
       throw AppException.validation([{ field: 'body', messages: ['Tệp không phải ảnh hợp lệ (PNG, JPEG hoặc WebP)'] }]);
     }
+    return this.store(body, type);
+  }
+
+  /**
+   * Tải ảnh từ link ngoài (vd ảnh Facebook có hạn dùng) về lưu như ảnh tải lên; trả đường dẫn công khai mới.
+   * Loại ảnh xác định từ byte đầu, không tin header của nơi chứa ảnh.
+   */
+  async importFromUrl(url: string): Promise<{ url: string; size: number; contentType: string }> {
+    let body: Buffer;
+    try {
+      ({ body } = await fetchRemoteImage(url, { maxBytes: MAX_IMAGE_BYTES }));
+    } catch (e) {
+      if (e instanceof RemoteImageError) throw AppException.validation([{ field: 'url', messages: [e.message] }]);
+      throw e;
+    }
+    const type = detectImageType(body);
+    if (!type) throw AppException.validation([{ field: 'url', messages: ['Link không trỏ tới ảnh PNG, JPEG hoặc WebP'] }]);
+    return this.store(body, type);
+  }
+
+  private async store(body: Buffer, type: ImageType) {
     await this.dir();
     const name = `${randomUUID()}.${type.ext}`;
     await writeFile(join(this.config.uploadDir, name), body, { flag: 'wx' });

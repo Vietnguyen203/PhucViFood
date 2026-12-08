@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { describeError } from "../lib/api";
+import { importErrorText, importImage, isExternalImage } from "../lib/imageImport";
 import type { AspectKey } from "../lib/imageEdit";
 import { ACCEPTED_TYPES, fileProblem, prepareImage } from "../lib/imageUpload";
 import { useAdmin } from "./AdminContext";
@@ -55,7 +56,21 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
     }
   }
 
+  /** Ảnh đang là link ngoài: nhờ server tải về lưu trên hệ thống (tránh link hết hạn). */
+  async function importCurrent() {
+    setBusy(true); setProblem(null);
+    try {
+      onChange(await importImage(adm, value));
+      setAsLink(false);
+    } catch (e) {
+      setProblem(`Không tải được ảnh từ link: ${importErrorText(e)}. Có thể tải ảnh về máy rồi bấm "${value ? "Đổi ảnh" : "Chọn ảnh từ máy"}".`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const has = value.trim() !== "";
+  const external = has && isExternalImage(value);
   return (
     <div className={`ad-image-field${error ? " invalid" : ""}`}>
       <span className="ad-image-label">{label}</span>
@@ -70,9 +85,10 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
           <div className="ad-row-actions" style={{ justifyContent: "flex-start" }}>
             <button type="button" className="ad-btn" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Đang tải lên..." : has ? "Đổi ảnh" : "Chọn ảnh từ máy"}</button>
             {has && <button type="button" className="ad-btn" disabled={busy} onClick={() => void editCurrent()}>Chỉnh ảnh</button>}
+            {external && <button type="button" className="ad-btn" disabled={busy} onClick={() => void importCurrent()} title="Tải ảnh từ link về lưu trên hệ thống, tránh link hết hạn">Lưu ảnh về hệ thống</button>}
             {has && <button type="button" className="ad-btn" disabled={busy} onClick={() => onChange("")}>Gỡ ảnh</button>}
           </div>
-          <small className="ad-muted">{hint ?? "PNG, JPEG hoặc WebP. Ảnh lớn được tự thu nhỏ trước khi tải lên."}</small>
+          <small className="ad-muted">{hint ?? "PNG, JPEG hoặc WebP. Ảnh lớn được tự thu nhỏ trước khi tải lên."}{external ? " Ảnh này đang là link ngoài, có thể hết hạn: bấm \"Lưu ảnh về hệ thống\"." : ""}</small>
           <button type="button" className="ad-link" onClick={() => setAsLink((v) => !v)}>{asLink ? "Ẩn ô đường dẫn" : "Hoặc dán đường dẫn ảnh"}</button>
           {asLink && (
             <Field label="Đường dẫn ảnh" error={error}>
