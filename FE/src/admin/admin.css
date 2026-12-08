@@ -267,7 +267,6 @@
 .ad-sheet-page .ad-sheet { margin: 8px auto 0; }
 .ad-sheet-status { max-width: 820px; margin: 8px auto 14px; box-sizing: border-box; }
 /* Link về cửa hàng cuối menu (khu quản trị và khu CTV dùng chung khung AppShell). */
-.ad-nav-back { margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff1f; }
 /* Nhóm menu thả xuống (khu quản trị): tiêu đề nhóm là nút mở/đóng, mũi tên xoay theo trạng thái. */
 .ad-side .ad-nav-group h3 { margin: 6px 0 2px; }
 .ad-nav-group h3 button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }

@@ -1618,3 +1618,30 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-feature-thumbs { gap: 8px; margin-top: 14px; }
   .home-feature-thumbs button { width: 52px; height: 52px; }
 }
+
+/* Điện thoại: thẻ sản phẩm trong hàng danh mục gọn lại (ảnh vuông, tên tối đa 2 dòng, giá và nút giỏ chung một hàng) để khối không bị dài. */
+@media (max-width: 767px) {
+  .home-cat-row-body .home-product-card { padding: 6px 6px 8px; border-radius: 16px; }
+  .home-cat-row-body .home-product-image { aspect-ratio: 1; border-radius: 12px; }
+  .home-cat-row-body .home-product-info {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "unit unit" "price cart";
+    align-items: center; column-gap: 6px; padding: 8px 2px 0;
+  }
+  .home-cat-row-body .home-product-info h3 {
+    grid-area: name; min-height: calc(2 * 1.35em); margin: 0 0 2px; font-size: 13px; line-height: 1.35;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  }
+  .home-cat-row-body .home-product-info h3 .shop-card-link { padding: 0; margin: 0; display: inline; }
+  .home-cat-row-body .home-product-unit { grid-area: unit; font-size: 11.5px; }
+  .home-cat-row-body .home-price { grid-area: price; flex-wrap: wrap; gap: 0 5px; margin: 4px 0 0; min-width: 0; }
+  .home-cat-row-body .home-price strong { font-size: 14.5px; white-space: nowrap; }
+  .home-cat-row-body .home-price del { font-size: 11px; }
+  /* Nút giỏ chỉ còn icon tròn; chữ vẫn là tên của nút cho trình đọc màn hình (font-size 0 chỉ ẩn khỏi mắt). */
+  .home-cat-row-body .home-product-info > button {
+    grid-area: cart; width: 36px; height: 36px; margin: 4px 0 0; padding: 0; gap: 0; border-radius: 50%; font-size: 0;
+    background: var(--color-primary); border-color: var(--color-primary); color: #fff;
+  }
+  .home-cat-row-body .home-product-info > button svg { width: 17px; height: 17px; }
+  /* Hết hàng: ảnh đã có nhãn "Hết hàng", bỏ nút tròn rỗng. */
+  .home-cat-row-body .home-product-info > button:disabled { display: none; }
+}

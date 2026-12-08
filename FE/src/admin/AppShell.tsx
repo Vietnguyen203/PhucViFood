@@ -79,7 +79,6 @@ export function AppShell({ area, nav, rootPath, children, bell, collapsible = fa
               </div>
             );
           })}
-          <div className="ad-nav-back"><Link to="/">{icons ? label("/", "Về cửa hàng") : "← Về cửa hàng"}</Link></div>
         </nav>
         {session && (
           <div className="ad-user">

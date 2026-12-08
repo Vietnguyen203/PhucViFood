@@ -23,10 +23,10 @@ const NAV: NavGroup[] = [
   { group: "Tài khoản", items: [["/affiliate/account/profile", "Hồ sơ"]] },
 ];
 const PENDING_NAV: NavGroup[] = [{ group: "Tài khoản", items: [["/affiliate/account", "Hồ sơ"]] }];
-/** Icon từng mục: dùng khi menu thu gọn thành dải icon trên máy tính. "/" là link Về cửa hàng. */
+/** Icon từng mục: dùng khi menu thu gọn thành dải icon trên máy tính. */
 const ICONS: Record<string, AdIconName> = {
   "/affiliate/account": "dashboard", "/affiliate/account/links": "link", "/affiliate/account/orders": "bag", "/affiliate/account/customers": "users",
-  "/affiliate/account/commissions": "coins", "/affiliate/account/payouts": "wallet", "/affiliate/account/profile": "user", "/": "store",
+  "/affiliate/account/commissions": "coins", "/affiliate/account/payouts": "wallet", "/affiliate/account/profile": "user",
 };
 
 function Shell() {

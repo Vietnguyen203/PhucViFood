@@ -17,7 +17,7 @@ const NAV: NavGroup[] = [
   { group: "Hệ thống", items: [["/admin/accounts", "Tài khoản"], ["/admin/settings", "Cấu hình bán hàng"]] },
 ];
 
-/** Icon từng mục và từng nhóm (khoá `group:<tên nhóm>`): dùng khi menu thu gọn thành dải icon trên máy tính. "/" là link Về cửa hàng. */
+/** Icon từng mục và từng nhóm (khoá `group:<tên nhóm>`): dùng khi menu thu gọn thành dải icon trên máy tính. */
 const ICONS: Record<string, AdIconName> = {
   "group:Tổng quan": "dashboard", "/admin": "dashboard", "/admin/reports": "chart",
   "group:Bán hàng": "bag", "/admin/orders": "bag", "/admin/vouchers": "ticket", "/admin/bank-transactions": "bank", "/admin/care-queue": "headset", "/admin/consultations": "phoneIn", "/admin/customers": "users",
@@ -26,7 +26,6 @@ const ICONS: Record<string, AdIconName> = {
   "/admin/brand-story": "book", "/admin/side-rails": "columns", "/admin/creators": "star", "/admin/videos": "video",
   "group:Cộng tác viên": "users", "/admin/affiliates": "users", "/admin/commissions": "coins", "/admin/payout-requests": "inbox", "/admin/payouts": "wallet", "/admin/adjustments": "minus",
   "group:Hệ thống": "gear", "/admin/accounts": "userCog", "/admin/settings": "gear",
-  "/": "store",
 };
 
 function Shell() {
