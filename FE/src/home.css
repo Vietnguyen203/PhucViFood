@@ -1337,36 +1337,84 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 }
 
 /* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm mỗi hàng ───────── */
-.home-cat-rows { display: grid; gap: 34px; }
-.home-cat-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.home-cat-row-head h3 { margin: 0; font: 700 22px/1.25 "Be Vietnam Pro", sans-serif; color: var(--color-primary-dark); }
+/* Nền kem đậm hơn các khối khác và mỗi hàng là một khung màu thương hiệu nhạt để khu sản phẩm nổi bật trên trang. */
+#best-sellers:has(.home-cat-rows) { background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--color-primary) 5%, var(--color-bg)) 100%); }
+.home-cat-rows { display: grid; gap: 28px; }
+.home-cat-row {
+  padding: 14px; border-radius: 22px;
+  background: color-mix(in srgb, var(--color-primary) 6%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, #fff);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--color-primary-dark) 8%, transparent);
+}
+.home-cat-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 2px 14px; }
+.home-cat-row-head h3 {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  font: 800 22px/1.25 "Be Vietnam Pro", sans-serif; color: var(--color-primary-dark);
+}
+.home-cat-row-head h3::before { content: ""; width: 6px; height: 26px; border-radius: 3px; background: var(--color-primary); flex: none; }
 .home-cat-row-head h3 a { color: inherit; }
 .home-cat-row-head h3 a:hover { color: var(--color-primary); }
 .home-cat-more {
   display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 6px 0 14px;
-  border-radius: 999px; border: 1.5px solid var(--color-primary); color: var(--color-primary); font-size: 13.5px; font-weight: 700;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 13.5px; font-weight: 700;
+  transition: background-color 0.2s ease;
 }
-.home-cat-more svg { width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--color-primary); color: #fff; }
-.home-cat-more:hover { background: var(--color-primary); color: #fff; }
+.home-cat-more svg { width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: #fff; color: var(--color-primary); }
+.home-cat-more:hover { background: var(--color-primary-dark); }
 .home-cat-row-body { display: grid; gap: 12px; }
 .home-cat-tile {
-  position: relative; display: flex; align-items: flex-end; min-height: 96px; overflow: hidden; border-radius: 16px; padding: 16px;
+  position: relative; display: flex; align-items: flex-end; min-height: 110px; overflow: hidden; border-radius: 16px;
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: #fff;
 }
-.home-cat-tile span { font: 700 22px/1.2 "Be Vietnam Pro", sans-serif; }
-.home-cat-tile.has-image { padding: 0; aspect-ratio: 16 / 7; min-height: 0; background: var(--color-bg); }
-.home-cat-tile img { width: 100%; height: 100%; object-fit: cover; }
-.home-cat-products { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
-/* Điện thoại: danh mục chưa có ảnh thì bỏ ô màu (tên đã có ở tiêu đề hàng) cho đỡ dài. */
-@media (max-width: 767px) { .home-cat-tile:not(.has-image) { display: none; } }
+.home-cat-tile.has-image { aspect-ratio: 16 / 7; min-height: 0; }
+.home-cat-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.home-cat-tile:hover img { transform: scale(1.04); }
+.home-cat-tile.has-image::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--color-primary-dark) 85%, transparent) 100%);
+}
+.home-cat-tile-text { position: relative; z-index: 1; display: grid; gap: 6px; padding: 16px; }
+.home-cat-tile-text b { font: 800 22px/1.2 "Be Vietnam Pro", sans-serif; }
+.home-cat-tile-text small {
+  display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 5px 11px; border-radius: 999px;
+  background: #fff; color: var(--color-primary); font-size: 12.5px; font-weight: 700;
+}
+.home-cat-products { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.home-cat-fill {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 140px; padding: 16px;
+  border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--color-primary) 45%, #fff); background: #fff;
+  color: var(--color-primary); font-size: 14px; font-weight: 700; text-align: center; transition: background-color 0.2s ease;
+}
+.home-cat-fill svg { width: 44px; height: 44px; padding: 11px; border-radius: 50%; background: var(--color-primary); color: #fff; }
+.home-cat-fill-text { display: grid; gap: 4px; }
+.home-cat-fill-text b { color: var(--color-primary-dark); font-size: 15px; }
+.home-cat-fill-text small { color: var(--color-muted); font-size: 12.5px; font-weight: 500; }
+.home-cat-fill:hover { background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
+.home-cat-fill:focus-visible, .home-cat-row-head h3 a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 @media (min-width: 768px) {
+  .home-cat-row { padding: 20px; }
   .home-cat-products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .home-cat-row-head h3 { font-size: 24px; }
+  /* Ô "Xem trang" lấp hết chỗ trống còn lại của hàng 4 cột. */
+  .home-cat-fill {
+    grid-column: span var(--fill-span, 1); flex-direction: row; justify-content: flex-start; gap: 18px; padding: 24px 28px; text-align: left;
+    border-style: solid; border-color: color-mix(in srgb, var(--color-primary) 16%, #fff);
+    /* Ảnh món ăn của thương hiệu bên phải, mờ dần sang chữ bên trái. */
+    background:
+      linear-gradient(90deg, #fff 0%, #fff 30%, color-mix(in srgb, #fff 20%, transparent) 75%),
+      url(/images/brand-story-bg.webp) right center / cover no-repeat, #fff;
+  }
+  .home-cat-fill-text b { font-size: 20px; }
+  .home-cat-fill-text small { font-size: 14px; }
 }
 @media (min-width: 1100px) {
-  .home-cat-row-body { grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+  .home-cat-row-body { grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: stretch; }
   .home-cat-tile, .home-cat-tile.has-image { aspect-ratio: auto; min-height: 100%; }
-  .home-cat-tile span { font-size: 26px; }
+  .home-cat-tile-text b { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-cat-tile img, .home-cat-fill, .home-cat-more { transition: none; }
+  .home-cat-tile:hover img { transform: none; }
 }
 
 /* ───────── Câu chuyện ẩm thực ───────── */

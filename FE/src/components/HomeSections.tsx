@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { describeError } from "../lib/api";
@@ -109,11 +109,26 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
         )}
       </div>
       <div className="home-cat-row-body">
+        {/* Ô ảnh danh mục: tên và nút nằm trên ảnh (nền tối dần) để ô có vai trò rõ như banner của hàng. */}
         <Link className={`home-cat-tile${category.imageUrl ? " has-image" : ""}`} to={to} tabIndex={-1} aria-hidden="true">
-          {category.imageUrl ? <img src={category.imageUrl} alt="" loading="lazy" /> : <span>{category.name}</span>}
+          {category.imageUrl && <img src={category.imageUrl} alt="" loading="lazy" />}
+          <span className="home-cat-tile-text">
+            <b>{category.name}</b>
+            <small>Xem tất cả <HomeIcon name="arrow" size={14} /></small>
+          </span>
         </Link>
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
+          {/* Hàng chưa đủ 4 sản phẩm: ô kế tiếp dẫn sang trang danh mục (lọc giá, sắp xếp) để hàng không bị trống. */}
+          {items.length < ROW_SIZE && (
+            <Link className="home-cat-fill" to={to} style={{ "--fill-span": ROW_SIZE - items.length } as CSSProperties}>
+              <span className="home-cat-fill-text">
+                <b>Khám phá {category.name}</b>
+                <small>Lọc theo giá, sắp xếp theo nhu cầu</small>
+              </span>
+              <HomeIcon name="arrow" size={22} />
+            </Link>
+          )}
         </div>
       </div>
     </section>
