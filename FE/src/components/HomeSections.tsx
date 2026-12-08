@@ -206,8 +206,8 @@ export function FoodStorySection() {
 
 /* ───────── Set quà & combo ───────── */
 
-/** Số thẻ combo ở trang chủ; nhiều hơn thì có ô "Xem thêm" sang trang danh sách combo. */
-const COMBO_LIMIT = 4;
+/** Số thẻ combo thấy cùng lúc theo cỡ màn hình (khớp home.css); nhiều combo hơn thì chạy băng chuyền. */
+const COMBO_COLS = { wide: 5, medium: 4, mobile: 2 } as const;
 
 function ComboCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -235,24 +235,30 @@ function ComboCard({ product }: { product: Product }) {
   );
 }
 
-/** Combo / set quà admin tạo (đánh dấu "combo" ở trang Sản phẩm). Chưa có combo nào thì ẩn khối. */
+/**
+ * Combo / set quà admin tạo (nút "Tạo combo / set quà" ở trang Sản phẩm). Tối đa 5 thẻ một hàng trên máy tính
+ * (4 trên máy tính bảng, 2 trên điện thoại); nhiều hơn thì thành băng chuyền chạy qua hết (tối đa MARQUEE_LIMIT).
+ * Chưa có combo nào thì ẩn khối.
+ */
 export function GiftComboSection() {
-  const { data, error } = useAsync((signal) => fetchProducts({ combo: true, pageSize: COMBO_LIMIT }, signal), [], LIVE);
+  const { data, error } = useAsync((signal) => fetchProducts({ combo: true, pageSize: MARQUEE_LIMIT }, signal), [], LIVE);
+  const wide = useMediaQuery("(min-width: 1100px)");
+  const mobile = useMediaQuery(MOBILE_ROW_QUERY);
   if (error || !data || data.items.length === 0) return null;
-  const more = data.pagination.total > COMBO_LIMIT;
+  const cols = wide ? COMBO_COLS.wide : mobile ? COMBO_COLS.mobile : COMBO_COLS.medium;
+  const total = data.pagination.total;
   return (
     <section className="home-products-wrap" id="combos" aria-labelledby="combos-title">
       <div className="home-section">
         <SectionHeading eyebrow="Quà tặng" title="Set quà & combo" id="combos-title" />
-        <div className={`home-combo-grid${more ? " has-more" : ""}`}>
-          {data.items.map((p) => <ComboCard product={p} key={p.id} />)}
-          {more && (
-            <Link className="home-combo-more" to="/search?loai=combo">
-              <span>Xem thêm {data.pagination.total - COMBO_LIMIT} set quà khác</span>
-              <HomeIcon name="arrow" size={20} />
-            </Link>
-          )}
-        </div>
+        {data.items.length > cols
+          ? <Marquee className="home-combo-marquee" items={data.items} getKey={(p) => p.id} render={(p) => <ComboCard product={p} />} label="Set quà và combo" />
+          : <div className="home-combo-grid">{data.items.map((p) => <ComboCard product={p} key={p.id} />)}</div>}
+        {total > cols && (
+          <div className="home-combo-all">
+            <Link className="home-btn" to="/search?loai=combo">Xem tất cả {total} set quà <HomeIcon name="arrow" size={15} /></Link>
+          </div>
+        )}
       </div>
     </section>
   );
