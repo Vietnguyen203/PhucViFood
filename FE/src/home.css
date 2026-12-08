@@ -1590,13 +1590,16 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-combo-body .home-price { flex-wrap: wrap; row-gap: 0; }
 
 /* ───────── Điện thoại: vùng bấm tối thiểu ~40px cho các nút, link nhỏ ───────── */
-@media (min-width: 600px) and (max-width: 899px) { .home-trust ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* Điện thoại: mỗi ô icon ở trên, chữ căn giữa bên dưới để tiêu đề nằm gọn một dòng. */
-@media (max-width: 599px) {
-  .home-trust a { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 6px; text-align: center; }
-  .home-trust-text { align-items: center; max-width: 100%; }
-  .home-trust-text b, .home-trust-text small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .home-trust-text small { font-size: 11.5px; }
+@media (min-width: 768px) and (max-width: 899px) { .home-trust ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Điện thoại: chỉ còn 4 icon trên một hàng; chữ ẩn khỏi mắt nhưng vẫn là tên link cho trình đọc màn hình (và hiện khi rê chuột qua title). */
+@media (max-width: 767px) {
+  .home-trust ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-trust a { justify-content: center; padding: 8px 4px; }
+  .home-trust-icon { width: 44px; height: 44px; }
+  .home-trust-text {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
 }
 @media (max-width: 767px) {
   .home-product-image > button { width: 40px; height: 40px; right: 6px; top: 6px; }

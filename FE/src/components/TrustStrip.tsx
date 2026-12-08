@@ -14,7 +14,7 @@ export const PLEDGES: Pledge[] = [
   { icon: "phone", title: `Hotline ${HOTLINE.display}`, detail: "Tư vấn và đặt hàng", to: HOTLINE.tel, external: true },
 ];
 
-/** Dải cam kết dưới banner trang chủ: giao hàng, thanh toán, đổi trả, hotline; bấm vào xem chính sách. */
+/** Dải cam kết dưới banner trang chủ: giao hàng, thanh toán, đổi trả, hotline; bấm vào xem chính sách. Điện thoại chỉ hiện icon. */
 export function TrustStrip() {
   return (
     <section className="home-trust" aria-label="Cam kết của Phúc Vị">
@@ -26,7 +26,8 @@ export function TrustStrip() {
               <span className="home-trust-text"><b>{p.title}</b><small>{p.detail}</small></span>
             </>
           );
-          return <li key={p.title}>{p.external ? <a href={p.to}>{body}</a> : <Link to={p.to}>{body}</Link>}</li>;
+          const tip = `${p.title}: ${p.detail}`; // điện thoại chỉ hiện icon, title cho biết ô đó là gì
+          return <li key={p.title}>{p.external ? <a href={p.to} title={tip}>{body}</a> : <Link to={p.to} title={tip}>{body}</Link>}</li>;
         })}
       </ul>
     </section>
