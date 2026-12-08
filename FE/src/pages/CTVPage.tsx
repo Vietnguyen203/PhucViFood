@@ -10,6 +10,7 @@ import { fetchProducts } from "../lib/catalog";
 import { formatVnd } from "../lib/money";
 import type { Product } from "../lib/types";
 import { LIVE, useAsync } from "../lib/useAsync";
+import { SwipeRow } from "../components/SwipeRow";
 
 type IconName =
   | "menu"
@@ -170,35 +171,6 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
-
-const testimonials = [
-  {
-    name: "Linh Nguyễn",
-    role: "CTV từ tháng 8/2024",
-    earning: "4.200.000₫",
-    quote:
-      "Mình chỉ chia sẻ món ngon vào group bạn bè. Không cần ôm hàng mà mỗi tuần vẫn có thêm thu nhập.",
-    image:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=85",
-  },
-  {
-    name: "Minh Anh",
-    role: "Food creator",
-    earning: "8.650.000₫",
-    quote:
-      "Link sản phẩm dễ tạo, dashboard rất rõ. Video nào lên xu hướng là mình theo dõi đơn được ngay.",
-    image:
-      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=300&q=85",
-  },
-  {
-    name: "Hoàng Nam",
-    role: "CTV từ tháng 1/2025",
-    earning: "3.780.000₫",
-    quote: "Phúc Vị có sẵn nội dung và ảnh đẹp nên mình bắt đầu rất nhanh. Tiền về đều mỗi tuần.",
-    image:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85",
-  },
-];
 
 const faqs = [
   {
@@ -524,13 +496,13 @@ function Products() {
           title="Món ngon dễ bán, hoa hồng rõ ràng"
           description="Mỗi sản phẩm đều có nội dung và hình ảnh sẵn để bạn bắt đầu chia sẻ nhanh hơn."
         />
-        <div className="product-grid">
+        <SwipeRow className="product-grid" label="Chọn sản phẩm">
           {loading && !data && <p>Đang tải sản phẩm...</p>}
           {!!error && <p>Không tải được danh sách sản phẩm, vui lòng thử lại sau.</p>}
           {data?.items.map((product) => (
             <ProductCard product={product} code={code} key={product.id} />
           ))}
-        </div>
+        </SwipeRow>
         <a className="inline-link" href="/#best-sellers">
           Xem tất cả sản phẩm <Icon name="arrow" size={17} />
         </a>
@@ -707,38 +679,6 @@ function Tiers() {
   );
 }
 
-function Testimonials() {
-  return (
-    <section className="section testimonials-section">
-      <SectionHeading
-        eyebrow="Cộng đồng Phúc Vị"
-        title="Thu nhập thật từ những chia sẻ thật"
-        description="Mỗi đối tác có một cách riêng để biến sự yêu thích món ngon thành nguồn thu nhập linh hoạt."
-      />
-      <div className="testimonial-grid">
-        {testimonials.map((item) => (
-          <article className="testimonial-card" key={item.name}>
-            <div className="quote-mark">“</div>
-            <p>{item.quote}</p>
-            <div className="testimonial-earning">
-              <span>Tháng này nhận</span>
-              <strong>{item.earning}</strong>
-            </div>
-            <div className="person">
-              <img src={item.image} alt={item.name} />
-              <div>
-                <strong>{item.name}</strong>
-                <span>{item.role}</span>
-              </div>
-              <div className="stars">★★★★★</div>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function FAQ() {
   const [open, setOpen] = useState(0);
   return (
@@ -851,7 +791,6 @@ export default function App() {
         <Products />
         <DashboardPreview />
         <Tiers />
-        <Testimonials />
         <FAQ />
         <FinalCTA />
       </main>

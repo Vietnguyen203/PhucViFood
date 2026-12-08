@@ -1116,81 +1116,6 @@ img {
   background: var(--color-primary);
   color: #fff;
 }
-.testimonial-grid {
-  display: grid;
-  gap: 14px;
-}
-.testimonial-card {
-  position: relative;
-  padding: 25px;
-  border: 1px solid #ede2d9;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-primary-dark) 4.3%, transparent);
-}
-.quote-mark {
-  position: absolute;
-  right: 18px;
-  top: 12px;
-  color: color-mix(in srgb, var(--color-accent) 20.8%, transparent);
-  font: 700 70px/1 "Be Vietnam Pro";
-}
-.testimonial-card > p {
-  min-height: 80px;
-  position: relative;
-  margin: 0;
-  color: #705b58;
-  font-size: 14px;
-  line-height: 1.8;
-}
-.testimonial-earning {
-  margin: 17px 0;
-  padding: 11px 13px;
-  border-radius: 10px;
-  background: #fff7df;
-}
-.testimonial-earning span,
-.testimonial-earning strong {
-  display: block;
-}
-.testimonial-earning span {
-  color: #8f7553;
-  font-size: 12px;
-}
-.testimonial-earning strong {
-  margin-top: 3px;
-  color: #8b5b0b;
-  font-size: 16px;
-}
-.person {
-  display: grid;
-  grid-template-columns: 42px 1fr auto;
-  align-items: center;
-  gap: 10px;
-}
-.person img {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.person strong,
-.person span {
-  display: block;
-}
-.person strong {
-  font-size: 14px;
-}
-.person span {
-  margin-top: 3px;
-  color: var(--color-muted);
-  font-size: 12px;
-}
-.stars {
-  color: var(--color-accent);
-  font-size: 13px;
-  letter-spacing: 1px;
-}
 .faq-section {
   display: grid;
   gap: 38px;
@@ -1430,8 +1355,7 @@ footer {
   .section {
     padding: 90px 30px;
   }
-  .steps-grid,
-  .testimonial-grid {
+  .steps-grid {
     grid-template-columns: repeat(3, 1fr);
   }
   .product-grid {
@@ -1689,7 +1613,8 @@ footer {
 
 /* ───────── Trang CTV trên điện thoại: gọn, ít cuộn ─────────
    Tiêu đề nhỏ lại, bỏ hai khung minh họa (điện thoại, bảng thu nhập) vì chữ bên trong quá nhỏ để đọc,
-   sản phẩm và cảm nhận vuốt ngang thay vì xếp chồng, các bước thành một hàng icon. */
+   sản phẩm vuốt ngang thay vì xếp chồng, các bước thành một hàng icon. */
+.swipe-dots { display: none; }
 @media (max-width: 767px) {
   .ctv-landing .hero { padding: 28px 16px 36px; }
   .ctv-landing .hero h1 { margin: 14px 0 12px; font-size: clamp(26px, 8vw, 32px); line-height: 1.15; }
@@ -1711,18 +1636,24 @@ footer {
   .ctv-landing .step-card p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ctv-landing .step-number { display: none; }
 
-  /* Sản phẩm, cảm nhận: hàng vuốt ngang, thẻ kế tiếp ló ra để biết còn nữa. */
-  .ctv-landing .product-grid, .ctv-landing .testimonial-grid {
+  /* Sản phẩm: hàng vuốt ngang, thẻ kế tiếp ló ra để biết còn nữa. */
+  .ctv-landing .product-grid {
     display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
     margin: 0 -16px; padding: 4px 16px 14px; scroll-padding-inline: 16px; scrollbar-width: none;
   }
-  .ctv-landing .product-grid::-webkit-scrollbar, .ctv-landing .testimonial-grid::-webkit-scrollbar { display: none; }
+  .ctv-landing .product-grid::-webkit-scrollbar { display: none; }
   .ctv-landing .product-card { flex: 0 0 72%; scroll-snap-align: start; }
   .ctv-landing .product-image { height: 180px; }
   .ctv-landing .product-content { padding: 12px; }
   .ctv-landing .product-content h3 { min-height: 0; font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .ctv-landing .testimonial-card { flex: 0 0 85%; scroll-snap-align: start; padding: 20px; }
-  .ctv-landing .testimonial-card > p { min-height: 0; }
+  /* Kéo bằng chuột trên hàng vuốt ngang; trong lúc kéo bỏ hút thẻ và không bôi đen chữ. */
+  .ctv-landing .swipe-row { cursor: grab; }
+  .ctv-landing .swipe-row.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+  .ctv-landing .swipe-dots { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+  .ctv-landing .swipe-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  .ctv-landing .swipe-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 22%, transparent); transition: width 0.2s, background 0.2s; }
+  .ctv-landing .swipe-dots button.is-active::before { width: 20px; background: var(--color-primary); }
+  .ctv-landing .swipe-dots button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; border-radius: 6px; }
 
   .ctv-landing .dashboard-section { gap: 0; padding: 44px 16px; }
   .ctv-landing .dashboard-intro ul { margin: 16px 0 22px; }
