@@ -583,8 +583,8 @@ main:focus { outline: none; }
 .shop-info-row.has-both .shop-videos h2 { padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
 @media (min-width: 1024px) {
   .shop-info-row.has-both { grid-template-columns: minmax(0, 1fr) 400px; align-items: stretch; }
+  .shop-info-row.has-both .reels-wrap { max-width: none; }
   .shop-info-row.has-both .reels-row > li { width: calc((100% - 12px) / 2); }
-  .shop-info-row.has-both .marquee.reels-marquee { --marquee-cols: 2; --marquee-gap: 12px; max-width: none; }
 }
 @media (max-width: 767px) {
   .shop-info-row { margin-top: 24px; gap: 20px; }

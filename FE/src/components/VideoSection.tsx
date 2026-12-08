@@ -1,29 +1,48 @@
 import { SectionHeading } from "./SectionHeading";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchVideos, previewEmbed, resolveVideo, videoThumb, type PublicVideo } from "../lib/video";
 import { LIVE, useAsync } from "../lib/useAsync";
-import { Marquee } from "./Marquee";
 import { ReelViewer } from "./ReelViewer";
-import { useMediaQuery } from "./useMediaQuery";
 
-/** Điện thoại (khớp mốc 760px của hàng video trong home.css): video chạy băng chuyền khi có hơn 2 video. */
-const MOBILE_QUERY = "(max-width: 760px)";
-const MOBILE_RUN_FROM = 3;
-/** Màn rộng: hiện 4 ô video; nhiều hơn 4 thì tự chạy băng chuyền. */
-const DESKTOP_SLOTS = 4;
+/** Sai số (px) khi so vị trí cuộn với hai đầu hàng. */
+const EDGE = 4;
 
 /**
- * Dãy thẻ video dọc 9:16 kiểu Reels (dùng ở trang chủ và trang sản phẩm); bấm một thẻ thì mở trình xem toàn màn hình
- * và lướt sang video khác. Ảnh bìa: ảnh admin đặt, ảnh YouTube, khung đầu của tệp video, hoặc khung xem trước
- * (Facebook, TikTok, Vimeo, tắt tự phát).
- * Băng chuyền tự chạy: điện thoại từ 3 video, màn rộng khi nhiều hơn 4 video (thấy 4 ô một lúc).
- * Rê chuột, chạm hoặc focus thì dừng; máy bật giảm chuyển động thì thành hàng cuộn tay.
+ * Dãy thẻ video dọc 9:16 kiểu Reels (dùng ở trang chủ và trang sản phẩm): không tự chạy, người xem tự chuyển bằng nút ‹ ›
+ * (hiện khi còn video khuất, mờ ở đầu/cuối hàng), vuốt hoặc cuộn ngang; mỗi lần bấm chuyển một trang thẻ.
+ * Bấm một thẻ thì mở trình xem toàn màn hình và lướt sang video khác. Ảnh bìa: ảnh admin đặt, ảnh YouTube,
+ * khung đầu của tệp video, hoặc khung xem trước (Facebook, TikTok, Vimeo, tắt tự phát).
  */
-export function VideoReels({ videos, label, slots = DESKTOP_SLOTS }: { videos: PublicVideo[]; label: string; /** Số ô thấy cùng lúc ở màn rộng (cột hẹp cạnh mô tả dùng 2). */ slots?: number }) {
+export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: string }) {
   const [open, setOpen] = useState<number | null>(null);
-  const mobile = useMediaQuery(MOBILE_QUERY);
+  const row = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
   const items = videos.filter((v) => resolveVideo(v.videoUrl));
+
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft <= EDGE;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - EDGE;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }, []);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => { el.removeEventListener("scroll", measure); ro?.disconnect(); };
+  }, [measure, items.length]);
+
   if (items.length === 0) return null;
+  const scroll = (dir: -1 | 1) => {
+    const el = row.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+  };
   const card = (v: (typeof items)[number], i: number) => {
     const src = resolveVideo(v.videoUrl)!;
     const thumb = videoThumb(v.videoUrl, v.thumbnailUrl);
@@ -38,19 +57,17 @@ export function VideoReels({ videos, label, slots = DESKTOP_SLOTS }: { videos: P
       </button>
     );
   };
-  const running = items.length >= (mobile ? MOBILE_RUN_FROM : slots + 1);
+  const scrollable = !(edges.start && edges.end);
 
   return (
     <>
-      {running ? (
-        <Marquee as="ul" className="reels-marquee" items={items} getKey={(v) => v.id} render={card} label={label} />
-      ) : (
       <div className="reels-wrap">
-        <ul className="reels-row" aria-label={label}>
+        {scrollable && <button type="button" className="reels-arrow prev" onClick={() => scroll(-1)} disabled={edges.start} aria-label="Xem video trước">‹</button>}
+        <ul className="reels-row" ref={row} aria-label={label}>
           {items.map((v, i) => <li key={v.id}>{card(v, i)}</li>)}
         </ul>
+        {scrollable && <button type="button" className="reels-arrow next" onClick={() => scroll(1)} disabled={edges.end} aria-label="Xem video sau">›</button>}
       </div>
-      )}
       {open !== null && <ReelViewer items={items} start={open} onClose={() => setOpen(null)} />}
     </>
   );

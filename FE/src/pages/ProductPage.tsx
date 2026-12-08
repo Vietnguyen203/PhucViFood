@@ -256,7 +256,7 @@ export default function ProductPage() {
               {videos.length > 0 && (
                 <section className="shop-videos" aria-labelledby="product-videos-title">
                   <h2 id="product-videos-title">Video về sản phẩm</h2>
-                  <VideoReels videos={videos} label="Video về sản phẩm" slots={descBlocks.length > 0 ? 2 : undefined} />
+                  <VideoReels videos={videos} label="Video về sản phẩm" />
                 </section>
               )}
             </div>
