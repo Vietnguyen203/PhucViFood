@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendImages, moveItem, productImages, wrapIndex } from './productGallery';
+import { appendImages, galleryProblem, imageUrlProblem, moveItem, productImages, wrapIndex } from './productGallery';
 
 describe('productImages', () => {
   it('ảnh chính trước, bỏ rỗng và trùng', () => {
@@ -33,5 +33,24 @@ describe('wrapIndex', () => {
     expect(wrapIndex(3, 3)).toBe(0);
     expect(wrapIndex(-1, 3)).toBe(2);
     expect(wrapIndex(0, 0)).toBe(0);
+  });
+});
+
+describe('imageUrlProblem / galleryProblem', () => {
+  const up = '/api/public/uploads/0193a2b4-0000-7000-8000-000000000000.webp';
+  it('nhận ảnh đã tải lên và link http(s) có tên miền', () => {
+    expect(imageUrlProblem(up)).toBeNull();
+    expect(imageUrlProblem('https://cdn.example.com/a.jpg?x=1')).toBeNull();
+  });
+  it('từ chối link quá 500 ký tự, giao thức lạ, đường dẫn nội bộ sai, không có tên miền', () => {
+    expect(imageUrlProblem('https://cdn.example.com/' + 'a'.repeat(500))).toMatch(/tối đa 500/);
+    expect(imageUrlProblem('javascript:alert(1)')).toMatch(/http/);
+    expect(imageUrlProblem('/images/a.png')).toMatch(/tải lên/);
+    expect(imageUrlProblem('http://localhost/a.png')).toMatch(/hợp lệ/);
+    expect(imageUrlProblem('anh.jpg')).toMatch(/hợp lệ/);
+  });
+  it('báo đúng số thứ tự ảnh phụ sai đầu tiên', () => {
+    expect(galleryProblem([up, 'https://cdn.example.com/b.jpg'])).toBeNull();
+    expect(galleryProblem([up, up.replace('.webp', '.gif'), 'x'])).toMatch(/^Ảnh phụ thứ 2:/);
   });
 });

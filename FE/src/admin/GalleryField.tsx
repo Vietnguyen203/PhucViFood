@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { describeError } from "../lib/api";
 import { ACCEPTED_TYPES, fileProblem, prepareImage } from "../lib/imageUpload";
-import { GALLERY_MAX, appendImages, moveItem } from "../lib/productGallery";
+import { GALLERY_MAX, appendImages, imageUrlProblem, moveItem } from "../lib/productGallery";
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { Field } from "./ui";
@@ -43,7 +43,8 @@ export function GalleryField({ value, onChange, error }: { value: string[]; onCh
 
   function addLink() {
     const u = link.trim();
-    if (!/^https?:\/\//i.test(u)) { setProblem("Đường dẫn ảnh phải bắt đầu bằng http:// hoặc https://"); return; }
+    const bad = imageUrlProblem(u);
+    if (bad) { setProblem(`Không thêm được: ${bad}.`); return; }
     onChange(appendImages(value, [u]));
     setLink(""); setProblem(null);
   }
@@ -55,7 +56,7 @@ export function GalleryField({ value, onChange, error }: { value: string[]; onCh
         {value.length > 0 && (
           <ol className="ad-gallery-list">
             {value.map((u, i) => (
-              <li key={u}>
+              <li key={u} className={imageUrlProblem(u) ? "invalid" : undefined} title={imageUrlProblem(u) ?? undefined}>
                 <img src={u} alt={`Ảnh phụ ${i + 1}`} />
                 <div className="ad-gallery-tools">
                   <button type="button" className="ad-icon-btn" aria-label={`Đưa ảnh ${i + 1} sang trái`} title="Sang trái" disabled={i === 0 || !!busy} onClick={() => onChange(moveItem(value, i, -1))}>←</button>
@@ -73,7 +74,7 @@ export function GalleryField({ value, onChange, error }: { value: string[]; onCh
           </div>
           <small className="ad-muted">Chọn được nhiều ảnh một lần, tối đa {GALLERY_MAX} ảnh phụ. Khách thấy ảnh chính trước, rồi tới các ảnh này theo thứ tự.</small>
           {!full && (
-            <Field label="Hoặc dán đường dẫn ảnh" error={error}>
+            <Field label="Hoặc dán đường dẫn ảnh">
               <div className="ad-gallery-link">
                 <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://..." onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } }} />
                 <button type="button" className="ad-btn" disabled={!link.trim() || !!busy} onClick={addLink}>Thêm</button>
@@ -83,7 +84,8 @@ export function GalleryField({ value, onChange, error }: { value: string[]; onCh
         </div>
       </div>
       {busy && <p className="ad-muted" role="status">{busy}</p>}
-      {(problem || (error && full)) && <p className="ad-error" role="alert">{problem ?? error}</p>}
+      {/* Lỗi khi lưu (vd một ảnh phụ sai) hiện ở cuối ô, không gắn vào ô dán link để khỏi tưởng link đang gõ bị sai. */}
+      {(problem || error) && <p className="ad-error" role="alert">{problem ?? error}</p>}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { COMBO_MAX_ITEMS, comboDraftProblem, comboRetailTotal, comboSummary, tog
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { GalleryField } from "./GalleryField";
+import { galleryProblem } from "../lib/productGallery";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
 import { productColumns } from "../lib/admin/exportColumns";
@@ -102,6 +103,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
         if (problem) throw new ApiError(400, "VALIDATION_FAILED", problem, [{ field: "originalPrice", messages: [problem] }]); // hiện ngay dưới ô Giảm giá
         const comboProblem = f.isCombo ? comboDraftProblem(f.comboLines) : null;
         if (comboProblem) throw new ApiError(400, "VALIDATION_FAILED", comboProblem, [{ field: "comboItems", messages: [comboProblem] }]);
+        const gallery = galleryProblem(f.galleryUrls);
+        if (gallery) throw new ApiError(400, "VALIDATION_FAILED", gallery, [{ field: "galleryUrls", messages: [gallery] }]);
         const pct = parsePercent(f.discount);
         // Không đổi giá bán và % giảm thì giữ nguyên giá gốc đã lưu (tránh lệch do làm tròn); ngược lại tính lại từ % giảm.
         const untouched = !!product && f.price === toForm(product).price && f.discount === toForm(product).discount;

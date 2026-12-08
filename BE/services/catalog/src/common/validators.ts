@@ -19,7 +19,8 @@ export const IsImageRef = (options?: ValidationOptions) => (object: object, prop
     name: 'isImageRef', target: object.constructor, propertyName, options,
     validator: {
       validate: (v: unknown) => typeof v === 'string' && v.length <= 500 && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] })),
-      defaultMessage: () => 'imageUrl phải là link http(s) hoặc ảnh đã tải lên',
+      // Ghi đúng tên trường (imageUrl, galleryUrls...) và nói rõ giới hạn độ dài.
+      defaultMessage: (args) => `${args?.property ?? 'imageUrl'} phải là link http(s) (tối đa 500 ký tự) hoặc ảnh đã tải lên`,
     },
   });
 };
