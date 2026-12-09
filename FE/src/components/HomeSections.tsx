@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { plainDescription } from "../lib/productDescription";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
@@ -6,6 +6,7 @@ import { describeError } from "../lib/api";
 import { fetchCategories, fetchProducts } from "../lib/catalog";
 import { comboSummary } from "../lib/combo";
 import { phoneError, sendConsultation } from "../lib/consultation";
+import { CAROUSEL_AUTO_MS, swipeStep, wrapIndex } from "../lib/carousel";
 import { excerpt } from "../lib/homeSections";
 import { hasOptions, hasPriceRange } from "../lib/variants";
 import { formatDiscount, formatVnd } from "../lib/money";
@@ -23,28 +24,29 @@ import { useMediaQuery } from "./useMediaQuery";
 
 const productPath = (p: Pick<Product, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
 
-/* ───────── Sản phẩm nổi bật: một thẻ chi tiết lớn ───────── */
+/* ───────── Sản phẩm nổi bật: một thẻ chi tiết lớn; từ 2 sản phẩm thì thành banner trượt ───────── */
 
-/** Số sản phẩm nổi bật tối đa lấy về (cái đầu hiện chi tiết, còn lại là ảnh nhỏ để đổi). */
+/** Số sản phẩm nổi bật tối đa lấy về (từ 2 sản phẩm thì trượt thành banner). */
 const FEATURED_LIMIT = 6;
 
 /** Thẻ chi tiết của một sản phẩm: ảnh lớn, tên, quy cách, mô tả ngắn, món trong set (nếu là combo), giá, nút mua. */
-function FeaturedDetail({ product }: { product: Product }) {
+function FeaturedDetail({ product, lazy = false }: { product: Product; lazy?: boolean }) {
   const { add } = useCart();
   const navigate = useNavigate();
   const tracking = useStockTracking();
   const available = canBuy(product.inStock, tracking);
   const onSale = available && product.discountPercent > 0;
   const summary = excerpt(plainDescription(product.description), 260);
+  const nameId = `featured-product-name-${product.id}`;
   return (
-    <article className="home-feature-card" aria-labelledby="featured-product-name">
+    <article className="home-feature-card" aria-labelledby={nameId}>
       <Link className="home-feature-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">
-        <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" />
+        <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading={lazy ? "lazy" : undefined} />
         {onSale && <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span>}
       </Link>
       <div className="home-feature-body">
         <span className="home-feature-tag"><HomeIcon name="star" size={14} /> {product.isCombo ? "Combo nổi bật" : "Sản phẩm nổi bật"}</span>
-        <h3 id="featured-product-name"><Link to={productPath(product)}>{product.name}</Link></h3>
+        <h3 id={nameId}><Link to={productPath(product)}>{product.name}</Link></h3>
         {product.unit && <p className="home-feature-unit">{product.unit}</p>}
         {summary && <p className="home-feature-desc">{summary}</p>}
         {product.isCombo && product.comboItems && <ComboContents items={product.comboItems} compact />}
@@ -66,26 +68,76 @@ function FeaturedDetail({ product }: { product: Product }) {
   );
 }
 
-/** Sản phẩm admin tick "nổi bật": cái đang chọn hiện chi tiết; có nhiều thì ảnh nhỏ bên dưới để đổi. Không có thì ẩn khối. */
+/**
+ * Banner trượt các sản phẩm nổi bật: tự chuyển sau mỗi vài giây (dừng khi rê chuột, đang bấm phím trong khối
+ * hoặc người dùng bật "giảm chuyển động"), có mũi tên, chấm chọn và vuốt ngang trên điện thoại.
+ * Các slide nằm cạnh nhau nên khung cao bằng slide cao nhất, không nhảy khi đổi; slide khuất không bấm/tab tới được.
+ */
+function FeaturedCarousel({ products }: { products: Product[] }) {
+  const count = products.length;
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const go = (i: number) => setActive(wrapIndex(i, count));
+  useEffect(() => { if (active >= count) setActive(0); }, [active, count]);
+  useEffect(() => {
+    if (paused || reduceMotion || count < 2) return;
+    // Đặt lại hẹn giờ mỗi lần đổi slide (kể cả đổi tay) để slide mới luôn được đứng đủ thời gian.
+    const t = window.setTimeout(() => setActive((i) => wrapIndex(i + 1, count)), CAROUSEL_AUTO_MS);
+    return () => window.clearTimeout(t);
+  }, [active, paused, reduceMotion, count]);
+  return (
+    <div
+      className="home-feature-carousel" role="region" aria-roledescription="banner trượt" aria-label="Sản phẩm nổi bật"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); }
+      }}
+    >
+      <div
+        className="home-feature-viewport"
+        onTouchStart={(e) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY }; }}
+        onTouchEnd={(e) => {
+          const start = touch.current; touch.current = null;
+          if (!start) return;
+          const t = e.changedTouches[0];
+          const step = swipeStep(t.clientX - start.x, t.clientY - start.y);
+          if (step) go(active + step);
+        }}
+      >
+        <div className="home-feature-track" style={{ "--slide": active } as CSSProperties} aria-live={paused ? "polite" : "off"}>
+          {products.map((p, i) => (
+            <div key={p.id} className="home-feature-slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${count}`} aria-hidden={i !== active} inert={i !== active}>
+              <FeaturedDetail product={p} lazy={i !== 0} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="home-feature-controls">
+        <button type="button" className="home-feature-arrow is-prev" onClick={() => go(active - 1)} aria-label="Sản phẩm trước"><HomeIcon name="chevron" size={18} /></button>
+        <div className="home-feature-dots" role="group" aria-label="Chọn sản phẩm nổi bật">
+          {products.map((p, i) => (
+            <button key={p.id} type="button" className={i === active ? "active" : ""} aria-current={i === active} aria-label={`${i + 1}. ${p.name}`} title={p.name} onClick={() => go(i)} />
+          ))}
+        </div>
+        <button type="button" className="home-feature-arrow is-next" onClick={() => go(active + 1)} aria-label="Sản phẩm sau"><HomeIcon name="chevron" size={18} /></button>
+      </div>
+    </div>
+  );
+}
+
+/** Sản phẩm admin tick "nổi bật": một sản phẩm thì hiện thẻ chi tiết; từ 2 sản phẩm thì thành banner trượt. Không có thì ẩn khối. */
 export function FeaturedProductSection() {
   const { data, error } = useAsync((signal) => fetchProducts({ featured: true, pageSize: FEATURED_LIMIT }, signal), [], LIVE);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   if (error || !data || data.items.length === 0) return null;
-  const current = data.items.find((p) => p.id === selectedId) ?? data.items[0];
   return (
     <section className="home-products-wrap is-featured" id="featured" aria-labelledby="featured-title">
       <div className="home-section">
         <SectionHeading eyebrow="Phúc Vị gợi ý" title="Sản phẩm nổi bật" id="featured-title" />
-        <FeaturedDetail product={current} key={current.id} />
-        {data.items.length > 1 && (
-          <div className="home-feature-thumbs" role="group" aria-label="Chọn sản phẩm nổi bật khác">
-            {data.items.map((p) => (
-              <button key={p.id} type="button" aria-pressed={p.id === current.id} aria-label={p.name} title={p.name} onClick={() => setSelectedId(p.id)}>
-                <img src={p.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading="lazy" />
-              </button>
-            ))}
-          </div>
-        )}
+        {data.items.length > 1 ? <FeaturedCarousel products={data.items} /> : <FeaturedDetail product={data.items[0]} />}
       </div>
     </section>
   );
