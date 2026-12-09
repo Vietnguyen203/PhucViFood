@@ -82,14 +82,13 @@ export const DATE_LABEL_SPACE = 78;
 
 /**
  * Mốc nào trên trục ngang được ghi nhãn: thưa dần theo bề rộng để nhãn ngày đầy đủ không chồng nhau.
- * Luôn có mốc đầu và mốc cuối; bỏ mốc quá sát mốc cuối.
+ * Đếm ngược từ mốc cuối (hôm nay) nên các nhãn cách đều nhau và luôn có mốc mới nhất.
  */
 export function axisLabelIndexes(n: number, width: number, space = DATE_LABEL_SPACE): Set<number> {
-  if (n <= 0) return new Set();
+  const out = new Set<number>();
+  if (n <= 0) return out;
   const fit = Math.max(2, Math.floor(width / space));
   const every = Math.max(1, Math.ceil(n / fit));
-  const last = n - 1;
-  const out = new Set<number>([last]);
-  for (let i = 0; i < n; i += every) if (last - i >= every) out.add(i);
+  for (let i = n - 1; i >= 0; i -= every) out.add(i);
   return out;
 }

@@ -121,15 +121,7 @@ export function ActivitySection() {
             <p className="ad-muted" style={{ marginTop: 12 }}>Chưa có lượt bấm hay tương tác trong khoảng này. Chia sẻ <Link className="ad-link" to="/affiliate/account/links">link giới thiệu</Link> để bắt đầu.</p>
           ) : (
             <>
-              {!legacy && <div className="ad-card pt-card">
-                <h3>Diễn biến theo {unit}</h3>
-                <ActivityLineChart points={timeline} interval={d.interval} />
-                <p className="ad-muted pt-summary">
-                  {totals.clicks.toLocaleString("vi-VN")} lượt bấm từ {totals.visitors.toLocaleString("vi-VN")} người truy cập
-                  {peak ? `; nhiều nhất ${d.interval === "month" ? "tháng" : "ngày"} ${periodLabel(peak.period)} (${peak.clicks} lượt bấm)` : ""}.
-                </p>
-              </div>}
-
+              {/* Theo kênh đặt ngay dưới các ô số liệu cho dễ thấy; diễn biến theo ngày ở dưới. */}
               <div className="pt-split">
                 <div className="ad-card pt-card">
                   <h3>Theo kênh mạng xã hội</h3>
@@ -149,6 +141,15 @@ export function ActivitySection() {
                     )}
                 </div>
               </div>
+
+              {!legacy && <div className="ad-card pt-card">
+                <h3>Diễn biến theo {unit}</h3>
+                <ActivityLineChart points={timeline} interval={d.interval} />
+                <p className="ad-muted pt-summary">
+                  {totals.clicks.toLocaleString("vi-VN")} lượt bấm từ {totals.visitors.toLocaleString("vi-VN")} người truy cập
+                  {peak ? `; nhiều nhất ${d.interval === "month" ? "tháng" : "ngày"} ${periodLabel(peak.period)} (${peak.clicks} lượt bấm)` : ""}.
+                </p>
+              </div>}
 
               <div className="ad-card pt-card">
                 <h3>Chi tiết theo kênh</h3>

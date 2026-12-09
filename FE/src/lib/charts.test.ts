@@ -53,9 +53,9 @@ describe('biểu đồ tròn', () => {
 
 describe('axisLabelIndexes', () => {
   it('đủ chỗ thì ghi nhãn mọi mốc', () => expect([...axisLabelIndexes(5, 800)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]));
-  it('chật thì thưa ra, luôn có mốc đầu và cuối, không sát mốc cuối', () => {
+  it('chật thì thưa ra, đếm ngược từ mốc cuối nên cách đều', () => {
     const ids = [...axisLabelIndexes(30, 400)].sort((a, b) => a - b); // vừa 5 nhãn -> cách 6 mốc
-    expect(ids).toEqual([0, 6, 12, 18, 29]);
+    expect(ids).toEqual([5, 11, 17, 23, 29]);
   });
   it('không có mốc nào', () => expect(axisLabelIndexes(0, 500).size).toBe(0));
 });

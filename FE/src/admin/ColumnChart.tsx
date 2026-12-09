@@ -1,4 +1,4 @@
-import { axisLabelIndexes } from "../lib/charts";
+import { axisLabelIndexes, DATE_LABEL_SPACE } from "../lib/charts";
 import { useWidth } from "../lib/useWidth";
 
 export interface Column { key: string; label: string; heightPct: number; title: string }
@@ -9,9 +9,14 @@ export interface Column { key: string; label: string; heightPct: number; title: 
  */
 export function ColumnChart({ columns, label, labelSpace }: { columns: Column[]; label: string; labelSpace?: number }) {
   const [box, width] = useWidth<HTMLDivElement>();
-  const labeled = axisLabelIndexes(columns.length, width, labelSpace);
+  const space = labelSpace ?? DATE_LABEL_SPACE;
+  const labeled = axisLabelIndexes(columns.length, width, space);
   const n = columns.length;
-  const last = n - 1;
+  // Nhãn sát mép (tâm cột cách mép chưa tới nửa bề rộng nhãn) thì căn theo mép để không tràn ra ngoài khung.
+  const edge = (i: number) => {
+    const center = ((i + 0.5) / n) * width;
+    return center < space / 2 ? "is-first" : width - center < space / 2 ? "is-last" : undefined;
+  };
   return (
     <div className="ad-colchart" ref={box}>
       <div className="ad-chart" role="img" aria-label={label}>
@@ -23,7 +28,7 @@ export function ColumnChart({ columns, label, labelSpace }: { columns: Column[];
       </div>
       <div className="ad-chart-axis" aria-hidden="true">
         {width > 0 && columns.map((c, i) => labeled.has(i) && (
-          <span key={c.key} className={n > 1 && i === 0 ? "is-first" : n > 1 && i === last ? "is-last" : undefined} style={{ left: `${((i + 0.5) / n) * 100}%` }}>{c.label}</span>
+          <span key={c.key} className={n > 1 ? edge(i) : undefined} style={{ left: `${((i + 0.5) / n) * 100}%` }}>{c.label}</span>
         ))}
       </div>
     </div>

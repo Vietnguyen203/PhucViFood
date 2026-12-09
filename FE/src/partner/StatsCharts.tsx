@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router";
 import { useWidth } from "../lib/useWidth";
-import { axisLabelIndexes, axisTicks, donutSlices, linePath, nearestIndex, niceMax, percent, pointX, topWithOther } from "../lib/charts";
+import { axisLabelIndexes, axisTicks, DATE_LABEL_SPACE, donutSlices, linePath, nearestIndex, niceMax, percent, pointX, topWithOther } from "../lib/charts";
 import { ACTIVITY_METRIC_LABEL, PRODUCT_AVAILABILITY_LABEL, channelName, periodLabel, type ActivityMetric, type ActivityPoint, type ChannelRow, type ProductAvailability, type StatsInterval } from "../lib/partner";
 
 /** Màu và nét của từng chỉ số: khác cả màu lẫn kiểu nét để không chỉ dựa vào màu. */
@@ -34,10 +34,16 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
   const h = LINE_HEIGHT - PAD.top - PAD.bottom;
   const top = niceMax(Math.max(0, ...points.flatMap((p) => shown.map((m) => p[m]))));
   const unit = interval === "day" ? "ngày" : "tháng";
-  const last = points.length - 1;
   // Nhãn trục ngang (ngày đầy đủ dd/mm/yyyy) thưa theo bề rộng để không chồng chữ.
-  const labeled = axisLabelIndexes(points.length, w, interval === "day" ? undefined : 60);
+  const labelSpace = interval === "day" ? DATE_LABEL_SPACE : 60;
+  const labeled = axisLabelIndexes(points.length, w, labelSpace);
   const showLabel = (i: number) => labeled.has(i);
+  // Nhãn sát mép thì căn theo mép (không tràn sang cột số bên trái hay ra ngoài khung).
+  const anchor = (i: number) => {
+    if (points.length <= 1) return "middle";
+    const x = pointX(i, points.length, w);
+    return x < labelSpace / 2 ? "start" : w - x < labelSpace / 2 ? "end" : "middle";
+  };
 
   const toggle = (m: ActivityMetric) => setShown((s) => (s.includes(m) ? (s.length > 1 ? s.filter((x) => x !== m) : s) : METRICS.filter((x) => x === m || s.includes(x))));
   const onPointer = (e: PointerEvent<SVGSVGElement>) => {
@@ -84,7 +90,7 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
                 );
               })}
               {points.map((pt, i) => showLabel(i) && (
-                <text key={pt.period} x={pointX(i, points.length, w)} y={h + 18} className="pt-axis" textAnchor={points.length > 1 && i === 0 ? "start" : points.length > 1 && i === last ? "end" : "middle"}>{periodLabel(pt.period)}</text>
+                <text key={pt.period} x={pointX(i, points.length, w)} y={h + 18} className="pt-axis" textAnchor={anchor(i)}>{periodLabel(pt.period)}</text>
               ))}
               {active !== null && <line x1={pointX(active, points.length, w)} x2={pointX(active, points.length, w)} y1={0} y2={h} className="pt-guide" />}
               {shown.map((m) => (
