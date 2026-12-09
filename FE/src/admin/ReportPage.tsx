@@ -8,6 +8,7 @@ import { useAdmin } from "./AdminContext";
 import { ColumnChart } from "./ColumnChart";
 import { DonutChart, HBarChart } from "./ReportCharts";
 import { ErrorBox, Field, Loading } from "./ui";
+import { DateField } from "./DateField";
 
 const COMMISSION_ORDER: CommissionStatus[] = ["ESTIMATED", "CONFIRMED", "PAID", "CANCELLED"];
 const STATUS_ORDER: OrderStatus[] = ["PLACED", "CONFIRMED", "SHIPPING", "DELIVERED", "COMPLETED", "CANCELLED", "RETURNED"];
@@ -51,8 +52,8 @@ export default function ReportPage() {
     <>
       <div className="ad-head"><h1>Báo cáo</h1></div>
       <form className="ad-filters" onSubmit={(e) => { e.preventDefault(); apply(draft); }}>
-        <Field label="Từ ngày"><input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
-        <Field label="Đến ngày"><input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
+        <Field label="Từ ngày"><DateField value={draft.from} onChange={(v) => setDraft({ ...draft, from: v })} /></Field>
+        <Field label="Đến ngày"><DateField value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} /></Field>
         <div className="ad-filter-actions" style={{ marginLeft: 0 }}>
           <button className="ad-btn primary" type="submit" disabled={!!error}>Xem báo cáo</button>
         </div>

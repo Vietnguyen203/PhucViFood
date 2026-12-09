@@ -11,6 +11,7 @@ import { ExportButton } from "./ExportButton";
 import { orderColumns } from "../lib/admin/exportColumns";
 import { useAdmin } from "./AdminContext";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Modal, Pager, SelectBox, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
+import { DateField } from "./DateField";
 
 export const statusTone = (s: OrderStatus) => (s === "COMPLETED" || s === "DELIVERED" ? "green" : s === "CANCELLED" || s === "RETURNED" ? "red" : s === "PLACED" ? "amber" : "blue") as "green" | "red" | "amber" | "blue";
 export const paymentTone = (s: PaymentStatus) => (s === "PAID" ? "green" : s === "REFUNDED" ? "gray" : s === "UNPAID" ? "amber" : "blue") as "green" | "gray" | "amber" | "blue";
@@ -123,8 +124,8 @@ export default function OrdersPage() {
             {Object.entries(PAYMENT_METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
-        <Field label="Từ ngày"><input type="date" value={fl.filters.from} onChange={(e) => fl.setField("from", e.target.value)} /></Field>
-        <Field label="Đến ngày"><input type="date" value={fl.filters.to} onChange={(e) => fl.setField("to", e.target.value)} /></Field>
+        <Field label="Từ ngày"><DateField value={fl.filters.from} onChange={(v) => fl.setField("from", v)} /></Field>
+        <Field label="Đến ngày"><DateField value={fl.filters.to} onChange={(v) => fl.setField("to", v)} /></Field>
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />

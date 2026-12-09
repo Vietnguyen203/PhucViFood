@@ -5,27 +5,38 @@ import { useAsync } from "../lib/useAsync";
 import { COMMISSION_STATUS_LABEL } from "../lib/admin/types";
 import { chartBars } from "../lib/admin/dashboard";
 import type { AdminCommission } from "../lib/admin/types";
-import { commissionsByDay, type CommissionSummary } from "../lib/partner";
+import { MAX_RANGE_DAYS, commissionsByRange, rangeToQuery, vnToday, type CommissionSummary } from "../lib/partner";
+import { addDays, isoToVnDate } from "../lib/dates";
+import { DateField } from "../admin/DateField";
 import { ActivitySection } from "./ActivitySection";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
 import { ColumnChart } from "../admin/ColumnChart";
 import { usePartner } from "./partnerContext";
 
-const RANGES = [{ days: 7, label: "7 ngày" }, { days: 30, label: "30 ngày" }, { days: 90, label: "90 ngày" }];
 
 export default function OverviewPage() {
   const { profile } = usePartner();
   const { adm } = useAdmin();
-  const [days, setDays] = useState(30);
+  // Khoảng ngày chung cho biểu đồ hoa hồng và hoạt động link; mặc định 30 ngày gần nhất (tính cả hôm nay).
+  const [draft, setDraft] = useState(() => { const today = vnToday(); return { from: addDays(today, -29), to: today }; });
+  const [range, setRange] = useState(draft);
+  const draftCheck = rangeToQuery({ kind: "custom", ...draft });
+  const rangeError = "error" in draftCheck ? draftCheck.error : null;
+  function pick(next: { from: string; to: string }) {
+    setDraft(next);
+    if (!("error" in rangeToQuery({ kind: "custom", ...next }))) setRange(next);
+  }
+  const rangeText = `từ ${isoToVnDate(range.from)} đến ${isoToVnDate(range.to)}`;
   const summary = useAsync(async (signal) => (await adm<CommissionSummary>("/me/commissions/summary", { signal })).data, []);
 
   // Hoa hồng phát sinh trong khoảng (tối đa 100 khoản mới nhất trong khoảng; đủ cho biểu đồ của một CTV).
   const daily = useAsync(async (signal) => {
-    const from = new Date(Date.now() - days * 86_400_000).toISOString();
-    return (await adm<AdminCommission[]>(`/me/commissions?pageSize=100&sort=-createdAt&filter[createdAt][gte]=${encodeURIComponent(from)}`, { signal })).data;
-  }, [days]);
-  const bars = daily.data ? chartBars(commissionsByDay(daily.data, days)) : [];
+    const q = rangeToQuery({ kind: "custom", ...range });
+    if ("error" in q) throw new Error(q.error);
+    return (await adm<AdminCommission[]>(`/me/commissions?pageSize=100&sort=-createdAt&filter[createdAt][gte]=${encodeURIComponent(q.from)}&filter[createdAt][lt]=${encodeURIComponent(q.to)}`, { signal })).data;
+  }, [range.from, range.to]);
+  const bars = daily.data ? chartBars(commissionsByRange(daily.data, range.from, range.to)) : [];
   const s = summary.data;
 
   return (
@@ -47,23 +58,31 @@ export default function OverviewPage() {
         </div>
       )}
 
+      <div className="pt-custom pt-range" role="group" aria-labelledby="pt-range-title" style={{ marginTop: 18 }}>
+        <strong id="pt-range-title" className="pt-range-title">Khoảng thời gian</strong>
+        <label>Từ ngày <DateField value={draft.from} max={draft.to || vnToday()} onChange={(v) => pick({ ...draft, from: v })} required /></label>
+        <label>Đến ngày <DateField value={draft.to} min={draft.from} max={vnToday()} onChange={(v) => pick({ ...draft, to: v })} required /></label>
+        <small className="ad-muted">Áp dụng cho biểu đồ hoa hồng và hoạt động link bên dưới. Tối đa {MAX_RANGE_DAYS} ngày.</small>
+        {rangeError && <p className="ad-error" role="alert">{rangeError}</p>}
+      </div>
+
       <div className="ad-card" style={{ marginTop: 14 }}>
         <div className="ad-head" style={{ marginBottom: 6 }}>
           <h2 style={{ margin: 0 }}>Hoa hồng phát sinh theo ngày</h2>
-          <div className="ad-row-actions">{RANGES.map((r) => <button key={r.days} className={`ad-btn small${days === r.days ? " primary" : ""}`} onClick={() => setDays(r.days)}>{r.label}</button>)}</div>
+          <span className="ad-muted">{rangeText}</span>
         </div>
         <ErrorBox error={daily.error} onRetry={daily.reload} />
         <Loading loading={daily.loading && !daily.data} />
         {daily.data && (daily.data.length === 0
-          ? <p className="ad-muted">Chưa có hoa hồng phát sinh trong {days} ngày gần nhất.</p>
+          ? <p className="ad-muted">Chưa có hoa hồng phát sinh {rangeText}.</p>
           : (
-            <ColumnChart label={`Biểu đồ hoa hồng phát sinh ${days} ngày gần nhất`}
+            <ColumnChart label={`Biểu đồ hoa hồng phát sinh ${rangeText}`}
               columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản` }))} />
           ))}
         <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ hiển thị 100 khoản mới nhất." : ""}</small>
       </div>
 
-      <ActivitySection />
+      <ActivitySection from={range.from} to={range.to} />
     </>
   );
 }

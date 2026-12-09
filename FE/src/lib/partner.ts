@@ -43,10 +43,15 @@ const vnDay = (d: Date): string => new Date(d.getTime() + VN_OFFSET_MS).toISOStr
  * Bỏ hoa hồng đã hủy. `revenue` của điểm là tổng tiền hoa hồng (dùng chung kiểu với biểu đồ doanh thu của admin), `orders` là số khoản.
  */
 export function commissionsByDay(items: Array<{ createdAt: string; amount: number; status: string }>, days: number, now: Date = new Date()): DailyPoint[] {
-  const today = Date.parse(`${vnDay(now)}T00:00:00Z`);
+  const to = vnDay(now);
+  return commissionsByRange(items, new Date(Date.parse(`${to}T00:00:00Z`) - (days - 1) * DAY_MS).toISOString().slice(0, 10), to);
+}
+
+/** Như commissionsByDay nhưng theo khoảng ngày chọn tay (YYYY-MM-DD, tính cả hai đầu, theo giờ Việt Nam). */
+export function commissionsByRange(items: Array<{ createdAt: string; amount: number; status: string }>, from: string, to: string): DailyPoint[] {
   const points = new Map<string, DailyPoint>();
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(today - i * DAY_MS).toISOString().slice(0, 10);
+  for (let t = Date.parse(`${from}T00:00:00Z`), end = Date.parse(`${to}T00:00:00Z`); t <= end; t += DAY_MS) {
+    const date = new Date(t).toISOString().slice(0, 10);
     points.set(date, { date, orders: 0, revenue: 0 });
   }
   for (const c of items) {

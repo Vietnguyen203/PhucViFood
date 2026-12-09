@@ -8,6 +8,7 @@ import { IconButton } from "./icons";
 import { ExportButton } from "./ExportButton";
 import { commissionColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtBps, fmtDateTime, useAction, useList, useListFilters } from "./ui";
+import { DateField } from "./DateField";
 
 const tone = (s: string) => (s === "PAID" ? "green" : s === "CONFIRMED" ? "blue" : s === "CANCELLED" ? "red" : "amber") as "green" | "blue" | "red" | "amber";
 
@@ -42,8 +43,8 @@ export default function CommissionsPage() {
             {names.items.map((x) => <option key={x.id} value={x.id}>{x.fullName} ({x.referralCode})</option>)}
           </select>
         </Field>
-        <Field label="Từ ngày"><input type="date" value={fl.filters.from} onChange={(e) => fl.setField("from", e.target.value)} /></Field>
-        <Field label="Đến ngày"><input type="date" value={fl.filters.to} onChange={(e) => fl.setField("to", e.target.value)} /></Field>
+        <Field label="Từ ngày"><DateField value={fl.filters.from} onChange={(v) => fl.setField("from", v)} /></Field>
+        <Field label="Đến ngày"><DateField value={fl.filters.to} onChange={(v) => fl.setField("to", v)} /></Field>
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />

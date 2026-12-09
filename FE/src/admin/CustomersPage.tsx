@@ -7,6 +7,7 @@ import { dayEnd, dayStart, buildQuery, type ListQuery } from "../lib/admin/query
 import { ACTIVITY_LABEL, TIER_LABEL, type AdminCustomer } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { Badge, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtDate, fmtDateTime, useList, useListFilters } from "./ui";
+import { DateField } from "./DateField";
 
 export const tierTone = (t?: string | null) => (t === "VIP" ? "amber" : t === "RETURNING" ? "green" : "gray") as "amber" | "green" | "gray";
 export const activityTone = (t?: string | null) => (t === "ACTIVE" ? "green" : t === "AT_RISK" ? "amber" : t === "CHURNED" ? "red" : "gray") as "green" | "amber" | "red" | "gray";
@@ -77,8 +78,8 @@ export default function CustomersPage() {
           </select>
         </Field>
         <Field label="Tỉnh / thành"><input value={fl.filters.province} onChange={(e) => fl.setField("province", e.target.value)} /></Field>
-        <Field label="Tạo từ"><input type="date" value={fl.filters.from} onChange={(e) => fl.setField("from", e.target.value)} /></Field>
-        <Field label="Tạo đến"><input type="date" value={fl.filters.to} onChange={(e) => fl.setField("to", e.target.value)} /></Field>
+        <Field label="Tạo từ"><DateField value={fl.filters.from} onChange={(v) => fl.setField("from", v)} /></Field>
+        <Field label="Tạo đến"><DateField value={fl.filters.to} onChange={(v) => fl.setField("to", v)} /></Field>
       </FilterBar>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />

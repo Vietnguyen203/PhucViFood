@@ -6,6 +6,7 @@ import { ExportButton } from "./ExportButton";
 import { IdCardImage } from "./IdCardImage";
 import { affiliateColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtBps, fmtDate, useList, useListFilters } from "./ui";
+import { DateField } from "./DateField";
 
 const tone = (s: string) => (s === "ACTIVE" ? "green" : s === "PENDING" ? "amber" : s === "SUSPENDED" ? "blue" : "red") as "green" | "amber" | "blue" | "red";
 const dateOnly = (v: string | null) => (v ? v.slice(0, 10) : "");
@@ -35,8 +36,8 @@ function ApproveModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () =
       {(err) => (
         <>
           <div className="ad-grid2">
-            <Field label="Hợp đồng bắt đầu *" error={err.contractStart}><input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="Hợp đồng kết thúc" error={err.contractEnd} hint="Để trống nếu không giới hạn."><input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+            <Field label="Hợp đồng bắt đầu *" error={err.contractStart}><DateField value={start} onChange={(v) => setStart(v)} /></Field>
+            <Field label="Hợp đồng kết thúc" error={err.contractEnd} hint="Để trống nếu không giới hạn."><DateField value={end} onChange={(v) => setEnd(v)} /></Field>
           </div>
           <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps} hint="Để trống để dùng tỷ lệ mặc định của hệ thống."><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder="vd 10" /></Field>
           <Field label="Ghi chú" error={err.note}><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
@@ -63,8 +64,8 @@ function EditModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () => v
         <>
           <p className="ad-info">Tỷ lệ mới chỉ áp cho đơn đặt SAU khi lưu; đơn cũ giữ tỷ lệ đã chốt.</p>
           <div className="ad-grid2">
-            <Field label="Hợp đồng bắt đầu" error={err.contractStart}><input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="Hợp đồng kết thúc" error={err.contractEnd}><input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+            <Field label="Hợp đồng bắt đầu" error={err.contractStart}><DateField value={start} onChange={(v) => setStart(v)} /></Field>
+            <Field label="Hợp đồng kết thúc" error={err.contractEnd}><DateField value={end} onChange={(v) => setEnd(v)} /></Field>
           </div>
           <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps}><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" /></Field>
           <Field label="Ghi chú" error={err.note}><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>

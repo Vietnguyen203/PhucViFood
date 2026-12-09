@@ -556,3 +556,20 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
   .ad-bulk-bar { bottom: 8px; padding: 10px; }
   .ad-bulk-actions, .ad-bulk-actions .ad-btn { flex: 1 1 auto; }
 }
+
+/* Ô chọn ngày dd/mm/yyyy (DateField): ô chữ + nút lịch; ô ngày gốc ẩn chỉ để mở bảng chọn của trình duyệt. */
+.ad-datefield { position: relative; display: block; min-width: 0; }
+.ad-datefield .ad-datefield-text { width: 100%; box-sizing: border-box; padding-right: 40px; font-variant-numeric: tabular-nums; }
+.ad-datefield .ad-datefield-text[aria-invalid="true"] { border-color: #c0392b; }
+.ad-datefield-btn { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted); cursor: pointer; }
+.ad-datefield-btn:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); color: var(--color-primary); }
+.ad-datefield-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.ad-datefield input.ad-datefield-native { position: absolute; right: 4px; bottom: 0; width: 32px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.pt-range .pt-range-title { align-self: center; color: var(--color-primary-dark); font-size: 15px; }
+.pt-custom label .ad-datefield { width: 160px; }
+.pt-custom .ad-datefield-text { height: 38px; }
+@media (max-width: 560px) {
+  .pt-range .pt-range-title { flex-basis: 100%; }
+  .pt-range label { flex: 1 1 0; min-width: 0; }
+  .pt-range label .ad-datefield { width: 100%; }
+}

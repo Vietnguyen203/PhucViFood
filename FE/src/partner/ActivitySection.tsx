@@ -1,30 +1,24 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router";
 import { useAsync } from "../lib/useAsync";
+import { isoToVnDate } from "../lib/dates";
 import {
-  ACTIVITY_METRIC_LABEL, MAX_RANGE_DAYS, PRODUCT_SUMMARY_BATCH, channelBreakdown, channelName, chunk, fillTimeline, periodLabel, rangeToQuery, vnToday,
-  type ActivityMetric, type PartnerStats, type ProductSummary, type StatsRange,
+  ACTIVITY_METRIC_LABEL, PRODUCT_SUMMARY_BATCH, channelBreakdown, channelName, chunk, fillTimeline, periodLabel, rangeToQuery,
+  type ActivityMetric, type PartnerStats, type ProductSummary,
 } from "../lib/partner";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading } from "../admin/ui";
 import { ActivityLineChart, ChannelDonut, ProductBars, type ProductBar } from "./StatsCharts";
 
-const PRESETS = [{ days: 7, label: "7 ngày" }, { days: 30, label: "30 ngày" }, { days: 90, label: "90 ngày" }, { days: 365, label: "12 tháng" }];
 const CARDS: ActivityMetric[] = ["clicks", "visitors", "productViews", "addToCart", "checkoutStarts"];
 
 /**
  * Hoạt động qua link giới thiệu của CTV: diễn biến theo ngày/tháng (đường), tỷ lệ theo kênh mạng xã hội (tròn) và
  * sản phẩm được quan tâm (cột). Đây là lượt tương tác, không phải hoa hồng hay đơn hàng.
  */
-export function ActivitySection() {
+export function ActivitySection({ from, to }: { /** Khoảng ngày chọn ở đầu trang (YYYY-MM-DD, tính cả hai đầu). */ from: string; to: string }) {
   const { adm } = useAdmin();
-  const [range, setRange] = useState<StatsRange>({ kind: "days", days: 30 });
-  const [draft, setDraft] = useState(() => {
-    const today = vnToday();
-    return { from: `${today.slice(0, 8)}01`, to: today };
-  });
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customError, setCustomError] = useState<string | null>(null);
+  const range = { kind: "custom" as const, from, to };
   const rangeKey = JSON.stringify(range);
 
   const stats = useAsync(async (signal) => {
@@ -64,25 +58,11 @@ export function ActivitySection() {
   const unit = d?.interval === "month" ? "tháng" : "ngày";
   const empty = d && totals.clicks === 0 && totals.productViews + totals.addToCart + totals.checkoutStarts === 0;
 
-  const applyCustom = () => {
-    const r: StatsRange = { kind: "custom", ...draft };
-    const q = rangeToQuery(r);
-    if ("error" in q) { setCustomError(q.error); return; }
-    setCustomError(null);
-    setRange(r);
-  };
-
   return (
     <section className="pt-activity" aria-labelledby="pt-activity-title">
       <div className="ad-head" style={{ marginTop: 20, marginBottom: 4 }}>
         <h2 id="pt-activity-title" style={{ margin: 0 }}>Hoạt động của link giới thiệu</h2>
-        <div className="ad-row-actions" role="group" aria-label="Khoảng thời gian">
-          {PRESETS.map((p) => {
-            const on = range.kind === "days" && range.days === p.days;
-            return <button key={p.days} type="button" className={`ad-btn small${on ? " primary" : ""}`} aria-pressed={on} onClick={() => { setRange({ kind: "days", days: p.days }); setCustomOpen(false); }}>{p.label}</button>;
-          })}
-          <button type="button" className={`ad-btn small${range.kind === "custom" ? " primary" : ""}`} aria-pressed={range.kind === "custom"} aria-expanded={customOpen} onClick={() => setCustomOpen((o) => !o)}>Chọn ngày</button>
-        </div>
+        <span className="ad-muted">từ {isoToVnDate(from)} đến {isoToVnDate(to)}</span>
       </div>
       <p className="ad-muted pt-note">
         Đây là <b>hoạt động</b> của người xem (bấm, xem, thêm giỏ, bắt đầu thanh toán), chưa phải mua hàng. Đơn đã đặt xem ở{" "}
@@ -98,16 +78,6 @@ export function ActivitySection() {
           <li>Người truy cập đếm theo trình duyệt, một người dùng hai máy được tính là hai.</li>
         </ul>
       </details>
-
-      {customOpen && (
-        <form className="pt-custom" onSubmit={(e) => { e.preventDefault(); applyCustom(); }}>
-          <label>Từ ngày <input type="date" value={draft.from} max={vnToday()} onChange={(e) => setDraft((v) => ({ ...v, from: e.target.value }))} required /></label>
-          <label>Đến ngày <input type="date" value={draft.to} max={vnToday()} onChange={(e) => setDraft((v) => ({ ...v, to: e.target.value }))} required /></label>
-          <button type="submit" className="ad-btn small primary">Xem</button>
-          <small className="ad-muted">Tối đa {MAX_RANGE_DAYS} ngày; quá 3 tháng thì gom theo tháng.</small>
-          {customError && <p className="ad-error" role="alert">{customError}</p>}
-        </form>
-      )}
 
       <ErrorBox error={stats.error} onRetry={stats.reload} />
       <Loading loading={stats.loading && !d} />
