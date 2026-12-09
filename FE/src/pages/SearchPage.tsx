@@ -4,17 +4,15 @@ import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
-import { fetchProducts, normalizeSearch, type ProductPage, type ProductQuery } from "../lib/catalog";
+import { fetchProducts, normalizeSearch, type ProductPage } from "../lib/catalog";
 import { useDocumentTitle } from "../lib/pageTitle";
 import type { Product } from "../lib/types";
 import { findPriceRange, PRICE_RANGES } from "../lib/priceRange";
 import { useAsync } from "../lib/useAsync";
+import { parseSort, SORT_OPTIONS } from "../lib/productSorts";
 import "../home.css";
 
 const PAGE_SIZE = 12;
-const SORTS: Array<{ value: NonNullable<ProductQuery["sort"]>; label: string }> = [
-  { value: "-createdAt", label: "Mới nhất" }, { value: "price", label: "Giá tăng dần" }, { value: "-price", label: "Giá giảm dần" }, { value: "name", label: "Tên A → Z" },
-];
 
 /** Kết quả tìm kiếm: /search?q=từ khóa&sort=... Từ khóa nằm trên đường dẫn nên chia sẻ và tải lại được. */
 export default function SearchPage() {
@@ -25,7 +23,7 @@ export default function SearchPage() {
   const active = !!q || comboOnly;
   useDocumentTitle(q ? `Tìm "${q}"` : comboOnly ? "Set quà & combo" : "Tìm kiếm");
   const sortParam = params.get("sort");
-  const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as NonNullable<ProductQuery["sort"]>) : "-createdAt";
+  const sort = parseSort(sortParam);
   const range = findPriceRange(params.get("gia"));
   const priceKey = range?.key ?? "";
   const setFilter = (next: Record<string, string>) => {
@@ -60,7 +58,7 @@ export default function SearchPage() {
       <main className="shop-page">
         <h1 className="shop-title">{q ? <>{comboOnly ? "Set quà & combo" : "Kết quả"} cho "{q}"</> : comboOnly ? "Set quà & combo" : "Tìm kiếm sản phẩm"}</h1>
 
-        {!active && <p className="shop-note">Nhập từ khóa vào ô tìm kiếm trên đầu trang, ví dụ "khô cá" hoặc "trà".</p>}
+        {!active && <p className="shop-note">Nhập từ khóa vào ô tìm kiếm trên đầu trang, ví dụ "khô cá" hoặc "trà", hoặc <Link to="/products">xem tất cả sản phẩm</Link>.</p>}
 
         {active && (
           <div className="shop-search-bar">
@@ -73,7 +71,7 @@ export default function SearchPage() {
               </label>
             <label>Sắp xếp
               <select value={sort} onChange={(e) => setFilter({ sort: e.target.value })}>
-                {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {SORT_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>
           </div>
@@ -86,7 +84,7 @@ export default function SearchPage() {
         {data && data.items.length === 0 && (
           <div className="shop-card shop-empty-page">
             <p>{q ? <>Không có sản phẩm nào khớp "{q}". Thử từ khóa ngắn hơn hoặc xem tất cả sản phẩm.</> : "Chưa có set quà hoặc combo nào trong khoảng giá này."}</p>
-            <Link className="shop-btn primary" to="/#best-sellers">Xem tất cả sản phẩm</Link>
+            <Link className="shop-btn primary" to="/products">Xem tất cả sản phẩm</Link>
           </div>
         )}
         {data && data.items.length > 0 && <div className="home-product-grid">{data.items.map((p) => <ProductCard product={p} key={p.id} />)}</div>}

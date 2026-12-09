@@ -624,3 +624,31 @@ main:focus { outline: none; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .shop-related .home-product-grid > :nth-child(n+4), .shop-recent .home-product-grid > :nth-child(n+4) { display: none; }
 }
+
+/* ───────── Trang Tất cả sản phẩm: thẻ chọn danh mục (cuộn ngang trên điện thoại), nút sắp xếp ───────── */
+.shop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.shop-chip {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--color-line); border-radius: 999px;
+  background: #fff; color: var(--color-primary-dark); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.shop-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.shop-chip[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.shop-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.shop-chip.is-small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+.shop-sort-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-all-bar { gap: 10px 14px; }
+@media (max-width: 767px) {
+  .shop-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px 14px; padding: 2px 18px 6px; scrollbar-width: none; }
+  .shop-chips::-webkit-scrollbar { display: none; }
+  .shop-all-bar > span { flex-basis: 100%; }
+  .shop-sort-quick { flex: 1 1 100%; flex-wrap: nowrap; }
+  .shop-sort-quick .shop-chip.is-small { flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 12.5px; }
+}
+@media (min-width: 640px) {
+  .shop-page .home-product-grid.shop-all-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 18px; }
+}
+@media (min-width: 1024px) {
+  .shop-page .home-product-grid.shop-all-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .shop-chip { transition: none; } }

@@ -16,6 +16,7 @@ import { LegacyInfoRedirect, LegacyRedirect } from "./components/LegacyRedirect"
 import { LEGACY_REDIRECTS } from "./lib/legacyRoutes";
 import VnpayResultPage from "./pages/VnpayResultPage";
 import ProductPage from "./pages/ProductPage";
+import ProductsPage from "./pages/ProductsPage";
 import ReferralLanding from "./pages/ReferralLanding";
 import SearchPage from "./pages/SearchPage";
 import WishlistPage from "./pages/WishlistPage";
@@ -38,8 +39,8 @@ const router = createBrowserRouter([
       { path: "/products/:slug", Component: ProductPage },
       { path: "/search", Component: SearchPage },
       { path: "/categories/:slug", Component: CategoryPage },
-      // Chưa có trang danh sách riêng: /products và /categories đưa về nơi xem được toàn bộ sản phẩm.
-      { path: "/products", element: <Navigate to="/search" replace /> },
+      // Tất cả sản phẩm (lọc danh mục, giá, sắp xếp); /categories chưa có trang riêng nên về khu danh mục trang chủ.
+      { path: "/products", Component: ProductsPage },
       { path: "/categories", element: <Navigate to="/#categories" replace /> },
       { path: "/cart", Component: CartPage },
       { path: "/wishlist", Component: WishlistPage },

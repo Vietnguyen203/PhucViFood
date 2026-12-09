@@ -4,20 +4,18 @@ import { signedInTo } from "../lib/account";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
-import { fetchCategories } from "../lib/catalog";
 import { customerAuth } from "../lib/customerAuth";
 import { useEventPage } from "../lib/stockTracking";
-import { useAsync } from "../lib/useAsync";
 import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
+import { NavCategories } from "./NavCategories";
 import { SearchBox } from "./SearchBox";
 
 export function HomeHeader() {
   const [open, setOpen] = useState(false);
-  // Danh mục trong menu điện thoại: chỉ tải khi mở menu lần đầu (đầu trang có ở mọi trang, không tải thừa).
+  // Menu điện thoại vừa mở lần đầu thì tải sẵn danh mục (mục Danh mục mở ra là có ngay); đầu trang có ở mọi trang nên không tải thừa.
   const [menuUsed, setMenuUsed] = useState(false);
   useEffect(() => { if (open) setMenuUsed(true); }, [open]);
-  const menuCats = useAsync((signal) => (menuUsed ? fetchCategories(signal) : Promise.resolve([])), [menuUsed]);
   const [searching, setSearching] = useState(false);
   // Cuộn xuống thì đầu trang thu gọn và có bóng; có khoảng đệm (bật ở 40px, tắt dưới 8px) để không nhấp nháy quanh mốc.
   const [scrolled, setScrolled] = useState(false);
@@ -53,12 +51,10 @@ export function HomeHeader() {
           <Link className="home-nav-extra home-nav-logo" to="/" onClick={() => setOpen(false)} aria-label="Phúc Vị Foods, về trang chủ">
             <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
           </Link>
-          <a href="/#categories" onClick={() => setOpen(false)}>
-            Danh mục
-          </a>
-          <a href="/#best-sellers" onClick={() => setOpen(false)}>
+          <NavCategories onNavigate={() => setOpen(false)} prefetch={menuUsed} />
+          <Link to="/products" onClick={() => setOpen(false)}>
             Sản phẩm
-          </a>
+          </Link>
           <Link to="/info/about" onClick={() => setOpen(false)}>
             Về Phúc Vị
           </Link>
@@ -73,18 +69,8 @@ export function HomeHeader() {
           <Link className="partner-nav-link" to="/affiliate" onClick={() => setOpen(false)}>
             Cộng tác viên
           </Link>
-          {/* Phần thêm của menu điện thoại: danh mục sản phẩm, tài khoản, gọi hotline, đăng ký CTV. */}
+          {/* Phần thêm của menu điện thoại: tài khoản, gọi hotline, đăng ký CTV. */}
           <div className="home-nav-extra">
-            {(menuCats.data?.length ?? 0) > 0 && (
-              <div className="home-nav-cats">
-                <p>Danh mục sản phẩm</p>
-                <div>
-                  {menuCats.data!.map((c) => (
-                    <Link key={c.id} to={`/categories/${encodeURIComponent(c.slug)}`} onClick={() => setOpen(false)}>{c.name}</Link>
-                  ))}
-                </div>
-              </div>
-            )}
             <Link className="home-nav-row" to={account ?? "/login"} onClick={() => setOpen(false)}>
               <HomeIcon name="user" size={18} /> {account ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
             </Link>

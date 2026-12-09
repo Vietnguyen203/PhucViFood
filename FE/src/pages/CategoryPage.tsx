@@ -4,24 +4,22 @@ import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
-import { fetchCategories, fetchProducts, type ProductPage, type ProductQuery } from "../lib/catalog";
+import { fetchCategories, fetchProducts, type ProductPage } from "../lib/catalog";
 import { usePageMeta } from "../lib/seo";
 import type { Product } from "../lib/types";
 import { findPriceRange, PRICE_RANGES } from "../lib/priceRange";
 import { LIVE, useAsync } from "../lib/useAsync";
+import { parseSort, SORT_OPTIONS } from "../lib/productSorts";
 import "../home.css";
 
 const PAGE_SIZE = 12;
-const SORTS: Array<{ value: NonNullable<ProductQuery["sort"]>; label: string }> = [
-  { value: "-createdAt", label: "Mới nhất" }, { value: "price", label: "Giá tăng dần" }, { value: "-price", label: "Giá giảm dần" }, { value: "name", label: "Tên A → Z" },
-];
 
 /** Sản phẩm theo danh mục: /categories/{slug}?sort=... Danh mục không tồn tại hoặc đã tắt thì báo không tìm thấy. */
 export default function CategoryPage() {
   const { slug = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const sortParam = params.get("sort");
-  const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as NonNullable<ProductQuery["sort"]>) : "-createdAt";
+  const sort = parseSort(sortParam);
   const range = findPriceRange(params.get("gia"));
   const priceKey = range?.key ?? "";
   const setFilter = (next: Record<string, string>) => {
@@ -85,7 +83,7 @@ export default function CategoryPage() {
               </label>
               <label>Sắp xếp
                 <select value={sort} onChange={(e) => setFilter({ sort: e.target.value })}>
-                  {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  {SORT_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </label>
             </div>
