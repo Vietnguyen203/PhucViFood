@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
+import { SelectMenu } from "../components/SelectMenu";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
 import { fetchCategories, fetchProducts, type ProductPage } from "../lib/catalog";
@@ -13,11 +14,12 @@ import { LIVE, useAsync } from "../lib/useAsync";
 import "../home.css";
 
 const PAGE_SIZE = 12;
-/** Nút sắp xếp: mới nhất, giá thấp → cao, giá cao → thấp. */
-const QUICK_SORTS = SORT_OPTIONS.slice(0, 3);
+/** Combo ít nên tải một lần (giới hạn trang của API công khai là 100). */
+const COMBO_LIMIT = 100;
+const PRICE_OPTIONS = [{ value: "", label: "Tất cả" }, ...PRICE_RANGES.map((r) => ({ value: r.key, label: r.label }))];
 
 /**
- * Tất cả sản phẩm đang bán: /products?category={slug}&gia={khoảng giá}&sort={cách sắp xếp}.
+ * Tất cả sản phẩm đang bán, combo / set quà tách thành khối riêng phía trên: /products?category={slug}&gia={khoảng giá}&sort={cách sắp xếp}.
  * Lọc theo danh mục (thẻ chọn), khoảng giá; sắp xếp mới nhất, giá thấp → cao, cao → thấp. Bộ lọc nằm trên đường dẫn
  * nên chia sẻ và tải lại được. Thêm giỏ, yêu thích ngay trên thẻ sản phẩm.
  */
@@ -43,13 +45,15 @@ export default function ProductsPage() {
 
   // Chờ biết danh mục (nếu đường dẫn có) để không tải nhầm toàn bộ rồi mới lọc.
   const waitCategory = !!catSlug && categories.loading && !categories.data;
+  const base = { categoryId: categoryId || undefined, sort, minPrice: range?.min, maxPrice: range?.max };
+  // Sản phẩm lẻ (bỏ combo), tải từng trang khi bấm "Xem thêm".
   const { data, loading, error, reload } = useAsync(
     async (signal) => {
       if (waitCategory) return null;
       const items: Product[] = [];
       let last: ProductPage | undefined;
       for (let page = 1; page <= pages; page++) {
-        last = await fetchProducts({ categoryId: categoryId || undefined, sort, page, pageSize: PAGE_SIZE, minPrice: range?.min, maxPrice: range?.max }, signal);
+        last = await fetchProducts({ ...base, combo: false, page, pageSize: PAGE_SIZE }, signal);
         items.push(...last.items);
       }
       return { items, pagination: last!.pagination };
@@ -57,8 +61,16 @@ export default function ProductsPage() {
     [categoryId, sort, pages, priceKey, waitCategory],
     LIVE,
   );
+  // Combo / set quà: khối riêng phía trên, cùng bộ lọc; số combo ít nên tải một lần.
+  const combos = useAsync(
+    async (signal) => (waitCategory ? null : (await fetchProducts({ ...base, combo: true, pageSize: COMBO_LIMIT }, signal)).items),
+    [categoryId, sort, priceKey, waitCategory],
+    LIVE,
+  );
   const hasMore = data ? data.pagination.page < data.pagination.totalPages : false;
   const filtered = !!categoryId || !!priceKey;
+  const comboCount = combos.data?.length ?? 0;
+  const bothEmpty = !!data && data.items.length === 0 && !!combos.data && comboCount === 0;
 
   return (
     <div className="home-page">
@@ -80,34 +92,44 @@ export default function ProductsPage() {
         )}
 
         <div className="shop-search-bar shop-all-bar">
-          <span className="shop-muted" aria-live="polite">{data ? `${data.pagination.total} sản phẩm` : ""}</span>
-          <div className="shop-sort-quick" role="group" aria-label="Sắp xếp">
-            {QUICK_SORTS.map((s) => (
-              <button type="button" key={s.value} className="shop-chip is-small" aria-pressed={sort === s.value} onClick={() => setFilter({ sort: s.value })}>{s.label}</button>
-            ))}
-          </div>
-          <label>Giá
-            <select value={priceKey} onChange={(e) => setFilter({ gia: e.target.value })}>
-              <option value="">Tất cả</option>
-              {PRICE_RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-            </select>
-          </label>
+          <span className="shop-muted" aria-live="polite">
+            {data && combos.data ? `${data.pagination.total} sản phẩm${comboCount ? `, ${comboCount} combo` : ""}` : ""}
+          </span>
+          <SelectMenu label="Sắp xếp" value={sort} options={SORT_OPTIONS} onChange={(v) => setFilter({ sort: v })} />
+          <SelectMenu label="Giá" value={priceKey} options={PRICE_OPTIONS} onChange={(v) => setFilter({ gia: v })} />
         </div>
 
-        {!!error && (
-          <div className="shop-error" role="alert"><p>{describeError(error)}</p><button className="shop-btn" onClick={reload}>Thử lại</button></div>
-        )}
-        {(loading || waitCategory) && !data && <p className="home-loading">Đang tải sản phẩm...</p>}
-        {data && data.items.length === 0 && (
+        {bothEmpty && (
           <div className="shop-card shop-empty-page">
             <p>{filtered ? "Không có sản phẩm nào khớp bộ lọc này." : "Cửa hàng chưa có sản phẩm đang bán."}</p>
             {filtered && <button type="button" className="shop-btn primary" onClick={() => setFilter({ category: "", gia: "" })}>Bỏ bộ lọc</button>}
           </div>
         )}
-        {data && data.items.length > 0 && <div className="home-product-grid shop-all-grid">{data.items.map((p) => <ProductCard product={p} key={p.id} />)}</div>}
-        {hasMore && (
-          <button className="home-more-link" onClick={() => setPages((n) => n + 1)} disabled={loading}>{loading ? "Đang tải..." : "Xem thêm sản phẩm"}</button>
+
+        {/* Khối Set quà & combo: chỉ hiện khi có combo khớp bộ lọc. */}
+        {!!combos.error && (
+          <div className="shop-error" role="alert"><p>Không tải được combo: {describeError(combos.error)}</p><button className="shop-btn" onClick={combos.reload}>Thử lại</button></div>
         )}
+        {comboCount > 0 && (
+          <section className="shop-all-section" aria-labelledby="all-combos">
+            <h2 className="shop-all-heading" id="all-combos">Set quà & combo <span>{comboCount}</span></h2>
+            <div className="home-product-grid shop-all-grid">{combos.data!.map((p) => <ProductCard product={p} key={p.id} />)}</div>
+          </section>
+        )}
+
+        <section className="shop-all-section" aria-labelledby="all-products">
+          {comboCount > 0 && data && data.items.length > 0 && (
+            <h2 className="shop-all-heading" id="all-products">Sản phẩm <span>{data.pagination.total}</span></h2>
+          )}
+          {!!error && (
+            <div className="shop-error" role="alert"><p>{describeError(error)}</p><button className="shop-btn" onClick={reload}>Thử lại</button></div>
+          )}
+          {(loading || waitCategory) && !data && <p className="home-loading">Đang tải sản phẩm...</p>}
+          {data && data.items.length > 0 && <div className="home-product-grid shop-all-grid">{data.items.map((p) => <ProductCard product={p} key={p.id} />)}</div>}
+          {hasMore && (
+            <button className="home-more-link" onClick={() => setPages((n) => n + 1)} disabled={loading}>{loading ? "Đang tải..." : "Xem thêm sản phẩm"}</button>
+          )}
+        </section>
       </main>
       <HomeFooter />
     </div>

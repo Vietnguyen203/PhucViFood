@@ -43,7 +43,7 @@ export default function SearchPage() {
       const items: Product[] = [];
       let last: ProductPage | undefined;
       for (let page = 1; page <= pages; page++) {
-        last = await fetchProducts({ q, sort, page, pageSize: PAGE_SIZE, minPrice: range?.min, maxPrice: range?.max, combo: comboOnly }, signal);
+        last = await fetchProducts({ q, sort, page, pageSize: PAGE_SIZE, minPrice: range?.min, maxPrice: range?.max, combo: comboOnly || undefined }, signal);
         items.push(...last.items);
       }
       return { items, pagination: last!.pagination };

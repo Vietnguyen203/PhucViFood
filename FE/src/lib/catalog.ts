@@ -14,7 +14,7 @@ export interface ProductQuery {
   q?: string;
   /** Chỉ sản phẩm admin đánh dấu nổi bật. */
   featured?: boolean;
-  /** Chỉ combo / set quà. */
+  /** true: chỉ combo / set quà; false: chỉ sản phẩm lẻ (bỏ combo); không đặt: cả hai. */
   combo?: boolean;
   page?: number;
   pageSize?: number;
@@ -32,7 +32,7 @@ export async function fetchProducts(query: ProductQuery = {}, signal?: AbortSign
   if (query.maxPrice !== undefined) params.set('filter[price][lte]', String(query.maxPrice));
   if (query.q?.trim()) params.set('q', query.q.trim());
   if (query.featured) params.set('filter[isFeatured]', 'true');
-  if (query.combo) params.set('filter[isCombo]', 'true');
+  if (query.combo !== undefined) params.set('filter[isCombo]', String(query.combo));
   params.set('page', String(query.page ?? 1));
   params.set('pageSize', String(query.pageSize ?? 8));
   params.set('sort', query.sort ?? '-createdAt');

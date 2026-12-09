@@ -635,15 +635,11 @@ main:focus { outline: none; }
 .shop-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .shop-chip[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
 .shop-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.shop-chip.is-small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
-.shop-sort-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .shop-all-bar { gap: 10px 14px; }
 @media (max-width: 767px) {
   .shop-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px 14px; padding: 2px 18px 6px; scrollbar-width: none; }
   .shop-chips::-webkit-scrollbar { display: none; }
   .shop-all-bar > span { flex-basis: 100%; }
-  .shop-sort-quick { flex: 1 1 100%; flex-wrap: nowrap; }
-  .shop-sort-quick .shop-chip.is-small { flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 12.5px; }
 }
 @media (min-width: 640px) {
   .shop-page .home-product-grid.shop-all-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 18px; }
@@ -652,3 +648,53 @@ main:focus { outline: none; }
   .shop-page .home-product-grid.shop-all-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .shop-chip { transition: none; } }
+
+/* ───────── Ô chọn xổ xuống (SelectMenu): sắp xếp, khoảng giá ───────── */
+.select-menu { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.select-menu-label { color: var(--color-muted); font-weight: 600; }
+.select-menu-button {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 168px; min-height: 40px; padding: 0 12px 0 14px;
+  border: 1px solid var(--color-line); border-radius: 999px; background: #fff; color: var(--color-primary-dark);
+  font: inherit; font-weight: 600; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease;
+}
+.select-menu-button:hover { border-color: var(--color-primary); }
+.select-menu-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.select-menu-button svg { flex: none; color: var(--color-primary); transition: transform .22s ease; }
+.select-menu.is-open .select-menu-button { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent); }
+.select-menu.is-open .select-menu-button svg { transform: rotate(180deg); }
+.select-menu-list {
+  position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; min-width: 100%; width: max-content; max-width: calc(100vw - 36px);
+  margin: 0; padding: 6px; list-style: none; border: 1px solid var(--color-line); border-radius: 14px; background: #fff;
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--color-primary-dark) 16%, transparent);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.97); transform-origin: top right;
+  transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .2s;
+}
+.select-menu.is-open .select-menu-list { opacity: 1; visibility: visible; transform: none; transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.select-menu-list:focus { outline: none; }
+.select-menu-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 0 12px; border-radius: 10px;
+  color: var(--color-primary-dark); font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .15s ease;
+}
+.select-menu-list li.is-active { background: color-mix(in srgb, var(--color-primary) 7%, #fff); }
+.select-menu-list li[aria-selected="true"] { color: var(--color-primary); font-weight: 700; }
+.select-menu-list li svg { flex: none; }
+.select-menu-list:focus-visible li.is-active { box-shadow: inset 0 0 0 2px var(--color-primary); }
+@media (max-width: 767px) {
+  .shop-all-bar .select-menu { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 4px; }
+  .select-menu-label { font-size: 12.5px; }
+  .select-menu-button { min-width: 0; width: 100%; }
+  .select-menu-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shop-all-bar .select-menu:first-of-type .select-menu-list { right: auto; left: 0; transform-origin: top left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-menu-button, .select-menu-button svg, .select-menu-list, .select-menu.is-open .select-menu-list, .select-menu-list li { transition: none; }
+}
+
+/* Trang Tất cả sản phẩm: khối Set quà & combo tách riêng khỏi khối Sản phẩm. */
+.shop-all-section + .shop-all-section { margin-top: 36px; }
+.shop-all-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; color: var(--color-primary-dark); font-size: 22px; font-weight: 700; }
+.shop-all-heading span {
+  display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 9%, #fff); color: var(--color-primary); font-size: 13px; font-weight: 700;
+}
+@media (max-width: 767px) { .shop-all-heading { font-size: 19px; } .shop-all-section + .shop-all-section { margin-top: 28px; } }
