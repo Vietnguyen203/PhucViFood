@@ -46,3 +46,22 @@ export function signedInUserId(store: KeyValueStore): string | null {
   }
   return null;
 }
+
+/**
+ * Khách vừa được duyệt làm CTV: tài khoản đã đổi vai trò nhưng phiên khách đang lưu vẫn là vai trò cũ.
+ * Làm mới phiên (máy chủ cấp token theo vai trò hiện tại) rồi chuyển sang khu tương ứng, không cần đăng nhập lại.
+ * Trả đường dẫn khu mới; vai trò không đổi hoặc phiên đã hết thì ném lỗi (giữ nguyên phiên khách).
+ */
+export async function switchArea(api: Api, store: KeyValueStore, fromKey: string): Promise<string> {
+  const from = createSessionStore(store, fromKey);
+  const cur = from.load();
+  if (!cur) throw new Error('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.');
+  const { data } = await api<{ accessToken: string; refreshToken: string }>('/auth/refresh', { method: 'POST', body: { refreshToken: cur.refreshToken } });
+  const me = (await api<Session['user']>('/auth/me', { token: data.accessToken })).data;
+  const area = areaFor(me.role);
+  const next: Session = { accessToken: data.accessToken, refreshToken: data.refreshToken, user: { ...cur.user, ...me } };
+  if (!area || area.key === fromKey) { from.save(next); throw new Error('Tài khoản chưa được chuyển sang khu cộng tác viên. Vui lòng thử lại sau.'); }
+  createSessionStore(store, area.key).save(next);
+  from.clear();
+  return area.to;
+}

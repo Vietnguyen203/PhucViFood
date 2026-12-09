@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
-import { ApiError, describeError } from "../lib/api";
+import { api, ApiError, describeError } from "../lib/api";
+import { CUSTOMER_KEY, switchArea } from "../lib/account";
+import { authStorage } from "../lib/storage";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type OrderStatus } from "../lib/admin/types";
 import { customerAuth } from "../lib/customerAuth";
 import { formatVnd } from "../lib/money";
@@ -50,6 +52,23 @@ function ProfileCard({ email, fullName, onSaved }: { email: string; fullName: st
 }
 
 /** Đổi mật khẩu: các thiết bị khác bị đăng xuất, thiết bị này giữ nguyên phiên. */
+/** Hồ sơ CTV đã duyệt: một nút chuyển thẳng sang khu cộng tác viên (làm mới phiên theo vai trò mới, không phải đăng nhập lại). */
+function PartnerSwitch() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    setBusy(true); setError(null);
+    try { window.location.assign(await switchArea(api, authStorage(), CUSTOMER_KEY)); } catch (e) { setError(describeError(e)); setBusy(false); }
+  }
+  return (
+    <>
+      <p className="shop-muted">Hồ sơ cộng tác viên đã được <b>duyệt</b>. Tài khoản này giờ dùng ở khu cộng tác viên.</p>
+      <button type="button" className="shop-btn primary" onClick={() => void go()} disabled={busy}>{busy ? "Đang chuyển..." : "Vào khu cộng tác viên"}</button>
+      {error && <p className="shop-error" role="alert">{error}</p>}
+    </>
+  );
+}
+
 /** Trạng thái hồ sơ cộng tác viên của tài khoản khách: chưa đăng ký, đang chờ duyệt, bị từ chối, hoặc đã duyệt (đăng nhập lại). */
 function PartnerCard() {
   const state = useAsync(async (signal) => {
@@ -65,7 +84,7 @@ function PartnerCard() {
       <h2>Cộng tác viên</h2>
       {!p && <p className="shop-muted">Giới thiệu sản phẩm Phúc Vị và nhận hoa hồng cho mỗi đơn. <Link to="/affiliate/register">Điền phiếu đăng ký cộng tác viên</Link></p>}
       {p?.status === "PENDING" && <p className="shop-muted">Hồ sơ cộng tác viên đang <b>chờ duyệt</b>. Phúc Vị sẽ gửi thư cho bạn khi có kết quả. <Link to="/affiliate/register">Xem hoặc sửa phiếu</Link></p>}
-      {p?.status === "ACTIVE" && <p className="shop-muted">Hồ sơ đã được <b>duyệt</b>. Đăng xuất rồi đăng nhập lại để vào khu cộng tác viên.</p>}
+      {p?.status === "ACTIVE" && <PartnerSwitch />}
       {p?.status === "REJECTED" && <p className="shop-muted">Hồ sơ cộng tác viên <b>chưa được duyệt</b>. Liên hệ Phúc Vị nếu cần biết thêm.</p>}
       {p?.status === "SUSPENDED" && <p className="shop-muted">Tài khoản cộng tác viên đang <b>tạm ngưng</b>.</p>}
     </section>

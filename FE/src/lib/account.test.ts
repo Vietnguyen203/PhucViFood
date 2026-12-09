@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApi } from './api';
-import { areaFor, signedInTo, signIn } from './account';
+import { areaFor, signedInTo, signIn, switchArea } from './account';
 import { MemoryStore } from './storage';
 
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200 });
@@ -58,5 +58,27 @@ describe('đăng nhập chung', () => {
     expect(signedInTo(store)).toBe('/account');
     await signIn(apiWith(() => ok(tokens('AFFILIATE'))), store, '/auth/login', 'c@d.vn', 'x');
     expect(signedInTo(store)).toBe('/affiliate/account');
+  });
+});
+
+describe('switchArea: khách vừa được duyệt CTV', () => {
+  const customer = JSON.stringify({ accessToken: 'old', refreshToken: 'r'.repeat(30), user: { id: 'u1', email: 'a@b.vn', role: 'CUSTOMER', fullName: 'An' } });
+  const routes = (role: string) => apiWith((url) => (url.endsWith('/auth/refresh') ? ok({ accessToken: 'new', refreshToken: 's'.repeat(30) }) : ok({ id: 'u1', email: 'a@b.vn', role })));
+
+  it('làm mới phiên, chuyển sang khóa CTV, bỏ phiên khách', async () => {
+    const store = new MemoryStore();
+    store.setItem('pv.customer.session', customer);
+    expect(await switchArea(routes('AFFILIATE'), store, 'pv.customer.session')).toBe('/affiliate/account');
+    expect(store.getItem('pv.partner.session')).toContain('"new"');
+    expect(store.getItem('pv.partner.session')).toContain('"fullName":"An"');
+    expect(store.getItem('pv.customer.session')).toBeNull();
+  });
+
+  it('vai trò chưa đổi thì báo lỗi, giữ phiên khách (đã làm mới)', async () => {
+    const store = new MemoryStore();
+    store.setItem('pv.customer.session', customer);
+    await expect(switchArea(routes('CUSTOMER'), store, 'pv.customer.session')).rejects.toThrow();
+    expect(store.getItem('pv.customer.session')).toContain('"new"');
+    expect(store.getItem('pv.partner.session')).toBeNull();
   });
 });
