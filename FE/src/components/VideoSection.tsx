@@ -1,15 +1,14 @@
 import { SectionHeading } from "./SectionHeading";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SCROLL_EDGE_PX as EDGE, wrapScrollTarget } from "../lib/carousel";
 import { fetchVideos, previewEmbed, resolveVideo, videoThumb, type PublicVideo } from "../lib/video";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { ReelViewer } from "./ReelViewer";
 
-/** Sai số (px) khi so vị trí cuộn với hai đầu hàng. */
-const EDGE = 4;
-
 /**
  * Dãy thẻ video dọc 9:16 kiểu Reels (dùng ở trang chủ và trang sản phẩm): không tự chạy, người xem tự chuyển bằng nút ‹ ›
- * (hiện khi còn video khuất, mờ ở đầu/cuối hàng), vuốt hoặc cuộn ngang; mỗi lần bấm chuyển một trang thẻ.
+ * (hiện khi còn video khuất), vuốt hoặc cuộn ngang; mỗi lần bấm chuyển một trang thẻ. Hết hàng mà bấm tiếp thì quay vòng:
+ * ở cuối bấm › về đầu, ở đầu bấm ‹ sang cuối.
  * Bấm một thẻ thì mở trình xem toàn màn hình và lướt sang video khác. Ảnh bìa: ảnh admin đặt, ảnh YouTube,
  * khung đầu của tệp video, hoặc khung xem trước (Facebook, TikTok, Vimeo, tắt tự phát).
  */
@@ -41,7 +40,7 @@ export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: st
     const el = row.current;
     if (!el) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+    el.scrollTo({ left: wrapScrollTarget(el, dir), behavior: reduce ? "auto" : "smooth" });
   };
   const card = (v: (typeof items)[number], i: number) => {
     const src = resolveVideo(v.videoUrl)!;
@@ -62,11 +61,11 @@ export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: st
   return (
     <>
       <div className="reels-wrap">
-        {scrollable && <button type="button" className="reels-arrow prev" onClick={() => scroll(-1)} disabled={edges.start} aria-label="Xem video trước">‹</button>}
+        {scrollable && <button type="button" className="reels-arrow prev" onClick={() => scroll(-1)} aria-label={edges.start ? "Xem các video cuối" : "Xem video trước"}>‹</button>}
         <ul className="reels-row" ref={row} aria-label={label}>
           {items.map((v, i) => <li key={v.id}>{card(v, i)}</li>)}
         </ul>
-        {scrollable && <button type="button" className="reels-arrow next" onClick={() => scroll(1)} disabled={edges.end} aria-label="Xem video sau">›</button>}
+        {scrollable && <button type="button" className="reels-arrow next" onClick={() => scroll(1)} aria-label={edges.end ? "Quay lại video đầu" : "Xem video sau"}>›</button>}
       </div>
       {open !== null && <ReelViewer items={items} start={open} onClose={() => setOpen(null)} />}
     </>

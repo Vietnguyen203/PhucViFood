@@ -20,3 +20,21 @@ export function swipeStep(dx: number, dy: number, minPx = SWIPE_MIN_PX): -1 | 0 
   if (Math.abs(dx) < minPx || Math.abs(dx) <= Math.abs(dy)) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+/** Sai số (px) khi so vị trí cuộn với hai đầu hàng. */
+export const SCROLL_EDGE_PX = 4;
+
+/**
+ * Vị trí cuộn tiếp theo của một hàng cuộn ngang khi bấm mũi tên (mỗi lần một trang bề ngang).
+ * Đã ở cuối mà bấm "sau" thì quay về đầu; đang ở đầu mà bấm "trước" thì sang cuối (quay vòng, không bị kẹt ở mép).
+ */
+export function wrapScrollTarget(
+  pos: { scrollLeft: number; clientWidth: number; scrollWidth: number },
+  dir: -1 | 1,
+  edge = SCROLL_EDGE_PX,
+): number {
+  const max = Math.max(0, pos.scrollWidth - pos.clientWidth);
+  if (dir === 1 && pos.scrollLeft >= max - edge) return 0;
+  if (dir === -1 && pos.scrollLeft <= edge) return max;
+  return Math.min(max, Math.max(0, pos.scrollLeft + dir * pos.clientWidth));
+}

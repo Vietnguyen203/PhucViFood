@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swipeStep, wrapIndex } from './carousel';
+import { swipeStep, wrapIndex, wrapScrollTarget } from './carousel';
 
 describe('wrapIndex', () => {
   it('giữ nguyên chỉ số hợp lệ', () => {
@@ -25,5 +25,22 @@ describe('swipeStep', () => {
     expect(swipeStep(-20, 0)).toBe(0);
     expect(swipeStep(-60, 90)).toBe(0);
     expect(swipeStep(50, 50)).toBe(0);
+  });
+});
+
+describe('wrapScrollTarget', () => {
+  const at = (scrollLeft: number) => ({ scrollLeft, clientWidth: 1000, scrollWidth: 2600 }); // cuộn tối đa 1600
+
+  it('chuyển một trang, không vượt hai đầu', () => {
+    expect(wrapScrollTarget(at(0), 1)).toBe(1000);
+    expect(wrapScrollTarget(at(1000), 1)).toBe(1600);
+    expect(wrapScrollTarget(at(1600), -1)).toBe(600);
+    expect(wrapScrollTarget(at(600), -1)).toBe(0);
+  });
+  it('ở cuối bấm sau thì về đầu, ở đầu bấm trước thì sang cuối (kể cả lệch vài px)', () => {
+    expect(wrapScrollTarget(at(1600), 1)).toBe(0);
+    expect(wrapScrollTarget(at(1598), 1)).toBe(0);
+    expect(wrapScrollTarget(at(0), -1)).toBe(1600);
+    expect(wrapScrollTarget(at(3), -1)).toBe(1600);
   });
 });
