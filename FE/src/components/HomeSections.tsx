@@ -7,6 +7,7 @@ import { fetchCategories, fetchProducts } from "../lib/catalog";
 import { comboSummary } from "../lib/combo";
 import { phoneError, sendConsultation } from "../lib/consultation";
 import { excerpt } from "../lib/homeSections";
+import { hasOptions, hasPriceRange } from "../lib/variants";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { fetchArticles, formatArticleDate } from "../lib/news";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
@@ -48,14 +49,14 @@ function FeaturedDetail({ product }: { product: Product }) {
         {summary && <p className="home-feature-desc">{summary}</p>}
         {product.isCombo && product.comboItems && <ComboContents items={product.comboItems} compact />}
         <div className="home-feature-price">
-          <strong>{formatVnd(product.price)}</strong>
+          <strong>{hasPriceRange(product) && <small className="home-price-from">Từ </small>}{formatVnd(product.price)}</strong>
           {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
         </div>
         {tracking === true && <p className={`home-feature-stock${product.inStock ? "" : " is-out"}`}>{product.inStock ? "Còn hàng" : "Hết hàng"}</p>}
         <div className="home-feature-actions">
           {available && (
-            <button type="button" className="home-btn primary" onClick={() => { if (add(product)) navigate("/checkout"); }}>
-              <HomeIcon name="cart" size={17} /> Mua ngay
+            <button type="button" className="home-btn primary" onClick={() => { if (hasOptions(product)) navigate(productPath(product)); else if (add(product)) navigate("/checkout"); }}>
+              <HomeIcon name="cart" size={17} /> {hasOptions(product) ? "Chọn phân loại" : "Mua ngay"}
             </button>
           )}
           <Link className="home-btn" to={productPath(product)}>Xem chi tiết</Link>

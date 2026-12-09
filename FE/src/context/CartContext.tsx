@@ -2,11 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { useLocation, useNavigate } from "react-router";
 import { signedInUserId } from "../lib/account";
 import {
-  addToCart, cartCount, cartSubtotal, EMPTY_CART, parseCart, removeFromCart, setQuantity, type CartState,
+  addToCart, cartCount, cartSubtotal, EMPTY_CART, parseCart, removeFromCart, setQuantity, type Addable, type CartState, type ChosenVariant,
 } from "../lib/cart";
 import { authStorage, safeStorage } from "../lib/storage";
 import { trackEvent } from "../lib/tracking";
-import type { Product } from "../lib/types";
 
 /** Giỏ hàng gắn với tài khoản: mỗi tài khoản một giỏ (lưu trên máy), chưa đăng nhập thì không có giỏ. */
 const cartKey = (userId: string) => `pv.cart.${userId}`;
@@ -14,17 +13,17 @@ const LEGACY_CART_KEY = "pv.cart"; // giỏ khách vãng lai của bản cũ
 const store = safeStorage();
 
 type Action =
-  | { type: "add"; product: Pick<Product, "id" | "name" | "slug" | "imageUrl" | "unit" | "price">; quantity: number }
-  | { type: "set"; productId: string; quantity: number }
-  | { type: "remove"; productId: string }
+  | { type: "add"; product: Addable; quantity: number; variant: ChosenVariant | null }
+  | { type: "set"; key: string; quantity: number }
+  | { type: "remove"; key: string }
   | { type: "clear" }
   | { type: "replace"; state: CartState };
 
 function reducer(state: CartState, action: Action): CartState {
   switch (action.type) {
-    case "add": return addToCart(state, action.product, action.quantity);
-    case "set": return setQuantity(state, action.productId, action.quantity);
-    case "remove": return removeFromCart(state, action.productId);
+    case "add": return addToCart(state, action.product, action.quantity, action.variant);
+    case "set": return setQuantity(state, action.key, action.quantity);
+    case "remove": return removeFromCart(state, action.key);
     case "clear": return EMPTY_CART;
     case "replace": return action.state;
   }
@@ -38,11 +37,12 @@ interface CartApi {
    * Thêm vào giỏ, ghi nhận tương tác cho CTV (nếu khách vào qua link CTV) và mở ngăn kéo giỏ hàng.
    * Chưa đăng nhập thì không thêm mà chuyển sang trang đăng nhập; trả về false.
    */
-  add: (product: Pick<Product, "id" | "name" | "slug" | "imageUrl" | "unit" | "price">, quantity?: number) => boolean;
+  add: (product: Addable, quantity?: number, variant?: ChosenVariant | null) => boolean;
   /** Tab này đã đăng nhập (giỏ hàng chỉ dùng được khi đã đăng nhập). */
   signedIn: boolean;
-  setQty: (productId: string, quantity: number) => void;
-  remove: (productId: string) => void;
+  /** `key` là lineKey của dòng (sản phẩm + tổ hợp). */
+  setQty: (key: string, quantity: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
   isOpen: boolean;
   openCart: () => void;
@@ -80,12 +80,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [userId]);
 
-  const add = useCallback<CartApi["add"]>((product, quantity = 1) => {
+  const add = useCallback<CartApi["add"]>((product, quantity = 1, variant = null) => {
     if (!signedInUserId(authStorage())) {
       navigate("/login", { state: { needLogin: true } });
       return false;
     }
-    dispatch({ type: "add", product, quantity });
+    dispatch({ type: "add", product, quantity, variant });
     trackEvent(store, "ADD_TO_CART", product.id);
     setOpen(true);
     return true;
@@ -97,8 +97,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     subtotal: cartSubtotal(cart),
     add,
     signedIn: userId !== null,
-    setQty: (productId, quantity) => dispatch({ type: "set", productId, quantity }),
-    remove: (productId) => dispatch({ type: "remove", productId }),
+    setQty: (key, quantity) => dispatch({ type: "set", key, quantity }),
+    remove: (key) => dispatch({ type: "remove", key }),
     clear: () => dispatch({ type: "clear" }),
     isOpen,
     openCart: () => setOpen(true),

@@ -60,7 +60,7 @@ export function validateCheckout(form: CheckoutForm, cart: CartState): CheckoutE
 
 /** Nội dung gửi tới POST /public/orders. Giá và tên sản phẩm KHÔNG gửi: backend lấy từ catalog. */
 export interface PlaceOrderPayload {
-  items: Array<{ productId: string; quantity: number }>;
+  items: Array<{ productId: string; variantId?: string; quantity: number }>;
   paymentMethod: PaymentMethod;
   customer: {
     fullName: string; phone: string; email?: string; province: string; ward: string; addressLine: string; marketingConsent: boolean;
@@ -77,7 +77,7 @@ export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral:
   const note = form.note.trim();
   const code = form.referralCode.trim().toLowerCase();
   return {
-    items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+    items: cart.lines.map((l) => ({ productId: l.productId, ...(l.variantId ? { variantId: l.variantId } : {}), quantity: l.quantity })),
     paymentMethod: form.paymentMethod,
     customer: {
       fullName: form.fullName.trim(),

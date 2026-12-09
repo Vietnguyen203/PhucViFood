@@ -3,7 +3,7 @@ import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { useCart } from "../context/CartContext";
-import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE } from "../lib/cart";
+import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey } from "../lib/cart";
 import { formatVnd } from "../lib/money";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
@@ -31,21 +31,22 @@ export default function CartPage() {
           <div className="shop-cart-layout">
             <ul className="shop-cart-lines shop-card">
               {cart.lines.map((l) => (
-                <li key={l.productId}>
+                <li key={lineKey(l)}>
                   <Link to={`/products/${l.slug}`} tabIndex={-1} aria-hidden="true"><img src={l.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" /></Link>
                   <div className="shop-cart-info">
                     <Link className="shop-card-link" to={`/products/${l.slug}`}><strong>{l.name}</strong></Link>
+                    {l.variantName && <small className="shop-line-variant">Phân loại: {l.variantName}</small>}
                     {l.unit && <small>{l.unit}</small>}
                     <span>{formatVnd(l.price)}</span>
                     <div className="shop-qty" role="group" aria-label={`Số lượng ${l.name}`}>
-                      <button onClick={() => setQty(l.productId, l.quantity - 1)} aria-label="Giảm số lượng">−</button>
+                      <button onClick={() => setQty(lineKey(l), l.quantity - 1)} aria-label="Giảm số lượng">−</button>
                       <b>{l.quantity}</b>
-                      <button onClick={() => setQty(l.productId, l.quantity + 1)} disabled={l.quantity >= MAX_QUANTITY} aria-label="Tăng số lượng">+</button>
+                      <button onClick={() => setQty(lineKey(l), l.quantity + 1)} disabled={l.quantity >= MAX_QUANTITY} aria-label="Tăng số lượng">+</button>
                     </div>
                   </div>
                   <div className="shop-line-end">
                     <strong>{formatVnd(l.price * l.quantity)}</strong>
-                    <button onClick={() => remove(l.productId)} aria-label={`Xóa ${l.name}`}>Xóa</button>
+                    <button onClick={() => remove(lineKey(l))} aria-label={`Xóa ${l.name}`}>Xóa</button>
                   </div>
                 </li>
               ))}

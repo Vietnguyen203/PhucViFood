@@ -1,7 +1,9 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { IsImageRef, IsSlug, IsVideoUrl, trim, trimLower } from '../common/validators';
+import { MAX_OPTION_GROUPS, MAX_OPTION_VALUES, MAX_VARIANTS } from './variants';
 
+const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
 const MAX_PRICE = 1_000_000_000; // 1 tỷ VND cho một sản phẩm là đủ rộng và an toàn trong JSON
 /** Một món trong combo. */
 export class ComboItemDto {
@@ -12,12 +14,48 @@ export class ComboItemDto {
   quantity!: number;
 }
 
+/** Một giá trị trong nhóm lựa chọn, vd "Tím", kèm ảnh riêng (tùy chọn). */
+export class OptionValueDto {
+  @Transform(trim) @IsString() @Length(1, 50)
+  name!: string;
+
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsImageRef()
+  imageUrl?: string | null;
+}
+
+/** Một nhóm lựa chọn, vd "Màu sắc" với các giá trị Đỏ, Tím... */
+export class OptionGroupDto {
+  @Transform(trim) @IsString() @Length(1, 50)
+  name!: string;
+
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_OPTION_VALUES) @ValidateNested({ each: true }) @Type(() => OptionValueDto)
+  values!: OptionValueDto[];
+}
+
+/** Một tổ hợp lựa chọn với giá riêng. Gửi kèm id của tổ hợp cũ để giữ nguyên mã (giỏ hàng của khách vẫn dùng được). */
+export class VariantDto {
+  @IsOptional() @IsUUID()
+  id?: string;
+
+  /** Giá trị chọn ở từng nhóm, đúng thứ tự nhóm. */
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_OPTION_GROUPS) @IsString({ each: true }) @Length(1, 50, { each: true })
+  optionValues!: string[];
+
+  @IsInt() @Min(0) @Max(MAX_PRICE)
+  price!: number;
+
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(MAX_PRICE)
+  originalPrice?: number | null;
+
+  @IsOptional() @ValidateIf((_, v) => v !== null && v !== '') @Transform(trim) @IsString() @Matches(SKU_RE, { message: 'SKU gồm 1-50 ký tự chữ, số, . _ -' })
+  sku?: string | null;
+}
+
 const MAX_COMBO_ITEMS = 20;
 /** Số ảnh phụ tối đa (khớp CHECK trong database). */
 export const MAX_GALLERY_IMAGES = 8;
 /** Số video tối đa của một sản phẩm (khớp CHECK trong DB). */
 export const MAX_PRODUCT_VIDEOS = 8;
-const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
 
 export class CreateProductDto {
   /** Tùy chọn: không gửi hoặc null nghĩa là sản phẩm không thuộc danh mục nào. */
@@ -78,6 +116,14 @@ export class CreateProductDto {
   /** Món trong combo, theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_COMBO_ITEMS) @ValidateNested({ each: true }) @Type(() => ComboItemDto)
   comboItems?: ComboItemDto[];
+
+  /** Nhóm lựa chọn (màu, cỡ...). Gửi là thay toàn bộ và phải gửi kèm variants; không gửi thì giữ nguyên. Mảng rỗng = bỏ lựa chọn. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_OPTION_GROUPS) @ValidateNested({ each: true }) @Type(() => OptionGroupDto)
+  options?: OptionGroupDto[];
+
+  /** Các tổ hợp lựa chọn có bán, mỗi tổ hợp một giá. Gửi cùng options. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_VARIANTS) @ValidateNested({ each: true }) @Type(() => VariantDto)
+  variants?: VariantDto[];
 }
 
 /** Không có stockQuantity: tồn kho chỉ đổi qua sổ cái (điều chỉnh, giữ hàng, trả hàng). */
@@ -132,4 +178,12 @@ export class UpdateProductDto {
   /** Món trong combo, theo thứ tự hiển thị. Gửi danh sách là thay toàn bộ; không gửi thì giữ nguyên. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_COMBO_ITEMS) @ValidateNested({ each: true }) @Type(() => ComboItemDto)
   comboItems?: ComboItemDto[];
+
+  /** Nhóm lựa chọn (màu, cỡ...). Gửi là thay toàn bộ và phải gửi kèm variants; không gửi thì giữ nguyên. Mảng rỗng = bỏ lựa chọn. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_OPTION_GROUPS) @ValidateNested({ each: true }) @Type(() => OptionGroupDto)
+  options?: OptionGroupDto[];
+
+  /** Các tổ hợp lựa chọn có bán, mỗi tổ hợp một giá. Gửi cùng options. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_VARIANTS) @ValidateNested({ each: true }) @Type(() => VariantDto)
+  variants?: VariantDto[];
 }

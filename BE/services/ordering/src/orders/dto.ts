@@ -9,6 +9,10 @@ export class OrderItemInputDto {
   @IsUUID()
   productId!: string;
 
+  /** Tổ hợp lựa chọn (màu, cỡ...) khi sản phẩm có lựa chọn. */
+  @IsOptional() @IsUUID()
+  variantId?: string;
+
   @IsInt() @Min(1) @Max(1000)
   quantity!: number;
 }

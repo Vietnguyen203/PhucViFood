@@ -5,7 +5,7 @@ import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { useCart } from "../context/CartContext";
 import { ApiError, describeError } from "../lib/api";
-import { estimateShipping } from "../lib/cart";
+import { estimateShipping, lineKey } from "../lib/cart";
 import {
   buildOrderPayload, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, validateCheckout, type CheckoutErrors, type CheckoutForm,
 } from "../lib/checkout";
@@ -232,9 +232,9 @@ function Checkout() {
               <h2>Đơn hàng của bạn</h2>
               <ul className="shop-summary-lines">
                 {cart.lines.map((l) => (
-                  <li key={l.productId}>
+                  <li key={lineKey(l)}>
                     <img src={l.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" />
-                    <span><strong>{l.name}</strong><small>Số lượng: {l.quantity}</small></span>
+                    <span><strong>{l.name}</strong>{l.variantName && <small>Phân loại: {l.variantName}</small>}<small>Số lượng: {l.quantity}</small></span>
                     <b>{formatVnd(l.price * l.quantity)}</b>
                   </li>
                 ))}

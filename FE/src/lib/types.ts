@@ -25,13 +25,21 @@ export interface Product {
   /** Combo / set quà và các món bên trong (API cũ chưa có thì coi như sản phẩm thường). */
   isCombo?: boolean;
   comboItems?: ComboItem[];
+  /** Nhóm lựa chọn (màu, cỡ...) và các tổ hợp có bán, mỗi tổ hợp một giá. Rỗng/không có = sản phẩm không có lựa chọn. */
+  options?: ProductOption[];
+  variants?: ProductVariant[];
 }
+
+/** Một nhóm lựa chọn, vd "Màu sắc"; mỗi giá trị có thể có ảnh riêng. */
+export interface ProductOption { name: string; values: Array<{ name: string; imageUrl: string | null }> }
+/** Một tổ hợp lựa chọn (vd Tím + 16mm) với giá riêng; optionValues theo đúng thứ tự nhóm. */
+export interface ProductVariant { id: string; optionValues: string[]; price: number; originalPrice: number | null; discountPercent: number; sku: string | null }
 
 export type PaymentMethod = 'COD' | 'BANK_QR' | 'VNPAY';
 export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'RETURNED';
 export type PaymentStatus = 'PENDING' | 'UNPAID' | 'PAID' | 'REFUNDED';
 
-export interface OrderItem { productId: string; name: string; unitPrice: number; quantity: number; lineTotal: number }
+export interface OrderItem { productId: string; variantId?: string | null; variantName?: string | null; name: string; unitPrice: number; quantity: number; lineTotal: number }
 
 export interface TransferInstructions {
   bankName: string;

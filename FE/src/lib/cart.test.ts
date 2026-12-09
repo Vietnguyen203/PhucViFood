@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, MAX_QUANTITY, parseCart, removeFromCart, setQuantity,
+  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, lineKey, MAX_QUANTITY, parseCart, removeFromCart, setQuantity,
 } from './cart';
 
 const khoGa = { id: 'p1', name: 'Khô gà lá chanh', slug: 'kho-ga', imageUrl: null, unit: 'hộp 500g', price: 145_000 };
@@ -21,8 +21,8 @@ describe('giỏ hàng', () => {
     const before = addToCart(EMPTY_CART, khoGa);
     const snapshot = JSON.stringify(before);
     addToCart(before, khoGa, 5);
-    setQuantity(before, 'p1', 9);
-    removeFromCart(before, 'p1');
+    setQuantity(before, 'p1|', 9);
+    removeFromCart(before, 'p1|');
     expect(JSON.stringify(before)).toBe(snapshot);
   });
 
@@ -41,11 +41,11 @@ describe('giỏ hàng', () => {
 
   it('đặt số lượng; về 0 hoặc âm thì bỏ dòng', () => {
     let c = addToCart(addToCart(EMPTY_CART, khoGa), lapXuong);
-    c = setQuantity(c, 'p1', 5);
+    c = setQuantity(c, 'p1|', 5);
     expect(c.lines.find((l) => l.productId === 'p1')?.quantity).toBe(5);
-    expect(setQuantity(c, 'p1', 0).lines.map((l) => l.productId)).toEqual(['p2']);
-    expect(setQuantity(c, 'p2', -1).lines.map((l) => l.productId)).toEqual(['p1']);
-    expect(removeFromCart(c, 'p2').lines.map((l) => l.productId)).toEqual(['p1']);
+    expect(setQuantity(c, 'p1|', 0).lines.map((l) => l.productId)).toEqual(['p2']);
+    expect(setQuantity(c, 'p2|', -1).lines.map((l) => l.productId)).toEqual(['p1']);
+    expect(removeFromCart(c, 'p2|').lines.map((l) => l.productId)).toEqual(['p1']);
   });
 });
 
@@ -80,5 +80,24 @@ describe('parseCart (đọc từ bộ nhớ cục bộ)', () => {
     const c = parseCart(raw);
     expect(c.lines.map((l) => l.productId)).toEqual(['p1', 'p5']);
     expect(c.lines[1].quantity).toBe(MAX_QUANTITY);
+  });
+});
+
+describe('giỏ hàng có phân loại', () => {
+  const p = { id: 'p1', name: 'Vợt', slug: 'vot', imageUrl: '/vot.jpg', unit: null, price: 1_400_000 };
+  it('cùng sản phẩm khác phân loại là hai dòng, giá và ảnh theo phân loại', () => {
+    let c = addToCart(EMPTY_CART, p, 1, { id: 'v1', name: 'Tím / 16mm', price: 1_689_655, imageUrl: '/tim.jpg' });
+    c = addToCart(c, p, 2, { id: 'v2', name: 'Đỏ / 14mm', price: 1_400_000, imageUrl: null });
+    c = addToCart(c, p, 1, { id: 'v1', name: 'Tím / 16mm', price: 1_689_655, imageUrl: '/tim.jpg' });
+    expect(c.lines.map((l) => [lineKey(l), l.quantity, l.price, l.imageUrl, l.variantName])).toEqual([
+      ['p1|v1', 2, 1_689_655, '/tim.jpg', 'Tím / 16mm'],
+      ['p1|v2', 2, 1_400_000, '/vot.jpg', 'Đỏ / 14mm'],
+    ]);
+    expect(removeFromCart(c, 'p1|v1').lines.map(lineKey)).toEqual(['p1|v2']);
+    expect(parseCart(JSON.stringify(c))).toEqual(c);
+  });
+  it('giỏ bản cũ (chưa có phân loại) vẫn đọc được', () => {
+    const old = JSON.stringify({ lines: [{ productId: 'p1', name: 'Khô cá', slug: 'kho-ca', imageUrl: null, unit: null, price: 100, quantity: 2 }] });
+    expect(parseCart(old).lines[0]).toMatchObject({ productId: 'p1', variantId: null, variantName: null, quantity: 2 });
   });
 });

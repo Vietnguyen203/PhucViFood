@@ -7,7 +7,7 @@ import type { CareNote, Order, OrderItem, OrderStatusHistory } from '../../gener
 export type OrderFull = Order & { items?: OrderItem[]; history?: OrderStatusHistory[]; careNotes?: CareNote[] };
 
 const itemView = (i: OrderItem) => ({
-  productId: i.productId, name: i.productName, unitPrice: i.unitPrice, quantity: i.quantity, lineTotal: i.lineTotal,
+  productId: i.productId, variantId: i.variantId, variantName: i.variantName, name: i.productName, unitPrice: i.unitPrice, quantity: i.quantity, lineTotal: i.lineTotal,
 });
 
 const historyView = (h: OrderStatusHistory) => ({

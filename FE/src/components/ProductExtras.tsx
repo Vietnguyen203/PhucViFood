@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { comboSummary } from "../lib/combo";
 import { formatVnd } from "../lib/money";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
 import type { Product } from "../lib/types";
+import { hasOptions, hasPriceRange } from "../lib/variants";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { HomeIcon } from "./Icon";
 
 /** Một dòng gọn: ảnh nhỏ, tên, (tóm tắt combo), giá; nút thêm giỏ riêng (không lồng trong link). */
 function MiniRow({ product, note }: { product: Product; note?: string }) {
   const { add } = useCart();
+  const navigate = useNavigate();
   const [added, setAdded] = useState(false);
   const available = canBuy(product.inStock, useStockTracking());
   const to = `/products/${encodeURIComponent(product.slug)}`;
@@ -22,14 +24,14 @@ function MiniRow({ product, note }: { product: Product; note?: string }) {
           <b>{product.name}</b>
           {note && <small>{note}</small>}
           <span className="shop-mini-price">
-            <strong>{formatVnd(product.price)}</strong>
+            <strong>{hasPriceRange(product) && "Từ "}{formatVnd(product.price)}</strong>
             {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
           </span>
         </span>
       </Link>
       <button type="button" className={`shop-mini-add${added ? " is-added" : ""}`} disabled={!available}
-        aria-label={available ? `Thêm ${product.name} vào giỏ` : `${product.name} đã hết hàng`} title={available ? "Thêm vào giỏ" : "Hết hàng"}
-        onClick={() => { if (add(product)) { setAdded(true); window.setTimeout(() => setAdded(false), 1600); } }}>
+        aria-label={!available ? `${product.name} đã hết hàng` : hasOptions(product) ? `Chọn phân loại ${product.name}` : `Thêm ${product.name} vào giỏ`} title={!available ? "Hết hàng" : hasOptions(product) ? "Chọn phân loại" : "Thêm vào giỏ"}
+        onClick={() => { if (hasOptions(product)) navigate(to); else if (add(product)) { setAdded(true); window.setTimeout(() => setAdded(false), 1600); } }}>
         <HomeIcon name={added ? "check" : "cart"} size={17} />
       </button>
       <span className="sr-only" role="status">{added ? `Đã thêm ${product.name} vào giỏ` : ""}</span>

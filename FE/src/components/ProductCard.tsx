@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
 import type { Product } from "../lib/types";
+import { hasOptions, hasPriceRange } from "../lib/variants";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { HomeIcon } from "./Icon";
 
@@ -14,6 +15,7 @@ const ADDED_MS = 1600;
 /** Thẻ sản phẩm dùng ở trang chủ, tìm kiếm và gợi ý. Ảnh và tên dẫn tới trang chi tiết. */
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  const navigate = useNavigate();
   const wish = useWishlist();
   const liked = wish.has(product.id);
   const [added, setAdded] = useState(false);
@@ -25,6 +27,8 @@ export function ProductCard({ product }: { product: Product }) {
   const available = canBuy(product.inStock, useStockTracking());
   const to = `/products/${encodeURIComponent(product.slug)}`;
   const onSale = available && product.discountPercent > 0;
+  // Sản phẩm có phân loại (màu, cỡ...) phải chọn ở trang chi tiết trước khi thêm vào giỏ.
+  const pick = hasOptions(product);
   return (
     <article className={`home-product-card${available ? "" : " is-sold-out"}`}>
       <div className="home-product-image">
@@ -40,11 +44,11 @@ export function ProductCard({ product }: { product: Product }) {
         <h3><Link className="shop-card-link" to={to}>{product.name}</Link></h3>
         {product.unit && <small className="home-product-unit">{product.unit}</small>}
         <div className="home-price">
-          <strong>{formatVnd(product.price)}</strong>
+          <strong>{hasPriceRange(product) && <small className="home-price-from">Từ </small>}{formatVnd(product.price)}</strong>
           {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
         </div>
-        <button className={added ? "is-added" : ""} disabled={!available} onClick={() => { if (add(product)) setAdded(true); }}>
-          {!available ? "Hết hàng" : added ? <>Đã thêm <HomeIcon name="check" size={16} /></> : <>Thêm vào giỏ <HomeIcon name="cart" size={16} /></>}
+        <button className={added ? "is-added" : ""} disabled={!available} onClick={() => { if (pick) navigate(to); else if (add(product)) setAdded(true); }}>
+          {!available ? "Hết hàng" : pick ? <>Chọn phân loại <HomeIcon name="arrow" size={16} /></> : added ? <>Đã thêm <HomeIcon name="check" size={16} /></> : <>Thêm vào giỏ <HomeIcon name="cart" size={16} /></>}
         </button>
         <span className="sr-only" role="status">{added ? `Đã thêm ${product.name} vào giỏ` : ""}</span>
       </div>

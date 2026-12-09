@@ -32,6 +32,10 @@ export class MovementsService extends PrismaCrudService<StockMovement> {
   }
 }
 
+/** Một dòng đặt hàng sau khi gộp: sản phẩm + tổ hợp lựa chọn (nếu có). */
+type Line = { productId: string; variantId: string | null; quantity: number };
+const variantName = (values: string[]) => values.join(' / ');
+
 type ReleaseResult = { released: boolean; alreadyReleased?: boolean; reason?: 'NO_RESERVATION' };
 
 /**
@@ -47,35 +51,48 @@ export class StockService {
     @Inject(CatalogSettingsService) private readonly settings: CatalogSettingsService,
   ) {}
 
-  /** Gộp các dòng trùng sản phẩm, sắp theo productId để các giao dịch song song khóa theo cùng một thứ tự (tránh deadlock). */
-  private merge(items: ReserveStockDto['items']): Array<[string, number]> {
+  /** Gộp các dòng trùng (cùng sản phẩm và cùng tổ hợp lựa chọn), giữ thứ tự ổn định. */
+  private lines(items: ReserveStockDto['items']): Line[] {
+    const map = new Map<string, Line>();
+    for (const it of items) {
+      const key = `${it.productId}|${it.variantId ?? ''}`;
+      const cur = map.get(key);
+      if (cur) cur.quantity += it.quantity;
+      else map.set(key, { productId: it.productId, variantId: it.variantId ?? null, quantity: it.quantity });
+    }
+    return [...map.values()].sort((a, b) => (a.productId + (a.variantId ?? '') < b.productId + (b.variantId ?? '') ? -1 : 1));
+  }
+
+  /** Tổng số lượng theo sản phẩm (tồn kho tính chung cho mọi tổ hợp), sắp theo productId để các giao dịch song song khóa cùng thứ tự (tránh deadlock). */
+  private merge(lines: Line[]): Array<[string, number]> {
     const map = new Map<string, number>();
-    for (const it of items) map.set(it.productId, (map.get(it.productId) ?? 0) + it.quantity);
+    for (const l of lines) map.set(l.productId, (map.get(l.productId) ?? 0) + l.quantity);
     return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
   }
 
   async reserve(dto: ReserveStockDto): Promise<unknown> {
-    const wanted = this.merge(dto.items);
+    const lines = this.lines(dto.items);
+    const wanted = this.merge(lines);
     // Đang tắt quản lý tồn kho: chỉ kiểm tra sản phẩm còn bán, không trừ kho, không ghi sổ kho (nên hủy đơn cũng không cộng lại).
-    if (!(await this.settings.stockTrackingEnabled())) return this.prisma.$transaction((tx) => this.reserveUntracked(tx, dto.orderId, wanted));
+    if (!(await this.settings.stockTrackingEnabled())) return this.prisma.$transaction((tx) => this.reserveUntracked(tx, dto.orderId, wanted, lines));
     try {
-      return await this.prisma.$transaction((tx) => this.reserveInTx(tx, dto.orderId, wanted));
+      return await this.prisma.$transaction((tx) => this.reserveInTx(tx, dto.orderId, wanted, lines));
     } catch (e) {
       // Hai yêu cầu song song cho cùng một đơn: một bên thua ở unique index, thử lại sẽ thấy dòng đã có và trả bản phát lại.
-      if (isUnique(e)) return this.prisma.$transaction((tx) => this.reserveInTx(tx, dto.orderId, wanted));
+      if (isUnique(e)) return this.prisma.$transaction((tx) => this.reserveInTx(tx, dto.orderId, wanted, lines));
       throw e;
     }
   }
 
-  private async reserveInTx(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>) {
+  private async reserveInTx(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>, lines: Line[]) {
     const existing = await tx.stockMovement.findMany({ where: { orderId, reason: StockMovementReasonCode.ORDER_PLACED } });
     if (existing.length > 0) {
       const same = existing.length === wanted.length && wanted.every(([id, qty]) => existing.some((m) => m.productId === id && -m.delta === qty));
       if (!same) throw AppException.conflict('Đơn này đã giữ hàng với nội dung khác');
-      return this.snapshot(tx, orderId, wanted, true);
+      return this.snapshot(tx, orderId, lines, true);
     }
 
-    const byId = await this.sellable(tx, wanted);
+    const byId = await this.sellable(tx, wanted, lines);
     const insufficient = wanted.filter(([id, qty]) => byId.get(id)!.stockQuantity < qty);
     if (insufficient.length) {
       throw AppException.conflict('Không đủ tồn kho', insufficient.map(([productId, requested]) => ({ productId, requested, available: byId.get(productId)!.stockQuantity })));
@@ -92,36 +109,54 @@ export class StockService {
     await tx.stockMovement.createMany({
       data: wanted.map(([productId, quantity]) => ({ productId, delta: -quantity, reason: StockMovementReasonCode.ORDER_PLACED, orderId })),
     });
-    return this.snapshot(tx, orderId, wanted, false);
+    return this.snapshot(tx, orderId, lines, false);
   }
 
   /** Các sản phẩm đang bán (hiện, chưa xóa, danh mục đang bật); có sản phẩm không còn bán thì báo NOT_AVAILABLE. */
-  private async sellable(tx: Prisma.TransactionClient, wanted: Array<[string, number]>) {
+  private async sellable(tx: Prisma.TransactionClient, wanted: Array<[string, number]>, lines: Line[]) {
     const ids = wanted.map(([id]) => id);
-    const products = await tx.product.findMany({ where: { id: { in: ids }, deletedAt: null, isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] } });
+    const products = await tx.product.findMany({
+      where: { id: { in: ids }, deletedAt: null, isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] },
+      include: { variants: { select: { id: true } } },
+    });
     const byId = new Map(products.map((p) => [p.id, p]));
     const unavailable = ids.filter((id) => !byId.has(id));
     if (unavailable.length) {
       throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm không còn được bán', unavailable.map((productId) => ({ productId, reason: 'NOT_AVAILABLE' })));
     }
+    // Sản phẩm có lựa chọn phải chọn đúng một tổ hợp còn bán; sản phẩm thường thì không kèm tổ hợp.
+    const bad = lines.flatMap((l): Array<{ productId: string; variantId: string | null; reason: string }> => {
+      const variants = byId.get(l.productId)!.variants;
+      if (variants.length === 0) return l.variantId ? [{ productId: l.productId, variantId: l.variantId, reason: 'VARIANT_NOT_AVAILABLE' }] : [];
+      if (!l.variantId) return [{ productId: l.productId, variantId: null, reason: 'VARIANT_REQUIRED' }];
+      return variants.some((v) => v.id === l.variantId) ? [] : [{ productId: l.productId, variantId: l.variantId, reason: 'VARIANT_NOT_AVAILABLE' }];
+    });
+    if (bad.length) throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm cần chọn lại phân loại', bad);
     return byId;
   }
 
   /** Giữ hàng khi tắt quản lý tồn kho. Đơn đã giữ lúc còn bật (có sổ kho) thì vẫn phát lại như cũ. */
-  private async reserveUntracked(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>) {
+  private async reserveUntracked(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>, lines: Line[]) {
     const tracked = await tx.stockMovement.count({ where: { orderId, reason: StockMovementReasonCode.ORDER_PLACED } });
-    if (tracked > 0) return this.reserveInTx(tx, orderId, wanted);
-    await this.sellable(tx, wanted);
-    return this.snapshot(tx, orderId, wanted, false);
+    if (tracked > 0) return this.reserveInTx(tx, orderId, wanted, lines);
+    await this.sellable(tx, wanted, lines);
+    return this.snapshot(tx, orderId, lines, false);
   }
 
   /** Thông tin sản phẩm để ordering lưu snapshot vào đơn (tên, giá, quy cách). Phát lại trả giá hiện tại, không phải giá lúc giữ hàng. */
-  private async snapshot(tx: Prisma.TransactionClient, orderId: string, wanted: Array<[string, number]>, replayed: boolean) {
-    const products = await tx.product.findMany({ where: { id: { in: wanted.map(([id]) => id) } } });
+  private async snapshot(tx: Prisma.TransactionClient, orderId: string, lines: Line[], replayed: boolean) {
+    const products = await tx.product.findMany({ where: { id: { in: [...new Set(lines.map((l) => l.productId))] } }, include: { variants: true } });
     const byId = new Map(products.map((p) => [p.id, p]));
-    const items = wanted.map(([productId, quantity]) => {
+    const items = lines.map(({ productId, variantId, quantity }) => {
       const p = byId.get(productId)!;
-      return { productId, name: p.name, sku: p.sku, unit: p.unit, unitPrice: p.price, quantity, lineTotal: p.price * BigInt(quantity) };
+      // Có tổ hợp thì lấy giá, SKU của tổ hợp; tổ hợp vừa bị xóa (chỉ gặp khi phát lại) thì báo chọn lại.
+      const v = variantId ? p.variants.find((x) => x.id === variantId) : undefined;
+      if (variantId && !v) throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm cần chọn lại phân loại', [{ productId, variantId, reason: 'VARIANT_NOT_AVAILABLE' }]);
+      const unitPrice = v ? v.price : p.price;
+      return {
+        productId, variantId: v?.id ?? null, variantName: v ? variantName(v.optionValues) : null,
+        name: p.name, sku: v?.sku ?? p.sku, unit: p.unit, unitPrice, quantity, lineTotal: unitPrice * BigInt(quantity),
+      };
     });
     return { orderId, replayed, items, subtotal: items.reduce((s, i) => s + i.lineTotal, 0n) };
   }

@@ -1,10 +1,14 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsString, IsUUID, Length, Max, Min, NotEquals, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, NotEquals, ValidateNested } from 'class-validator';
 import { trim } from '../common/validators';
 
 export class ReserveItemDto {
   @IsUUID()
   productId!: string;
+
+  /** Tổ hợp lựa chọn (màu, cỡ...) khi sản phẩm có lựa chọn; bắt buộc với sản phẩm có lựa chọn, không gửi với sản phẩm thường. */
+  @IsOptional() @IsUUID()
+  variantId?: string;
 
   @IsInt() @Min(1) @Max(1000)
   quantity!: number;

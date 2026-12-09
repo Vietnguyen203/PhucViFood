@@ -88,13 +88,19 @@ model OrderItem {
   id          String @id @default(uuid(7)) @db.Uuid
   orderId     String @map("order_id") @db.Uuid
   productId   String @map("product_id") @db.Uuid // catalog.products.id (không FK)
+  /// Tổ hợp lựa chọn đã mua (catalog.product_variants.id, không FK); NULL = sản phẩm không có lựa chọn.
+  variantId   String? @map("variant_id") @db.Uuid
+  /// Tên tổ hợp lúc mua, vd "Tím / 16mm" (snapshot). product_name đã gồm tên này trong ngoặc để mọi nơi hiển thị đều thấy.
+  variantName String? @map("variant_name")
   productName String @map("product_name") // snapshot
   unitPrice   BigInt @map("unit_price") // snapshot
   quantity    Int
   lineTotal   BigInt @map("line_total")
   order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  @@unique([orderId, productId])
+  // Mỗi (đơn, sản phẩm, tổ hợp) một dòng: unique index NULLS NOT DISTINCT tạo bằng SQL trong migration
+  // 20261209120000_order_item_variants (Prisma chưa khai báo được NULLS NOT DISTINCT).
+  @@index([orderId])
   @@map("order_items")
   @@schema("ordering")
 }

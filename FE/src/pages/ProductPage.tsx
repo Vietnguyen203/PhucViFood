@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ComboContents } from "../components/ComboContents";
+import { OptionPicker } from "../components/OptionPicker";
 import { Link, useNavigate, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
@@ -28,6 +29,7 @@ import { safeStorage } from "../lib/storage";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
 import { trackEvent } from "../lib/tracking";
 import { LIVE, useAsync } from "../lib/useAsync";
+import { findVariant, hasOptions, initialSelection, missingGroups, priceRange, selectionImage, variantLabel, type Selection } from "../lib/variants";
 import "../home.css";
 
 const store = safeStorage();
@@ -70,6 +72,34 @@ export default function ProductPage() {
 
   // Đổi sản phẩm thì về số lượng 1 và lên đầu trang.
   useEffect(() => { setQty(1); window.scrollTo({ top: 0 }); }, [slug]);
+
+  // Phân loại (màu, cỡ...): mỗi tổ hợp một giá; ảnh đổi theo giá trị đã chọn.
+  const withOptions = !!p && hasOptions(p);
+  const [picked, setSelection] = useState<Selection>([]);
+  const [pickMissing, setPickMissing] = useState(false);
+  // Đổi sản phẩm hoặc admin đổi nhóm phân loại thì chọn lại từ đầu.
+  const optionsKey = (p?.options ?? []).map((g) => `${g.name}:${g.values.map((v) => v.name).join(",")}`).join("|");
+  useEffect(() => { setSelection(p?.options ? initialSelection(p.options) : []); setPickMissing(false); }, [p?.id, optionsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Luôn đủ một ô cho mỗi nhóm (null = chưa chọn), kể cả trước khi effect trên chạy.
+  const selection: Selection = (p?.options ?? []).map((_, i) => picked[i] ?? null);
+  const variant = withOptions ? findVariant(p!.variants!, selection) : null;
+  const optionImage = withOptions ? selectionImage(p!.options!, selection) : null;
+  const range = withOptions ? priceRange(p!.variants!) : null;
+  const unitPrice = variant ? variant.price : p?.price ?? 0;
+  const unitOriginal = variant ? variant.originalPrice : withOptions ? null : p?.originalPrice ?? null;
+  const unitDiscount = variant ? variant.discountPercent : withOptions ? 0 : p?.discountPercent ?? 0;
+  const pickerRef = useRef<HTMLDivElement>(null);
+  /** Thêm vào giỏ; sản phẩm có phân loại mà chưa chọn đủ thì nhắc và đưa khách tới khối chọn. */
+  function addSelected(): boolean {
+    if (!p) return false;
+    if (withOptions && !variant) {
+      setPickMissing(true);
+      pickerRef.current?.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      pickerRef.current?.querySelector<HTMLButtonElement>(".shop-option-group.is-missing button:not(:disabled), .shop-option-group button:not(:disabled)")?.focus({ preventScroll: true });
+      return false;
+    }
+    return add(p, qty, variant ? { id: variant.id, name: variantLabel(variant.optionValues), price: variant.price, imageUrl: optionImage } : null);
+  }
 
   // Sản phẩm đã xem (lưu ở máy khách): lấy danh sách cũ trước rồi mới ghi sản phẩm này, để hàng "đã xem" không chứa chính nó.
   const [recent, setRecent] = useState<RecentProduct[]>([]);
@@ -120,11 +150,14 @@ export default function ProductPage() {
   }, [p]);
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
-  const discounted = p && p.originalPrice !== null && p.originalPrice > p.price;
+  const discounted = unitOriginal !== null && unitOriginal > unitPrice;
   const images = useMemo(() => {
     const list = p ? productImages(p) : [];
-    return list.length ? list : [PRODUCT_PLACEHOLDER];
-  }, [p]);
+    // Ảnh của phân loại đang chọn lên đầu bộ ảnh.
+    const all = optionImage ? [optionImage, ...list.filter((u) => u !== optionImage)] : list;
+    return all.length ? all : [PRODUCT_PLACEHOLDER];
+  }, [p, optionImage]);
+  const missing = withOptions ? missingGroups(p!.options!, selection) : [];
   const descBlocks = useMemo(() => (p?.description ? descriptionBlocks(p.description) : []), [p?.description]);
   const asideCombos: Product[] = combos.data ?? [];
   // Bỏ các combo đã hiện ở cột phải để lưới cuối trang không lặp lại (lấy dư MAX_COMBOS_SHOWN để bù).
@@ -165,7 +198,7 @@ export default function ProductPage() {
               {/* Bộ ảnh (ảnh chính + ảnh phụ) dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
               <div className="shop-detail-media">
                 <ProductGallery images={images} name={p.name}
-                  badge={buyable && p.discountPercent > 0 ? <span className="shop-detail-badge">{formatDiscount(p.discountPercent)}</span> : undefined} />
+                  badge={buyable && unitDiscount > 0 ? <span className="shop-detail-badge">{formatDiscount(unitDiscount)}</span> : undefined} />
               </div>
               <div className="shop-detail-info">
                 {p.category && <Link className="shop-detail-cat" to={`/categories/${p.category.slug}`}>{p.category.name}</Link>}
@@ -174,11 +207,21 @@ export default function ProductPage() {
 
                 {/* Khối mua: giá, tình trạng, số lượng và nút trong một khung để dễ thấy. */}
                 <div className="shop-buy-box">
-                  <div className="home-price shop-detail-price">
-                    <strong>{formatVnd(p.price)}</strong>
-                    {discounted && <del>{formatVnd(p.originalPrice as number)}</del>}
-                    {discounted && p.discountPercent > 0 && <span className="shop-save">Tiết kiệm {formatVnd((p.originalPrice as number) - p.price)}</span>}
+                  <div className="home-price shop-detail-price" aria-live="polite">
+                    {/* Có phân loại mà chưa chọn đủ: hiện khoảng giá các phân loại. */}
+                    {withOptions && !variant && range && range.min !== range.max
+                      ? <strong className="shop-price-range">{formatVnd(range.min)} – {formatVnd(range.max)}</strong>
+                      : <strong>{formatVnd(unitPrice)}</strong>}
+                    {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
+                    {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
                   </div>
+                  {withOptions && (
+                    <div ref={pickerRef}>
+                      <OptionPicker options={p.options!} variants={p.variants!} selection={selection} missing={pickMissing}
+                        onChange={(next) => { setSelection(next); setPickMissing(false); }} />
+                      {pickMissing && missing.length > 0 && <p className="shop-option-hint" role="alert">Vui lòng chọn {missing.join(", ")}.</p>}
+                    </div>
+                  )}
                   {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
                   {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
                   {buyable && (
@@ -191,13 +234,13 @@ export default function ProductPage() {
                         />
                         <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
                       </div>
-                      <button className="shop-btn" onClick={() => add(p, qty)}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
-                      <button className="shop-btn primary" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                      <button className="shop-btn" onClick={() => addSelected()}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
+                      <button className="shop-btn primary" onClick={() => { if (addSelected()) navigate("/checkout"); }}>Mua ngay</button>
                     </div>
                   )}
                   {buyable && (() => {
                     // Tạm tính theo giỏ hiện có cộng số lượng đang chọn; phí chính thức chốt lúc đặt hàng.
-                    const hint = freeShipHint(subtotal, p.price * qty);
+                    const hint = freeShipHint(subtotal, unitPrice * qty);
                     return (
                       <div className={`shop-freeship${hint.reached ? " is-reached" : ""}`}>
                         <p><HomeIcon name="truck" size={16} /><span>{hint.reached
@@ -279,11 +322,11 @@ export default function ProductPage() {
                 <div className="shop-buybar-space" aria-hidden="true" />
                 <div className={`shop-buybar${buyInView ? "" : " is-shown"}`} inert={buyInView} aria-label="Mua nhanh" role="region">
                   <div className="shop-buybar-price">
-                    <strong>{formatVnd(p.price * qty)}</strong>
-                    <small>{qty > 1 ? `${qty} × ${formatVnd(p.price)}` : p.unit ?? "Giá bán"}</small>
+                    <strong>{withOptions && !variant ? `Từ ${formatVnd(range?.min ?? unitPrice)}` : formatVnd(unitPrice * qty)}</strong>
+                    <small>{withOptions && !variant ? "Chọn phân loại" : qty > 1 ? `${qty} × ${formatVnd(unitPrice)}` : variant ? variantLabel(variant.optionValues) : p.unit ?? "Giá bán"}</small>
                   </div>
-                  <button className="shop-btn" onClick={() => add(p, qty)}>Thêm vào giỏ</button>
-                  <button className="shop-btn primary" onClick={() => { if (add(p, qty)) navigate("/checkout"); }}>Mua ngay</button>
+                  <button className="shop-btn" onClick={() => addSelected()}>Thêm vào giỏ</button>
+                  <button className="shop-btn primary" onClick={() => { if (addSelected()) navigate("/checkout"); }}>Mua ngay</button>
                 </div>
               </>
             )}

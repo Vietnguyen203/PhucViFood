@@ -9,6 +9,9 @@ import { IconButton } from "./icons";
 import { DescriptionField } from "./DescriptionField";
 import { GalleryField } from "./GalleryField";
 import { VideoLinksField } from "./VideoLinksField";
+import { MAX_VARIANTS, VariantsEditor } from "./VariantsEditor";
+import { completeGroups, draftsFromProduct, optionsProblem, type VariantDraft } from "../lib/variants";
+import type { ProductOption } from "../lib/types";
 import { galleryProblem } from "../lib/productGallery";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
@@ -16,11 +19,11 @@ import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[] };
+const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[], options: [] as ProductOption[], variants: [] as VariantDraft[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })) };
+  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })), options: p.options ?? [], variants: draftsFromProduct(p.options ?? [], p.variants ?? [], formatPriceInput) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -34,6 +37,25 @@ function NoteInput({ note, ...props }: React.InputHTMLAttributes<HTMLInputElemen
       {note && <span aria-live="polite">{note}</span>}
     </div>
   );
+}
+
+/** Lỗi ở bảng tổ hợp: có nhóm mà không tổ hợp nào bán, quá nhiều tổ hợp, giá trống hoặc sai, giá gốc thấp hơn giá bán. */
+function variantsProblem(drafts: VariantDraft[]): string | null {
+  if (drafts.length === 0) return null;
+  const sold = drafts.filter((d) => d.enabled);
+  if (sold.length === 0) return "Cần tick bán ít nhất một tổ hợp, hoặc xóa các nhóm phân loại.";
+  if (sold.length > MAX_VARIANTS) return `Tối đa ${MAX_VARIANTS} tổ hợp đang bán.`;
+  for (const d of sold) {
+    const label = d.optionValues.join(" / ");
+    const price = parseThousands(d.price);
+    if (!price || !Number.isFinite(price)) return `Nhập giá bán cho "${label}".`;
+    if (d.originalPrice.trim()) {
+      const o = parseThousands(d.originalPrice);
+      if (!o || !Number.isFinite(o) || o < price) return `Giá gốc của "${label}" phải từ giá bán trở lên.`;
+    }
+    if (d.sku.trim() && !/^[A-Za-z0-9._-]{1,50}$/.test(d.sku.trim())) return `SKU của "${label}" chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới.`;
+  }
+  return null;
 }
 
 /** Số nguyên không âm từ ô nhập; rỗng → undefined, không hợp lệ → NaN (để backend báo lỗi rõ ràng thay vì gửi sai). */
@@ -107,6 +129,9 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
         if (comboProblem) throw new ApiError(400, "VALIDATION_FAILED", comboProblem, [{ field: "comboItems", messages: [comboProblem] }]);
         const gallery = galleryProblem(f.galleryUrls);
         if (gallery) throw new ApiError(400, "VALIDATION_FAILED", gallery, [{ field: "galleryUrls", messages: [gallery] }]);
+        // Phân loại: chỉ gửi nhóm đã đủ và tổ hợp có tick bán; kiểm tra trước để báo lỗi ngay trong khối.
+        const optProblem = f.isCombo ? null : optionsProblem(f.options) ?? variantsProblem(f.variants);
+        if (optProblem) throw new ApiError(400, "VALIDATION_FAILED", optProblem, [{ field: "variants", messages: [optProblem] }]);
         const pct = parsePercent(f.discount);
         // Không đổi giá bán và % giảm thì giữ nguyên giá gốc đã lưu (tránh lệch do làm tròn); ngược lại tính lại từ % giảm.
         const untouched = !!product && f.price === toForm(product).price && f.discount === toForm(product).discount;
@@ -127,6 +152,18 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
         // Combo: gửi đủ danh sách món (thay toàn bộ). Tắt combo: backend tự xóa danh sách món.
         body.isCombo = f.isCombo;
         if (f.isCombo) body.comboItems = f.comboLines.filter((l) => l.productId).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) }));
+        else {
+          // Gửi đủ nhóm và tổ hợp (thay toàn bộ; [] là bỏ phân loại). Combo không có phân loại.
+          const sold = f.variants.filter((d) => d.enabled);
+          const groups = sold.length ? completeGroups(f.options) : [];
+          body.options = groups.map((g) => ({ name: g.name.trim(), values: g.values.filter((v) => v.name.trim()).map((v) => ({ name: v.name.trim(), ...(v.imageUrl ? { imageUrl: v.imageUrl } : {}) })) }));
+          // Có phân loại thì giá sản phẩm = giá tổ hợp rẻ nhất (backend tự tính); ô Giá bán để trống vẫn lưu được.
+          if (groups.length && body.price === undefined) body.price = Math.min(...sold.map((d) => parseThousands(d.price) ?? Infinity));
+          body.variants = groups.length ? sold.map((d) => ({
+            ...(d.id ? { id: d.id } : {}), optionValues: d.optionValues, price: parseThousands(d.price),
+            ...(d.originalPrice.trim() ? { originalPrice: parseThousands(d.originalPrice) } : {}), ...(d.sku.trim() ? { sku: d.sku.trim() } : {}),
+          })) : [];
+        }
         if (!product) body.stockQuantity = intOrUndef(f.stockQuantity) ?? 0;
         if (product) await adm(`/products/${product.id}`, { method: "PATCH", body });
         else await adm("/products", { method: "POST", body });
@@ -163,6 +200,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           <DescriptionField value={f.description} onChange={(v) => set("description", v)} error={err.description} />
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           {/* Combo tạo bằng nút "Tạo combo / set quà" riêng; tick món ở phiếu dưới. Combo hiện ở khối "Set quà & combo" trang chủ. */}
+          {!f.isCombo && <VariantsEditor options={f.options} variants={f.variants} defaultPrice={f.price} error={err.variants ?? err.options}
+            onChange={(options, variants) => setF((x) => ({ ...x, options, variants }))} />}
           {f.isCombo && <ComboItemsEditor selfId={product?.id} lines={f.comboLines} onChange={(v) => set("comboLines", v)} error={err.comboItems} />}
           <label className="ad-check"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
           {product && showStock && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
@@ -292,7 +331,7 @@ export default function ProductsPage() {
               {list.data.items.map((p) => (
                 <tr key={p.id}>
                   <td>{p.imageUrl ? <img className="ad-thumb" src={p.imageUrl} alt="" /> : <div className="ad-thumb" />}</td>
-                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}</td>
+                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}{(p.variants?.length ?? 0) > 0 && <div className="ad-muted">{p.variants!.length} phân loại: {(p.options ?? []).map((o) => o.name).join(", ")}</div>}</td>
                   <td>{p.category?.name ?? "—"}</td>
                   <td>{formatVnd(p.price)}{p.originalPrice ? <div className="ad-muted"><s>{formatVnd(p.originalPrice)}</s> −{p.discountPercent}%</div> : null}</td>
                   {showStock && <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>}

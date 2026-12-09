@@ -16,6 +16,9 @@ import { evaluateVoucher } from '../vouchers/voucher-rules';
 import type { PlaceOrderDto } from './dto';
 import type { OrderFull } from './views';
 
+/** Một dòng muốn mua sau khi gộp: sản phẩm, tổ hợp lựa chọn (nếu có), số lượng. */
+type Wanted = { productId: string; variantId?: string; quantity: number };
+
 const GUEST: Attribution = {
   affiliateId: null, linkId: null, channelCode: null, referralCodeUsed: null, attributionSource: null,
   isSelfPurchase: false, commissionEligible: false, commissionRateBps: null, reason: 'NO_AFFILIATE',
@@ -118,17 +121,26 @@ export class OrderPlacementService {
     }
   }
 
-  private mergeItems(items: PlaceOrderDto['items']): Array<{ productId: string; quantity: number }> {
-    const map = new Map<string, number>();
-    for (const it of items) map.set(it.productId, (map.get(it.productId) ?? 0) + it.quantity);
-    const over = [...map.entries()].filter(([, q]) => q > 1000);
+  /** Gộp dòng trùng (cùng sản phẩm và cùng tổ hợp lựa chọn); tổng mỗi sản phẩm tối đa 1000. */
+  private mergeItems(items: PlaceOrderDto['items']): Wanted[] {
+    const map = new Map<string, Wanted>();
+    const perProduct = new Map<string, number>();
+    for (const it of items) {
+      const key = `${it.productId}|${it.variantId ?? ''}`;
+      const cur = map.get(key);
+      if (cur) cur.quantity += it.quantity;
+      else map.set(key, { productId: it.productId, ...(it.variantId ? { variantId: it.variantId } : {}), quantity: it.quantity });
+      perProduct.set(it.productId, (perProduct.get(it.productId) ?? 0) + it.quantity);
+    }
+    const over = [...perProduct.entries()].filter(([, q]) => q > 1000);
     if (over.length) throw AppException.validation(over.map(([productId]) => ({ field: 'items', messages: [`tổng số lượng sản phẩm ${productId} tối đa 1000`] })));
-    return [...map.entries()].map(([productId, quantity]) => ({ productId, quantity }));
+    return [...map.values()];
   }
 
-  /** Không tin mù quáng vào phản hồi của service khác: kiểm tra đúng sản phẩm và số lượng đã yêu cầu. */
-  private assertReservationMatches(wanted: Array<{ productId: string; quantity: number }>, r: Reservation): void {
-    const ok = r.items.length === wanted.length && wanted.every((w) => r.items.some((i) => i.productId === w.productId && i.quantity === w.quantity));
+  /** Không tin mù quáng vào phản hồi của service khác: kiểm tra đúng sản phẩm, tổ hợp và số lượng đã yêu cầu. */
+  private assertReservationMatches(wanted: Wanted[], r: Reservation): void {
+    const ok = r.items.length === wanted.length
+      && wanted.every((w) => r.items.some((i) => i.productId === w.productId && (i.variantId ?? null) === (w.variantId ?? null) && i.quantity === w.quantity));
     if (!ok) throw AppException.unavailable('Dữ liệu giữ hàng không khớp, vui lòng thử lại');
   }
 
@@ -163,7 +175,14 @@ export class OrderPlacementService {
               isSelfPurchase: a.attribution.isSelfPurchase,
               shipName: c.fullName, shipPhone: a.phone, shipProvince: c.province, shipWard: c.ward, shipAddressLine: c.addressLine,
               customerNote: a.dto.note, placedAt: a.placedAt, paymentDueAt,
-              items: { create: items.map((i) => ({ productId: i.productId, productName: i.name, unitPrice: BigInt(i.unitPrice), quantity: i.quantity, lineTotal: i.lineTotal })) },
+              items: {
+                create: items.map((i) => ({
+                  productId: i.productId, variantId: i.variantId ?? null, variantName: i.variantName ?? null,
+                  // Tên hiển thị gồm cả tổ hợp để phiếu đơn, email, Excel đều thấy khách chọn gì.
+                  productName: i.variantName ? `${i.name} (${i.variantName})` : i.name,
+                  unitPrice: BigInt(i.unitPrice), quantity: i.quantity, lineTotal: i.lineTotal,
+                })),
+              },
               history: { create: { fromStatus: null, toStatus: OrderStatusCodec.toCode('PLACED'), actorType: ActorTypeCodec.toCode('CUSTOMER') } },
             },
             include: { items: true, history: true },

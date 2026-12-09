@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
-import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE } from "../lib/cart";
+import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey } from "../lib/cart";
 import { formatVnd } from "../lib/money";
 import { HomeIcon } from "./Icon";
 
@@ -42,21 +42,22 @@ export function CartDrawer() {
           <>
             <ul className="shop-lines">
               {cart.lines.map((l) => (
-                <li key={l.productId}>
+                <li key={lineKey(l)}>
                   <img src={l.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" />
                   <div>
                     <strong>{l.name}</strong>
+                    {l.variantName && <small className="shop-line-variant">Phân loại: {l.variantName}</small>}
                     {l.unit && <small>{l.unit}</small>}
                     <span>{formatVnd(l.price)}</span>
                     <div className="shop-qty" role="group" aria-label={`Số lượng ${l.name}`}>
-                      <button onClick={() => setQty(l.productId, l.quantity - 1)} aria-label="Giảm số lượng">−</button>
+                      <button onClick={() => setQty(lineKey(l), l.quantity - 1)} aria-label="Giảm số lượng">−</button>
                       <b>{l.quantity}</b>
-                      <button onClick={() => setQty(l.productId, l.quantity + 1)} disabled={l.quantity >= MAX_QUANTITY} aria-label="Tăng số lượng">+</button>
+                      <button onClick={() => setQty(lineKey(l), l.quantity + 1)} disabled={l.quantity >= MAX_QUANTITY} aria-label="Tăng số lượng">+</button>
                     </div>
                   </div>
                   <div className="shop-line-end">
                     <strong>{formatVnd(l.price * l.quantity)}</strong>
-                    <button onClick={() => remove(l.productId)} aria-label={`Xóa ${l.name}`}>Xóa</button>
+                    <button onClick={() => remove(lineKey(l))} aria-label={`Xóa ${l.name}`}>Xóa</button>
                   </div>
                 </li>
               ))}

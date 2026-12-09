@@ -100,7 +100,7 @@ const order = (over: Partial<OrderFull> = {}): OrderFull => ({
   shipProvince: 'Hà Nội', shipWard: 'Cầu Giấy', shipAddressLine: '12 Trần Thái Tông', customerNote: null,
   placedAt: new Date(), paymentDueAt: null, deliveredAt: null, completedAt: null, cancelledAt: null, returnedAt: null, receivedBy: null, cancelReason: null,
   createdAt: new Date(), updatedAt: new Date(),
-  items: [{ id: 'i1', orderId: 'o1', productId: 'p1', productName: 'Khô cá', unitPrice: 305_000n, quantity: 2, lineTotal: 610_000n }],
+  items: [{ id: 'i1', orderId: 'o1', productId: 'p1', variantId: null, variantName: null, productName: 'Khô cá', unitPrice: 305_000n, quantity: 2, lineTotal: 610_000n }],
   ...over,
 });
 const bank = { bankName: 'VCB', accountNo: '001', accountHolder: 'CTY' };

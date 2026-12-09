@@ -7,6 +7,9 @@ import { callDownstream, createDownstreamTarget, DownstreamError, type Downstrea
 // ───────── Hợp đồng với service catalog ─────────
 export interface ReservedItem {
   productId: string;
+  /** Tổ hợp lựa chọn đã giữ và tên của nó (vd "Tím / 16mm"); null với sản phẩm không có lựa chọn. */
+  variantId: string | null;
+  variantName: string | null;
   name: string;
   sku: string | null;
   unit: string | null;
@@ -85,7 +88,7 @@ export class CatalogClient extends BaseClient {
     super('catalog', config.catalogUrl, config);
   }
 
-  reserve(orderId: string, items: Array<{ productId: string; quantity: number }>): Promise<Reservation> {
+  reserve(orderId: string, items: Array<{ productId: string; variantId?: string; quantity: number }>): Promise<Reservation> {
     // Idempotent theo orderId: gọi lại trả bản phát lại, không trừ kho lần hai.
     return this.call('POST', '/internal/stock/reserve', { orderId, items }, true);
   }

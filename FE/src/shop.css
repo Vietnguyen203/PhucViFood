@@ -698,3 +698,29 @@ main:focus { outline: none; }
   background: color-mix(in srgb, var(--color-primary) 9%, #fff); color: var(--color-primary); font-size: 13px; font-weight: 700;
 }
 @media (max-width: 767px) { .shop-all-heading { font-size: 19px; } .shop-all-section + .shop-all-section { margin-top: 28px; } }
+
+/* ───────── Chọn phân loại (màu, cỡ...) ở trang sản phẩm ───────── */
+.shop-options { display: grid; gap: 14px; }
+.shop-buy-box .shop-detail-price strong.shop-price-range { font-size: clamp(24px, 2.6vw, 32px); overflow-wrap: anywhere; }
+.shop-buy-box > * { min-width: 0; }
+.shop-option-label { margin: 0 0 8px; color: var(--color-muted); font-size: 14px; }
+.shop-option-label b { color: var(--color-text); }
+.shop-option-label em { color: var(--color-danger); font-style: normal; font-weight: 600; }
+.shop-option-values { display: flex; flex-wrap: wrap; gap: 8px; }
+.shop-option {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--color-line); border-radius: 10px;
+  background: #fff; color: var(--color-text); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.shop-option.has-image { padding: 4px 12px 4px 4px; }
+.shop-option img { width: 34px; height: 34px; border-radius: 7px; object-fit: cover; background: var(--color-bg); }
+.shop-option:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+.shop-option.is-on { border-color: var(--color-primary); color: var(--color-primary); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-primary); background: color-mix(in srgb, var(--color-primary) 5%, #fff); }
+.shop-option:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.shop-option:disabled { cursor: not-allowed; opacity: .45; text-decoration: line-through; }
+.shop-option-group.is-missing .shop-option:not(:disabled) { border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-line)); }
+.shop-option-hint { margin: 8px 0 0; color: var(--color-danger); font-size: 14px; font-weight: 600; }
+.shop-line-variant { color: var(--color-muted); }
+@media (prefers-reduced-motion: reduce) { .shop-option { transition: none; } }
+@media (max-width: 767px) {
+  .shop-option { min-height: 44px; }
+}
