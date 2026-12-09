@@ -3,38 +3,11 @@ import { RichText } from "../components/RichText";
 import { DEFAULT_INFO_PAGES, INFO_BODY_MAX, INFO_PAGES, parseRichText, type InfoContent, type InfoSlug } from "../lib/infoPages";
 import { useAsync } from "../lib/useAsync";
 import { useAdmin } from "./AdminContext";
+import { WithFormatGuide } from "./FormatGuide";
 import { ErrorBox, Field, Loading, fieldErrors, fmtDateTime } from "./ui";
 import "../shop.css";
 
 type Saved = Partial<Record<InfoSlug, { value: InfoContent; updatedAt: string }>>;
-
-/** Cách viết thân trang (khớp parseRichText): gõ gì → khách thấy gì. */
-const FORMAT_HELP: Array<{ code: string; result: React.ReactNode }> = [
-  { code: "## Cam kết", result: <b className="ad-info-help-heading">Cam kết</b> },
-  { code: "- Giao đúng hàng", result: <ul><li>Giao đúng hàng</li></ul> },
-  { code: "1. Chọn sản phẩm", result: <ol><li>Chọn sản phẩm</li></ol> },
-  { code: "**097 265 82 93**", result: <b>097 265 82 93</b> },
-  { code: "[Tra cứu đơn](/orders)", result: <span className="ad-info-help-link">Tra cứu đơn</span> },
-];
-
-/** Chú thích cách gõ, đặt cạnh ô nội dung (điện thoại: dưới ô). */
-function FormatGuide() {
-  return (
-    <aside className="ad-info-help" aria-labelledby="info-help-title">
-      <h3 id="info-help-title">Cách gõ</h3>
-      <table>
-        <thead><tr><th>Gõ</th><th>Khách thấy</th></tr></thead>
-        <tbody>{FORMAT_HELP.map((h) => <tr key={h.code}><td><code>{h.code}</code></td><td>{h.result}</td></tr>)}</tbody>
-      </table>
-      <ul className="ad-info-help-notes">
-        <li>Sau <code>##</code>, <code>-</code>, <code>1.</code> phải có <b>một dấu cách</b>.</li>
-        <li>Để <b>một dòng trống</b> giữa hai đoạn văn.</li>
-        <li>Link: chữ trong <code>[ ]</code>, đường dẫn trong <code>( )</code>. Dùng được trang trong web (<code>/orders</code>), <code>https://...</code>, <code>tel:0972658293</code>, <code>mailto:...</code>.</li>
-        <li>Không chắc thì xem phần <b>Xem trước</b> bên dưới.</li>
-      </ul>
-    </aside>
-  );
-}
 
 /**
  * Admin sửa 5 trang thông tin (Giới thiệu, Liên hệ, chính sách giao hàng, đổi trả, thanh toán).
@@ -98,12 +71,11 @@ export default function InfoPagesPage() {
         <Field label="Tiêu đề trang *" error={err.title}>
           <input value={current.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} required />
         </Field>
-        <div className="ad-info-editor">
+        <WithFormatGuide previewNote="Không chắc thì xem phần Xem trước bên dưới.">
           <Field label="Nội dung *" error={err.body} hint={`${current.body.length.toLocaleString("vi-VN")}/${INFO_BODY_MAX.toLocaleString("vi-VN")} ký tự.`}>
             <textarea value={current.body} onChange={(e) => set({ body: e.target.value })} maxLength={INFO_BODY_MAX} rows={18} required className="ad-info-body" />
           </Field>
-          <FormatGuide />
-        </div>
+        </WithFormatGuide>
         <ErrorBox error={problem} />
         <div className="ad-row-actions" style={{ justifyContent: "flex-start" }}>
           <button type="submit" className="ad-btn primary" disabled={busy || !current.title.trim() || !current.body.trim()}>{busy ? "Đang lưu…" : "Lưu"}</button>

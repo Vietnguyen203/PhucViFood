@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { fetchCategories, fetchProducts } from "../lib/catalog";
 import { moveItem, type LandingBlock } from "../lib/landing";
 import type { Category, Product } from "../lib/types";
+import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
 import { IconButton } from "./icons";
 import { Field } from "./ui";
@@ -21,9 +22,11 @@ function Text({ label, value, onChange, max, hint, placeholder, path }: { label:
   const error = useError(path);
   return <Field label={label} hint={hint} error={error}><input value={value ?? ""} maxLength={max} placeholder={placeholder} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
 }
-function Area({ label, value, onChange, max, hint, rows = 3, path }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; rows?: number; path?: string }) {
+/** Ô văn bản nhiều dòng. guide: kèm bảng "Cách gõ" (trang khách hiển thị tiêu đề nhỏ, danh sách, chữ đậm, link). */
+function Area({ label, value, onChange, max, hint, rows = 3, path, guide = false }: { label: string; value?: string; onChange: (v: string) => void; max: number; hint?: string; rows?: number; path?: string; guide?: boolean }) {
   const error = useError(path);
-  return <Field label={label} hint={hint} error={error}><textarea rows={rows} value={value ?? ""} maxLength={max} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
+  const field = <Field label={label} hint={hint} error={error}><textarea rows={rows} value={value ?? ""} maxLength={max} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
+  return guide ? <WithFormatGuide>{field}</WithFormatGuide> : field;
 }
 /** Ảnh của khối, có hiện lỗi (vd ảnh tràn mà chưa có ảnh). */
 function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { path: string }) {
@@ -40,7 +43,7 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
         <Text label="Nhãn nhỏ" path="eyebrow" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Quà Tết 2027" />
         <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
-      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
       <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
         hint={b.layout === "cover" ? "Ảnh ngang 16:9, chủ thể nên ở giữa hoặc bên phải (chữ nằm góc dưới bên trái)." : "Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà."} />
       <Field label="Kiểu đầu trang" hint={b.layout === "cover" && !b.imageUrl ? "Ảnh tràn cần có ảnh." : undefined}>
@@ -61,7 +64,7 @@ function TextFields({ block: b, onChange }: Props<"text">) {
   return (
     <>
       <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
-      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={6} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={6} onChange={(v) => onChange({ ...b, text: v })} guide />
       <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1400} aspect="4:3" />
       {b.imageUrl && (
         <Field label="Vị trí ảnh (máy tính)">
@@ -83,7 +86,7 @@ function LetterFields({ block: b, onChange }: Props<"letter">) {
         <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
       <Text label="Lời chào" path="greeting" value={b.greeting} max={120} onChange={(v) => onChange({ ...b, greeting: v })} placeholder="Vd Kính gửi Quý khách," />
-      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={8} onChange={(v) => onChange({ ...b, text: v })} hint="Đoạn cách nhau bằng một dòng trống." />
+      <Area label="Nội dung *" path="text" value={b.text} max={3000} rows={8} onChange={(v) => onChange({ ...b, text: v })} guide />
       <Text label="Chữ ký" path="signature" value={b.signature} max={120} onChange={(v) => onChange({ ...b, signature: v })} placeholder="Vd Phúc Vị Foods" />
     </>
   );
@@ -280,7 +283,7 @@ function CtaFields({ block: b, onChange }: Props<"cta">) {
   return (
     <>
       <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Đặt quà cho doanh nghiệp" />
-      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
       <div className="ad-grid2">
         <Text label="Chữ trên nút *" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
         <Text label="Đích bấm của nút *" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />

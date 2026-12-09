@@ -3,7 +3,9 @@ import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { HomeIcon } from "../components/Icon";
 import { ApiError } from "../lib/api";
-import { fetchArticle, fetchArticles, formatArticleDate, parseBody } from "../lib/news";
+import { RichText } from "../components/RichText";
+import { parseRichText } from "../lib/infoPages";
+import { fetchArticle, fetchArticles, formatArticleDate } from "../lib/news";
 import { usePageMeta } from "../lib/seo";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { NotFoundPage } from "./InfoPages";
@@ -74,11 +76,7 @@ export function NewsDetailPage() {
         <h1 className="shop-title">{article.title}</h1>
         <img className="shop-article-cover" src={article.coverImageUrl} alt={article.title} />
         <div className="shop-article-body">
-          {parseBody(article.body).map((b, i) =>
-            b.type === "h2" ? <h2 key={i}>{b.text}</h2>
-            : b.type === "ul" ? <ul key={i}>{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>
-            : <p key={i}>{b.text}</p>,
-          )}
+          <RichText blocks={parseRichText(article.body)} />
         </div>
         <div className="shop-article-cta">
           <Link className="shop-btn primary" to="/#best-sellers">Xem sản phẩm của Phúc Vị</Link>

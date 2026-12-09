@@ -141,3 +141,6 @@
 
 @media (prefers-reduced-motion: reduce) { .lp-link-card { transition: none; } }
 [data-block] { scroll-margin-top: 80px; }
+
+/* Khối chữ căn giữa (đầu trang, kêu gọi liên hệ): dấu đầu dòng nằm sát chữ thay vì dạt ra mép trái. */
+.lp-hero .rt-list, .lp-cta .rt-list { list-style-position: inside; padding-left: 0; }

@@ -3,6 +3,7 @@ import { BrandStorySection } from "../components/BrandStorySection";
 import { DEFAULT_BRAND_STORY, type BrandStory } from "../lib/brandStory";
 import { useAsync } from "../lib/useAsync";
 import { useAdmin } from "./AdminContext";
+import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
 import { ErrorBox, Field, Loading, fieldErrors, fmtDateTime } from "./ui";
 import "../home.css";
@@ -78,9 +79,11 @@ export default function BrandStoryPage() {
             <input value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={120} required />
           </Field>
         </div>
-        <Field label="Nội dung *" error={err.body} hint={`Để một dòng trống giữa các đoạn. ${f.body.length}/${BODY_MAX} ký tự.`}>
-          <textarea value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={BODY_MAX} rows={7} required />
-        </Field>
+        <WithFormatGuide>
+          <Field label="Nội dung *" error={err.body} hint={`${f.body.length}/${BODY_MAX} ký tự.`}>
+            <textarea value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={BODY_MAX} rows={9} required />
+          </Field>
+        </WithFormatGuide>
         <ImageField label="Ảnh (không bắt buộc)" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={1600} aspect="16:9"
           hint="Ảnh thật của Phúc Vị (cửa hàng, sản phẩm, người làm). Hiện làm ảnh nền bên phải, mờ dần sang phía chữ, nên để món ăn lệch về bên phải. Bỏ trống thì dùng ảnh món ăn mặc định." />
         <div className="ad-grid2 ad-form-balanced">

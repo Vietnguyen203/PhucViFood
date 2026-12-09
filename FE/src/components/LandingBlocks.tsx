@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { landingTarget, paragraphs, type LandingTheme, type ResolvedBlock } from "../lib/landing";
+import { parseRichText } from "../lib/infoPages";
+import { landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
+import { RichText } from "./RichText";
 import "../landing.css";
 
 /** Nút hoặc link theo đích admin đặt: trang trong cửa hàng, link ngoài (tab mới), gọi điện; đích lạ thì không hiện nút. */
@@ -14,8 +16,9 @@ function LandingLink({ url, className, children }: { url: string | undefined; cl
   return null;
 }
 
+/** Văn bản admin gõ (đoạn, tiêu đề nhỏ, danh sách, chữ đậm, link): tiêu đề nhỏ là h3 vì khối đã có tiêu đề h2. */
 function Paragraphs({ text }: { text?: string }) {
-  return <>{paragraphs(text).map((p, i) => <p key={i}>{p}</p>)}</>;
+  return <RichText blocks={parseRichText(text ?? "")} headingLevel={3} />;
 }
 
 /** Tiêu đề mục (dùng chung kiểu trang chủ); không có tiêu đề lẫn mô tả thì không hiện. */

@@ -624,25 +624,30 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-info-tabs button { white-space: nowrap; }
 .ad-info-dirty { color: var(--color-accent); font-weight: 700; }
 .ad-info-body { font-family: inherit; line-height: 1.6; resize: vertical; }
-.ad-info-editor { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-.ad-info-editor .ad-field { margin: 0; }
-.ad-info-help { position: sticky; top: 12px; margin-top: 22px; padding: 12px 14px; border: 1px solid #f0dcae; border-radius: 12px; background: #fffaf0; font-size: 13px; }
-.ad-info-help h3 { margin: 0 0 8px; font-size: 14px; color: var(--color-primary-dark); }
-.ad-info-help table { width: 100%; border-collapse: collapse; }
-.ad-info-help th { text-align: left; font-size: 12px; color: var(--color-muted); font-weight: 600; padding: 0 0 4px; }
-.ad-info-help td { padding: 5px 0; border-top: 1px dashed #f0dcae; vertical-align: top; }
-.ad-info-help td:first-child { padding-right: 8px; }
-.ad-info-help code { background: #fbf1d8; padding: 1px 5px; border-radius: 5px; font-size: 12px; white-space: nowrap; }
-.ad-info-help td ul, .ad-info-help td ol { margin: 0; padding-left: 16px; }
-.ad-info-help td ul { list-style: disc; }
-.ad-info-help td ol { list-style: decimal; }
-.ad-info-help-heading { color: var(--color-primary-dark); font-size: 14px; }
-.ad-info-help-link { color: var(--color-primary); text-decoration: underline; }
-.ad-info-help-notes { margin: 10px 0 0; padding-left: 16px; list-style: disc; display: grid; gap: 4px; color: var(--color-muted); }
-.ad-info-help-notes code { white-space: normal; }
-@media (max-width: 900px) {
-  .ad-info-editor { grid-template-columns: 1fr; }
-  .ad-info-help { position: static; margin-top: 0; }
-}
 .ad-info-preview { padding: 20px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-bg); }
 .ad-info-preview .shop-title { margin-top: 0; }
+
+/* ───────── Bảng "Cách gõ" cạnh các ô văn bản (trang thông tin, bài viết, câu chuyện thương hiệu, landing, mô tả sản phẩm) ─────────
+   Theo bề rộng khung chứa (không theo màn hình): trong hộp thoại hẹp hoặc điện thoại thì bảng xuống dưới ô. */
+.ad-format-wrap { container-type: inline-size; margin-bottom: 14px; }
+.ad-format-editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.ad-format-field { min-width: 0; }
+.ad-format-field > .ad-field, .ad-format-field > .ad-sections { margin: 0; }
+.ad-format-help { position: sticky; top: 12px; margin-top: 22px; padding: 12px 14px; border: 1px solid #f0dcae; border-radius: 12px; background: #fffaf0; font-size: 13px; }
+.ad-format-help h3 { margin: 0 0 8px; font-size: 14px; color: var(--color-primary-dark); }
+.ad-format-help table { width: 100%; border-collapse: collapse; }
+.ad-format-help th { text-align: left; font-size: 12px; color: var(--color-muted); font-weight: 600; padding: 0 0 4px; }
+.ad-format-help td { padding: 5px 0; border-top: 1px dashed #f0dcae; vertical-align: top; }
+.ad-format-help td:first-child { padding-right: 8px; }
+.ad-format-help code { background: #fbf1d8; padding: 1px 5px; border-radius: 5px; font-size: 12px; white-space: nowrap; }
+.ad-format-help td ul, .ad-format-help td ol { margin: 0; padding-left: 16px; }
+.ad-format-help td ul { list-style: disc; }
+.ad-format-help td ol { list-style: decimal; }
+.ad-format-help-heading { color: var(--color-primary-dark); font-size: 14px; }
+.ad-format-help-link { color: var(--color-primary); text-decoration: underline; }
+.ad-format-help-notes { margin: 10px 0 0; padding-left: 16px; list-style: disc; display: grid; gap: 4px; color: var(--color-muted); }
+.ad-format-help-notes code { white-space: normal; }
+@container (max-width: 640px) {
+  .ad-format-editor { grid-template-columns: 1fr; }
+  .ad-format-help { position: static; margin-top: 0; }
+}

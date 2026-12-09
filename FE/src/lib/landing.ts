@@ -61,11 +61,6 @@ export function landingTarget(url: string | null | undefined): LandingTarget {
   return { kind: 'none' };
 }
 
-/** Văn bản admin gõ: đoạn cách nhau bằng dòng trống. */
-export function paragraphs(text: string | undefined): string[] {
-  return (text ?? '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
-}
-
 /** Tên hiển thị và mô tả của từng loại khối (cho trang admin). */
 export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string }> = {
   hero: { label: 'Đầu trang', hint: 'Tiêu đề lớn, ảnh và một nút chính.' },

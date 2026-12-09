@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { BrandStory } from "../lib/brandStory";
-import { paragraphs } from "../lib/landing";
+import { parseRichText } from "../lib/infoPages";
 import { HomeIcon } from "./Icon";
+import { RichText } from "./RichText";
 
 /** Nút của khối: trang trong cửa hàng dùng Link, link ngoài mở tab mới. */
 function StoryLink({ url, children }: { url: string; children: ReactNode }) {
@@ -25,7 +26,7 @@ export function BrandStorySection({ story }: { story: BrandStory }) {
       <div className="home-brand-copy">
         {story.eyebrow && <span>{story.eyebrow}</span>}
         <h2 id="brand-story-title">{story.title}</h2>
-        {paragraphs(story.body).map((p, i) => <p key={i}>{p}</p>)}
+        <RichText blocks={parseRichText(story.body)} headingLevel={3} />
         {story.ctaLabel && story.ctaUrl && (
           <div className="home-brand-action">
             <StoryLink url={story.ctaUrl}>{story.ctaLabel} <HomeIcon name="arrow" size={17} /></StoryLink>

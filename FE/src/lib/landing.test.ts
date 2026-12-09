@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_TYPES, checkRequired, describeIssue, emptyBlock, landingTarget, moveItem, paragraphs, parseBlockIssues, type LandingBlock } from './landing';
+import { BLOCK_TYPES, checkRequired, describeIssue, emptyBlock, landingTarget, moveItem, parseBlockIssues, type LandingBlock } from './landing';
 
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
@@ -7,11 +7,6 @@ describe('landing page', () => {
     expect(landingTarget('https://zalo.me/0972658293')).toEqual({ kind: 'external', href: 'https://zalo.me/0972658293' });
     expect(landingTarget('tel:0972658293')).toEqual({ kind: 'tel', href: 'tel:0972658293' });
     for (const bad of ['javascript:alert(1)', '//evil.com', 'tel:abc', '', undefined]) expect(landingTarget(bad).kind).toBe('none');
-  });
-
-  it('chia đoạn theo dòng trống, nối dòng trong cùng đoạn', () => {
-    expect(paragraphs('Một\nhai\n\n\nBa\r\n')).toEqual(['Một hai', 'Ba']);
-    expect(paragraphs(undefined)).toEqual([]);
   });
 
   it('đổi chỗ phần tử, không ra ngoài danh sách', () => {
