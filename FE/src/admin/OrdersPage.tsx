@@ -1,10 +1,12 @@
-import { Link } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { formatVnd } from "../lib/money";
 import { dayEnd, dayStart } from "../lib/admin/query";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, type AdminOrder, type OrderStatus, type PaymentStatus } from "../lib/admin/types";
 import { ExportButton } from "./ExportButton";
 import { orderColumns } from "../lib/admin/exportColumns";
-import { Badge, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtDateTime, useList, useListFilters } from "./ui";
+import { useAdmin } from "./AdminContext";
+import { Badge, ErrorBox, Field, FilterBar, Loading, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
 export const statusTone = (s: OrderStatus) => (s === "COMPLETED" || s === "DELIVERED" ? "green" : s === "CANCELLED" || s === "RETURNED" ? "red" : s === "PLACED" ? "amber" : "blue") as "green" | "red" | "amber" | "blue";
 export const paymentTone = (s: PaymentStatus) => (s === "PAID" ? "green" : s === "REFUNDED" ? "gray" : s === "UNPAID" ? "amber" : "blue") as "green" | "gray" | "amber" | "blue";
@@ -17,6 +19,18 @@ export default function OrdersPage() {
     filters: { status: a.status, paymentStatus: a.paymentStatus, paymentMethod: a.paymentMethod, placedAt: { gte: dayStart(a.from), lte: dayEnd(a.to) } },
   };
   const list = useList<AdminOrder>("/orders", { ...query, page: fl.page, pageSize: fl.pageSize });
+  const { adm } = useAdmin();
+  const navigate = useNavigate();
+  const act = useAction();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  // Nút "Xác nhận" ngay trên dòng đơn Mới đặt: xác nhận đơn rồi mở phiếu đơn hàng để làm bước tiếp (giao vận chuyển, in, chăm sóc).
+  const confirmOrder = async (o: AdminOrder) => {
+    setConfirming(o.id);
+    const ok = await act.run(async () => { await adm<AdminOrder>(`/orders/${o.id}/confirm`, { method: "POST" }); }, `Đã xác nhận đơn ${o.code}`);
+    setConfirming(null);
+    if (ok) navigate(`/admin/orders/${o.id}`);
+    else list.reload();
+  };
 
   return (
     <>
@@ -52,7 +66,7 @@ export default function OrdersPage() {
             <thead>
               <tr>
                 <th>Mã đơn</th><SortHeader label="Đặt lúc" field="placedAt" sort={fl.sort} onSort={fl.toggleSort} /><th>Khách nhận</th>
-                <SortHeader label="Tổng tiền" field="totalAmount" sort={fl.sort} onSort={fl.toggleSort} /><th>Trạng thái</th><th>Thanh toán</th><th>CTV</th>
+                <SortHeader label="Tổng tiền" field="totalAmount" sort={fl.sort} onSort={fl.toggleSort} /><th>Trạng thái</th><th>Thanh toán</th><th>CTV</th><th><span className="sr-only">Thao tác</span></th>
               </tr>
             </thead>
             <tbody>
@@ -65,6 +79,13 @@ export default function OrdersPage() {
                   <td><Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge></td>
                   <td>{PAYMENT_METHOD_LABEL[o.paymentMethod]}<div><Badge tone={paymentTone(o.paymentStatus)}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</Badge></div></td>
                   <td>{o.attribution.referralCodeUsed ?? (o.attribution.affiliateId ? "Có" : "—")}{o.attribution.isSelfPurchase && <div><Badge tone="amber">Tự mua</Badge></div>}</td>
+                  <td className="actions">
+                    {o.status === "PLACED" && (
+                      <button type="button" className="ad-btn small primary" disabled={act.busy} aria-label={`Xác nhận đơn ${o.code}`} onClick={() => void confirmOrder(o)}>
+                        {confirming === o.id ? "Đang xác nhận..." : "Xác nhận"}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
