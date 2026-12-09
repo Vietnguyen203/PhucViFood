@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { ApiError, describeError, type PageMeta } from "../lib/api";
 import { buildQuery, type ListQuery } from "../lib/admin/query";
 import { labelTable } from "../lib/admin/tableLabels";
@@ -78,6 +78,16 @@ export function Loading({ loading, empty }: { loading: boolean; empty?: boolean 
   if (loading) return <p className="ad-muted">Đang tải...</p>;
   if (empty) return <p className="ad-muted">Không có dữ liệu.</p>;
   return null;
+}
+
+/** Ô tick chọn dòng; `state="some"` hiện dấu chọn một phần (indeterminate, chỉ đặt được bằng JS). */
+export function SelectBox({ state, label, onToggle, disabled }: { state: "none" | "some" | "all"; label: string; onToggle: () => void; disabled?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (ref.current) ref.current.indeterminate = state === "some"; }, [state]);
+  return (
+    <input ref={ref} type="checkbox" className="ad-select-box" checked={state === "all"} aria-checked={state === "some" ? "mixed" : state === "all"}
+      aria-label={label} disabled={disabled} onChange={onToggle} />
+  );
 }
 
 export function Badge({ tone = "gray", children }: { tone?: "gray" | "green" | "red" | "amber" | "blue"; children: ReactNode }) {
