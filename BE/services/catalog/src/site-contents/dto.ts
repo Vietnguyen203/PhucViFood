@@ -83,3 +83,22 @@ export interface SideRail {
   ctaLabel: string | null; ctaUrl: string | null; links: Array<{ label: string; url: string }>;
 }
 export interface SideRails { left: SideRail; right: SideRail }
+
+/** Các trang thông tin admin sửa được (/info/{slug}). Thêm trang mới thì thêm slug ở đây và nội dung mặc định ở giao diện. */
+export const INFO_PAGE_SLUGS = ['about', 'contact', 'shipping', 'returns', 'payment'] as const;
+export type InfoPageSlug = (typeof INFO_PAGE_SLUGS)[number];
+export const isInfoPageSlug = (s: string): s is InfoPageSlug => (INFO_PAGE_SLUGS as readonly string[]).includes(s);
+
+/**
+ * Nội dung một trang thông tin. Thân trang là chữ có định dạng đơn giản (giao diện tự hiển thị):
+ * "## " tiêu đề nhỏ, "- " gạch đầu dòng, "1. " danh sách số, **đậm**, [chữ](đường dẫn); dòng trống tách đoạn.
+ */
+export class InfoPageDto {
+  @Transform(trim) @IsString() @Length(1, 120)
+  title!: string;
+
+  @Transform(trim) @IsString() @Length(1, 20000)
+  body!: string;
+}
+
+export type InfoPage = { title: string; body: string };

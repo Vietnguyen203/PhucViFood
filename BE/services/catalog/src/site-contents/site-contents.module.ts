@@ -1,11 +1,18 @@
-import { Controller, Get, Inject, Injectable, Module, Put } from '@nestjs/common';
-import { ValidBody } from '@phucvi/shared-library/api';
+import { Controller, Get, Inject, Injectable, Module, Param, Put } from '@nestjs/common';
+import { AppException, ValidBody } from '@phucvi/shared-library/api';
 import { Public, Roles } from '@phucvi/shared-library/auth';
 import { PrismaService } from '../prisma/prisma.service';
-import { BrandStoryDto, SideRailsDto, type BrandStory, type SideRail, type SideRailDto, type SideRails } from './dto';
+import { BrandStoryDto, InfoPageDto, INFO_PAGE_SLUGS, isInfoPageSlug, SideRailsDto, type BrandStory, type InfoPage, type InfoPageSlug, type SideRail, type SideRailDto, type SideRails } from './dto';
 
 export const BRAND_STORY_KEY = 'home.brand_story';
 export const SIDE_RAILS_KEY = 'home.side_rails';
+export const infoPageKey = (slug: InfoPageSlug) => `info.${slug}`;
+
+/** Slug trang thông tin hợp lệ; sai thì 404 (không lưu khóa tùy ý vào bảng nội dung). */
+function infoSlug(slug: string): InfoPageSlug {
+  if (!isInfoPageSlug(slug)) throw AppException.notFound('Trang không tồn tại');
+  return slug;
+}
 
 /** Chuẩn hóa trước khi lưu: trường bỏ trống lưu null để giao diện xử lý một kiểu. */
 export function toBrandStory(dto: BrandStoryDto): BrandStory {
@@ -48,6 +55,25 @@ export class SiteContentsService {
     const row = await this.prisma.siteContent.upsert({ where: { key: SIDE_RAILS_KEY }, create: { key: SIDE_RAILS_KEY, value: value as object }, update: { value: value as object } });
     return { value: row.value as unknown as SideRails, updatedAt: row.updatedAt };
   }
+
+  /** Trang thông tin admin đã lưu; null nếu chưa lưu (giao diện dùng nội dung mặc định). */
+  async infoPage(slug: InfoPageSlug): Promise<{ value: InfoPage; updatedAt: Date } | null> {
+    const row = await this.prisma.siteContent.findUnique({ where: { key: infoPageKey(slug) } });
+    return row ? { value: row.value as unknown as InfoPage, updatedAt: row.updatedAt } : null;
+  }
+
+  /** Mọi trang thông tin đã lưu, theo slug (trang chưa lưu không có trong kết quả). */
+  async infoPages(): Promise<Partial<Record<InfoPageSlug, { value: InfoPage; updatedAt: Date }>>> {
+    const rows = await this.prisma.siteContent.findMany({ where: { key: { in: INFO_PAGE_SLUGS.map(infoPageKey) } } });
+    return Object.fromEntries(rows.map((r) => [r.key.slice('info.'.length), { value: r.value as unknown as InfoPage, updatedAt: r.updatedAt }]));
+  }
+
+  async saveInfoPage(slug: InfoPageSlug, dto: InfoPageDto) {
+    const value: InfoPage = { title: dto.title, body: dto.body };
+    const key = infoPageKey(slug);
+    const row = await this.prisma.siteContent.upsert({ where: { key }, create: { key, value }, update: { value } });
+    return { value: row.value as unknown as InfoPage, updatedAt: row.updatedAt };
+  }
 }
 
 /** Khách xem nội dung trang chủ admin sửa được (câu chuyện thương hiệu, hai dải dọc). Chưa lưu thì configured:false. */
@@ -67,9 +93,16 @@ class PublicSiteContentsController {
     const s = await this.contents.sideRails();
     return s ? { ...s.value, configured: true } : { configured: false };
   }
+
+  /** Trang thông tin (Giới thiệu, Liên hệ, chính sách...). */
+  @Get('info-pages/:slug')
+  async infoPage(@Param('slug') slug: string) {
+    const s = await this.contents.infoPage(infoSlug(slug));
+    return s ? { ...s.value, configured: true } : { configured: false };
+  }
 }
 
-/** Admin sửa câu chuyện thương hiệu và hai dải dọc. */
+/** Admin sửa câu chuyện thương hiệu, hai dải dọc và các trang thông tin. */
 @Roles('ADMIN')
 @Controller('site-contents')
 class SiteContentsAdminController {
@@ -93,6 +126,16 @@ class SiteContentsAdminController {
   @Put('side-rails')
   saveSideRails(@ValidBody(SideRailsDto) dto: SideRailsDto) {
     return this.contents.saveSideRails(dto);
+  }
+
+  @Get('info-pages')
+  infoPages() {
+    return this.contents.infoPages();
+  }
+
+  @Put('info-pages/:slug')
+  saveInfoPage(@Param('slug') slug: string, @ValidBody(InfoPageDto) dto: InfoPageDto) {
+    return this.contents.saveInfoPage(infoSlug(slug), dto);
   }
 }
 

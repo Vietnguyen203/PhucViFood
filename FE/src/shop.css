@@ -356,6 +356,10 @@ body.store-scale .home-page { min-height: calc(100vh / var(--store-zoom)); }
 .shop-info-body { max-width: 760px; line-height: 1.7; }
 .shop-info-body p { margin: 0 0 12px; }
 .shop-info-body ul, .shop-info-body ol { margin: 0 0 12px; padding-left: 22px; }
+.shop-info-body ul { list-style: disc; }
+.shop-info-body ol { list-style: decimal; }
+.shop-info-body li { margin-bottom: 4px; }
+.shop-info-body li::marker { color: var(--color-primary); }
 .shop-info-body a { color: var(--color-primary); }
 .shop-info-dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 14px; margin: 0 0 14px; }
 .shop-info-dl dt { color: var(--color-muted); }

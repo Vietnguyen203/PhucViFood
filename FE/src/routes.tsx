@@ -104,6 +104,7 @@ const router = createBrowserRouter([
           { path: "landing-pages", ...admin(() => import("./admin/LandingPagesPage")) },
           { path: "landing-pages/:id", ...admin(() => import("./admin/LandingPageEditor")) },
           { path: "brand-story", ...admin(() => import("./admin/BrandStoryPage")) },
+          { path: "info-pages", ...admin(() => import("./admin/InfoPagesPage")) },
           { path: "side-rails", ...admin(() => import("./admin/SideRailsPage")) },
           { path: "vouchers", ...admin(() => import("./admin/VouchersPage")) },
           { path: "products", ...admin(() => import("./admin/ProductsPage")) },
