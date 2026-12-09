@@ -3,7 +3,7 @@ import { inlineParts } from "../lib/productDescription";
 
 /** Chữ một dòng: phần **đậm** thành <strong>, còn lại là chữ thường (React tự thoát ký tự, không chèn HTML). */
 function Inline({ text }: { text: string }) {
-  return <>{inlineParts(text).map((p, i) => (p.bold ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}</>;
+  return <>{inlineParts(text).map((p, i) => (p.bold ? <strong key={i}>{p.text}</strong> : p.italic ? <em key={i}>{p.text}</em> : p.underline ? <u key={i}>{p.text}</u> : <span key={i}>{p.text}</span>))}</>;
 }
 
 function Line({ line }: { line: DescLine }) {

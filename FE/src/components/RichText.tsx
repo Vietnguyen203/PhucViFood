@@ -7,6 +7,8 @@ function InlineText({ parts }: { parts: Inline[] }) {
     <>
       {parts.map((p, i) => {
         if (p.type === "bold") return <strong key={i}>{p.text}</strong>;
+        if (p.type === "italic") return <em key={i}>{p.text}</em>;
+        if (p.type === "underline") return <u key={i}>{p.text}</u>;
         if (p.type === "text") return <span key={i}>{p.text}</span>;
         if (p.href.startsWith("/")) return <Link key={i} className="rt-link" to={p.href}>{p.text}</Link>;
         const external = /^https?:/i.test(p.href);
@@ -27,6 +29,14 @@ export function RichText({ blocks, headingLevel = 2 }: { blocks: RichBlock[]; he
     <>
       {blocks.map((b, i) => {
         if (b.type === "heading") return <H key={i} className="rt-heading"><InlineText parts={b.content} /></H>;
+        if (b.type === "image") {
+          return (
+            <figure key={i} className="rt-figure">
+              <img src={b.src} alt={b.caption} loading="lazy" decoding="async" />
+              {b.caption && <figcaption>{b.caption}</figcaption>}
+            </figure>
+          );
+        }
         if (b.type === "list") {
           const items = b.items.map((it, j) => <li key={j}><InlineText parts={it} /></li>);
           return b.ordered ? <ol key={i} className="rt-list">{items}</ol> : <ul key={i} className="rt-list">{items}</ul>;

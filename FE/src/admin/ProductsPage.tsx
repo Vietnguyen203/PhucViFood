@@ -198,8 +198,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           <ImageField label="Ảnh chính" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" hint="Ảnh hiện ở thẻ sản phẩm, giỏ hàng và đầu trang sản phẩm. PNG, JPEG hoặc WebP." />
           <GalleryField value={f.galleryUrls} onChange={(v) => set("galleryUrls", v)} error={err.galleryUrls} />
           <VideoLinksField value={f.videoUrls} onChange={(v) => set("videoUrls", v)} error={err.videoUrls} />
-          {/* Mô tả sản phẩm chỉ hiển thị gạch đầu dòng và chữ đậm (tiêu đề là ô riêng của từng khối) nên bảng chỉ ghi hai kiểu đó. */}
-          <WithFormatGuide kinds={["bullet", "bold"]}><DescriptionField value={f.description} onChange={(v) => set("description", v)} error={err.description} /></WithFormatGuide>
+          {/* Mô tả sản phẩm hiển thị gạch đầu dòng, đậm, nghiêng, gạch chân (tiêu đề là ô riêng của từng khối; chưa có link, danh sách số). */}
+          <WithFormatGuide kinds={["bullet", "bold", "italic", "underline"]}><DescriptionField value={f.description} onChange={(v) => set("description", v)} error={err.description} /></WithFormatGuide>
           <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           {/* Combo tạo bằng nút "Tạo combo / set quà" riêng; tick món ở phiếu dưới. Combo hiện ở khối "Set quà & combo" trang chủ. */}
           {!f.isCombo && <VariantsEditor options={f.options} variants={f.variants} defaultPrice={f.price} error={err.variants ?? err.options}

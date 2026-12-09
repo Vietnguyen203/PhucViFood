@@ -1,3 +1,5 @@
+import { splitMarks, stripMarks } from './inlineMarks';
+
 /**
  * Chia mô tả sản phẩm (chữ thường admin nhập) thành khối để hiển thị dễ đọc:
  * - Dòng viết HOA toàn bộ, ngắn (vd "THÀNH PHẦN", "HƯỚNG DẪN SỬ DỤNG") là tiêu đề nhỏ.
@@ -5,7 +7,7 @@
  * - Dòng dạng "Nhãn: nội dung" (nhãn ngắn) tách nhãn để in đậm.
  * Admin đánh dấu thêm (nút trong form sản phẩm chèn sẵn):
  * - "## Tiêu đề" là tiêu đề nhỏ (không cần viết hoa).
- * - "**chữ**" in đậm ở bất kỳ đâu trong dòng.
+ * - "**chữ**" in đậm, "*chữ*" in nghiêng, "__chữ__" gạch chân ở bất kỳ đâu trong dòng.
  * - Dòng bắt đầu "- " hoặc "• " là gạch đầu dòng (các dòng liền nhau thành một danh sách).
  * Chỉ tách thành chữ thường và chữ đậm để React hiển thị, không bao giờ chèn HTML.
  * Không thêm, bớt hay sửa chữ của admin (trừ các ký hiệu đánh dấu).
@@ -13,12 +15,11 @@
 
 export interface DescLine { label: string | null; text: string }
 export type DescBlock = { kind: 'heading'; text: string } | { kind: 'para'; lines: DescLine[] } | { kind: 'list'; items: DescLine[] };
-/** Một đoạn chữ trong dòng: thường hoặc in đậm. */
-export interface InlinePart { text: string; bold: boolean }
+/** Một đoạn chữ trong dòng: thường, in đậm, in nghiêng hoặc gạch chân. */
+export interface InlinePart { text: string; bold: boolean; italic?: true; underline?: true }
 
 const HEADING_MARK = /^\s*#{1,3}\s+(\S.*)$/;
 const BULLET_MARK = /^\s*[-•]\s+(\S.*)$/;
-const BOLD = /\*\*(.+?)\*\*/g;
 
 const MAX_HEADING = 60;
 const MAX_LABEL = 30;
@@ -75,22 +76,18 @@ export function headingText(line: string): string | null {
   return isHeadingLine(stripBold(line)) ? stripBold(line.trim()) : null;
 }
 
-/** Bỏ cặp ** (giữ chữ bên trong). */
+/** Bỏ ký hiệu đậm, nghiêng, gạch chân (giữ chữ bên trong). */
 export function stripBold(text: string): string {
-  return text.replace(BOLD, '$1');
+  return stripMarks(text);
 }
 
-/** Tách một dòng thành phần thường và phần in đậm theo cặp **...**; dấu ** lẻ giữ nguyên như chữ. */
+/** Tách một dòng thành phần thường và phần đậm / nghiêng / gạch chân (xem lib/inlineMarks); ký hiệu lẻ giữ nguyên như chữ. */
 export function inlineParts(text: string): InlinePart[] {
-  const parts: InlinePart[] = [];
-  let last = 0;
-  for (const m of text.matchAll(BOLD)) {
-    if (m.index > last) parts.push({ text: text.slice(last, m.index), bold: false });
-    parts.push({ text: m[1], bold: true });
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push({ text: text.slice(last), bold: false });
-  return parts;
+  return splitMarks(text).map((p) => ({
+    text: p.text, bold: p.mark === 'bold',
+    ...(p.mark === 'italic' ? { italic: true as const } : {}),
+    ...(p.mark === 'underline' ? { underline: true as const } : {}),
+  }));
 }
 
 /** Mô tả dạng chữ trơn (bỏ ký hiệu ##, **, gạch đầu dòng) cho thẻ meta SEO và đoạn tóm tắt ở trang chủ. */

@@ -645,9 +645,13 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-format-help td ol { list-style: decimal; }
 .ad-format-help-heading { color: var(--color-primary-dark); font-size: 14px; }
 .ad-format-help-link { color: var(--color-primary); text-decoration: underline; }
-.ad-format-help-notes { margin: 10px 0 0; padding-left: 16px; list-style: disc; display: grid; gap: 4px; color: var(--color-muted); }
+.ad-format-help-notes { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
 .ad-format-help-notes code { white-space: normal; }
 @container (max-width: 640px) {
   .ad-format-editor { grid-template-columns: 1fr; }
   .ad-format-help { position: static; margin-top: 0; }
 }
+.ad-format-help-image { color: var(--color-text); font-size: 12px; }
+/* Nút "Chèn ảnh" dưới ô nội dung bài viết / trang thông tin. */
+.ad-insert-image { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.ad-insert-image .ad-error { flex-basis: 100%; margin: 0; }

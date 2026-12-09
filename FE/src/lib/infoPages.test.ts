@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INFO_PAGES, INFO_PAGES, parseInline, parseRichText, safeHref } from './infoPages';
+import { DEFAULT_INFO_PAGES, INFO_PAGES, imageMarkdown, insertBlock, parseInline, parseRichText, safeHref, safeImageSrc } from './infoPages';
 
 describe('định dạng thân trang thông tin', () => {
   it('tiêu đề, đoạn, gạch đầu dòng, danh sách số', () => {
@@ -27,5 +27,48 @@ describe('định dạng thân trang thông tin', () => {
       expect(parseRichText(d.body).length).toBeGreaterThan(0);
     }
     expect(parseRichText(DEFAULT_INFO_PAGES.about.body).filter((b) => b.type === 'heading')).toHaveLength(2);
+  });
+});
+
+describe('ảnh trong nội dung', () => {
+  it('chữ - ảnh - chữ: ảnh đứng riêng giữa hai đoạn, có hoặc không chú thích', () => {
+    const blocks = parseRichText('Đoạn đầu\n![Gian hàng Phúc Vị](https://cdn.x/a.jpg)\nĐoạn sau\n\n![](/uploads/b.webp)');
+    expect(blocks).toEqual([
+      { type: 'paragraph', lines: [[{ type: 'text', text: 'Đoạn đầu' }]] },
+      { type: 'image', src: 'https://cdn.x/a.jpg', caption: 'Gian hàng Phúc Vị' },
+      { type: 'paragraph', lines: [[{ type: 'text', text: 'Đoạn sau' }]] },
+      { type: 'image', src: '/uploads/b.webp', caption: '' },
+    ]);
+  });
+  it('đường dẫn ảnh không an toàn thì giữ nguyên là chữ, không thành ảnh', () => {
+    for (const bad of ['javascript:alert(1)', 'data:image/png;base64,xx', '//evil.com/a.png']) {
+      expect(safeImageSrc(bad)).toBeNull();
+      expect(parseRichText(`![x](${bad})`)[0].type).toBe('paragraph');
+    }
+  });
+  it('dòng ảnh từ nút Chèn ảnh: bỏ ngoặc vuông trong chú thích', () => {
+    expect(imageMarkdown(' /uploads/a.jpg ', 'Ảnh [mới]')).toBe('![Ảnh  mới](/uploads/a.jpg)');
+    expect(imageMarkdown('/a.jpg')).toBe('![](/a.jpg)');
+  });
+  it('chèn vào chỗ con trỏ, tự thêm dòng trống để ảnh đứng riêng', () => {
+    const img = '![](/a.jpg)';
+    expect(insertBlock('', 0, 0, img)).toEqual({ text: img, cursor: img.length });
+    expect(insertBlock('Đoạn một', 8, 8, img).text).toBe(`Đoạn một\n\n${img}`);
+    const mid = insertBlock('Đoạn một\n\nĐoạn hai', 9, 9, img); // con trỏ ở dòng trống giữa hai đoạn
+    expect(mid.text).toBe(`Đoạn một\n\n${img}\n\nĐoạn hai`);
+    expect(mid.text.slice(0, mid.cursor).endsWith(img)).toBe(true);
+    expect(insertBlock('AB', 1, 1, img).text).toBe(`A\n\n${img}\n\nB`); // giữa một dòng thì tách đôi
+  });
+});
+
+describe('kiểu chữ trong dòng của trang thông tin', () => {
+  it('đậm, nghiêng, gạch chân cạnh link', () => {
+    expect(parseInline('*Gọi* [**ngay**](tel:0972658293) để được __giao sớm__')).toEqual([
+      { type: 'italic', text: 'Gọi' },
+      { type: 'text', text: ' ' },
+      { type: 'link', text: '**ngay**', href: 'tel:0972658293' },
+      { type: 'text', text: ' để được ' },
+      { type: 'underline', text: 'giao sớm' },
+    ]);
   });
 });

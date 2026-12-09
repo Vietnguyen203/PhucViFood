@@ -1,6 +1,7 @@
 // Các trang thông tin /info/{slug} (Giới thiệu, Liên hệ, chính sách...): admin sửa ở /admin/info-pages (API /site-contents/info-pages).
 // Admin chưa lưu thì dùng nội dung mặc định dưới đây (giữ nguyên nội dung cũ viết cứng trong code).
 import { api } from './api';
+import { splitMarks } from './inlineMarks';
 import { ABOUT_INTRO } from './brandStory';
 import { SHIPPING_ESTIMATE } from './cart';
 import { formatVnd } from './money';
@@ -90,11 +91,18 @@ Chưa thanh toán xong hoặc thoát giữa chừng thì vào [Tra cứu đơn h
 // ───────── Định dạng chữ đơn giản của thân trang ─────────
 
 /** Một đoạn chữ trong dòng: chữ thường, chữ đậm, hoặc link. */
-export type Inline = { type: 'text'; text: string } | { type: 'bold'; text: string } | { type: 'link'; text: string; href: string };
+export type Inline =
+  | { type: 'text'; text: string }
+  | { type: 'bold'; text: string }
+  | { type: 'italic'; text: string }
+  | { type: 'underline'; text: string }
+  | { type: 'link'; text: string; href: string };
 export type RichBlock =
   | { type: 'heading'; content: Inline[] }
   | { type: 'paragraph'; lines: Inline[][] }
-  | { type: 'list'; ordered: boolean; items: Inline[][] };
+  | { type: 'list'; ordered: boolean; items: Inline[][] }
+  /** Ảnh xen giữa các đoạn (kiểu bài báo); caption rỗng thì không có chú thích. */
+  | { type: 'image'; src: string; caption: string };
 
 /** Link cho phép: trang trong web (/...), http(s), điện thoại, email. Không nhận javascript: hay link lạ. */
 export function safeHref(href: string): string | null {
@@ -106,26 +114,55 @@ export function safeHref(href: string): string | null {
   return null;
 }
 
-/** Tách **đậm** và [chữ](link) trong một dòng; link không an toàn thì giữ lại chữ, bỏ link. */
+/** Đường dẫn ảnh cho phép: ảnh trong web (/...) hoặc http(s). Không nhận data:, javascript: hay link lạ. */
+export function safeImageSrc(src: string): string | null {
+  const s = src.trim();
+  if (/^\/(?!\/)\S+$/.test(s)) return s;
+  if (/^https?:\/\/\S+$/i.test(s)) return s;
+  return null;
+}
+
+/** Dòng ảnh: ![chú thích](đường dẫn) đứng riêng một dòng. */
+const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+
+/** Dòng ảnh để chèn vào nội dung; bỏ ký tự làm hỏng cú pháp trong chú thích. */
+export function imageMarkdown(src: string, caption = ''): string {
+  return `![${caption.replace(/[\[\]\n\r]/g, ' ').trim()}](${src.trim()})`;
+}
+
+/**
+ * Chèn một khối (vd dòng ảnh) vào chỗ con trỏ, tự thêm dòng trống trước và sau để khối đứng riêng giữa hai đoạn.
+ * Trả nội dung mới và vị trí con trỏ ngay sau khối.
+ */
+export function insertBlock(text: string, start: number, end: number, block: string): { text: string; cursor: number } {
+  const before = text.slice(0, start).replace(/[ \t]+$/, '');
+  const after = text.slice(end).replace(/^[ \t]+/, '');
+  const lead = before === '' ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const trail = after === '' ? '' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+  const head = before + lead + block;
+  return { text: head + trail + after, cursor: head.length };
+}
+
+/** Tách [chữ](link), **đậm**, *nghiêng*, __gạch chân__ trong một dòng; link không an toàn thì giữ lại chữ, bỏ link. */
 export function parseInline(line: string): Inline[] {
   const out: Inline[] = [];
-  const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const pushText = (text: string) => {
+    for (const p of splitMarks(text)) out.push(p.mark ? { type: p.mark, text: p.text } : { type: 'text', text: p.text });
+  };
+  const re = /\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
   for (let m = re.exec(line); m; m = re.exec(line)) {
-    if (m.index > last) out.push({ type: 'text', text: line.slice(last, m.index) });
-    if (m[1] !== undefined) out.push({ type: 'bold', text: m[1] });
-    else {
-      const href = safeHref(m[3]);
-      out.push(href ? { type: 'link', text: m[2], href } : { type: 'text', text: m[2] });
-    }
+    if (m.index > last) pushText(line.slice(last, m.index));
+    const href = safeHref(m[2]);
+    out.push(href ? { type: 'link', text: m[1], href } : { type: 'text', text: m[1] });
     last = m.index + m[0].length;
   }
-  if (last < line.length) out.push({ type: 'text', text: line.slice(last) });
+  if (last < line.length) pushText(line.slice(last));
   return out;
 }
 
 /**
- * Đọc thân trang: "## " tiêu đề nhỏ, "- " (hoặc "* ") gạch đầu dòng, "1. " danh sách số, còn lại là đoạn văn
+ * Đọc thân trang: "![chú thích](link ảnh)" một dòng riêng là ảnh, "## " tiêu đề nhỏ, "- " (hoặc "* ") gạch đầu dòng, "1. " danh sách số, còn lại là đoạn văn
  * (các dòng liền nhau cùng một đoạn, xuống dòng giữ nguyên; dòng trống tách đoạn).
  */
 export function parseRichText(body: string): RichBlock[] {
@@ -140,6 +177,9 @@ export function parseRichText(body: string): RichBlock[] {
   for (const raw of body.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trim();
     if (!line) { flush(); continue; }
+    const image = IMAGE_LINE.exec(line);
+    const imageSrc = image ? safeImageSrc(image[2]) : null;
+    if (image && imageSrc) { flush(); blocks.push({ type: 'image', src: imageSrc, caption: image[1].trim() }); continue; }
     const heading = /^#{1,3}\s+(.*)$/.exec(line);
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\d+[.)]\s+(.*)$/.exec(line);

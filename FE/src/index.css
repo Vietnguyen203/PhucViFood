@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
+/* Thêm kiểu nghiêng 400/700 cho chữ *nghiêng* admin gõ; trình duyệt chỉ tải tệp nghiêng khi trang có chữ nghiêng. */
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -1671,3 +1672,8 @@ footer {
 :where(.rt-list li) { margin-bottom: 4px; }
 :where(.rt-list li)::marker { color: var(--color-primary); }
 :where(.rt-link) { text-decoration: underline; text-underline-offset: 2px; }
+/* Ảnh xen giữa các đoạn (kiểu bài báo): giữ tỷ lệ gốc, chú thích nhỏ ở dưới. */
+:where(.rt-figure) { margin: 22px 0; }
+/* Ảnh ngang rộng hết khung; ảnh vuông, ảnh dọc cao tối đa 70% màn hình và nằm giữa (không phóng to ảnh nhỏ). */
+:where(.rt-figure img) { display: block; width: auto; max-width: 100%; height: auto; max-height: 70vh; margin: 0 auto; border-radius: 14px; background: var(--color-bg); }
+:where(.rt-figure figcaption) { margin-top: 8px; text-align: center; font-size: 13.5px; font-style: italic; color: var(--color-muted); line-height: 1.5; }

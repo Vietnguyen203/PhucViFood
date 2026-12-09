@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AdminArticle } from "../lib/admin/types";
 import { formatArticleDate } from "../lib/news";
-import { WithFormatGuide } from "./FormatGuide";
+import { ARTICLE_KINDS, WithFormatGuide } from "./FormatGuide";
+import { InsertImageButton } from "./InsertImageButton";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
 import { IconButton } from "./icons";
@@ -14,6 +15,7 @@ function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; on
     coverImageUrl: article?.coverImageUrl ?? "", body: article?.body ?? "", isPublished: article?.isPublished ?? true,
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   return (
     <FormModal title={article ? "Sửa bài viết" : "Thêm bài viết"} wide onClose={onClose}
       onSubmit={async () => {
@@ -33,10 +35,11 @@ function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; on
           <Field label="Chuyên mục *" error={err.category}><input value={f.category} onChange={(e) => set("category", e.target.value)} maxLength={60} placeholder="Vd Bí quyết vào bếp" /></Field>
           <Field label="Mô tả ngắn *" error={err.excerpt} hint="Hiện ở danh sách bài viết."><textarea rows={2} value={f.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={300} /></Field>
           <ImageField label="Ảnh bìa *" value={f.coverImageUrl} onChange={(v) => set("coverImageUrl", v)} error={err.coverImageUrl} maxSide={1400} aspect="16:9" hint="Ảnh ngang, hiện đầu bài và ở danh sách." />
-          <WithFormatGuide>
+          <WithFormatGuide kinds={ARTICLE_KINDS}>
             <Field label="Nội dung *" error={err.body} hint={`${f.body.length.toLocaleString("vi-VN")}/20.000 ký tự.`}>
-              <textarea rows={14} value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={20000} placeholder={"Đoạn mở đầu...\n\n## Tiêu đề phụ\nNội dung...\n\n- Ý một\n- Ý hai"} />
+              <textarea ref={bodyRef} rows={14} value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={20000} placeholder={"Đoạn mở đầu...\n\n## Tiêu đề phụ\nNội dung...\n\n- Ý một\n- Ý hai"} />
             </Field>
+            <InsertImageButton textarea={bodyRef} value={f.body} onChange={(v) => set("body", v)} maxLength={20000} />
           </WithFormatGuide>
           <label className="ad-check"><input type="checkbox" checked={f.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang đăng (khách thấy)</label>
         </>

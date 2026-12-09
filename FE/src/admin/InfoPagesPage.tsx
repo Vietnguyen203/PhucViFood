@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RichText } from "../components/RichText";
 import { DEFAULT_INFO_PAGES, INFO_BODY_MAX, INFO_PAGES, parseRichText, type InfoContent, type InfoSlug } from "../lib/infoPages";
 import { useAsync } from "../lib/useAsync";
 import { useAdmin } from "./AdminContext";
-import { WithFormatGuide } from "./FormatGuide";
+import { ARTICLE_KINDS, WithFormatGuide } from "./FormatGuide";
+import { InsertImageButton } from "./InsertImageButton";
 import { ErrorBox, Field, Loading, fieldErrors, fmtDateTime } from "./ui";
 import "../shop.css";
 
@@ -29,6 +30,7 @@ export default function InfoPagesPage() {
   const dirty = (s: InfoSlug) => !!drafts[s] && (drafts[s]!.title !== base(s).title || drafts[s]!.body !== base(s).body);
   const blocks = useMemo(() => parseRichText(current.body), [current.body]);
   const set = (patch: Partial<InfoContent>) => setDrafts((d) => ({ ...d, [slug]: { ...current, ...patch } }));
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   if (!state.data) return (<><div className="ad-head"><h1>Trang thông tin</h1></div><ErrorBox error={state.error} onRetry={state.reload} /><Loading loading={state.loading} /></>);
 
@@ -71,10 +73,11 @@ export default function InfoPagesPage() {
         <Field label="Tiêu đề trang *" error={err.title}>
           <input value={current.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} required />
         </Field>
-        <WithFormatGuide previewNote="Không chắc thì xem phần Xem trước bên dưới.">
+        <WithFormatGuide kinds={ARTICLE_KINDS} previewNote="Xem trước ở bên dưới.">
           <Field label="Nội dung *" error={err.body} hint={`${current.body.length.toLocaleString("vi-VN")}/${INFO_BODY_MAX.toLocaleString("vi-VN")} ký tự.`}>
-            <textarea value={current.body} onChange={(e) => set({ body: e.target.value })} maxLength={INFO_BODY_MAX} rows={18} required className="ad-info-body" />
+            <textarea ref={bodyRef} value={current.body} onChange={(e) => set({ body: e.target.value })} maxLength={INFO_BODY_MAX} rows={18} required className="ad-info-body" />
           </Field>
+          <InsertImageButton textarea={bodyRef} value={current.body} onChange={(v) => set({ body: v })} maxLength={INFO_BODY_MAX} />
         </WithFormatGuide>
         <ErrorBox error={problem} />
         <div className="ad-row-actions" style={{ justifyContent: "flex-start" }}>
