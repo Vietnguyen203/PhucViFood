@@ -5,6 +5,7 @@ import { chartBars } from "../lib/admin/dashboard";
 import { affiliatesCsv, dailyCsv, PRESETS, presetRange, productsCsv, rangeError, type CommissionReport, type DateRange, type SalesReport } from "../lib/admin/report";
 import { COMMISSION_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type CommissionStatus, type OrderStatus } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { ColumnChart } from "./ColumnChart";
 import { DonutChart, HBarChart } from "./ReportCharts";
 import { ErrorBox, Field, Loading } from "./ui";
 
@@ -42,7 +43,6 @@ export default function ReportPage() {
   const r = report.data;
   const cr = commission.data;
   const bars = r ? chartBars(r.daily) : [];
-  const step = Math.max(1, Math.ceil(bars.length / 14)); // nhiều ngày thì chỉ ghi nhãn thưa
   const apply = (range: DateRange) => { setDraft(range); if (!rangeError(range)) setApplied(range); };
   const placedTotal = r ? STATUS_ORDER.reduce((n, st) => n + (r.byStatus[st] ?? 0), 0) : 0;
   const shareOfAffiliate = r && r.totals.revenue > 0 ? Math.round((r.totals.viaAffiliate.revenue / r.totals.revenue) * 100) : 0;
@@ -79,14 +79,8 @@ export default function ReportPage() {
               <h2 style={{ margin: 0 }}>Doanh thu theo ngày</h2>
               <button className="ad-btn small" onClick={() => saveCsv(`bao-cao-${r.range.from}_${r.range.to}.csv`, dailyCsv(r))}>Xuất CSV</button>
             </div>
-            <div className="ad-chart" role="img" aria-label="Biểu đồ doanh thu theo ngày">
-              {bars.map((b, i) => (
-                <div className="ad-bar" key={b.date} title={`${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn`}>
-                  <div className="ad-bar-fill" style={{ height: `${b.heightPct}%` }} />
-                  <span style={i % step === 0 ? undefined : { visibility: "hidden" }}>{b.label}</span>
-                </div>
-              ))}
-            </div>
+            <ColumnChart label="Biểu đồ doanh thu theo ngày"
+              columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn` }))} />
           </div>
 
           <div className="ad-cols" style={{ marginTop: 14 }}>

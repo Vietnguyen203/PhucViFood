@@ -8,7 +8,7 @@ describe('chartBars', () => {
   it('cột cao nhất 100%, các cột khác theo tỷ lệ', () => {
     const bars = chartBars([d('2026-11-24', 100_000), d('2026-11-25', 50_000), d('2026-11-26', 200_000)]);
     expect(bars.map((b) => b.heightPct)).toEqual([50, 25, 100]);
-    expect(bars.map((b) => b.label)).toEqual(['24/11', '25/11', '26/11']);
+    expect(bars.map((b) => b.label)).toEqual(['24/11/2026', '25/11/2026', '26/11/2026']);
   });
   it('ngày không có doanh thu là 0; ngày rất nhỏ vẫn thấy được (tối thiểu 3%)', () => {
     const bars = chartBars([d('2026-11-24', 0), d('2026-11-25', 1), d('2026-11-26', 1_000_000)]);
@@ -24,7 +24,7 @@ describe('chartBars', () => {
 });
 
 describe('dayLabel', () => {
-  it('dd/mm từ yyyy-mm-dd', () => expect(dayLabel('2026-01-05')).toBe('05/01'));
+  it('dd/mm/yyyy từ yyyy-mm-dd', () => expect(dayLabel('2026-01-05')).toBe('05/01/2026'));
 });
 
 describe('bankConfigured', () => {

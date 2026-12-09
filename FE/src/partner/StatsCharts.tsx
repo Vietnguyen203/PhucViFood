@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router";
-import { axisTicks, donutSlices, linePath, nearestIndex, niceMax, percent, pointX, topWithOther } from "../lib/charts";
+import { useWidth } from "../lib/useWidth";
+import { axisLabelIndexes, axisTicks, donutSlices, linePath, nearestIndex, niceMax, percent, pointX, topWithOther } from "../lib/charts";
 import { ACTIVITY_METRIC_LABEL, PRODUCT_AVAILABILITY_LABEL, channelName, periodLabel, type ActivityMetric, type ActivityPoint, type ChannelRow, type ProductAvailability, type StatsInterval } from "../lib/partner";
 
 /** Màu và nét của từng chỉ số: khác cả màu lẫn kiểu nét để không chỉ dựa vào màu. */
@@ -21,20 +22,6 @@ const SLICE_COLORS = [
 /** Biểu đồ tròn hiện tối đa chừng này kênh, còn lại gộp thành "Kênh khác". */
 const MAX_SLICES = 5;
 
-/** Bề rộng thật của khung chứa, để vẽ SVG đúng pixel (chữ không bị co giãn). */
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
-
 const PAD = { left: 34, right: 12, top: 12, bottom: 26 };
 const LINE_HEIGHT = 240;
 
@@ -46,11 +33,11 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
   const w = Math.max(0, width - PAD.left - PAD.right);
   const h = LINE_HEIGHT - PAD.top - PAD.bottom;
   const top = niceMax(Math.max(0, ...points.flatMap((p) => shown.map((m) => p[m]))));
-  const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(w / 56))));
   const unit = interval === "day" ? "ngày" : "tháng";
   const last = points.length - 1;
-  // Nhãn trục ngang thưa theo bề rộng; luôn có mốc cuối, bỏ nhãn sát mốc cuối để không chồng chữ.
-  const showLabel = (i: number) => i === last || (i % labelEvery === 0 && last - i >= labelEvery * 0.6);
+  // Nhãn trục ngang (ngày đầy đủ dd/mm/yyyy) thưa theo bề rộng để không chồng chữ.
+  const labeled = axisLabelIndexes(points.length, w, interval === "day" ? undefined : 60);
+  const showLabel = (i: number) => labeled.has(i);
 
   const toggle = (m: ActivityMetric) => setShown((s) => (s.includes(m) ? (s.length > 1 ? s.filter((x) => x !== m) : s) : METRICS.filter((x) => x === m || s.includes(x))));
   const onPointer = (e: PointerEvent<SVGSVGElement>) => {
@@ -113,7 +100,7 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
         )}
         {p && (
           <div className="pt-tip" style={{ left: tipLeft, "--pt-shift": active! > points.length / 2 ? "-100%" : "0%" } as CSSProperties} aria-live="polite">
-            <b>{interval === "day" ? `Ngày ${periodLabel(p.period)}/${p.period.slice(0, 4)}` : `Tháng ${periodLabel(p.period)}`}</b>
+            <b>{interval === "day" ? `Ngày ${periodLabel(p.period)}` : `Tháng ${periodLabel(p.period)}`}</b>
             {shown.map((m) => <span key={m}><i style={{ background: SERIES[m].color }} />{ACTIVITY_METRIC_LABEL[m]}: <b>{p[m]}</b></span>)}
           </div>
         )}

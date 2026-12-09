@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisTicks, donutSlices, linePath, nearestIndex, niceMax, percent, topWithOther } from './charts';
+import { axisLabelIndexes, axisTicks, donutSlices, linePath, nearestIndex, niceMax, percent, topWithOther } from './charts';
 
 describe('trục biểu đồ', () => {
   it('đỉnh trục tròn số đẹp', () => {
@@ -49,4 +49,13 @@ describe('biểu đồ tròn', () => {
     expect(percent(0.004)).toBe('<1%');
     expect(percent(0)).toBe('0%');
   });
+});
+
+describe('axisLabelIndexes', () => {
+  it('đủ chỗ thì ghi nhãn mọi mốc', () => expect([...axisLabelIndexes(5, 800)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]));
+  it('chật thì thưa ra, luôn có mốc đầu và cuối, không sát mốc cuối', () => {
+    const ids = [...axisLabelIndexes(30, 400)].sort((a, b) => a - b); // vừa 5 nhãn -> cách 6 mốc
+    expect(ids).toEqual([0, 6, 12, 18, 29]);
+  });
+  it('không có mốc nào', () => expect(axisLabelIndexes(0, 500).size).toBe(0));
 });

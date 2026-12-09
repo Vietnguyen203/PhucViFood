@@ -76,3 +76,20 @@ function ring(cx: number, cy: number, r: number, inner: number, a0: number): str
   const mid = a0 + Math.PI;
   return `${arc(cx, cy, r, inner, a0, mid)} ${arc(cx, cy, r, inner, mid, a0 + Math.PI * 2)}`;
 }
+
+/** Bề rộng dành cho một nhãn ngày đầy đủ (dd/mm/yyyy, chữ 11px) kèm khoảng hở, tính bằng px. */
+export const DATE_LABEL_SPACE = 78;
+
+/**
+ * Mốc nào trên trục ngang được ghi nhãn: thưa dần theo bề rộng để nhãn ngày đầy đủ không chồng nhau.
+ * Luôn có mốc đầu và mốc cuối; bỏ mốc quá sát mốc cuối.
+ */
+export function axisLabelIndexes(n: number, width: number, space = DATE_LABEL_SPACE): Set<number> {
+  if (n <= 0) return new Set();
+  const fit = Math.max(2, Math.floor(width / space));
+  const every = Math.max(1, Math.ceil(n / fit));
+  const last = n - 1;
+  const out = new Set<number>([last]);
+  for (let i = 0; i < n; i += every) if (last - i >= every) out.add(i);
+  return out;
+}

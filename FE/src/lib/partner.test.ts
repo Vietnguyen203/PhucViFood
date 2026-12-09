@@ -41,7 +41,7 @@ describe('hoạt động của link', () => {
     const t = fillTimeline([], { from: '2025-11-20T00:00:00Z', to: '2026-02-03T00:00:00Z' }, 'month');
     expect(t.map((p) => p.period)).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
     expect(periodLabel('2026-01')).toBe('01/2026');
-    expect(periodLabel('2026-01-05')).toBe('05/01');
+    expect(periodLabel('2026-01-05')).toBe('05/01/2026');
   });
   it('gộp theo kênh, kênh nhiều lượt bấm trước, kênh chỉ có tương tác vẫn hiện', () => {
     const rows = channelBreakdown({

@@ -24,8 +24,8 @@ export interface ShopSetting {
 
 export interface Bar { date: string; label: string; orders: number; revenue: number; heightPct: number }
 
-/** dd/mm từ yyyy-mm-dd (không đổi múi giờ: chuỗi ngày đã là ngày Việt Nam). */
-export const dayLabel = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+/** dd/mm/yyyy từ yyyy-mm-dd (không đổi múi giờ: chuỗi ngày đã là ngày Việt Nam). */
+export const dayLabel = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
 /**
  * Cột biểu đồ doanh thu: chiều cao theo phần trăm của ngày cao nhất. Ngày có doanh thu luôn thấy được (tối thiểu 3%),

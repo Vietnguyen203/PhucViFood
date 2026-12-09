@@ -84,7 +84,7 @@ export function channelBreakdown(stats: Pick<PartnerStats, 'clicks' | 'events'>)
 }
 
 /** Nhãn mốc trên trục: ngày "dd/mm", tháng "mm/yyyy". */
-export const periodLabel = (period: string): string => (period.length === 7 ? `${period.slice(5, 7)}/${period.slice(0, 4)}` : `${period.slice(8, 10)}/${period.slice(5, 7)}`);
+export const periodLabel = (period: string): string => (period.length === 7 ? `${period.slice(5, 7)}/${period.slice(0, 4)}` : `${period.slice(8, 10)}/${period.slice(5, 7)}/${period.slice(0, 4)}`);
 
 /**
  * Đủ các mốc ngày/tháng liên tiếp (giờ Việt Nam) từ `from` tới trước `to`, mốc không có dữ liệu là 0, để biểu đồ

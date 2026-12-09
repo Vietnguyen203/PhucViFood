@@ -5,6 +5,7 @@ import { useAsync } from "../lib/useAsync";
 import { chartBars, type OrderOverview } from "../lib/admin/dashboard";
 import { ORDER_STATUS_LABEL, type AdminProduct, type OrderStatus } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { ColumnChart } from "./ColumnChart";
 import { Badge, ErrorBox, Loading } from "./ui";
 
 const LOW_STOCK = 10;
@@ -59,14 +60,8 @@ export default function DashboardPage() {
           </div>
           <div className="ad-card" style={{ marginTop: 14 }}>
             <h2 style={{ marginTop: 0 }}>Doanh thu 14 ngày gần nhất</h2>
-            <div className="ad-chart" role="img" aria-label="Biểu đồ doanh thu 14 ngày gần nhất">
-              {bars.map((b) => (
-                <div className="ad-bar" key={b.date} title={`${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn`}>
-                  <div className="ad-bar-fill" style={{ height: `${b.heightPct}%` }} />
-                  <span>{b.label}</span>
-                </div>
-              ))}
-            </div>
+            <ColumnChart label="Biểu đồ doanh thu 14 ngày gần nhất"
+              columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn` }))} />
           </div>
 
           <h2>Đơn hàng đang xử lý</h2>

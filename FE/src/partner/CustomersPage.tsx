@@ -3,6 +3,7 @@ import { useAdmin } from "../admin/AdminContext";
 import { DonutChart, HBarChart } from "../admin/ReportCharts";
 import { ErrorBox, Field, Loading, Pager, fmtDate, useList } from "../admin/ui";
 import { periodLabel } from "../lib/partner";
+import { ColumnChart } from "../admin/ColumnChart";
 import { barHeights, provinceRows, type CustomerInterval, type PartnerCustomer, type PartnerCustomerSummary } from "../lib/partnerCustomers";
 import { useAsync } from "../lib/useAsync";
 
@@ -24,18 +25,11 @@ function Stat({ label, value, sub }: { label: string; value: number; sub: string
 function NewCustomersChart({ timeline, interval }: { timeline: PartnerCustomerSummary["timeline"]; interval: CustomerInterval }) {
   const heights = barHeights(timeline.map((t) => t.newCustomers));
   const total = timeline.reduce((n, t) => n + t.newCustomers, 0);
-  const step = interval === "day" ? 5 : 1; // 30 ngày thì ghi nhãn thưa
   if (total === 0) return <p className="ad-muted">Chưa có khách mới trong {interval === "day" ? "30 ngày" : "12 tháng"} gần nhất.</p>;
   return (
     <>
-      <div className="ad-chart is-dense" role="img" aria-label={`Khách mới theo ${interval === "day" ? "ngày" : "tháng"}: tổng ${total} khách`}>
-        {timeline.map((t, i) => (
-          <div className="ad-bar" key={t.period} title={`${periodLabel(t.period)}: ${t.newCustomers} khách mới`}>
-            <div className="ad-bar-fill" style={{ height: `${heights[i]}%` }} />
-            <span style={i % step === 0 || i === timeline.length - 1 ? undefined : { visibility: "hidden" }}>{periodLabel(t.period)}</span>
-          </div>
-        ))}
-      </div>
+      <ColumnChart label={`Khách mới theo ${interval === "day" ? "ngày" : "tháng"}: tổng ${total} khách`} labelSpace={interval === "day" ? undefined : 60}
+        columns={timeline.map((t, i) => ({ key: t.period, label: periodLabel(t.period), heightPct: heights[i], title: `${periodLabel(t.period)}: ${t.newCustomers} khách mới` }))} />
       <p className="ad-muted">Tổng {total} khách mới trong {interval === "day" ? "30 ngày" : "12 tháng"} gần nhất. Rê chuột lên cột để xem số từng {interval === "day" ? "ngày" : "tháng"}.</p>
     </>
   );

@@ -9,6 +9,7 @@ import { commissionsByDay, type CommissionSummary } from "../lib/partner";
 import { ActivitySection } from "./ActivitySection";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
+import { ColumnChart } from "../admin/ColumnChart";
 import { usePartner } from "./partnerContext";
 
 const RANGES = [{ days: 7, label: "7 ngày" }, { days: 30, label: "30 ngày" }, { days: 90, label: "90 ngày" }];
@@ -25,7 +26,6 @@ export default function OverviewPage() {
     return (await adm<AdminCommission[]>(`/me/commissions?pageSize=100&sort=-createdAt&filter[createdAt][gte]=${encodeURIComponent(from)}`, { signal })).data;
   }, [days]);
   const bars = daily.data ? chartBars(commissionsByDay(daily.data, days)) : [];
-  const step = Math.max(1, Math.ceil(bars.length / 14));
   const s = summary.data;
 
   return (
@@ -57,14 +57,8 @@ export default function OverviewPage() {
         {daily.data && (daily.data.length === 0
           ? <p className="ad-muted">Chưa có hoa hồng phát sinh trong {days} ngày gần nhất.</p>
           : (
-            <div className="ad-chart" role="img" aria-label={`Biểu đồ hoa hồng phát sinh ${days} ngày gần nhất`}>
-              {bars.map((b, i) => (
-                <div className="ad-bar" key={b.date} title={`${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản`}>
-                  <div className="ad-bar-fill" style={{ height: `${b.heightPct}%` }} />
-                  <span style={i % step === 0 ? undefined : { visibility: "hidden" }}>{b.label}</span>
-                </div>
-              ))}
-            </div>
+            <ColumnChart label={`Biểu đồ hoa hồng phát sinh ${days} ngày gần nhất`}
+              columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản` }))} />
           ))}
         <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ hiển thị 100 khoản mới nhất." : ""}</small>
       </div>

@@ -125,8 +125,11 @@
 .ad-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
 .ad-bar-fill { background: var(--color-primary); border-radius: 4px 4px 0 0; min-height: 0; transition: height .2s; }
 .ad-bar:hover .ad-bar-fill { background: var(--color-primary-dark); }
-.ad-bar span { font-size: 11px; color: var(--color-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; }
-@media (max-width: 600px) { .ad-bar:nth-child(even) span { visibility: hidden; } }
+/* Trục ngang của biểu đồ cột (ColumnChart): nhãn ngày đầy đủ nằm ở hàng riêng, căn giữa cột; mốc đầu/cuối căn theo mép để không tràn. */
+.ad-chart-axis { position: relative; height: 22px; margin-top: 4px; }
+.ad-chart-axis span { position: absolute; top: 2px; transform: translateX(-50%); color: var(--color-muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ad-chart-axis span.is-first { left: 0 !important; transform: none; }
+.ad-chart-axis span.is-last { left: auto !important; right: 0; transform: none; }
 
 /* ───────── Điện thoại ───────── */
 @media (max-width: 600px) {
@@ -471,9 +474,6 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-hbar-sub { flex: none; margin-left: auto; white-space: nowrap; }
 .ad-chart-card { min-width: 0; }
 .ad-chart-card h2 { margin-top: 0; }
-/* Biểu đồ cột nhiều mốc (30 ngày): nhãn thưa được tràn ra ngoài cột hẹp thay vì bị cắt */
-.ad-chart.is-dense .ad-bar span { overflow: visible; }
-@media (max-width: 600px) { .ad-chart.is-dense .ad-bar:nth-child(even) span { visibility: hidden; } }
 
 /* Ảnh còn thiếu hoặc sai: viền khung ảnh màu lỗi (kèm dòng chữ lỗi bên dưới, không chỉ dựa vào màu). */
 .ad-image-field.invalid .ad-image-box { outline: 2px solid var(--color-danger); outline-offset: -2px; }
