@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { safeStorage } from "../lib/storage";
-import { landingTarget } from "../lib/referral";
+import { detectChannel, landingTarget } from "../lib/referral";
 import { trackReferralClick } from "../lib/tracking";
 import "../home.css";
 
 const store = safeStorage();
 
 /**
- * Link giới thiệu của cộng tác viên: /r/{mã}?c={kênh}. Ghi nhận lượt bấm (backend kiểm tra mã còn hiệu lực), lưu cookie để gửi kèm
+ * Link giới thiệu của cộng tác viên: /r/{mã}?c={kênh}&to=/products/{slug} (kênh và trang đích không bắt buộc). Ghi nhận lượt bấm (backend kiểm tra mã còn hiệu lực), lưu cookie để gửi kèm
  * khi đặt hàng, rồi đưa khách về trang chủ. Mã sai hoặc lỗi mạng không làm hỏng việc xem hàng: khách vẫn về trang chủ như bình thường.
  */
 export default function ReferralLanding() {
@@ -20,7 +20,9 @@ export default function ReferralLanding() {
   useEffect(() => {
     if (started.current) return; // StrictMode chạy effect hai lần khi dev: chỉ ghi nhận một lượt bấm
     started.current = true;
-    const channel = new URLSearchParams(search).get("c")?.trim().toLowerCase() || null;
+    // Link ghi sẵn kênh (?c=) thì dùng; không có thì tự đoán khách đến từ Facebook, Zalo, TikTok... (một link dùng mọi nơi).
+    const channel = new URLSearchParams(search).get("c")?.trim().toLowerCase()
+      || detectChannel({ search, userAgent: navigator.userAgent, referrer: document.referrer });
     const normalized = code.trim().toLowerCase();
     const run = /^[a-z0-9]{1,32}$/.test(normalized)
       ? trackReferralClick(store, normalized, channel && /^[a-z0-9_-]{1,50}$/.test(channel) ? channel : null, `${pathname}${search}`)

@@ -34,6 +34,13 @@ export const EVENT_LABEL: Record<string, string> = { PRODUCT_VIEW: 'Xem sản ph
 /** Link đầy đủ để chia sẻ từ đường dẫn backend trả (`/r/{mã}?c={kênh}`). */
 export const shareUrl = (origin: string, path: string) => `${origin.replace(/\/+$/, '')}${path}`;
 
+/**
+ * Link giới thiệu dùng chung mọi nơi (không ghi kênh, trang đón link tự nhận biết Facebook, Zalo, TikTok...).
+ * Có `slug` thì khách vào thẳng trang sản phẩm đó, không có thì về trang chủ.
+ */
+export const referralUrl = (origin: string, code: string, slug?: string) =>
+  shareUrl(origin, `/r/${encodeURIComponent(code)}${slug ? `?to=/products/${encodeURIComponent(slug)}` : ''}`);
+
 const VN_OFFSET_MS = 7 * 3_600_000;
 const DAY_MS = 86_400_000;
 const vnDay = (d: Date): string => new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);

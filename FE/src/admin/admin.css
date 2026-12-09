@@ -598,3 +598,23 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 @media (max-width: 600px) { .ad-variant-group-head { flex-wrap: wrap; } .ad-variant-group-head .ad-field { flex-basis: 100%; } }
 .ad-variant-table tr.is-off td { color: var(--color-muted); background: #faf7f2; }
 .ad-variant-table td b { white-space: nowrap; }
+
+/* ───────── CTV: trang Link giới thiệu ───────── */
+.pt-product-links, .pt-channel-links { display: grid; gap: 10px; margin: 18px 0 26px; }
+.pt-product-links h2, .pt-channel-links h2 { margin: 0; font-size: 18px; }
+.pt-channel-links .ad-head { margin-bottom: 0; }
+.pt-product-links > p, .pt-channel-links > p { margin: 0; }
+.pt-home-link, .pt-product-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; }
+.pt-home-link > span, .pt-product-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pt-home-link small, .pt-product-text small { color: var(--color-muted); font-size: 13px; }
+.pt-home-link small, .pt-product-url { overflow-wrap: anywhere; }
+.pt-product-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pt-product-list img { width: 52px; height: 52px; flex: none; border-radius: 8px; object-fit: cover; background: var(--color-bg); }
+.pt-product-text a { color: var(--color-text); text-decoration: none; }
+.pt-product-text a:hover { color: var(--color-primary); text-decoration: underline; }
+.pt-product-list .ad-btn, .pt-home-link .ad-btn { flex: none; }
+@media (max-width: 600px) {
+  .pt-product-list li { flex-wrap: wrap; }
+  .pt-product-list li .ad-btn { width: 100%; min-height: 40px; }
+  .pt-product-url { display: none; }
+}

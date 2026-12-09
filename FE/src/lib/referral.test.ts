@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryStore, safeStorage } from './storage';
-import { clearReferral, landingTarget, loadReferral, saveReferral, toOrderCookie } from './referral';
+import { clearReferral, landingTarget, loadReferral, saveReferral, toOrderCookie, detectChannel } from './referral';
 
 const click = (over: Partial<{ clickedAt: string; maxAgeDays: number; channelCode: string | null }> = {}) => ({
   visitorId: '0191e2c0-aaaa-7bbb-8ccc-123456789abc',
@@ -90,5 +90,29 @@ describe('đích của link giới thiệu', () => {
     for (const v of [null, undefined, '', '/', 'https://evil.example/', '//evil.example', '/admin', '/products/../admin', '/products/A', '/products/' + 'a'.repeat(200), 'javascript:alert(1)']) {
       expect(landingTarget(v as string | null), String(v)).toBe('/');
     }
+  });
+});
+
+describe('tự nhận biết kênh khi link không ghi kênh', () => {
+  const FB = 'Mozilla/5.0 (iPhone) Mobile/15E148 [FBAN/FBIOS;FBAV/450.0;FBBV/1]';
+  it('theo tham số ứng dụng gắn vào link', () => {
+    expect(detectChannel({ search: '?to=/products/a&fbclid=IwAR1' })).toBe('facebook');
+    expect(detectChannel({ search: '?ttclid=x' })).toBe('tiktok');
+    expect(detectChannel({ search: '?zarsrc=30&utm_source=zalo' })).toBe('zalo');
+    expect(detectChannel({ search: '?utm_source=Shopee' })).toBe('shopee');
+  });
+  it('theo trình duyệt trong ứng dụng', () => {
+    expect(detectChannel({ search: '', userAgent: FB })).toBe('facebook');
+    expect(detectChannel({ search: '', userAgent: 'Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Zalo android/12345' })).toBe('zalo');
+    expect(detectChannel({ search: '', userAgent: 'Mozilla/5.0 ... musical_ly_2023 JsSdk/2.0 BytedanceWebview/d8a21c6' })).toBe('tiktok');
+    expect(detectChannel({ search: '', userAgent: 'Mozilla/5.0 ... Instagram 300.0.0 (iPhone)' })).toBe('instagram');
+    expect(detectChannel({ search: '', userAgent: 'Mozilla/5.0 ... [FBAN/MessengerForiOS;FBAV/450]' })).toBe('messenger');
+  });
+  it('theo trang trước đó; không đoán được thì null', () => {
+    expect(detectChannel({ search: '', referrer: 'https://l.facebook.com/l.php?u=x' })).toBe('facebook');
+    expect(detectChannel({ search: '', referrer: 'https://www.youtube.com/' })).toBe('youtube');
+    expect(detectChannel({ search: '', referrer: 'https://www.google.com.vn/' })).toBe('google');
+    expect(detectChannel({ search: '', userAgent: 'Mozilla/5.0 Chrome/120', referrer: '' })).toBeNull();
+    expect(detectChannel({ search: '', referrer: 'not a url' })).toBeNull();
   });
 });

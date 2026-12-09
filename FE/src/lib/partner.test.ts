@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, periodRange, periodText, fillTimeline, periodLabel, rangeToQuery } from './partner';
+import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, periodRange, periodText, fillTimeline, periodLabel, rangeToQuery, referralUrl } from './partner';
 
 // 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -94,5 +94,16 @@ describe('khoảng Ngày / Tháng / Năm ở Tổng quan CTV', () => {
     expect(d[0].date).toBe('2026-01');
     expect(d.find((p) => p.date === '2026-12')).toMatchObject({ orders: 1, revenue: 100 });
     expect(d.find((p) => p.date === '2026-05')).toMatchObject({ orders: 1, revenue: 50 });
+  });
+});
+
+describe('link giới thiệu theo sản phẩm', () => {
+  it('trang chủ và trang sản phẩm, trang đón link đọc lại được đích', async () => {
+    const { landingTarget } = await import('./referral');
+    expect(referralUrl('https://phucvi.vn/', 'viet8430')).toBe('https://phucvi.vn/r/viet8430');
+    const url = new URL(referralUrl('https://phucvi.vn', 'viet8430', 'mien-thao-duoc-500g'));
+    expect(url.href).toBe('https://phucvi.vn/r/viet8430?to=/products/mien-thao-duoc-500g');
+    expect(url.pathname).toBe('/r/viet8430');
+    expect(landingTarget(url.searchParams.get('to'))).toBe('/products/mien-thao-duoc-500g');
   });
 });
