@@ -56,7 +56,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   const toE164 = (p: string) => `+84${p.slice(1)}`;
   const product = (over: Partial<FakeProduct> & { price?: number; stock?: number } = {}) => fake.addProduct({ price: 100_000, stock: 50, ...over });
 
-  interface PlaceOpts { items?: Array<{ productId: string; quantity: number }>; phone?: string; payment?: 'COD' | 'BANK_QR' | 'VNPAY'; referralCode?: string; cookie?: object; key?: string; extra?: object; marketingConsent?: boolean; token?: string }
+  interface PlaceOpts { items?: Array<{ productId: string; variantId?: string; quantity: number }>; phone?: string; payment?: 'COD' | 'BANK_QR' | 'VNPAY'; referralCode?: string; cookie?: object; key?: string; extra?: object; marketingConsent?: boolean; token?: string }
   async function place(o: PlaceOpts = {}) {
     const p = o.items ?? [{ productId: product().id, quantity: 1 }];
     const phone = o.phone ?? newPhone();
@@ -146,7 +146,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const d = r.body.data;
       expect(d.code).toMatch(ORDER_CODE_REGEX);
       expect(d).toMatchObject({ status: 'PLACED', paymentMethod: 'COD', paymentStatus: 'PENDING', subtotalAmount: 440_000, shippingFee: 30_000, totalAmount: 470_000, replayed: false });
-      expect(d.items).toEqual([{ productId: p.id, name: 'IT Khô cá lóc 500g', unitPrice: 220_000, quantity: 2, lineTotal: 440_000 }]);
+      expect(d.items).toEqual([{ productId: p.id, variantId: null, variantName: null, name: 'IT Khô cá lóc 500g', unitPrice: 220_000, quantity: 2, lineTotal: 440_000 }]);
       expect(d.transferInstructions).toBeUndefined();
 
       expect(fake.calls.resolve).toBe(0); // không có mã thì không cần hỏi affiliate
@@ -212,6 +212,21 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const o = await dbOrder(r.body.data.code);
       expect(o).toMatchObject({ affiliateId: null, attributionSource: null, referralCodeUsed: aff.code, isSelfPurchase: false });
       expect((await outbox(o.id))[0].payload).toMatchObject({ affiliateId: null, commissionRateBps: null });
+    });
+
+    it('cùng sản phẩm hai phân loại là hai dòng đơn, ghi tên phân loại; cùng phân loại thì gộp', async () => {
+      const p = product({ price: 100_000, stock: 100, name: 'IT Vợt' });
+      const v1 = uuidv7(), v2 = uuidv7();
+      fake.variantNames.set(v1, 'Tím / 16mm');
+      fake.variantNames.set(v2, 'Đỏ / 14mm');
+      const r = await place({ items: [{ productId: p.id, variantId: v1, quantity: 1 }, { productId: p.id, variantId: v2, quantity: 2 }, { productId: p.id, variantId: v1, quantity: 1 }] });
+      expect(r.status).toBe(201);
+      expect(r.body.data.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ productId: p.id, variantId: v1, variantName: 'Tím / 16mm', name: 'IT Vợt (Tím / 16mm)', quantity: 2 }),
+        expect.objectContaining({ productId: p.id, variantId: v2, variantName: 'Đỏ / 14mm', name: 'IT Vợt (Đỏ / 14mm)', quantity: 2 }),
+      ]));
+      expect(r.body.data.items).toHaveLength(2);
+      expect(r.body.data.subtotalAmount).toBe(400_000);
     });
 
     it('không tin dữ liệu giá, tên, tổng tiền từ client; gộp dòng trùng sản phẩm; kiểm tra đầu vào', async () => {

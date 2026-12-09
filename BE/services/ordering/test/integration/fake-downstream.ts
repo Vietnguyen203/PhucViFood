@@ -17,7 +17,9 @@ export class FakeDownstream {
   mode: Record<'catalog' | 'affiliate' | 'customer', Mode> = { catalog: 'ok', affiliate: 'ok', customer: 'ok' };
 
   readonly products = new Map<string, FakeProduct>();
-  readonly reservations = new Map<string, { items: Array<{ productId: string; quantity: number }>; released: boolean }>();
+  readonly reservations = new Map<string, { items: Array<{ productId: string; variantId?: string; quantity: number }>; released: boolean }>();
+  /** Tên tổ hợp lựa chọn theo variantId (như catalog trả, vd "Tím / 16mm"); không có thì tổ hợp không bán. */
+  readonly variantNames = new Map<string, string>();
   readonly affiliates = new Map<string, FakeAffiliate>(); // theo mã giới thiệu
   readonly userToAffiliate = new Map<string, string>();
   readonly customers = new Map<string, string>(); // SĐT -> id
@@ -99,15 +101,18 @@ export class FakeDownstream {
     return this.fail(res, 404, 'NOT_FOUND', `Không có route ${url}`);
   }
 
-  private snapshot(orderId: string, items: Array<{ productId: string; quantity: number }>, replayed: boolean) {
+  private snapshot(orderId: string, items: Array<{ productId: string; variantId?: string; quantity: number }>, replayed: boolean) {
     const rows = items.map((i) => {
       const p = this.products.get(i.productId)!;
-      return { productId: i.productId, name: p.name, sku: p.sku, unit: p.unit, unitPrice: p.price, quantity: i.quantity, lineTotal: p.price * i.quantity };
+      return {
+        productId: i.productId, variantId: i.variantId ?? null, variantName: i.variantId ? this.variantNames.get(i.variantId) ?? null : null,
+        name: p.name, sku: p.sku, unit: p.unit, unitPrice: p.price, quantity: i.quantity, lineTotal: p.price * i.quantity,
+      };
     });
     return { orderId, replayed, items: rows, subtotal: rows.reduce((s, r) => s + r.lineTotal, 0) };
   }
 
-  private reserve(res: ServerResponse, body: { orderId: string; items: Array<{ productId: string; quantity: number }> }) {
+  private reserve(res: ServerResponse, body: { orderId: string; items: Array<{ productId: string; variantId?: string; quantity: number }> }) {
     this.calls.reserve++;
     const existing = this.reservations.get(body.orderId);
     if (existing) return this.ok(res, this.snapshot(body.orderId, existing.items, true)); // idempotent theo đơn

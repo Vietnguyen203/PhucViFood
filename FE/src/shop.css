@@ -728,3 +728,12 @@ main:focus { outline: none; }
 @media (max-width: 767px) {
   .shop-option { min-height: 44px; }
 }
+
+/* Khối mua hẹp (vd màn 761–1000px, cột thông tin chỉ ~350px): ô số lượng lên một hàng riêng, hai nút chia đôi hàng dưới,
+   để nút "Mua ngay" không bị cắt. Theo chiều rộng thật của khối nên đúng ở mọi cỡ màn và mức phóng to. */
+.shop-buy-box { container: buybox / inline-size; }
+@container buybox (max-width: 440px) {
+  .shop-buy-box .shop-buy { grid-template-columns: 1fr 1fr; }
+  .shop-buy-box .shop-buy .shop-qty { grid-column: 1 / -1; width: auto; justify-content: space-between; }
+  .shop-buy-box .shop-buy .shop-qty input { flex: 1; }
+}
