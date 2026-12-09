@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, channelBreakdown, channelName, commissionsByDay, fillTimeline, periodLabel, rangeToQuery } from './partner';
+import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, periodRange, periodText, fillTimeline, periodLabel, rangeToQuery } from './partner';
 
 // 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -67,5 +67,32 @@ describe('chia lô mã sản phẩm', () => {
   it('bỏ trùng, giữ thứ tự, mỗi lô không quá size', () => {
     expect(chunk(['a', 'b', 'a', 'c', 'd', 'e'], 2)).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
     expect(chunk([], 100)).toEqual([]);
+  });
+});
+
+describe('khoảng Ngày / Tháng / Năm ở Tổng quan CTV', () => {
+  it('Ngày = hôm nay, Tháng = từ mùng 1, Năm = 12 tháng tính cả tháng này', () => {
+    expect(periodRange('day', '2026-12-09')).toEqual({ from: '2026-12-09', to: '2026-12-09' });
+    expect(periodRange('month', '2026-12-09')).toEqual({ from: '2026-12-01', to: '2026-12-09' });
+    expect(periodRange('year', '2026-12-09')).toEqual({ from: '2026-01-01', to: '2026-12-09' });
+    expect(periodRange('year', '2026-03-15')).toEqual({ from: '2025-04-01', to: '2026-03-15' });
+  });
+
+  it('mô tả khoảng', () => {
+    expect(periodText('day', '2026-12-09')).toBe('Hôm nay, 09/12/2026');
+    expect(periodText('month', '2026-12-09')).toBe('Tháng 12/2026');
+    expect(periodText('year', '2026-03-15')).toBe('12 tháng: 04/2025 – 03/2026');
+  });
+
+  it('gom hoa hồng theo tháng, đủ 12 tháng, bỏ khoản đã hủy', () => {
+    const d = commissionsByMonth([
+      { createdAt: '2026-11-30T18:00:00Z', amount: 100, status: 'PAID' }, // 01/12 giờ VN
+      { createdAt: '2026-05-10T03:00:00Z', amount: 50, status: 'CONFIRMED' },
+      { createdAt: '2026-05-11T03:00:00Z', amount: 999, status: 'CANCELLED' },
+    ], '2026-01-01', '2026-12-09');
+    expect(d).toHaveLength(12);
+    expect(d[0].date).toBe('2026-01');
+    expect(d.find((p) => p.date === '2026-12')).toMatchObject({ orders: 1, revenue: 100 });
+    expect(d.find((p) => p.date === '2026-05')).toMatchObject({ orders: 1, revenue: 50 });
   });
 });

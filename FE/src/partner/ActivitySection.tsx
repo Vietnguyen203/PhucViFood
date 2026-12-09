@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { useAsync } from "../lib/useAsync";
-import { isoToVnDate } from "../lib/dates";
 import {
   ACTIVITY_METRIC_LABEL, PRODUCT_SUMMARY_BATCH, channelBreakdown, channelName, chunk, fillTimeline, periodLabel, rangeToQuery,
   type ActivityMetric, type PartnerStats, type ProductSummary,
@@ -16,7 +15,7 @@ const CARDS: ActivityMetric[] = ["clicks", "visitors", "productViews", "addToCar
  * Hoạt động qua link giới thiệu của CTV: diễn biến theo ngày/tháng (đường), tỷ lệ theo kênh mạng xã hội (tròn) và
  * sản phẩm được quan tâm (cột). Đây là lượt tương tác, không phải hoa hồng hay đơn hàng.
  */
-export function ActivitySection({ from, to }: { /** Khoảng ngày chọn ở đầu trang (YYYY-MM-DD, tính cả hai đầu). */ from: string; to: string }) {
+export function ActivitySection({ from, to }: { /** Khoảng xem chọn ở Tổng quan (YYYY-MM-DD, tính cả hai đầu). */ from: string; to: string }) {
   const { adm } = useAdmin();
   const range = { kind: "custom" as const, from, to };
   const rangeKey = JSON.stringify(range);
@@ -62,7 +61,6 @@ export function ActivitySection({ from, to }: { /** Khoảng ngày chọn ở đ
     <section className="pt-activity" aria-labelledby="pt-activity-title">
       <div className="ad-head" style={{ marginTop: 20, marginBottom: 4 }}>
         <h2 id="pt-activity-title" style={{ margin: 0 }}>Hoạt động của link giới thiệu</h2>
-        <span className="ad-muted">từ {isoToVnDate(from)} đến {isoToVnDate(to)}</span>
       </div>
       <p className="ad-muted pt-note">
         Đây là <b>hoạt động</b> của người xem (bấm, xem, thêm giỏ, bắt đầu thanh toán), chưa phải mua hàng. Đơn đã đặt xem ở{" "}
@@ -112,7 +110,8 @@ export function ActivitySection({ from, to }: { /** Khoảng ngày chọn ở đ
                 </div>
               </div>
 
-              {!legacy && <div className="ad-card pt-card">
+              {/* Xem một ngày thì chỉ có một điểm, không vẽ diễn biến. */}
+              {!legacy && timeline.length > 1 && <div className="ad-card pt-card">
                 <h3>Diễn biến theo {unit}</h3>
                 <ActivityLineChart points={timeline} interval={d.interval} />
                 <p className="ad-muted pt-summary">

@@ -5,9 +5,7 @@ import { useAsync } from "../lib/useAsync";
 import { COMMISSION_STATUS_LABEL } from "../lib/admin/types";
 import { chartBars } from "../lib/admin/dashboard";
 import type { AdminCommission } from "../lib/admin/types";
-import { MAX_RANGE_DAYS, commissionsByRange, rangeToQuery, vnToday, type CommissionSummary } from "../lib/partner";
-import { addDays, isoToVnDate } from "../lib/dates";
-import { DateField } from "../admin/DateField";
+import { OVERVIEW_PERIODS, commissionsByMonth, commissionsByRange, periodRange, periodText, rangeToQuery, type CommissionSummary, type OverviewPeriod } from "../lib/partner";
 import { ActivitySection } from "./ActivitySection";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
@@ -18,16 +16,10 @@ import { usePartner } from "./partnerContext";
 export default function OverviewPage() {
   const { profile } = usePartner();
   const { adm } = useAdmin();
-  // Khoảng ngày chung cho biểu đồ hoa hồng và hoạt động link; mặc định 30 ngày gần nhất (tính cả hôm nay).
-  const [draft, setDraft] = useState(() => { const today = vnToday(); return { from: addDays(today, -29), to: today }; });
-  const [range, setRange] = useState(draft);
-  const draftCheck = rangeToQuery({ kind: "custom", ...draft });
-  const rangeError = "error" in draftCheck ? draftCheck.error : null;
-  function pick(next: { from: string; to: string }) {
-    setDraft(next);
-    if (!("error" in rangeToQuery({ kind: "custom", ...next }))) setRange(next);
-  }
-  const rangeText = `từ ${isoToVnDate(range.from)} đến ${isoToVnDate(range.to)}`;
+  // Khoảng xem chung cho hoa hồng phát sinh và hoạt động link: Ngày (hôm nay), Tháng (tháng này), Năm (12 tháng).
+  const [period, setPeriod] = useState<OverviewPeriod>("month");
+  const range = periodRange(period);
+  const label = periodText(period);
   const summary = useAsync(async (signal) => (await adm<CommissionSummary>("/me/commissions/summary", { signal })).data, []);
 
   // Hoa hồng phát sinh trong khoảng (tối đa 100 khoản mới nhất trong khoảng; đủ cho biểu đồ của một CTV).
@@ -36,7 +28,10 @@ export default function OverviewPage() {
     if ("error" in q) throw new Error(q.error);
     return (await adm<AdminCommission[]>(`/me/commissions?pageSize=100&sort=-createdAt&filter[createdAt][gte]=${encodeURIComponent(q.from)}&filter[createdAt][lt]=${encodeURIComponent(q.to)}`, { signal })).data;
   }, [range.from, range.to]);
-  const bars = daily.data ? chartBars(commissionsByRange(daily.data, range.from, range.to)) : [];
+  const points = daily.data ? (period === "year" ? commissionsByMonth(daily.data, range.from, range.to) : commissionsByRange(daily.data, range.from, range.to)) : [];
+  // Theo tháng thì nhãn cột là mm/yyyy; theo ngày giữ dd/mm/yyyy.
+  const bars = chartBars(points).map((b) => (period === "year" ? { ...b, label: `${b.date.slice(5, 7)}/${b.date.slice(0, 4)}` } : b));
+  const total = points.reduce((t, p) => ({ count: t.count + p.orders, amount: t.amount + p.revenue }), { count: 0, amount: 0 });
   const s = summary.data;
 
   return (
@@ -58,28 +53,29 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className="pt-custom pt-range" role="group" aria-labelledby="pt-range-title" style={{ marginTop: 18 }}>
-        <strong id="pt-range-title" className="pt-range-title">Khoảng thời gian</strong>
-        <label>Từ ngày <DateField value={draft.from} max={draft.to || vnToday()} onChange={(v) => pick({ ...draft, from: v })} required /></label>
-        <label>Đến ngày <DateField value={draft.to} min={draft.from} max={vnToday()} onChange={(v) => pick({ ...draft, to: v })} required /></label>
-        <small className="ad-muted">Áp dụng cho biểu đồ hoa hồng và hoạt động link bên dưới. Tối đa {MAX_RANGE_DAYS} ngày.</small>
-        {rangeError && <p className="ad-error" role="alert">{rangeError}</p>}
+      <div className="pt-period">
+        <div className="pt-period-tabs" role="group" aria-label="Khoảng thời gian thống kê">
+          {OVERVIEW_PERIODS.map((p) => (
+            <button key={p.key} type="button" className={period === p.key ? "on" : undefined} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
+          ))}
+        </div>
+        <span className="pt-period-text">{label}</span>
       </div>
 
-      <div className="ad-card" style={{ marginTop: 14 }}>
+      <div className="ad-card" style={{ marginTop: 12 }}>
         <div className="ad-head" style={{ marginBottom: 6 }}>
-          <h2 style={{ margin: 0 }}>Hoa hồng phát sinh theo ngày</h2>
-          <span className="ad-muted">{rangeText}</span>
+          <h2 style={{ margin: 0 }}>Hoa hồng phát sinh</h2>
+          {daily.data && total.count > 0 && <span className="ad-muted">{total.count} khoản · <b>{formatVnd(total.amount)}</b></span>}
         </div>
         <ErrorBox error={daily.error} onRetry={daily.reload} />
         <Loading loading={daily.loading && !daily.data} />
-        {daily.data && (daily.data.length === 0
-          ? <p className="ad-muted">Chưa có hoa hồng phát sinh {rangeText}.</p>
-          : (
-            <ColumnChart label={`Biểu đồ hoa hồng phát sinh ${rangeText}`}
+        {daily.data && (total.count === 0
+          ? <p className="ad-muted">Chưa có hoa hồng phát sinh {period === "day" ? "hôm nay" : period === "month" ? "trong tháng này" : "trong 12 tháng gần nhất"}.</p>
+          : period !== "day" && (
+            <ColumnChart label={`Biểu đồ hoa hồng phát sinh, ${label}`} labelSpace={period === "year" ? 60 : undefined}
               columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản` }))} />
           ))}
-        <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ hiển thị 100 khoản mới nhất." : ""}</small>
+        <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ tính 100 khoản mới nhất." : ""}</small>
       </div>
 
       <ActivitySection from={range.from} to={range.to} />
