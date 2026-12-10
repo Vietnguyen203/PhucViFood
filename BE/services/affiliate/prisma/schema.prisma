@@ -19,6 +19,8 @@ datasource db {
 //   commissions.status:      1 ESTIMATED, 2 CONFIRMED, 3 PAID, 4 CANCELLED
 //   commissions.confirmed_by: 1 CUSTOMER, 2 ADMIN
 //   adjustments.status:       1 PENDING, 2 APPLIED, 3 WAIVED
+//   team_periods.period_type: 1 MONTH, 2 QUARTER, 3 YEAR
+//   team_periods.status:      1 OPEN, 2 FINALIZED, 3 PAID
 
 // ───────────────────────── schema: affiliate ─────────────────────────
 
@@ -44,6 +46,8 @@ model Affiliate {
   idCardBack        String?         @map("id_card_back")
   /// CTV đã giới thiệu người này (nhập mã giới thiệu của người đó lúc đăng ký); NULL = tự đăng ký.
   referredById      String?         @map("referred_by_id") @db.Uuid
+  /// Team CTV (tài khoản vai trò TEAM): không hoa hồng theo đơn, hoa hồng theo kỳ (team_periods).
+  isTeam            Boolean         @default(false) @map("is_team")
   approvedAt        DateTime?       @map("approved_at") @db.Timestamptz(6)
   note              String?
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -147,6 +151,35 @@ model Payout {
 
   @@index([affiliateId, paidAt])
   @@map("payouts")
+  @@schema("commission")
+}
+
+/// Kỳ hoa hồng của team CTV: admin đặt % từ đầu kỳ (tháng / quý / năm); hết kỳ admin chốt số tiền
+/// = floor(doanh thu đơn hoàn tất trong kỳ x rate_bps / 10000), rồi đánh dấu đã chi. Các kỳ của một team không chồng nhau (kiểm tra ở app).
+model TeamPeriod {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  affiliateId      String    @map("affiliate_id") @db.Uuid // affiliate.affiliates.id (không FK)
+  periodType       Int       @map("period_type") @db.SmallInt // TeamPeriodTypeCode
+  periodStart      DateTime  @map("period_start") @db.Date
+  periodEnd        DateTime  @map("period_end") @db.Date // gồm cả ngày cuối
+  rateBps          Int       @map("rate_bps") // 500 = 5,00%
+  status           Int       @default(1) @db.SmallInt // TeamPeriodStatusCode
+  orderCount       Int?      @map("order_count") // chốt lúc FINALIZED
+  revenueAmount    BigInt?   @map("revenue_amount") // chốt lúc FINALIZED (tiền hàng sau giảm giá, không gồm ship)
+  amount           BigInt? // chốt lúc FINALIZED
+  finalizedAt      DateTime? @map("finalized_at") @db.Timestamptz(6)
+  finalizedBy      String?   @map("finalized_by") @db.Uuid
+  paidAt           DateTime? @map("paid_at") @db.Timestamptz(6)
+  paidBy           String?   @map("paid_by") @db.Uuid
+  paymentReference String?   @map("payment_reference")
+  note             String?
+  createdBy        String    @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([affiliateId, periodStart])
+  @@index([status, periodEnd])
+  @@map("team_periods")
   @@schema("commission")
 }
 

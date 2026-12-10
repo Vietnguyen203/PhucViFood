@@ -33,7 +33,7 @@ export const AdjustmentStatus = { PENDING: 'PENDING', APPLIED: 'APPLIED', WAIVED
 export type AdjustmentStatus = (typeof AdjustmentStatus)[keyof typeof AdjustmentStatus];
 
 /** CUSTOMER: khách mua hàng có tài khoản (xem lịch sử đơn của mình). SUPPORT: nhân viên CSKH (chỉ xem đơn hàng, khách hàng). */
-export const UserRole = { ADMIN: 'ADMIN', AFFILIATE: 'AFFILIATE', CUSTOMER: 'CUSTOMER', SUPPORT: 'SUPPORT' } as const;
+export const UserRole = { ADMIN: 'ADMIN', AFFILIATE: 'AFFILIATE', CUSTOMER: 'CUSTOMER', SUPPORT: 'SUPPORT', TEAM: 'TEAM' } as const;
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 export const BannerSlot = { MAIN: 'MAIN', SIDE: 'SIDE' } as const;
@@ -44,6 +44,11 @@ export type LandingTheme = (typeof LandingTheme)[keyof typeof LandingTheme];
 
 export const CreatorKind = { KOL: 'KOL', KOC: 'KOC' } as const;
 export type CreatorKind = (typeof CreatorKind)[keyof typeof CreatorKind];
+
+export const TeamPeriodType = { MONTH: 'MONTH', QUARTER: 'QUARTER', YEAR: 'YEAR' } as const;
+export type TeamPeriodType = (typeof TeamPeriodType)[keyof typeof TeamPeriodType];
+export const TeamPeriodStatus = { OPEN: 'OPEN', FINALIZED: 'FINALIZED', PAID: 'PAID' } as const;
+export type TeamPeriodStatus = (typeof TeamPeriodStatus)[keyof typeof TeamPeriodStatus];
 
 export const UserStatus = { ACTIVE: 'ACTIVE', DISABLED: 'DISABLED' } as const;
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];

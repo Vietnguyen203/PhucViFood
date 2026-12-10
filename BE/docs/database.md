@@ -35,7 +35,7 @@ erDiagram
     uuid id PK
     text email UK
     text password_hash
-    smallint role "1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT"
+    smallint role "1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT, 5 TEAM"
     smallint status "1 ACTIVE, 2 DISABLED"
     timestamptz last_login_at
     int failed_login_attempts
@@ -70,6 +70,7 @@ erDiagram
     date contract_start
     date contract_end
     int commission_rate_bps
+    bool is_team "team CTV: hoa hồng theo kỳ"
     text bank_account_no
   }
   affiliate_links {
@@ -121,6 +122,17 @@ erDiagram
     bigint amount
     smallint status "AdjustmentStatusCode"
     uuid applied_payout_id FK
+  }
+  team_periods {
+    uuid id PK
+    uuid affiliate_id "không FK"
+    smallint period_type "TeamPeriodTypeCode"
+    date period_start
+    date period_end
+    int rate_bps
+    smallint status "TeamPeriodStatusCode"
+    bigint revenue_amount "chốt lúc FINALIZED"
+    bigint amount "chốt lúc FINALIZED"
   }
   payouts {
     uuid id PK
@@ -317,12 +329,14 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 
 | Cột | Mã số |
 |---|---|
-| `user.users.role` | 1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH) |
+| `user.users.role` | 1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH), 5 TEAM (team CTV, quyền như AFFILIATE) |
 | `user.users.status` | 1 ACTIVE, 2 DISABLED |
 | `affiliate.affiliates.status` | 1 PENDING, 2 ACTIVE, 3 SUSPENDED, 4 REJECTED |
 | `tracking.tracking_events.type` (tracking_db) | 1 PRODUCT_VIEW, 2 ADD_TO_CART, 3 CHECKOUT_START |
 | `commission.commissions.status` | 1 ESTIMATED, 2 CONFIRMED, 3 PAID, 4 CANCELLED |
 | `commission.adjustments.status` | 1 PENDING (chờ trừ vào đợt chi sau), 2 APPLIED (đã trừ), 3 WAIVED (admin miễn trừ) |
+| `commission.team_periods.period_type` | 1 MONTH, 2 QUARTER, 3 YEAR |
+| `commission.team_periods.status` | 1 OPEN (chưa chốt), 2 FINALIZED (đã chốt, chờ chi), 3 PAID (đã chi) |
 | `commission.commissions.confirmed_by` | 1 CUSTOMER, 2 ADMIN |
 | `ordering.orders.status`, `order_status_history.from_status`, `to_status` | 1 PLACED, 2 CONFIRMED, 3 SHIPPING, 4 DELIVERED, 5 COMPLETED, 6 CANCELLED, 7 RETURNED |
 | `ordering.orders.payment_method` | 1 COD, 2 BANK_QR |

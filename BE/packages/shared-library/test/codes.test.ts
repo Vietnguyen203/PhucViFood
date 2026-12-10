@@ -3,7 +3,7 @@ import {
   ActorType, ActorTypeCodec, AdjustmentStatus, AdjustmentStatusCodec, AffiliateStatus, AffiliateStatusCodec, AttributionSource, AttributionSourceCodec,
   CommissionStatus, CommissionStatusCodec, ContactChannelCodec, ConfirmSourceCodec, OrderStatus, OrderStatusCode,
   OrderStatusCodec, PayoutRequestStatusCodec, VoucherDiscountTypeCodec, PaymentMethod, PaymentMethodCodec, PaymentStatus, PaymentStatusCodec, ReceivedBy, ReceivedByCodec,
-  BankTransactionResultCodec, ConsultationStatusCodec, ShortcutDeviceCodec, BannerSlotCodec, LandingThemeCodec, CreatorKindCodec, StockMovementReasonCodec, TrackingEventTypeCodec, UserRole, UserRoleCode, UserRoleCodec, UserStatus, UserStatusCodec, createCodec, type EnumCodec,
+  BankTransactionResultCodec, ConsultationStatusCodec, TeamPeriodStatusCodec, TeamPeriodTypeCodec, ShortcutDeviceCodec, BannerSlotCodec, LandingThemeCodec, CreatorKindCodec, StockMovementReasonCodec, TrackingEventTypeCodec, UserRole, UserRoleCode, UserRoleCodec, UserStatus, UserStatusCodec, createCodec, type EnumCodec,
 } from '../src/contracts';
 import { parseListQuery } from '../src/crud';
 
@@ -12,7 +12,7 @@ import { parseListQuery } from '../src/crud';
  * đổi hoặc tái sử dụng số cũ. Muốn thêm giá trị: thêm dòng mới với số kế tiếp, không sửa dòng cũ.
  */
 const FROZEN: Array<[string, EnumCodec<string>, Record<string, number>]> = [
-  ['UserRole', UserRoleCodec, { ADMIN: 1, AFFILIATE: 2, CUSTOMER: 3, SUPPORT: 4 }],
+  ['UserRole', UserRoleCodec, { ADMIN: 1, AFFILIATE: 2, CUSTOMER: 3, SUPPORT: 4, TEAM: 5 }],
   ['UserStatus', UserStatusCodec, { ACTIVE: 1, DISABLED: 2 }],
   ['AffiliateStatus', AffiliateStatusCodec, { PENDING: 1, ACTIVE: 2, SUSPENDED: 3, REJECTED: 4 }],
   ['TrackingEventType', TrackingEventTypeCodec, { PRODUCT_VIEW: 1, ADD_TO_CART: 2, CHECKOUT_START: 3 }],
@@ -35,6 +35,8 @@ const FROZEN: Array<[string, EnumCodec<string>, Record<string, number>]> = [
   ['ShortcutDevice', ShortcutDeviceCodec, { DESKTOP: 1, MOBILE: 2 }],
   ['BankTransactionResult', BankTransactionResultCodec, { MATCHED: 1, NO_ORDER: 2, AMOUNT_MISMATCH: 3, NOT_PAYABLE: 4, IGNORED: 5 }],
   ['ConsultationStatus', ConsultationStatusCodec, { NEW: 1, CONTACTED: 2, SPAM: 3 }],
+  ['TeamPeriodType', TeamPeriodTypeCodec, { MONTH: 1, QUARTER: 2, YEAR: 3 }],
+  ['TeamPeriodStatus', TeamPeriodStatusCodec, { OPEN: 1, FINALIZED: 2, PAID: 3 }],
 ];
 
 describe('mã số enum (khóa cứng)', () => {

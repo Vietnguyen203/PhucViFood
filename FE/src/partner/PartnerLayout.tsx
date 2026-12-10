@@ -22,19 +22,24 @@ const NAV: NavGroup[] = [
   { group: "Thu nhập", items: [["/affiliate/account/commissions", "Hoa hồng"], ["/affiliate/account/payouts", "Chi trả và khoản trừ"]] },
   { group: "Tài khoản", items: [["/affiliate/account/profile", "Hồ sơ"]] },
 ];
+/** Team CTV: hoa hồng theo kỳ thay cho hoa hồng từng đơn và yêu cầu rút tiền. */
+const TEAM_NAV: NavGroup[] = NAV.map((g) => (g.group === "Thu nhập" ? { ...g, items: [["/affiliate/account/team-commission", "Hoa hồng theo kỳ"]] } : g));
+const TEAM_ONLY_HIDDEN = ["/affiliate/account/commissions", "/affiliate/account/payouts"];
 const PENDING_NAV: NavGroup[] = [{ group: "Tài khoản", items: [["/affiliate/account", "Hồ sơ"]] }];
 /** Icon từng mục: dùng khi menu thu gọn thành dải icon trên máy tính. */
 const ICONS: Record<string, AdIconName> = {
   "/affiliate/account": "dashboard", "/affiliate/account/links": "link", "/affiliate/account/orders": "bag", "/affiliate/account/customers": "users",
-  "/affiliate/account/commissions": "coins", "/affiliate/account/payouts": "wallet", "/affiliate/account/profile": "user",
+  "/affiliate/account/commissions": "coins", "/affiliate/account/payouts": "wallet", "/affiliate/account/profile": "user", "/affiliate/account/team-commission": "coins",
 };
 
 function Shell() {
   useRobotsMeta();
   const { session, adm } = useAdmin();
   const { pathname } = useLocation();
-  const section = NAV.flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
-  useEffect(() => { document.title = formatTitle(`${section ? section[1] : "Hồ sơ"} (cộng tác viên)`); }, [section]);
+  const team = session?.user.role === "TEAM";
+  const areaName = team ? "Team CTV" : "Cộng tác viên";
+  const section = [...NAV, ...TEAM_NAV].flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
+  useEffect(() => { document.title = formatTitle(`${section ? section[1] : "Hồ sơ"} (${areaName.toLowerCase()})`); }, [section, areaName]);
   // Hồ sơ CTV: 404 nghĩa là tài khoản mới đăng ký, chưa điền hồ sơ.
   const state = useAsync(async (signal) => {
     try { return (await adm<PartnerProfile>("/me/affiliate", { signal })).data; } catch (e) {
@@ -46,8 +51,11 @@ function Shell() {
 
   const profile = state.data;
   const active = profile?.status === "ACTIVE";
+  // Team vào nhầm trang hoa hồng từng đơn / rút tiền (vd link cũ) thì chuyển sang hoa hồng theo kỳ.
+  if (active && profile?.isTeam && TEAM_ONLY_HIDDEN.some((p) => pathname === p || pathname.startsWith(p + "/"))) return <Navigate to="/affiliate/account/team-commission" replace />;
+  if (active && profile && !profile.isTeam && pathname.startsWith("/affiliate/account/team-commission")) return <Navigate to="/affiliate/account" replace />;
   return (
-    <AppShell area="Cộng tác viên" nav={active ? NAV : PENDING_NAV} rootPath="/affiliate/account" icons={active ? ICONS : undefined} bell={active ? <PartnerBell /> : undefined}>
+    <AppShell area={areaName} nav={active ? (profile?.isTeam ? TEAM_NAV : NAV) : PENDING_NAV} rootPath="/affiliate/account" icons={active ? ICONS : undefined} bell={active ? <PartnerBell /> : undefined}>
       <ErrorBox error={state.error} onRetry={state.reload} />
       {state.loading && profile === undefined ? <Loading loading /> : null}
       {profile === null && <ProfileForm onSaved={state.reload} />}
@@ -67,7 +75,7 @@ function Shell() {
 }
 
 export function PartnerRoot() {
-  return <AdminProvider role="AFFILIATE" sessionKey="pv.partner.session"><Outlet /></AdminProvider>;
+  return <AdminProvider role={["AFFILIATE", "TEAM"]} sessionKey="pv.partner.session"><Outlet /></AdminProvider>;
 }
 
 export default Shell;

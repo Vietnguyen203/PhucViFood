@@ -51,6 +51,13 @@ describe('đăng nhập chung', () => {
     expect(signedInTo(store)).toBe('/admin/orders');
   });
 
+  it('Team CTV (TEAM) dùng chung khu CTV', async () => {
+    const store = new MemoryStore();
+    const to = await signIn(apiWith(() => ok(tokens('TEAM'))), store, '/auth/login', 'a@b.vn', 'x');
+    expect(to).toBe('/affiliate/account');
+    expect(store.getItem('pv.partner.session')).toContain('TEAM');
+  });
+
   it('Ghi nhớ đăng nhập: chỉ đánh dấu khi chọn, đăng nhập lại không chọn thì bỏ dấu', async () => {
     const store = new MemoryStore();
     await signIn(apiWith(() => ok(tokens('CUSTOMER'))), store, '/auth/login', 'a@b.vn', 'x', {}, true);

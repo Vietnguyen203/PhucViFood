@@ -7,7 +7,7 @@ import { OrderSettingsController } from '../settings/settings.controller';
 import { SettingsService } from '../settings/settings.service';
 import { AdminStatsService } from '../stats/admin-stats.service';
 import { OrderStatsService } from '../stats/order-stats.service';
-import { CustomerStatsController, InternalOrdersController } from '../stats/stats.controller';
+import { CustomerStatsController, InternalAffiliateRevenueController, InternalOrdersController } from '../stats/stats.controller';
 import { BankTransactionsController, PaymentOptionsController, SepayController, VnpayController } from '../payments/payments.controller';
 import { SepayService } from '../payments/sepay.service';
 import { VnpayService } from '../payments/vnpay.service';
@@ -19,7 +19,7 @@ import { OrderPlacementService } from './order-placement.service';
 import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
 
 @Module({
-  controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, AffiliateCustomersController, MyOrdersController, CustomerStatsController, InternalOrdersController, OrderSettingsController],
+  controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, AffiliateCustomersController, MyOrdersController, CustomerStatsController, InternalOrdersController, InternalAffiliateRevenueController, OrderSettingsController],
   providers: [
     AffiliateCustomersService,
     AdminStatsService, VnpayService, SepayService,

@@ -36,6 +36,8 @@ export const toAffiliateView = (a: AffiliateWithReferrer) => ({
   phone: a.phone,
   referralCode: a.referralCode,
   status: AffiliateStatusCodec.toName(a.status),
+  /** Team CTV: hoa hồng theo kỳ (% doanh thu), không theo từng đơn. */
+  isTeam: a.isTeam,
   contractStart: dateOnly(a.contractStart),
   contractEnd: dateOnly(a.contractEnd),
   commissionRateBps: a.commissionRateBps,
@@ -122,7 +124,7 @@ export class AffiliatesService extends PrismaCrudService<Affiliate, never, Updat
               bankName: dto.bankName, bankAccountNo: dto.bankAccountNo, bankAccountHolder: dto.bankAccountHolder,
               idNumber: dto.idNumber, socialUrl: dto.socialUrl || null,
               idCardFront: await this.idCards.fileName(user.id, 'front'), idCardBack: await this.idCards.fileName(user.id, 'back'),
-              referredById,
+              referredById, isTeam: user.role === 'TEAM',
             },
             include: AFFILIATE_INCLUDE,
           });

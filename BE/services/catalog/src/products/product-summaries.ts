@@ -45,7 +45,7 @@ export class ProductSummariesService {
 }
 
 /** Admin và CTV tra tên sản phẩm theo mã (vd thống kê tương tác của CTV chỉ lưu mã sản phẩm). */
-@Roles('ADMIN', 'AFFILIATE')
+@Roles('ADMIN', 'AFFILIATE', 'TEAM')
 @Controller('product-summaries')
 export class ProductSummariesController {
   constructor(@Inject(ProductSummariesService) private readonly summaries: ProductSummariesService) {}

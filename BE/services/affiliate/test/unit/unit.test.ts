@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AFFILIATE_TRANSITIONS } from '../../src/affiliates/affiliates.service';
 import { ApproveDto, CreateProfileDto } from '../../src/affiliates/dto';
 import { loadConfig } from '../../src/config/app-config';
+import { canFinalize, periodLabel, periodRange, periodsOverlap } from '../../src/commissions/team-period-rules';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
@@ -81,5 +82,22 @@ describe('DTO duyệt CTV', () => {
     expect(await errorFields(make(ApproveDto, { contractStart: '01/01/2026' }))).toContain('contractStart');
     expect(await errorFields(make(ApproveDto, { contractStart: '2026-01-01', commissionRateBps: 10_001 }))).toContain('commissionRateBps');
     expect(await errorFields(make(ApproveDto, { contractStart: '2026-01-01', commissionRateBps: 10.5 }))).toContain('commissionRateBps');
+  });
+});
+
+describe('kỳ hoa hồng của team', () => {
+  it('khoảng ngày theo tháng / quý / năm; ngày bắt đầu phải đúng đầu kỳ', () => {
+    expect(periodRange('MONTH', '2027-02-01')).toEqual({ start: '2027-02-01', end: '2027-02-28' });
+    expect(periodRange('MONTH', '2028-02-01')?.end).toBe('2028-02-29');
+    expect(periodRange('QUARTER', '2026-10-01')).toEqual({ start: '2026-10-01', end: '2026-12-31' });
+    expect(periodRange('YEAR', '2027-01-01')).toEqual({ start: '2027-01-01', end: '2027-12-31' });
+    expect(periodRange('QUARTER', '2026-11-01')).toBeNull();
+    expect(periodRange('YEAR', '2027-03-01')).toBeNull();
+    expect(periodRange('MONTH', '2027-02-15')).toBeNull();
+    expect([periodLabel('MONTH', '2026-12-01'), periodLabel('QUARTER', '2027-04-01'), periodLabel('YEAR', '2027-01-01')]).toEqual(['Tháng 12/2026', 'Quý 2/2027', 'Năm 2027']);
+    expect(periodsOverlap({ start: '2027-01-01', end: '2027-03-31' }, { start: '2027-03-01', end: '2027-03-31' })).toBe(true);
+    expect(periodsOverlap({ start: '2027-01-01', end: '2027-01-31' }, { start: '2027-02-01', end: '2027-02-28' })).toBe(false);
+    expect(canFinalize('2026-12-31', '2026-12-31')).toBe(false);
+    expect(canFinalize('2026-12-31', '2027-01-01')).toBe(true);
   });
 });

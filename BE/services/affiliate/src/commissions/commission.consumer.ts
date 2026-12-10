@@ -16,7 +16,7 @@ export class CommissionConsumer implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     await this.rabbit.subscribe({
       queue: this.config.eventQueue,
-      routingKeys: [EventTypes.ORDER_PLACED, EventTypes.ORDER_STATUS_CHANGED],
+      routingKeys: [EventTypes.ORDER_PLACED, EventTypes.ORDER_STATUS_CHANGED, EventTypes.USER_ROLE_CHANGED],
       handler: (event) => this.events.handle(event),
       // Xử lý TUẦN TỰ: sự kiện của cùng một đơn (placed rồi COMPLETED) phải được xử lý đúng thứ tự.
       // Nếu cho chạy song song, COMPLETED có thể tới trước khi hoa hồng được tạo và bị bỏ sót.

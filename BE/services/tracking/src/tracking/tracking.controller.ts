@@ -38,7 +38,7 @@ export class AdminSourcesController {
   }
 }
 
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/stats')
 export class StatsController {
   constructor(@Inject(TrackingService) private readonly tracking: TrackingService) {}

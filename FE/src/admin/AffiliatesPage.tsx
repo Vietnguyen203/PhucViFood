@@ -7,6 +7,9 @@ import { IdCardImage } from "./IdCardImage";
 import { affiliateColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtBps, fmtDate, useList, useListFilters } from "./ui";
 import { DateField } from "./DateField";
+import { TeamPeriodsModal } from "./TeamPeriodsModal";
+import { useAsync } from "../lib/useAsync";
+import type { TeamPeriod } from "../lib/teamPeriods";
 
 const tone = (s: string) => (s === "ACTIVE" ? "green" : s === "PENDING" ? "amber" : s === "SUSPENDED" ? "blue" : "red") as "green" | "amber" | "blue" | "red";
 const dateOnly = (v: string | null) => (v ? v.slice(0, 10) : "");
@@ -39,7 +42,9 @@ function ApproveModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () =
             <Field label="Hợp đồng bắt đầu *" error={err.contractStart}><DateField value={start} onChange={(v) => setStart(v)} /></Field>
             <Field label="Hợp đồng kết thúc" error={err.contractEnd} hint="Để trống nếu không giới hạn."><DateField value={end} onChange={(v) => setEnd(v)} /></Field>
           </div>
-          <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps} hint="Để trống để dùng tỷ lệ mặc định của hệ thống."><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder="vd 10" /></Field>
+          {a.isTeam
+            ? <p className="ad-info">Đây là <b>team CTV</b>: không có hoa hồng theo từng đơn. Sau khi duyệt, đặt tỷ lệ theo tháng / quý / năm ở nút <b>Hoa hồng theo kỳ</b>.</p>
+            : <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps} hint="Để trống để dùng tỷ lệ mặc định của hệ thống."><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder="vd 10" /></Field>}
           <Field label="Ghi chú" error={err.note}><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
         </>
       )}
@@ -62,12 +67,14 @@ function EditModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () => v
       }}>
       {(err) => (
         <>
-          <p className="ad-info">Tỷ lệ mới chỉ áp cho đơn đặt SAU khi lưu; đơn cũ giữ tỷ lệ đã chốt.</p>
+          {a.isTeam
+            ? <p className="ad-info">Team CTV: hoa hồng đặt theo kỳ ở nút <b>Hoa hồng theo kỳ</b>, không dùng tỷ lệ theo đơn.</p>
+            : <p className="ad-info">Tỷ lệ mới chỉ áp cho đơn đặt SAU khi lưu; đơn cũ giữ tỷ lệ đã chốt.</p>}
           <div className="ad-grid2">
             <Field label="Hợp đồng bắt đầu" error={err.contractStart}><DateField value={start} onChange={(v) => setStart(v)} /></Field>
             <Field label="Hợp đồng kết thúc" error={err.contractEnd}><DateField value={end} onChange={(v) => setEnd(v)} /></Field>
           </div>
-          <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps}><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" /></Field>
+          {!a.isTeam && <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps}><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" /></Field>}
           <Field label="Ghi chú" error={err.note}><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
         </>
       )}
@@ -83,6 +90,9 @@ export default function AffiliatesPage() {
   const [approve, setApprove] = useState<AdminAffiliate | null>(null);
   const [edit, setEdit] = useState<AdminAffiliate | null>(null);
   const [detail, setDetail] = useState<AdminAffiliate | null>(null);
+  const [periodsOf, setPeriodsOf] = useState<AdminAffiliate | null>(null);
+  // Nhắc admin các kỳ hoa hồng team đã hết mà chưa chốt.
+  const due = useAsync(async (signal) => (await adm<TeamPeriod[]>("/team-periods?status=OPEN", { signal })).data.filter((p) => p.canFinalize), [periodsOf]);
   const [act, setAct] = useState<{ a: AdminAffiliate; action: "reject" | "suspend" | "reactivate" } | null>(null);
   const LABEL = { reject: "Từ chối", suspend: "Tạm ngưng", reactivate: "Kích hoạt lại" };
 
@@ -98,6 +108,9 @@ export default function AffiliatesPage() {
           </select>
         </Field>
       </FilterBar>
+      {due.data && due.data.length > 0 && (
+        <p className="ad-info" role="status">Có <b>{due.data.length}</b> kỳ hoa hồng team đã hết nhưng chưa chốt. Mở nút <b>Hoa hồng theo kỳ</b> ở dòng team để chốt.</p>
+      )}
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />
       {list.data && list.data.items.length > 0 && (
@@ -107,14 +120,15 @@ export default function AffiliatesPage() {
             <tbody>
               {list.data.items.map((a) => (
                 <tr key={a.id}>
-                  <td><button className="ad-link" onClick={() => setDetail(a)}><b>{a.fullName}</b></button><div className="ad-muted">{a.phone}</div></td>
+                  <td><button className="ad-link" onClick={() => setDetail(a)}><b>{a.fullName}</b></button>{a.isTeam && <> <Badge tone="blue">Team</Badge></>}<div className="ad-muted">{a.phone}</div></td>
                   <td>{a.referralCode}</td>
                   <td>{a.contractStart ? `${fmtDate(a.contractStart)} → ${a.contractEnd ? fmtDate(a.contractEnd) : "không giới hạn"}` : "—"}</td>
-                  <td className="num">{a.commissionRateBps != null ? fmtBps(a.commissionRateBps) : "Mặc định"}</td>
+                  <td className="num">{a.isTeam ? "Theo kỳ" : a.commissionRateBps != null ? fmtBps(a.commissionRateBps) : "Mặc định"}</td>
                   <td><Badge tone={tone(a.status)}>{AFFILIATE_STATUS_LABEL[a.status] ?? a.status}</Badge></td>
                   <td>{fmtDate(a.createdAt)}</td>
                   <td className="actions">
                     <div className="ad-row-actions">
+                      {a.isTeam && a.status !== "PENDING" && a.status !== "REJECTED" && <IconButton icon="coins" label="Hoa hồng theo kỳ" onClick={() => setPeriodsOf(a)} />}
                       {a.status === "PENDING" && <><IconButton icon="check" label="Duyệt cộng tác viên" tone="primary" onClick={() => setApprove(a)} /><IconButton icon="close" label="Từ chối" tone="danger" onClick={() => setAct({ a, action: "reject" })} /></>}
                       {a.status === "ACTIVE" && <><IconButton icon="edit" label="Sửa hợp đồng" onClick={() => setEdit(a)} /><IconButton icon="pause" label="Tạm ngưng" tone="danger" onClick={() => setAct({ a, action: "suspend" })} /></>}
                       {a.status === "SUSPENDED" && <><IconButton icon="edit" label="Sửa hợp đồng" onClick={() => setEdit(a)} /><IconButton icon="play" label="Kích hoạt lại" tone="primary" onClick={() => setAct({ a, action: "reactivate" })} /></>}
@@ -130,6 +144,7 @@ export default function AffiliatesPage() {
 
       {approve && <ApproveModal a={approve} onClose={() => setApprove(null)} onDone={list.reload} />}
       {edit && <EditModal a={edit} onClose={() => setEdit(null)} onDone={list.reload} />}
+      {periodsOf && <TeamPeriodsModal team={periodsOf} onClose={() => setPeriodsOf(null)} />}
       {act && (
         <ConfirmModal title={`${LABEL[act.action]}: ${act.a.fullName}`} danger={act.action !== "reactivate"} confirmLabel={LABEL[act.action]} onClose={() => setAct(null)}
           message={act.action === "suspend" ? "CTV tạm ngưng sẽ không được ghi nhận đơn mới; hoa hồng đã phát sinh vẫn giữ." : act.action === "reject" ? "Đơn đăng ký bị từ chối." : "CTV hoạt động trở lại."}

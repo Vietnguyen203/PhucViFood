@@ -86,6 +86,13 @@ export class UsersService extends PrismaCrudService<User, CreateUserDto, UpdateU
       if (newStatus === UserStatusCode.DISABLED || (newRole !== undefined && newRole !== target.role)) {
         await this.tokens.revokeAllForUser(id, tx);
       }
+      // Báo cho service khác (affiliate đánh dấu hồ sơ team CTV theo vai trò TEAM).
+      if (newRole !== undefined && newRole !== target.role) {
+        await this.outbox.add('user', tx, {
+          type: EventTypes.USER_ROLE_CHANGED, aggregateType: 'User', aggregateId: id,
+          payload: { userId: id, fromRole: UserRoleCodec.toName(target.role), toRole: UserRoleCodec.toName(newRole) },
+        });
+      }
       return user;
     });
     return toPublicUser(updated);

@@ -6,6 +6,9 @@ import { ReferralModule } from '../referral/referral.module';
 import { ADJUSTMENTS_SERVICE, AdjustmentsService } from './adjustments.service';
 import { CommissionConsumer } from './commission.consumer';
 import { CommissionEventsService } from './commission-events.service';
+import { OrderingClient } from '../clients/ordering.client';
+import { TeamPeriodsAdminController, TeamPeriodsMeController } from './team-periods.controller';
+import { TeamPeriodsService } from './team-periods.service';
 import { CommissionNotifier } from './commission-notifier';
 import { COMMISSIONS_SERVICE, CommissionsService } from './commissions.service';
 import {
@@ -41,9 +44,11 @@ const AdjustmentsAdminCrud = createCrudController({
   controllers: [
     CommissionsMeController, CommissionsActionsController, PayoutsMeController, PayoutsActionsController,
     AdjustmentsMeController, AdjustmentsActionsController, PayoutRequestsMeController, PayoutRequestsActionsController,
+    TeamPeriodsMeController, TeamPeriodsAdminController,
     CommissionsAdminCrud as never, PayoutsAdminCrud as never, AdjustmentsAdminCrud as never, PayoutRequestsAdminCrud as never,
   ],
   providers: [
+    OrderingClient, TeamPeriodsService,
     CommissionNotifier, CommissionsService, PayoutsService, PayoutRequestsService, AdjustmentsService, CommissionEventsService, CommissionConsumer,
     { provide: COMMISSIONS_SERVICE, useExisting: CommissionsService },
     { provide: PAYOUTS_SERVICE, useExisting: PayoutsService },

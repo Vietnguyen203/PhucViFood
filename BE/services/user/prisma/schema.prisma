@@ -13,7 +13,7 @@ datasource db {
 }
 
 // Enum lưu dạng SMALLINT. Mã số định nghĩa ở shared-library (contracts/codes.ts), CHECK trong migration.
-//   role:   1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH)
+//   role:   1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH), 5 TEAM (team CTV)
 //   status: 1 ACTIVE, 2 DISABLED
 
 model User {

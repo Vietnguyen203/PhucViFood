@@ -4,7 +4,7 @@ import { CurrentUser, Roles, type AuthUser } from '@phucvi/shared-library/auth';
 import { CreateLinkDto, UpdateLinkDto } from './dto';
 import { LinksService } from './links.service';
 
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/links')
 export class LinksController {
   constructor(@Inject(LinksService) private readonly links: LinksService) {}

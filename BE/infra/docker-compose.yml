@@ -147,6 +147,7 @@ services:
       PORT: "3002"
       AFFILIATE_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/affiliate_db
       PRIVATE_DIR: /data/private
+      ORDERING_URL: http://ordering:3004/api
     # Ảnh CCCD của CTV: volume riêng, không có đường dẫn công khai (chỉ xem qua API có đăng nhập). Có trong bản sao lưu.
     volumes:
       - phucvi-private:/data/private

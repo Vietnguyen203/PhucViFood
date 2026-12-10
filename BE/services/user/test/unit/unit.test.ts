@@ -4,6 +4,7 @@ import { loadConfig } from '../../src/config/app-config';
 import { passwordPolicyIssues } from '../../src/auth/password';
 import { UserRoleCode, UserStatusCode } from '@phucvi/shared-library/contracts';
 import { UsersService } from '../../src/users/users.service';
+import { actionFor } from '../../src/users/affiliate-status';
 
 const KEYS = generateJwtKeyPair();
 
@@ -74,5 +75,14 @@ describe('UsersService: không cho mất quản trị viên cuối cùng', () =>
   it('còn admin khác thì được phép', async () => {
     // Trả về bằng TÊN (DISABLED) dù DB lưu mã số 2.
     await expect(make(1).update(id, { status: 'DISABLED' })).resolves.toMatchObject({ role: 'ADMIN', status: 'DISABLED' });
+  });
+});
+
+describe('duyệt hồ sơ CTV: đổi vai trò tài khoản', () => {
+  it('khách được duyệt thành CTV; team (admin đã đổi sang TEAM) giữ nguyên TEAM; admin không bao giờ bị đổi', () => {
+    expect(actionFor('PENDING', 'ACTIVE', 'CUSTOMER')).toEqual({ promote: true, mail: 'APPROVED' });
+    expect(actionFor('PENDING', 'ACTIVE', 'TEAM')).toEqual({ promote: false, mail: 'APPROVED' });
+    expect(actionFor('PENDING', 'REJECTED', 'TEAM')).toEqual({ promote: false, mail: 'REJECTED' });
+    expect(actionFor('PENDING', 'ACTIVE', 'ADMIN')).toEqual({ promote: false, mail: null });
   });
 });

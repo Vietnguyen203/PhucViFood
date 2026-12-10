@@ -9,7 +9,7 @@ import { PayoutRequestsService } from './payout-requests.service';
 import { PayoutsService } from './payouts.service';
 
 /** CTV xem hoa hồng của mình (không có SĐT/địa chỉ khách; chỉ có mã đơn). */
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/commissions')
 export class CommissionsMeController {
   constructor(
@@ -54,7 +54,7 @@ export class CommissionsActionsController {
   }
 }
 
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/payouts')
 export class PayoutsMeController {
   constructor(
@@ -88,7 +88,7 @@ export class PayoutsActionsController {
 }
 
 /** CTV xem các khoản bị trừ vào hoa hồng của mình (đơn hoàn sau khi đã chi trả). */
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/adjustments')
 export class AdjustmentsMeController {
   constructor(
@@ -122,7 +122,7 @@ export class AdjustmentsActionsController {
 }
 
 /** CTV xem số dư, gửi yêu cầu rút và theo dõi các yêu cầu của mình. */
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/payout-requests')
 export class PayoutRequestsMeController {
   constructor(

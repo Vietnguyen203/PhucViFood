@@ -1,4 +1,5 @@
 import { readJwtConfig, type JwtConfig } from '@phucvi/shared-library/auth';
+import { readResilienceEnv, type ResilienceConfig } from '@phucvi/shared-library/http';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
@@ -15,6 +16,10 @@ export interface AppConfig {
   relayEnabled: boolean;
   /** Thư mục lưu tệp riêng tư (ảnh CCCD của CTV), không phục vụ công khai. Trong Docker là một volume. */
   privateDir: string;
+  /** Service ordering (API nội bộ): doanh thu kỳ của team CTV. */
+  orderingUrl: string;
+  downstreamTimeoutMs: number;
+  downstreamResilience: ResilienceConfig;
 }
 
 type Env = Record<string, string | undefined>;
@@ -35,6 +40,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const ttl = Number(env.ACCESS_TOKEN_TTL_SECONDS ?? 900);
   if (!Number.isInteger(ttl) || ttl < 60) problems.push('ACCESS_TOKEN_TTL_SECONDS phải là số nguyên từ 60');
 
+  const timeout = Number(env.DOWNSTREAM_TIMEOUT_MS ?? 5000);
+  if (!Number.isInteger(timeout) || timeout < 100 || timeout > 60_000) problems.push('DOWNSTREAM_TIMEOUT_MS phải là số nguyên từ 100 đến 60000');
+  const downstreamResilience = readResilienceEnv(env, problems);
+  const orderingUrl = (env.ORDERING_URL ?? 'http://localhost:3004/api').replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s]+$/.test(orderingUrl)) problems.push('ORDERING_URL phải là địa chỉ http(s)');
+
   // Chỉ kiểm tra token nên chỉ cần khóa công khai (khóa riêng nằm ở user service).
   const jwt = readJwtConfig(env, 'verify', ttl, problems);
 
@@ -49,5 +60,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     eventQueue: env.AFFILIATE_EVENT_QUEUE ?? 'affiliate.commission',
     relayEnabled: env.OUTBOX_RELAY_ENABLED !== 'false',
     privateDir: env.PRIVATE_DIR?.trim() || './private-uploads',
+    orderingUrl,
+    downstreamTimeoutMs: timeout,
+    downstreamResilience,
   };
 }

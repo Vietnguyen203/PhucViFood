@@ -191,7 +191,7 @@ export class AdminOrdersController {
 }
 
 /** CTV xem đơn do mình giới thiệu (khách chỉ hiện tên viết tắt). */
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/orders')
 export class AffiliateOrdersController {
   constructor(
@@ -222,7 +222,7 @@ export class AffiliateOrdersController {
 }
 
 /** Khách hàng do CTV giới thiệu: danh sách và số liệu cho biểu đồ. Chỉ tên viết tắt và tỉnh/thành, không SĐT hay địa chỉ. */
-@Roles('AFFILIATE')
+@Roles('AFFILIATE', 'TEAM')
 @Controller('me/customers')
 export class AffiliateCustomersController {
   constructor(

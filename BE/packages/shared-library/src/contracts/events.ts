@@ -10,6 +10,8 @@ export const EVENT_DEAD_LETTER_EXCHANGE = 'phucvi.events.dlx';
 /** Tên sự kiện: <miền>.<thực thể>.<hành động>. Đổi tên là thay đổi phá vỡ tương thích. */
 export const EventTypes = {
   USER_CREATED: 'user.user.created',
+  /** Admin đổi vai trò tài khoản (affiliate dùng để biết hồ sơ nào là team CTV). */
+  USER_ROLE_CHANGED: 'user.user.role_changed',
   ORDER_PLACED: 'ordering.order.placed',
   ORDER_STATUS_CHANGED: 'ordering.order.status_changed',
   AFFILIATE_STATUS_CHANGED: 'affiliate.affiliate.status_changed',
@@ -60,6 +62,12 @@ export interface OrderStatusChangedPayload {
   receivedBy: ReceivedBy | null;
 }
 
+export interface UserRoleChangedPayload {
+  userId: string;
+  fromRole: UserRole;
+  toRole: UserRole;
+}
+
 export interface AffiliateStatusChangedPayload {
   affiliateId: string;
   userId: string;
@@ -81,6 +89,7 @@ export interface EventPayloads {
   [EventTypes.USER_CREATED]: UserCreatedPayload;
   [EventTypes.ORDER_PLACED]: OrderPlacedPayload;
   [EventTypes.ORDER_STATUS_CHANGED]: OrderStatusChangedPayload;
+  [EventTypes.USER_ROLE_CHANGED]: UserRoleChangedPayload;
   [EventTypes.AFFILIATE_STATUS_CHANGED]: AffiliateStatusChangedPayload;
   [EventTypes.COMMISSION_STATUS_CHANGED]: CommissionStatusChangedPayload;
 }

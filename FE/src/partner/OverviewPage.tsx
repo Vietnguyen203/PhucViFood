@@ -11,6 +11,7 @@ import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
 import { ColumnChart } from "../admin/ColumnChart";
 import { usePartner } from "./partnerContext";
+import { TeamPeriodSummary } from "./TeamCommissionPage";
 
 
 export default function OverviewPage() {
@@ -33,6 +34,26 @@ export default function OverviewPage() {
   const bars = chartBars(points).map((b) => (period === "year" ? { ...b, label: `${b.date.slice(5, 7)}/${b.date.slice(0, 4)}` } : b));
   const total = points.reduce((t, p) => ({ count: t.count + p.orders, amount: t.amount + p.revenue }), { count: 0, amount: 0 });
   const s = summary.data;
+
+  // Team CTV: hoa hồng theo kỳ, không có hoa hồng từng đơn.
+  if (profile.isTeam) {
+    return (
+      <>
+        <div className="ad-head"><h1>Xin chào, {profile.fullName}</h1><span className="ad-muted">Mã giới thiệu: <b>{profile.referralCode}</b> · Team CTV, hoa hồng theo kỳ</span></div>
+        <h2>Hoa hồng theo kỳ</h2>
+        <TeamPeriodSummary />
+        <div className="pt-period">
+          <div className="pt-period-tabs" role="group" aria-label="Khoảng thời gian thống kê">
+            {OVERVIEW_PERIODS.map((p) => (
+              <button key={p.key} type="button" className={period === p.key ? "on" : undefined} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
+            ))}
+          </div>
+          <span className="pt-period-text">{label}</span>
+        </div>
+        <ActivitySection from={range.from} to={range.to} />
+      </>
+    );
+  }
 
   return (
     <>

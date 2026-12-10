@@ -32,7 +32,7 @@ interface TokenPayload { user: AdminUser; accessToken: string; refreshToken: str
 
 export interface AdminAuthOptions {
   api: Api; store: KeyValueStore; onSessionLost?: () => void;
-  /** Vai trò được phép vào khu vực này (mặc định ADMIN; khu quản trị nhận cả SUPPORT, khu CTV dùng AFFILIATE). */
+  /** Vai trò được phép vào khu vực này (mặc định ADMIN; khu quản trị nhận cả SUPPORT, khu CTV dùng AFFILIATE và TEAM). */
   role?: string | string[];
   /** Khóa lưu phiên; mỗi khu vực một khóa để hai phiên không đè nhau. */
   sessionKey?: string;

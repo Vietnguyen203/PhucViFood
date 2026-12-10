@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   CommissionStatusCodec, ConfirmSourceCodec, EventTypes, type EventEnvelope, type OrderPlacedPayload, type OrderStatusChangedPayload,
+  type UserRoleChangedPayload,
 } from '@phucvi/shared-library/contracts';
 import { InboxService } from '@phucvi/shared-library/messaging';
 import { calculateCommission, uuidv7 } from '@phucvi/shared-library/utils';
@@ -15,6 +16,7 @@ const CONSUMER = 'commission-order-events';
  * - ordering.order.placed        -> ESTIMATED (chỉ khi đơn gắn CTV hợp lệ, không phải tự mua)
  * - status_changed COMPLETED     -> CONFIRMED (khách xác nhận nhận hàng, hoặc admin chuyển sau khi CSKH xử lý)
  * - status_changed CANCELLED/RETURNED -> CANCELLED (nếu hoa hồng đã PAID thì giữ PAID và tạo khoản trừ chờ, xem AdjustmentsService)
+ * - user.user.role_changed       -> đánh dấu hồ sơ là team CTV (vai trò TEAM) hay không; team không có hoa hồng theo đơn
  * Xử lý idempotent: sự kiện gửi lặp không tạo trùng hay đổi trạng thái hai lần (inbox + order_id UNIQUE).
  */
 @Injectable()
@@ -32,6 +34,10 @@ export class CommissionEventsService {
       await this.once(event, (tx) => this.onOrderPlaced(tx, event.payload as OrderPlacedPayload));
     } else if (event.type === EventTypes.ORDER_STATUS_CHANGED) {
       await this.once(event, (tx) => this.onStatusChanged(tx, event.payload as OrderStatusChangedPayload));
+    } else if (event.type === EventTypes.USER_ROLE_CHANGED) {
+      const p = event.payload as UserRoleChangedPayload;
+      // Hồ sơ có thể chưa có (team điền hồ sơ sau): lúc tạo hồ sơ sẽ lấy vai trò từ token.
+      await this.once(event, async (tx) => { await tx.affiliate.updateMany({ where: { userId: p.userId }, data: { isTeam: p.toRole === 'TEAM' } }); });
     }
     // Các sự kiện khác không liên quan hoa hồng.
   }
@@ -43,11 +49,12 @@ export class CommissionEventsService {
   private async onOrderPlaced(tx: Prisma.TransactionClient, p: OrderPlacedPayload): Promise<void> {
     if (!p.affiliateId || p.isSelfPurchase || p.commissionRateBps === null) return; // vãng lai hoặc tự mua: không hoa hồng
 
-    const affiliate = await tx.affiliate.findUnique({ where: { id: p.affiliateId }, select: { id: true } });
+    const affiliate = await tx.affiliate.findUnique({ where: { id: p.affiliateId }, select: { id: true, isTeam: true } });
     if (!affiliate) {
       this.logger.warn(`Đơn ${p.code} gắn CTV ${p.affiliateId} không tồn tại; bỏ qua hoa hồng`);
       return;
     }
+    if (affiliate.isTeam) return; // team CTV: hoa hồng tính theo kỳ (team_periods), không theo đơn
 
     const id = uuidv7();
     // Cơ sở là giá sản phẩm sau khi trừ mã giảm giá (không gồm ship): CTV không hưởng hoa hồng trên phần shop đã giảm cho khách.

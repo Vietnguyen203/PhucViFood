@@ -10,7 +10,8 @@
 // - Khi thêm hoặc đổi giá trị: sửa file này, sửa CHECK trong migration mới, cập nhật docs/database.md.
 
 /** SUPPORT: nhân viên CSKH, chỉ xem đơn hàng và khách hàng trong khu quản trị. */
-export enum UserRoleCode { ADMIN = 1, AFFILIATE = 2, CUSTOMER = 3, SUPPORT = 4 }
+/** TEAM: trưởng nhóm bán hàng, dùng khu CTV với đủ quyền như AFFILIATE. */
+export enum UserRoleCode { ADMIN = 1, AFFILIATE = 2, CUSTOMER = 3, SUPPORT = 4, TEAM = 5 }
 export enum UserStatusCode { ACTIVE = 1, DISABLED = 2 }
 
 export enum AffiliateStatusCode { PENDING = 1, ACTIVE = 2, SUSPENDED = 3, REJECTED = 4 }
@@ -20,6 +21,11 @@ export enum CommissionStatusCode { ESTIMATED = 1, CONFIRMED = 2, PAID = 3, CANCE
 export enum ConfirmSourceCode { CUSTOMER = 1, ADMIN = 2 }
 /** Khoản trừ vào hoa hồng của CTV khi đơn bị hoàn sau lúc đã chi trả (commission.adjustments.status). */
 export enum AdjustmentStatusCode { PENDING = 1, APPLIED = 2, WAIVED = 3 }
+
+/** Loại kỳ hoa hồng của team (commission.team_periods.period_type). */
+export enum TeamPeriodTypeCode { MONTH = 1, QUARTER = 2, YEAR = 3 }
+/** Kỳ hoa hồng của team: đang chạy, đã chốt số tiền, đã chi. */
+export enum TeamPeriodStatusCode { OPEN = 1, FINALIZED = 2, PAID = 3 }
 
 export enum OrderStatusCode { PLACED = 1, CONFIRMED = 2, SHIPPING = 3, DELIVERED = 4, COMPLETED = 5, CANCELLED = 6, RETURNED = 7 }
 export enum PaymentMethodCode { COD = 1, BANK_QR = 2, VNPAY = 3 }
@@ -123,3 +129,5 @@ export const CreatorKindCodec = createCodec(CreatorKindCode);
 export const BankTransactionResultCodec = createCodec(BankTransactionResultCode);
 export const ShortcutDeviceCodec = createCodec(ShortcutDeviceCode);
 export const ConsultationStatusCodec = createCodec(ConsultationStatusCode);
+export const TeamPeriodTypeCodec = createCodec(TeamPeriodTypeCode);
+export const TeamPeriodStatusCodec = createCodec(TeamPeriodStatusCode);

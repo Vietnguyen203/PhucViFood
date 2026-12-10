@@ -7,8 +7,8 @@ export type ServiceName = (typeof SERVICE_NAMES)[number];
 export const ROUTE_PREFIXES: Record<ServiceName, readonly string[]> = {
   user: ['/auth', '/users'],
   affiliate: [
-    '/me/affiliate', '/me/links', '/me/commissions', '/me/payouts', '/me/payout-requests', '/me/adjustments',
-    '/affiliates', '/commissions', '/payouts', '/payout-requests', '/adjustments', '/affiliate-settings',
+    '/me/affiliate', '/me/links', '/me/commissions', '/me/payouts', '/me/payout-requests', '/me/adjustments', '/me/team-periods',
+    '/affiliates', '/commissions', '/payouts', '/payout-requests', '/adjustments', '/affiliate-settings', '/team-periods',
     '/public/referrals',
   ],
   tracking: ['/public/tracking', '/me/stats', '/traffic-sources'],
