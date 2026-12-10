@@ -35,7 +35,7 @@ erDiagram
     uuid id PK
     text email UK
     text password_hash
-    smallint role "1 ADMIN, 2 AFFILIATE"
+    smallint role "1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT"
     smallint status "1 ACTIVE, 2 DISABLED"
     timestamptz last_login_at
     int failed_login_attempts
@@ -306,7 +306,7 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 
 | Cột | Mã số |
 |---|---|
-| `user.users.role` | 1 ADMIN, 2 AFFILIATE |
+| `user.users.role` | 1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH) |
 | `user.users.status` | 1 ACTIVE, 2 DISABLED |
 | `affiliate.affiliates.status` | 1 PENDING, 2 ACTIVE, 3 SUSPENDED, 4 REJECTED |
 | `tracking.tracking_events.type` (tracking_db) | 1 PRODUCT_VIEW, 2 ADD_TO_CART, 3 CHECKOUT_START |

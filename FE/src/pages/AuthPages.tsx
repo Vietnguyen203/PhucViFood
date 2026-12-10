@@ -40,6 +40,7 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -66,7 +67,7 @@ function AuthForm({ mode }: { mode: Mode }) {
     try {
       const path = mode === "login" ? "/auth/login" : isPartner ? "/auth/register" : "/auth/register-customer";
       const extra: Record<string, string> = mode === "register" ? { fullName: fullName.trim().replace(/\s+/g, " ") } : {};
-      const area = await signIn(api, store, path, email.trim(), password, extra);
+      const area = await signIn(api, store, path, email.trim(), password, extra, mode === "login" && remember);
       // Đăng nhập xong về trang chủ (vào khu quản trị/CTV/tài khoản qua biểu tượng tài khoản ở đầu trang); đăng ký thì vào khu của mình.
       navigate(mode === "login" ? "/" : area, { replace: true });
     } catch (e) {
@@ -105,6 +106,12 @@ function AuthForm({ mode }: { mode: Mode }) {
             <Field label="Nhập lại mật khẩu" error={errors.confirm}>
               <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
             </Field>
+          )}
+          {mode === "login" && (
+            <label className="shop-check shop-remember">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>Ghi nhớ đăng nhập<small className="shop-muted"></small></span>
+            </label>
           )}
           {passwordReset && mode === "login" && <p className="shop-note" role="status">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>}
           {needLogin && mode === "login" && <p className="shop-note" role="status">Vui lòng đăng nhập (hoặc đăng ký) để thêm sản phẩm vào giỏ hàng và đặt hàng.</p>}

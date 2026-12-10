@@ -31,6 +31,32 @@ describe('đăng nhập quản trị', () => {
     await expect(auth.login('a@b.vn', 'x')).rejects.toMatchObject({ status: 403 });
     expect(auth.session()).toBeNull();
   });
+  it('khu nhận nhiều vai trò (quản trị + CSKH): CSKH vào được, CTV vẫn bị từ chối', async () => {
+    const make = (role: string) => createAdminAuth({ api: createApi({ baseUrl: '/api', fetch: (async () => ok({ user: { ...user, role }, accessToken: 'a', refreshToken: 'r' })) as unknown as typeof fetch }), store: new MemoryStore(), role: ['ADMIN', 'SUPPORT'] });
+    await expect(make('SUPPORT').login('a@b.vn', 'x')).resolves.toMatchObject({ user: { role: 'SUPPORT' } });
+    await expect(make('AFFILIATE').login('a@b.vn', 'x')).rejects.toMatchObject({ status: 403 });
+  });
+  it('tab khác đã làm mới token trong lúc chờ: dùng luôn token mới, không gửi lại refresh token cũ', async () => {
+    const { auth, store, calls } = setup((url, init) => {
+      if (url.endsWith('/auth/refresh')) return ok({ user, accessToken: 'x', refreshToken: 'x' });
+      if (bearer(init) === 'Bearer old') { // tab khác làm mới xong đúng lúc yêu cầu này bị 401
+        store.setItem(SESSION_KEY, JSON.stringify({ accessToken: 'other', refreshToken: 'other-r', user }));
+        return fail(401);
+      }
+      return ok([]);
+    });
+    seed(store);
+    await auth.authed('/orders');
+    expect(calls.map((c) => c.url)).toEqual(['/api/orders', '/api/orders']);
+    expect(bearer(calls[1].init)).toBe('Bearer other');
+  });
+  it('đăng xuất xóa cả dấu Ghi nhớ đăng nhập', async () => {
+    const { auth, store } = setup(() => ok({}));
+    seed(store);
+    store.setItem(`${SESSION_KEY}.remember`, '1');
+    await auth.logout();
+    expect(store.getItem(`${SESSION_KEY}.remember`)).toBeNull();
+  });
   it('sai mật khẩu: ném ApiError, không có phiên', async () => {
     const { auth } = setup(() => fail(401, 'INVALID_CREDENTIALS'));
     await expect(auth.login('a@b.vn', 'x')).rejects.toBeInstanceOf(ApiError);

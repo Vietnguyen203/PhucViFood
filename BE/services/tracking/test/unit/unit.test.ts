@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ContextCache, type ReferralContext } from '../../src/clients/affiliate.client';
 import { loadConfig } from '../../src/config/app-config';
 import { ClickDto, TrackEventDto } from '../../src/tracking/dto';
-import { mergeTimeline, parseInterval, parseRange } from '../../src/tracking/tracking.service';
+import { mergeSourceRows, mergeTimeline, parseInterval, parseRange } from '../../src/tracking/tracking.service';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
@@ -132,5 +132,17 @@ describe('mergeTimeline', () => {
       { period: '2026-12-01', clicks: 0, visitors: 0, productViews: 4, addToCart: 0, checkoutStarts: 0 },
       { period: '2026-12-02', clicks: 5, visitors: 3, productViews: 0, addToCart: 2, checkoutStarts: 1 },
     ]);
+  });
+});
+
+describe('báo cáo nguồn cho admin', () => {
+  it('gộp lượt bấm và tương tác theo CTV + kênh, dòng nhiều lượt bấm trước', () => {
+    const rows = mergeSourceRows(
+      [{ affiliateId: 'a', channelCode: 'facebook', clicks: 5, visitors: 4 }, { affiliateId: 'b', channelCode: null, clicks: 9, visitors: 7 }],
+      [{ affiliateId: 'a', channelCode: 'facebook', type: 1, count: 3 }, { affiliateId: 'a', channelCode: 'facebook', type: 2, count: 1 }, { affiliateId: 'a', channelCode: 'tiktok', type: 1, count: 2 }],
+    );
+    expect(rows.map((r) => [r.affiliateId, r.channelCode])).toEqual([['b', null], ['a', 'facebook'], ['a', 'tiktok']]);
+    expect(rows[1]).toMatchObject({ clicks: 5, visitors: 4, productViews: 3, addToCart: 1, checkoutStarts: 0 });
+    expect(rows[2]).toMatchObject({ clicks: 0, productViews: 2 });
   });
 });

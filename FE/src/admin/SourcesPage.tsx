@@ -1,0 +1,158 @@
+import { Fragment, useState } from "react";
+import { Link } from "react-router";
+import { compactVnd, formatVnd } from "../lib/money";
+import { useAsync } from "../lib/useAsync";
+import { PRESETS, presetRange, rangeError, type DateRange } from "../lib/admin/report";
+import { channelSlices, mergeSources, SOURCE_METRIC_LABEL, sourceChannelLabel, sourceTotals, teamBars, type SourceActivity, type SourceMetric, type SourceOrders, type SourceRow } from "../lib/admin/sources";
+import { useAdmin } from "./AdminContext";
+import { DateField } from "./DateField";
+import { useAffiliateMap } from "./useAffiliateMap";
+import { chartColor, DonutChart, StackedBarChart } from "./ReportCharts";
+import { ErrorBox, Field, Loading } from "./ui";
+
+interface Report<T> { range: { from: string; to: string }; rows: T[] }
+
+/** Link kênh chính CTV khai lúc đăng ký (Facebook, TikTok...): mở tab mới, không gửi thông tin trang admin. */
+function SocialLink({ url }: { url?: string | null }) {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  let host = url;
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* giữ nguyên chuỗi */ }
+  return <a className="ad-link" href={url} target="_blank" rel="noopener noreferrer nofollow">Kênh chính: {host} ↗</a>;
+}
+
+/**
+ * Nguồn đơn hàng: mỗi CTV/team (một tài khoản CTV) và kênh mạng xã hội của link khách bấm, với hoạt động (lượt bấm, xem, thêm giỏ)
+ * tách riêng khỏi đơn và doanh thu. Khách tự vào web (không qua link CTV) gộp một dòng.
+ */
+export default function SourcesPage() {
+  const { adm } = useAdmin();
+  const [draft, setDraft] = useState<DateRange>(() => presetRange("last30"));
+  const [applied, setApplied] = useState<DateRange>(draft);
+  const error = rangeError(draft);
+  const apply = (range: DateRange) => { setDraft(range); if (!rangeError(range)) setApplied(range); };
+  const q = `from=${applied.from}&to=${applied.to}`;
+  const report = useAsync(async (signal) => {
+    const [activity, orders] = await Promise.all([
+      adm<Report<SourceActivity>>(`/traffic-sources?${q}`, { signal }),
+      adm<Report<SourceOrders>>(`/orders/sources?${q}`, { signal }),
+    ]);
+    return mergeSources(activity.data.rows, orders.data.rows);
+  }, [q]);
+  const affiliates = useAffiliateMap();
+  const rows = report.data ?? [];
+  const totals = sourceTotals(rows);
+  const [metric, setMetric] = useState<SourceMetric>("revenue");
+  const fmt = metric === "revenue" ? formatVnd : String;
+  // Thứ tự kênh của biểu đồ tròn quyết định màu, dùng lại cho thanh của từng team để cùng kênh cùng màu.
+  const slices = channelSlices(rows, metric);
+  const order = slices.map((c) => c.key);
+  const colorOf = (key: string) => chartColor(order.indexOf(key));
+  const bars = teamBars(rows, metric, order).map((t) => {
+    const a = affiliates.data?.get(t.affiliateId);
+    return { key: t.affiliateId, name: a?.fullName ?? "CTV không còn trong danh sách", sub: `${t.segments.length} kênh`, total: t.total, segments: t.segments };
+  });
+  const metricTotal = slices.reduce((n, c) => n + c.value, 0);
+
+  const who = (r: SourceRow, first: boolean) => {
+    if (!r.affiliateId) return <><b>Khách tự vào web</b><div className="ad-muted">Không qua link CTV; chưa ghi lượt truy cập loại này</div></>;
+    if (!first) return null;
+    const a = affiliates.data?.get(r.affiliateId);
+    return (
+      <>
+        <b>{a?.fullName ?? (affiliates.loading ? "Đang tải..." : "CTV không còn trong danh sách")}</b>
+        {a && <div className="ad-muted">Mã {a.referralCode}</div>}
+        <div><SocialLink url={a?.socialUrl} /></div>
+      </>
+    );
+  };
+
+  return (
+    <>
+      <div className="ad-head"><h1>Nguồn đơn hàng</h1></div>
+      <p className="ad-muted">Đơn và lượt tương tác đến từ link của team/CTV nào, trên mạng xã hội nào. Mỗi team là một tài khoản CTV; kênh lấy theo link CTV tạo (vd link gắn kênh Facebook).</p>
+      <form className="ad-filters" onSubmit={(e) => { e.preventDefault(); apply(draft); }}>
+        <Field label="Từ ngày"><DateField value={draft.from} onChange={(v) => setDraft({ ...draft, from: v })} /></Field>
+        <Field label="Đến ngày"><DateField value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} /></Field>
+        <div className="ad-filter-actions" style={{ marginLeft: 0 }}>
+          <button className="ad-btn primary" type="submit" disabled={!!error}>Xem</button>
+        </div>
+        <div className="ad-presets">
+          {PRESETS.map((p) => <button key={p.key} type="button" className="ad-btn small" onClick={() => apply(presetRange(p.key))}>{p.label}</button>)}
+        </div>
+      </form>
+      {error && <p className="ad-error" role="alert">{error}</p>}
+
+      <ErrorBox error={report.error} onRetry={report.reload} />
+      <Loading loading={report.loading && !report.data} empty={!report.loading && !report.error && rows.length === 0} />
+      {rows.length > 0 && (
+        <>
+          <div className="ad-sources-metric" role="group" aria-label="Chỉ số của biểu đồ">
+            <h2>Biểu đồ</h2>
+            {(Object.keys(SOURCE_METRIC_LABEL) as SourceMetric[]).map((m) => (
+              <button key={m} type="button" className={`ad-btn small${metric === m ? " primary" : ""}`} aria-pressed={metric === m} onClick={() => setMetric(m)}>{SOURCE_METRIC_LABEL[m]}</button>
+            ))}
+          </div>
+          <div className="ad-cols">
+            <section className="ad-card ad-chart-card">
+              <h2>Theo mạng xã hội</h2>
+              <DonutChart label={`${SOURCE_METRIC_LABEL[metric]} theo mạng xã hội`} center={metric === "revenue" ? compactVnd(metricTotal) : String(metricTotal)}
+                centerSub={SOURCE_METRIC_LABEL[metric].toLowerCase()} format={fmt} empty={`Chưa có ${SOURCE_METRIC_LABEL[metric].toLowerCase()} trong khoảng này.`}
+                items={slices.map((c) => ({ key: c.key, name: c.name, value: c.value, sub: c.key === "direct" || metric === "clicks" ? `${c.orders} đơn` : `${c.orders} đơn · ${c.clicks} lượt bấm` }))} />
+              {metric === "clicks" && <p className="ad-muted">Không gồm khách tự vào web (chưa ghi lượt truy cập loại này).</p>}
+            </section>
+            <section className="ad-card ad-chart-card">
+              <h2>Từng team / CTV theo kênh</h2>
+              <StackedBarChart bars={bars} legend={slices.filter((c) => c.key !== "direct")} colorOf={colorOf} label={`${SOURCE_METRIC_LABEL[metric]} của từng team, chia theo kênh`}
+                format={fmt} empty={`Chưa có team/CTV nào có ${SOURCE_METRIC_LABEL[metric].toLowerCase()} trong khoảng này.`} />
+              <p className="ad-muted">Mỗi thanh là một team/CTV, chia màu theo kênh họ bán (cùng màu với biểu đồ bên cạnh).</p>
+            </section>
+          </div>
+          <h2 style={{ marginTop: 18 }}>Chi tiết</h2>
+          <p className="ad-muted">Năm cột đầu là <b>hoạt động</b> (lượt bấm, xem, thêm giỏ; không phải hoa hồng), hai cột cuối là <b>đơn hợp lệ và doanh thu</b>.</p>
+        <div className="ad-table-wrap">
+          <table className="ad-table ad-sources">
+            <thead>
+              <tr>
+                <th>Team / CTV</th><th>Kênh</th>
+                <th className="num">Lượt bấm link</th><th className="num">Người xem</th><th className="num">Xem SP</th><th className="num">Thêm giỏ</th><th className="num">Bắt đầu đặt</th>
+                <th className="num ad-sources-money">Số đơn</th><th className="num">Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const first = i === 0 || rows[i - 1].affiliateId !== r.affiliateId;
+                const direct = !r.affiliateId;
+                return (
+                  <Fragment key={`${r.affiliateId ?? ""}|${r.channelCode ?? ""}`}>
+                    <tr className={first && i > 0 ? "ad-sources-first" : undefined}>
+                      <td>{who(r, first)}</td>
+                      <td>
+                        {sourceChannelLabel(r)}
+                        {r.viaCode > 0 && <div className="ad-muted">{r.viaCode} đơn nhập mã lúc đặt</div>}
+                      </td>
+                      {direct
+                        ? [0, 1, 2, 3, 4].map((k) => <td key={k} className="num ad-muted">—</td>)
+                        : <><td className="num">{r.clicks}</td><td className="num">{r.visitors}</td><td className="num">{r.productViews}</td><td className="num">{r.addToCart}</td><td className="num">{r.checkoutStarts}</td></>}
+                      <td className="num ad-sources-money">{r.orders}</td>
+                      <td className="num">{formatVnd(r.revenue)}</td>
+                    </tr>
+                  </Fragment>
+                );
+              })}
+              <tr className="ad-sources-total">
+                <td><b>Tổng cộng</b></td><td />
+                <td className="num">{totals.clicks}</td><td className="num">{totals.visitors}</td><td className="num">{totals.productViews}</td><td className="num">{totals.addToCart}</td><td className="num">{totals.checkoutStarts}</td>
+                <td className="num ad-sources-money"><b>{totals.orders}</b></td><td className="num"><b>{formatVnd(totals.revenue)}</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </>
+      )}
+      <p className="ad-muted">
+        Hoạt động tính theo lúc xảy ra; đơn tính theo ngày đặt, không gồm đơn hủy hay hoàn trả (giờ Việt Nam). "Người xem" đếm riêng trong từng dòng.
+        Muốn biết kênh của từng đơn, CTV/team tạo link riêng cho mỗi mạng xã hội ở mục <b>Link giới thiệu</b>. Xem từng đơn ở <Link className="ad-link" to="/admin/orders">Đơn hàng</Link>.
+      </p>
+    </>
+  );
+}

@@ -12,6 +12,8 @@ import { orderColumns } from "../lib/admin/exportColumns";
 import { useAdmin } from "./AdminContext";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Modal, Pager, SelectBox, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 import { DateField } from "./DateField";
+import { useAffiliateMap } from "./useAffiliateMap";
+import { sourceChannelLabel } from "../lib/admin/sources";
 
 export const statusTone = (s: OrderStatus) => (s === "COMPLETED" || s === "DELIVERED" ? "green" : s === "CANCELLED" || s === "RETURNED" ? "red" : s === "PLACED" ? "amber" : "blue") as "green" | "red" | "amber" | "blue";
 export const paymentTone = (s: PaymentStatus) => (s === "PAID" ? "green" : s === "REFUNDED" ? "gray" : s === "UNPAID" ? "amber" : "blue") as "green" | "gray" | "amber" | "blue";
@@ -28,7 +30,9 @@ export default function OrdersPage() {
     filters: { status: a.status, paymentStatus: a.paymentStatus, paymentMethod: a.paymentMethod, placedAt: { gte: dayStart(a.from), lte: dayEnd(a.to) } },
   };
   const list = useList<AdminOrder>("/orders", { ...query, page: fl.page, pageSize: fl.pageSize });
-  const { adm, notify } = useAdmin();
+  const { adm, notify, readOnly } = useAdmin();
+  // Tên team/CTV của đơn (CSKH không có quyền xem danh sách CTV nên chỉ thấy mã giới thiệu).
+  const affiliates = useAffiliateMap(!readOnly);
   const navigate = useNavigate();
   const act = useAction();
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -78,21 +82,28 @@ export default function OrdersPage() {
 
   const row = (o: AdminOrder) => (
     <tr key={o.id} className={selected.has(o.id) ? "is-selected" : undefined}>
-      <td className="select">
-        <label className="ad-select-cell">
-          <SelectBox state={selected.has(o.id) ? "all" : "none"} label={`Chọn đơn ${o.code}`} onToggle={() => setSelected((s) => toggleOne(s, o.id))} />
-          <span className="ad-select-hint" aria-hidden="true">Chọn</span>
-        </label>
-      </td>
+      {!readOnly && (
+        <td className="select">
+          <label className="ad-select-cell">
+            <SelectBox state={selected.has(o.id) ? "all" : "none"} label={`Chọn đơn ${o.code}`} onToggle={() => setSelected((s) => toggleOne(s, o.id))} />
+            <span className="ad-select-hint" aria-hidden="true">Chọn</span>
+          </label>
+        </td>
+      )}
       <td><Link className="ad-link" to={`/admin/orders/${o.id}`}><b>{o.code}</b></Link></td>
       <td className="ad-time">{groups ? vnTime(o.placedAt) : fmtDateTime(o.placedAt)}</td>
       <td>{o.shipping.name}<div className="ad-muted">{o.shipping.phone}</div></td>
       <td className="num">{formatVnd(o.totalAmount)}</td>
       <td><Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge></td>
       <td>{PAYMENT_METHOD_LABEL[o.paymentMethod]}<div><Badge tone={paymentTone(o.paymentStatus)}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</Badge></div></td>
-      <td>{o.attribution.referralCodeUsed ?? (o.attribution.affiliateId ? "Có" : "—")}{o.attribution.isSelfPurchase && <div><Badge tone="amber">Tự mua</Badge></div>}</td>
+      <td>
+        {o.attribution.affiliateId
+          ? <>{affiliates.data?.get(o.attribution.affiliateId)?.fullName ?? o.attribution.referralCodeUsed ?? "Có"}<div className="ad-muted">{o.attribution.source === "CODE" ? "Nhập mã" : sourceChannelLabel({ affiliateId: o.attribution.affiliateId, channelCode: o.attribution.channelCode })}</div></>
+          : "—"}
+        {o.attribution.isSelfPurchase && <div><Badge tone="amber">Tự mua</Badge></div>}
+      </td>
       <td className="actions">
-        {o.status === "PLACED" && (
+        {!readOnly && o.status === "PLACED" && (
           <button type="button" className="ad-btn small primary" disabled={act.busy} aria-label={`Xác nhận đơn ${o.code}`} onClick={() => void confirmOrder(o)}>
             {confirming === o.id ? "Đang xác nhận..." : "Xác nhận"}
           </button>
@@ -103,7 +114,7 @@ export default function OrdersPage() {
 
   return (
     <>
-      <div className="ad-head"><h1>Đơn hàng</h1><ExportButton path="/orders" query={query} sheet="Đơn hàng" filePrefix="don-hang" columns={orderColumns} /></div>
+      <div className="ad-head"><h1>Đơn hàng</h1>{!readOnly && <ExportButton path="/orders" query={query} sheet="Đơn hàng" filePrefix="don-hang" columns={orderColumns} />}</div>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm kiếm"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="Mã đơn, tên, SĐT..." /></Field>
         <Field label="Trạng thái">
@@ -132,15 +143,17 @@ export default function OrdersPage() {
       {items.length > 0 && (
         <>
           {/* Điện thoại: bảng thành thẻ, không có hàng tiêu đề cột nên đặt ô "chọn tất cả" ở đây. */}
-          <label className="ad-select-all-m">
-            <SelectBox state={pageState} label="Chọn tất cả đơn trên trang này" onToggle={() => setSelected((s) => toggleGroup(s, ids))} />
-            <span aria-hidden="true">Chọn tất cả trên trang ({ids.length} đơn)</span>
-          </label>
+          {!readOnly && (
+            <label className="ad-select-all-m">
+              <SelectBox state={pageState} label="Chọn tất cả đơn trên trang này" onToggle={() => setSelected((s) => toggleGroup(s, ids))} />
+              <span aria-hidden="true">Chọn tất cả trên trang ({ids.length} đơn)</span>
+            </label>
+          )}
           <div className="ad-table-wrap">
             <table className="ad-table ad-orders">
               <thead>
                 <tr>
-                  <th className="select"><SelectBox state={pageState} label="Chọn tất cả đơn trên trang này" onToggle={() => setSelected((s) => toggleGroup(s, ids))} /></th>
+                  {!readOnly && <th className="select"><SelectBox state={pageState} label="Chọn tất cả đơn trên trang này" onToggle={() => setSelected((s) => toggleGroup(s, ids))} /></th>}
                   <th>Mã đơn</th><SortHeader label={groups ? "Giờ đặt" : "Đặt lúc"} field="placedAt" sort={fl.sort} onSort={fl.toggleSort} /><th>Khách nhận</th>
                   <SortHeader label="Tổng tiền" field="totalAmount" sort={fl.sort} onSort={fl.toggleSort} /><th>Trạng thái</th><th>Thanh toán</th><th>CTV</th><th><span className="sr-only">Thao tác</span></th>
                 </tr>
@@ -153,9 +166,9 @@ export default function OrdersPage() {
                     return (
                       <Fragment key={g.key}>
                         <tr className="ad-day-row">
-                          <th colSpan={COLUMN_COUNT} scope="colgroup">
+                          <th colSpan={readOnly ? COLUMN_COUNT - 1 : COLUMN_COUNT} scope="colgroup">
                             <label className="ad-day-head">
-                              <SelectBox state={checkState(dayIds, selected)} label={`Chọn các đơn ngày ${label} trên trang này`} onToggle={() => setSelected((s) => toggleGroup(s, dayIds))} />
+                              {!readOnly && <SelectBox state={checkState(dayIds, selected)} label={`Chọn các đơn ngày ${label} trên trang này`} onToggle={() => setSelected((s) => toggleGroup(s, dayIds))} />}
                               <span>{label}</span>
                               <span className="ad-day-count">· {dayCountText(g)}</span>
                             </label>
@@ -173,7 +186,7 @@ export default function OrdersPage() {
       )}
       <Pager meta={meta} onPage={fl.setPage} />
 
-      {chosen.length > 0 && (
+      {!readOnly && chosen.length > 0 && (
         <div className="ad-bulk-bar" role="region" aria-label="Thao tác với đơn đã chọn">
           <span className="ad-bulk-count" role="status">Đã chọn <b>{chosen.length}</b> đơn</span>
           <div className="ad-bulk-actions">

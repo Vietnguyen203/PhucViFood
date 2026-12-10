@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AffiliateClient } from '../clients/affiliate.client';
-import { PublicTrackingController, StatsController } from './tracking.controller';
+import { AdminSourcesController, PublicTrackingController, StatsController } from './tracking.controller';
 import { TrackingService } from './tracking.service';
 
 @Module({
-  controllers: [PublicTrackingController, StatsController],
+  controllers: [PublicTrackingController, StatsController, AdminSourcesController],
   providers: [TrackingService, AffiliateClient],
 })
 export class TrackingModule {}

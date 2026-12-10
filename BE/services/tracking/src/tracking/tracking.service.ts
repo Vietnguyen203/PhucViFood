@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { AppException } from '@phucvi/shared-library/api';
+import { AppException, parseVnDateRange } from '@phucvi/shared-library/api';
 import { TrackingEventTypeCodec, type TrackingEventTypeCode } from '@phucvi/shared-library/contracts';
 import { DownstreamError } from '@phucvi/shared-library/http';
 import { normalizeChannelCode, normalizeReferralCode, uuidv7 } from '@phucvi/shared-library/utils';
@@ -46,6 +46,37 @@ export function mergeTimeline(
   }
   return [...rows.values()].sort((a, b) => a.period.localeCompare(b.period));
 }
+
+/** Một dòng báo cáo nguồn cho admin: hoạt động qua link của một CTV/team trên một kênh (channelCode null = link chung không gắn kênh). */
+export interface SourceActivityRow {
+  affiliateId: string; channelCode: string | null;
+  clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number;
+}
+
+/** Gộp lượt bấm và tương tác theo (CTV, kênh); dòng nhiều lượt bấm đứng trước. */
+export function mergeSourceRows(
+  clicks: Array<{ affiliateId: string; channelCode: string | null; clicks: number; visitors: number }>,
+  events: Array<{ affiliateId: string; channelCode: string | null; type: number; count: number }>,
+): SourceActivityRow[] {
+  const rows = new Map<string, SourceActivityRow>();
+  const row = (affiliateId: string, channelCode: string | null) => {
+    const key = `${affiliateId}|${channelCode ?? ''}`;
+    let r = rows.get(key);
+    if (!r) rows.set(key, (r = { affiliateId, channelCode, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 }));
+    return r;
+  };
+  for (const c of clicks) Object.assign(row(c.affiliateId, c.channelCode), { clicks: c.clicks, visitors: c.visitors });
+  for (const e of events) {
+    const r = row(e.affiliateId, e.channelCode);
+    if (e.type === TrackingEventTypeCodec.toCode('PRODUCT_VIEW')) r.productViews += e.count;
+    else if (e.type === TrackingEventTypeCodec.toCode('ADD_TO_CART')) r.addToCart += e.count;
+    else if (e.type === TrackingEventTypeCodec.toCode('CHECKOUT_START')) r.checkoutStarts += e.count;
+  }
+  return [...rows.values()].sort((a, b) => b.clicks - a.clicks || b.productViews - a.productViews);
+}
+
+/** Khoảng tối đa của báo cáo nguồn (ngày). */
+export const SOURCES_MAX_DAYS = 366;
 
 /** Đọc ?from=&to= (ISO). Mặc định 30 ngày gần nhất; `to` không gồm mốc cuối. */
 export function parseRange(query: Record<string, unknown>, now = new Date()): { from: Date; to: Date } {
@@ -124,6 +155,35 @@ export class TrackingService {
       this.logger.warn(`Bỏ qua sự kiện ${dto.type}: không xác nhận được mã với affiliate (${e.reason ?? e.status})`);
       return { recorded: false };
     }
+  }
+
+  /**
+   * Báo cáo nguồn cho admin: lượt bấm link, người xem duy nhất, xem sản phẩm, thêm giỏ, bắt đầu đặt hàng theo từng CTV/team và kênh,
+   * trong khoảng ngày [from, to] (yyyy-mm-dd, giờ Việt Nam, gồm cả hai đầu). Chỉ là hoạt động, không phải hoa hồng.
+   */
+  async sourcesReport(query: Record<string, unknown>) {
+    const { from, to, start, end } = parseVnDateRange(query.from, query.to, SOURCES_MAX_DAYS);
+    const [clicks, events] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string; channel_code: string | null; clicks: bigint; visitors: bigint }>>(
+        `SELECT affiliate_id, channel_code, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
+           FROM tracking.referral_clicks WHERE created_at >= $1 AND created_at < $2
+          GROUP BY affiliate_id, channel_code`,
+        start, end,
+      ),
+      this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string; channel_code: string | null; type: number; count: bigint }>>(
+        `SELECT affiliate_id, channel_code, type, count(*) AS count
+           FROM tracking.tracking_events WHERE created_at >= $1 AND created_at < $2
+          GROUP BY affiliate_id, channel_code, type`,
+        start, end,
+      ),
+    ]);
+    return {
+      range: { from, to },
+      rows: mergeSourceRows(
+        clicks.map((c) => ({ affiliateId: c.affiliate_id, channelCode: c.channel_code, clicks: Number(c.clicks), visitors: Number(c.visitors) })),
+        events.map((e) => ({ affiliateId: e.affiliate_id, channelCode: e.channel_code, type: Number(e.type), count: Number(e.count) })),
+      ),
+    };
   }
 
   /**

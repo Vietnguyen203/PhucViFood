@@ -11,6 +11,9 @@ const SLICE_COLORS = [
   "color-mix(in srgb, var(--color-accent) 45%, var(--color-surface))",
 ];
 
+/** Màu thứ `i` trong bảng màu biểu đồ (lặp lại khi nhiều hơn số màu), để nhiều biểu đồ trên một trang dùng chung màu theo nhóm. */
+export const chartColor = (i: number): string => SLICE_COLORS[((i % SLICE_COLORS.length) + SLICE_COLORS.length) % SLICE_COLORS.length];
+
 /**
  * Biểu đồ tròn rỗng giữa kèm chú thích (giá trị, phần trăm). Mục bằng 0 không vẽ lát nhưng vẫn ghi trong chú thích
  * để admin thấy đủ các nhóm. Rê chuột lên lát hoặc dòng chú thích để làm nổi.
@@ -68,5 +71,44 @@ export function HBarChart({ items, label, format, empty }: { items: ChartItem[];
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Một thanh của biểu đồ chồng: tổng và các đoạn (vd từng kênh của một team). */
+export interface StackedBar { key: string; name: string; sub?: string; total: number; segments: Array<{ key: string; name: string; value: number }> }
+
+/**
+ * Biểu đồ thanh ngang chồng đoạn: mỗi thanh dài theo tổng, chia đoạn theo nhóm (màu theo `colorOf`), kèm chú thích nhóm bên dưới.
+ * Rê chuột lên đoạn để xem số; trình đọc màn hình đọc đủ từng đoạn qua aria-label của thanh.
+ */
+export function StackedBarChart({ bars, legend, colorOf, label, format, empty }: {
+  bars: StackedBar[]; legend: Array<{ key: string; name: string }>; colorOf: (key: string) => string; label: string; format: (v: number) => string; empty: string;
+}) {
+  if (bars.length === 0) return <p className="ad-muted">{empty}</p>;
+  const top = Math.max(1, ...bars.map((b) => b.total));
+  return (
+    <>
+      <ol className="pt-bars ad-stack" aria-label={label}>
+        {bars.map((b) => (
+          <li key={b.key}>
+            <div className="pt-bars-head">
+              <span className="pt-bars-name" title={b.name}>{b.name}</span>
+              {b.sub && <small className="ad-muted ad-hbar-sub">{b.sub}</small>}
+            </div>
+            <div className="pt-bars-row" role="img" aria-label={`${b.name}: ${format(b.total)}; ${b.segments.map((s) => `${s.name} ${format(s.value)}`).join(", ")}`}>
+              <span className="ad-stack-track" style={{ width: `${Math.max(2, (b.total / top) * 85)}%` }}>
+                {b.segments.map((s) => (
+                  <span key={s.key} className="ad-stack-seg" style={{ flexGrow: s.value, background: colorOf(s.key) }} title={`${s.name}: ${format(s.value)}`} />
+                ))}
+              </span>
+              <b>{format(b.total)}</b>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <ul className="ad-stack-legend" aria-label="Chú thích màu">
+        {legend.map((l) => <li key={l.key}><i style={{ background: colorOf(l.key) }} />{l.name}</li>)}
+      </ul>
+    </>
   );
 }

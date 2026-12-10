@@ -104,7 +104,7 @@ export class MyOrdersController {
   }
 }
 
-/** Quản trị đơn hàng (ADMIN). */
+/** Quản trị đơn hàng (ADMIN; CSKH chỉ xem danh sách và chi tiết). */
 @Roles('ADMIN')
 @Controller('orders')
 export class AdminOrdersController {
@@ -125,18 +125,25 @@ export class AdminOrdersController {
     return this.stats.report(query.from, query.to);
   }
 
+  /** Đơn và doanh thu theo nguồn (CTV/team, kênh): ?from=yyyy-mm-dd&to=yyyy-mm-dd. Khai báo trước ':id'. */
+  @Get('sources') @ParamTypes(Object)
+  sources(@Query() query: Record<string, unknown>) {
+    return this.stats.sources(query.from, query.to);
+  }
+
   /** Hàng chờ CSKH: đơn đã giao chưa hoàn tất, lâu nhất lên đầu. Khai báo trước ':id'. */
   @Get('cskh-queue') @ParamTypes(Object)
   cskhQueue(@Query() query: Record<string, unknown>) {
     return this.orders.cskhQueue(query);
   }
 
-  @Get() @ParamTypes(Object)
+  /** CSKH (SUPPORT) cũng xem được danh sách và chi tiết đơn, không thao tác được. */
+  @Get() @Roles('ADMIN', 'SUPPORT') @ParamTypes(Object)
   list(@Query() query: Record<string, unknown>) {
     return this.orders.list(query);
   }
 
-  @Get(':id') @ParamTypes(String)
+  @Get(':id') @Roles('ADMIN', 'SUPPORT') @ParamTypes(String)
   detail(@Param('id') id: string) {
     return this.orders.getDetail(id);
   }

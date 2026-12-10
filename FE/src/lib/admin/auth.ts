@@ -1,6 +1,6 @@
 // Đăng nhập quản trị: giữ phiên (access + refresh token) và gọi API kèm token, tự làm mới khi hết hạn.
 import { ApiError, type ApiRequest, type ApiResult, type createApi } from '../api';
-import type { KeyValueStore } from '../storage';
+import { rememberKey, type KeyValueStore } from '../storage';
 
 export interface AdminUser { id: string; email: string; role: string; /** Họ tên hiển thị (khách đăng ký tài khoản có; admin và CTV có thể không). */ fullName?: string | null }
 export interface Session { accessToken: string; refreshToken: string; user: AdminUser }
@@ -17,28 +17,36 @@ export function createSessionStore(store: KeyValueStore, key = SESSION_KEY) {
       } catch { return null; }
     },
     save(s: Session) { store.setItem(key, JSON.stringify(s)); },
-    clear() { store.removeItem(key); },
+    /** Xóa phiên và dấu "Ghi nhớ đăng nhập" của khu này. */
+    clear() { store.removeItem(key); store.removeItem(rememberKey(key)); },
   };
+}
+
+/** Chạy `fn` khi giữ khóa tên `name` giữa các tab (Web Locks); trình duyệt không hỗ trợ thì chạy luôn. */
+function withLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? (locks.request(name, fn) as Promise<T>) : fn();
 }
 
 interface TokenPayload { user: AdminUser; accessToken: string; refreshToken: string }
 
 export interface AdminAuthOptions {
   api: Api; store: KeyValueStore; onSessionLost?: () => void;
-  /** Vai trò được phép vào khu vực này (mặc định ADMIN; khu CTV dùng AFFILIATE). */
-  role?: string;
+  /** Vai trò được phép vào khu vực này (mặc định ADMIN; khu quản trị nhận cả SUPPORT, khu CTV dùng AFFILIATE). */
+  role?: string | string[];
   /** Khóa lưu phiên; mỗi khu vực một khóa để hai phiên không đè nhau. */
   sessionKey?: string;
 }
 
 export function createAdminAuth({ api, store, onSessionLost, role = 'ADMIN', sessionKey }: AdminAuthOptions) {
   const sessions = createSessionStore(store, sessionKey);
+  const roles = Array.isArray(role) ? role : [role];
   let refreshing: Promise<Session | null> | null = null;
 
   /** Đăng nhập hoặc đăng ký; chỉ nhận đúng vai trò của khu vực (tài khoản khác không lưu phiên, tránh vào nhầm khu). */
   async function authenticate(path: '/auth/login' | '/auth/register', email: string, password: string): Promise<Session> {
     const { data } = await api<TokenPayload>(path, { method: 'POST', body: { email, password } });
-    if (data.user.role !== role) throw new ApiError(403, 'FORBIDDEN', 'Tài khoản này không có quyền vào khu vực này.');
+    if (!roles.includes(data.user.role)) throw new ApiError(403, 'FORBIDDEN', 'Tài khoản này không có quyền vào khu vực này.');
     const s: Session = { accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user };
     sessions.save(s);
     return s;
@@ -89,9 +97,16 @@ export function createAdminAuth({ api, store, onSessionLost, role = 'ADMIN', ses
     return s;
   }
 
-  /** Một lần làm mới dùng chung cho nhiều yêu cầu cùng hết hạn (refresh token chỉ dùng được một lần). */
+  /**
+   * Một lần làm mới dùng chung cho nhiều yêu cầu cùng hết hạn (refresh token chỉ dùng được một lần). Các tab dùng chung
+   * phiên nên khóa theo tên (Web Locks) để mỗi lúc chỉ một tab làm mới; tab vào sau thấy token đã đổi thì dùng luôn,
+   * không gửi lại refresh token cũ (máy chủ sẽ coi là dùng lại token đã thu hồi và hủy cả phiên).
+   */
   function refresh(stale: Session): Promise<Session | null> {
-    refreshing ??= (async () => {
+    refreshing ??= withLock(`pv.auth.refresh:${sessionKey ?? SESSION_KEY}`, async () => {
+      const current = sessions.load();
+      if (!current) { onSessionLost?.(); return null; }
+      if (current.refreshToken !== stale.refreshToken) return current;
       try {
         const { data } = await api<TokenPayload>('/auth/refresh', { method: 'POST', body: { refreshToken: stale.refreshToken } });
         const s: Session = { accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user ?? stale.user };
@@ -101,8 +116,8 @@ export function createAdminAuth({ api, store, onSessionLost, role = 'ADMIN', ses
         // Mất mạng không có nghĩa là phiên hỏng: chỉ bỏ phiên khi máy chủ từ chối dứt khoát.
         if (e instanceof ApiError && !e.isTransient) { sessions.clear(); onSessionLost?.(); return null; }
         throw e;
-      } finally { refreshing = null; }
-    })();
+      }
+    }).finally(() => { refreshing = null; });
     return refreshing;
   }
 

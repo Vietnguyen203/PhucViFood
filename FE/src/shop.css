@@ -377,6 +377,8 @@ body.store-scale .home-page { min-height: calc(100vh / var(--store-zoom)); }
 .shop-auth-card .shop-title { margin: 0; font-size: 28px; text-align: center; }
 .shop-auth-card > .shop-muted { margin: 0; text-align: center; }
 .shop-auth-card .shop-btn { width: 100%; }
+.shop-auth-card .shop-remember { margin-top: 0; font-size: 14px; }
+.shop-remember small { display: block; margin-top: 2px; font-size: 12.5px; }
 .shop-auth-links { margin: 0; text-align: center; color: var(--color-muted); font-size: 13px; line-height: 1.9; }
 .shop-auth-links a { color: var(--color-primary); }
 

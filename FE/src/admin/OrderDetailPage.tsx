@@ -4,6 +4,8 @@ import { formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
 import { CARE_CHANNEL_LABEL, ORDER_STATUS_LABEL, ORDER_TRANSITIONS, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, type AdminOrder } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { sourceChannelLabel } from "../lib/admin/sources";
+import type { AdminAffiliate } from "../lib/admin/types";
 import { paymentTone, statusTone } from "./OrdersPage";
 import { Badge, ConfirmModal, ErrorBox, Field, FormModal, Loading, fmtDateTime, useAction } from "./ui";
 
@@ -35,7 +37,7 @@ function CareNoteModal({ order, onClose, onSaved }: { order: AdminOrder; onClose
 
 export default function OrderDetailPage() {
   const { id = "" } = useParams();
-  const { adm } = useAdmin();
+  const { adm, readOnly } = useAdmin();
   const state = useAsync(async (signal) => (await adm<AdminOrder>(`/orders/${id}`, { signal })).data, [id]);
   const [local, setLocal] = useState<AdminOrder | null>(null);
   const [confirm, setConfirm] = useState<{ action: string; label: string; needsReason?: boolean; danger?: boolean } | null>(null);
@@ -43,13 +45,17 @@ export default function OrderDetailPage() {
   const [care, setCare] = useState(false);
   const act = useAction();
   const order = local && local.id === id ? local : state.data;
+  // Team/CTV của đơn: tên và link kênh chính (CSKH không có quyền xem hồ sơ CTV).
+  const affiliateId = readOnly ? null : order?.attribution.affiliateId ?? null;
+  const affiliate = useAsync(async (signal) => (affiliateId ? (await adm<AdminAffiliate>(`/affiliates/${affiliateId}`, { signal })).data : null), [affiliateId]);
 
   if (state.loading && !order) return <Loading loading />;
   if (!order) return <><p><Link className="ad-link" to="/admin/orders">← Đơn hàng</Link></p><ErrorBox error={state.error} onRetry={state.reload} /></>;
 
-  const transitions = ORDER_TRANSITIONS[order.status];
-  const canPay = (order.paymentStatus === "UNPAID" || order.paymentStatus === "PENDING") && order.status !== "CANCELLED" && order.status !== "RETURNED";
-  const canRefund = order.paymentStatus === "PAID" && (order.status === "CANCELLED" || order.status === "RETURNED");
+  // CSKH (chỉ xem) không có nút đổi trạng thái, thanh toán hay ghi nhận.
+  const transitions = readOnly ? [] : ORDER_TRANSITIONS[order.status];
+  const canPay = !readOnly && (order.paymentStatus === "UNPAID" || order.paymentStatus === "PENDING") && order.status !== "CANCELLED" && order.status !== "RETURNED";
+  const canRefund = !readOnly && order.paymentStatus === "PAID" && (order.status === "CANCELLED" || order.status === "RETURNED");
   const total = order.items?.reduce((s, i) => s + i.lineTotal, 0) ?? order.subtotalAmount;
 
   return (
@@ -82,11 +88,19 @@ export default function OrderDetailPage() {
           </div>
         </section>
         <section className="ad-card">
-          <h2>Cộng tác viên</h2>
+          <h2>Nguồn đơn</h2>
           <dl className="ad-dl">
+            <dt>Team / CTV</dt>
+            <dd>
+              {!order.attribution.affiliateId ? "Khách tự vào web" : affiliate.data
+                ? <>{affiliate.data.fullName}{affiliate.data.socialUrl && /^https?:\/\//i.test(affiliate.data.socialUrl) && <div><a className="ad-link" href={affiliate.data.socialUrl} target="_blank" rel="noopener noreferrer nofollow">Kênh chính ↗</a></div>}</>
+                : affiliate.loading ? "Đang tải..." : "—"}
+            </dd>
+            <dt>Mạng xã hội</dt>
+            <dd>{order.attribution.source === "CODE" ? "Không rõ (khách nhập mã lúc đặt)" : sourceChannelLabel({ affiliateId: order.attribution.affiliateId, channelCode: order.attribution.channelCode })}</dd>
             <dt>Mã giới thiệu</dt><dd>{order.attribution.referralCodeUsed ?? "—"}</dd>
             <dt>Nguồn</dt><dd>{order.attribution.source ?? "Không có"}</dd>
-            <dt>Kênh</dt><dd>{order.attribution.channelCode ?? "—"}</dd>
+            <dt>Mã kênh</dt><dd>{order.attribution.channelCode ?? "—"}</dd>
             <dt>Tự mua</dt><dd>{order.attribution.isSelfPurchase ? "Có (không tính hoa hồng)" : "Không"}</dd>
           </dl>
           {order.customerId && <p><Link className="ad-link" to={`/admin/customers/${order.customerId}`}>Xem khách hàng →</Link></p>}
@@ -118,7 +132,7 @@ export default function OrderDetailPage() {
           </ul>
         </section>
         <section>
-          <div className="ad-head"><h2>Chăm sóc khách hàng</h2><button className="ad-btn" onClick={() => setCare(true)}>+ Ghi nhận</button></div>
+          <div className="ad-head"><h2>Chăm sóc khách hàng</h2>{!readOnly && <button className="ad-btn" onClick={() => setCare(true)}>+ Ghi nhận</button>}</div>
           {(order.careNotes ?? []).length === 0 ? <p className="ad-muted">Chưa có ghi nhận.</p> : (
             <ul className="ad-timeline">
               {order.careNotes!.map((n) => <li key={n.id}><span>{n.contactChannel ? <Badge>{CARE_CHANNEL_LABEL[n.contactChannel] ?? n.contactChannel}</Badge> : null} {n.note}</span><span className="ad-muted">{fmtDateTime(n.contactedAt)}</span></li>)}

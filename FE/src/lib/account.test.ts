@@ -38,9 +38,25 @@ describe('đăng nhập chung', () => {
 
   it('vai trò lạ: báo lỗi và không lưu phiên', async () => {
     const store = new MemoryStore();
-    await expect(signIn(apiWith(() => ok(tokens('SUPPORT'))), store, '/auth/login', 'a@b.vn', 'x')).rejects.toThrow();
+    await expect(signIn(apiWith(() => ok(tokens('ROOT'))), store, '/auth/login', 'a@b.vn', 'x')).rejects.toThrow();
     for (const k of ['pv.admin.session', 'pv.partner.session', 'pv.customer.session']) expect(store.getItem(k)).toBeNull();
-    expect(areaFor('SUPPORT')).toBeNull();
+    expect(areaFor('ROOT')).toBeNull();
+  });
+
+  it('CSKH (SUPPORT) dùng khóa phiên quản trị và vào thẳng trang đơn hàng', async () => {
+    const store = new MemoryStore();
+    const to = await signIn(apiWith(() => ok(tokens('SUPPORT'))), store, '/auth/login', 'a@b.vn', 'x');
+    expect(to).toBe('/admin/orders');
+    expect(store.getItem('pv.admin.session')).toContain('SUPPORT');
+    expect(signedInTo(store)).toBe('/admin/orders');
+  });
+
+  it('Ghi nhớ đăng nhập: chỉ đánh dấu khi chọn, đăng nhập lại không chọn thì bỏ dấu', async () => {
+    const store = new MemoryStore();
+    await signIn(apiWith(() => ok(tokens('CUSTOMER'))), store, '/auth/login', 'a@b.vn', 'x', {}, true);
+    expect(store.getItem('pv.customer.session.remember')).toBe('1');
+    await signIn(apiWith(() => ok(tokens('CUSTOMER'))), store, '/auth/login', 'a@b.vn', 'x');
+    expect(store.getItem('pv.customer.session.remember')).toBeNull();
   });
 
   it('nhận ra máy đã đăng nhập, ưu tiên quản trị', async () => {

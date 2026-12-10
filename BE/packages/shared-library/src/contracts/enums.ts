@@ -32,8 +32,8 @@ export type CommissionStatus = (typeof CommissionStatus)[keyof typeof Commission
 export const AdjustmentStatus = { PENDING: 'PENDING', APPLIED: 'APPLIED', WAIVED: 'WAIVED' } as const;
 export type AdjustmentStatus = (typeof AdjustmentStatus)[keyof typeof AdjustmentStatus];
 
-/** CUSTOMER: khách mua hàng có tài khoản (xem lịch sử đơn của mình). */
-export const UserRole = { ADMIN: 'ADMIN', AFFILIATE: 'AFFILIATE', CUSTOMER: 'CUSTOMER' } as const;
+/** CUSTOMER: khách mua hàng có tài khoản (xem lịch sử đơn của mình). SUPPORT: nhân viên CSKH (chỉ xem đơn hàng, khách hàng). */
+export const UserRole = { ADMIN: 'ADMIN', AFFILIATE: 'AFFILIATE', CUSTOMER: 'CUSTOMER', SUPPORT: 'SUPPORT' } as const;
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 export const BannerSlot = { MAIN: 'MAIN', SIDE: 'SIDE' } as const;

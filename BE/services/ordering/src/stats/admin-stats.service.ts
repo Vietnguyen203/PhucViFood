@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { parseVnDateRange } from '@phucvi/shared-library/api';
-import { OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec } from '@phucvi/shared-library/contracts';
+import { AttributionSourceCode, OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec } from '@phucvi/shared-library/contracts';
 import { ORDER_STATUSES_EXCLUDED_FROM_STATS, toSafeNumber } from '@phucvi/shared-library/utils';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -87,6 +87,29 @@ export class AdminStatsService {
       last7Days: w7,
       last30Days: w30,
       daily,
+    };
+  }
+
+  /**
+   * Đơn theo nguồn trong khoảng ngày [from, to] (giờ Việt Nam): mỗi dòng là một CTV/team và kênh của link khách bấm
+   * (affiliateId null = khách tự vào, không qua CTV). Chỉ đơn hợp lệ (không CANCELLED, RETURNED), doanh thu cùng định nghĩa
+   * với báo cáo. `viaCode`: số đơn khách nhập mã giới thiệu lúc đặt (không qua link nên không biết kênh).
+   */
+  async sources(fromRaw: unknown, toRaw: unknown) {
+    const { from, to, start, end } = parseVnDateRange(fromRaw, toRaw, REPORT_MAX_DAYS);
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; orders: bigint; via_code: bigint; revenue: bigint }>>(
+      `SELECT affiliate_id, channel_code, count(*) AS orders,
+              count(*) FILTER (WHERE attribution_source = $4) AS via_code,
+              COALESCE(sum(total_amount), 0)::bigint AS revenue
+         FROM ordering.orders
+        WHERE placed_at >= $1 AND placed_at < $2 AND status <> ALL($3::smallint[])
+        GROUP BY affiliate_id, channel_code
+        ORDER BY revenue DESC`,
+      start, end, this.excluded, AttributionSourceCode.CODE,
+    );
+    return {
+      range: { from, to },
+      rows: rows.map((r) => ({ affiliateId: r.affiliate_id, channelCode: r.channel_code, orders: Number(r.orders), viaCode: Number(r.via_code), revenue: toSafeNumber(r.revenue) })),
     };
   }
 

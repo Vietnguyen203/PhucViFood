@@ -27,7 +27,7 @@ export class InternalCustomersController {
   }
 }
 
-/** Quản trị khách hàng. CHỈ ADMIN xem và xuất; CTV không có quyền với dữ liệu khách. */
+/** Quản trị khách hàng. ADMIN xem, sửa và xuất; CSKH chỉ xem; CTV không có quyền với dữ liệu khách. */
 @Roles('ADMIN')
 @Controller('customers')
 export class AdminCustomersController {
@@ -59,12 +59,13 @@ export class AdminCustomersController {
    * (createdAt, fullName, province, hoặc totalSpent, validOrders, lastOrderAt), filter[province], filter[firstAffiliateId],
    * filter[firstChannelCode], filter[marketingConsent], tier (NEW, RETURNING, VIP), activity (NONE, ACTIVE, AT_RISK, CHURNED).
    */
-  @Get() @ParamTypes(Object)
+  /** CSKH (SUPPORT) xem được danh sách và chi tiết khách; không sửa, không xuất Excel. */
+  @Get() @Roles('ADMIN', 'SUPPORT') @ParamTypes(Object)
   list(@Query() query: Record<string, unknown>) {
     return this.customers.list(query);
   }
 
-  @Get(':id') @ParamTypes(String)
+  @Get(':id') @Roles('ADMIN', 'SUPPORT') @ParamTypes(String)
   detail(@Param('id') id: string) {
     return this.customers.detail(id);
   }

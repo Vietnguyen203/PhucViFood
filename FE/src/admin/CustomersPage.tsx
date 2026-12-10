@@ -30,7 +30,7 @@ export async function downloadWithAuth(auth: ReturnType<typeof useAdmin>["auth"]
 }
 
 export default function CustomersPage() {
-  const { auth, notify } = useAdmin();
+  const { auth, notify, readOnly } = useAdmin();
   const fl = useListFilters({ q: "", tier: "", activity: "", marketingConsent: "", province: "", from: "", to: "" });
   const a = fl.applied;
   const query: ListQuery = {
@@ -58,7 +58,8 @@ export default function CustomersPage() {
     <>
       <div className="ad-head">
         <h1>Khách hàng</h1>
-        <button className="ad-btn primary" disabled={exporting} onClick={() => void exportXlsx()}>{exporting ? "Đang xuất..." : "Xuất Excel (theo bộ lọc)"}</button>
+        {/* CSKH không xuất dữ liệu khách (máy chủ cũng chỉ cho quản trị viên). */}
+        {!readOnly && <button className="ad-btn primary" disabled={exporting} onClick={() => void exportXlsx()}>{exporting ? "Đang xuất..." : "Xuất Excel (theo bộ lọc)"}</button>}
       </div>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm kiếm"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="Tên, SĐT, email..." /></Field>

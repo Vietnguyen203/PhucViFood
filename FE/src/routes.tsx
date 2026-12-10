@@ -82,6 +82,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, ...admin(() => import("./admin/DashboardPage")) },
           { path: "reports", ...admin(() => import("./admin/ReportPage")) },
+          { path: "sources", ...admin(() => import("./admin/SourcesPage")) },
           { path: "settings", ...admin(() => import("./admin/ShopSettingsPage")) },
           { path: "orders", ...admin(() => import("./admin/OrdersPage")) },
           { path: "orders/:id", ...admin(() => import("./admin/OrderDetailPage")) },

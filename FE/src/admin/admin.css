@@ -655,3 +655,20 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 /* Nút "Chèn ảnh" dưới ô nội dung bài viết / trang thông tin. */
 .ad-insert-image { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
 .ad-insert-image .ad-error { flex-basis: 100%; margin: 0; }
+
+/* Nguồn đơn hàng: vạch ngăn giữa cột hoạt động và cột đơn/tiền; mỗi CTV/team bắt đầu bằng một vạch đậm hơn. Điện thoại: bảng thành thẻ nên bỏ vạch dọc. */
+.ad-sources .ad-sources-money { border-left: 2px solid var(--color-line); }
+.ad-sources tr.ad-sources-first td { border-top: 2px solid var(--color-line); }
+.ad-sources tr.ad-sources-total td { background: #fbf7f1; }
+@media (min-width: 601px) { .ad-sources th, .ad-sources td { padding-left: 8px; padding-right: 8px; } .ad-sources td:first-child { min-width: 150px; } .ad-sources td:nth-child(2) { min-width: 110px; } }
+@media (max-width: 600px) { .ad-sources .ad-sources-money { border-left: 0; } }
+
+/* Biểu đồ thanh chồng (vd từng team chia theo kênh). */
+.ad-stack-track { display: flex; height: 14px; border-radius: 999px; overflow: hidden; min-width: 4px; }
+.ad-stack-seg { flex-basis: 0; min-width: 3px; }
+.ad-stack-seg + .ad-stack-seg { border-left: 2px solid var(--color-surface); }
+.ad-stack-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 10px; padding: 0; list-style: none; font-size: 13px; color: var(--color-muted); }
+.ad-stack-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.ad-stack-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.ad-sources-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 10px; }
+.ad-sources-metric h2 { margin: 0 8px 0 0; }

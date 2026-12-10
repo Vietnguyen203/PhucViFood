@@ -21,6 +21,18 @@ export class PublicTrackingController {
   }
 }
 
+/** Báo cáo nguồn truy cập cho admin: hoạt động theo từng CTV/team và kênh. */
+@Roles('ADMIN')
+@Controller('traffic-sources')
+export class AdminSourcesController {
+  constructor(@Inject(TrackingService) private readonly tracking: TrackingService) {}
+
+  @Get() @ParamTypes(Object)
+  sources(@Query() query: Record<string, unknown>) {
+    return this.tracking.sourcesReport(query);
+  }
+}
+
 @Roles('AFFILIATE')
 @Controller('me/stats')
 export class StatsController {

@@ -37,7 +37,7 @@ function EditModal({ c, onClose, onSaved }: { c: AdminCustomer; onClose: () => v
 
 export default function CustomerDetailPage() {
   const { id = "" } = useParams();
-  const { adm, notify } = useAdmin();
+  const { adm, notify, readOnly } = useAdmin();
   const state = useAsync(async (signal) => (await adm<AdminCustomer>(`/customers/${id}`, { signal })).data, [id]);
   const [local, setLocal] = useState<AdminCustomer | null>(null);
   const [edit, setEdit] = useState(false);
@@ -53,7 +53,7 @@ export default function CustomerDetailPage() {
       <p><Link className="ad-link" to="/admin/customers">← Khách hàng</Link></p>
       <div className="ad-head">
         <h1>{c.fullName} {c.tier && <Badge tone={tierTone(c.tier)}>{TIER_LABEL[c.tier] ?? c.tier}</Badge>} {c.activity && <Badge tone={activityTone(c.activity)}>{ACTIVITY_LABEL[c.activity] ?? c.activity}</Badge>}</h1>
-        <button className="ad-btn" onClick={() => setEdit(true)}>Sửa thông tin</button>
+        {!readOnly && <button className="ad-btn" onClick={() => setEdit(true)}>Sửa thông tin</button>}
       </div>
       <div className="ad-cols">
         <section className="ad-card">
@@ -77,7 +77,7 @@ export default function CustomerDetailPage() {
             {c.consentAt && <span className="ad-muted"> · từ {fmtDateTime(c.consentAt)}</span>}
             {c.consentWithdrawnAt && <span className="ad-muted"> · rút lúc {fmtDateTime(c.consentWithdrawnAt)}</span>}
           </p>
-          <button className="ad-btn small" onClick={() => setConsent(!c.marketingConsent)}>{c.marketingConsent ? "Ghi nhận khách rút đồng ý" : "Ghi nhận khách đồng ý"}</button>
+          {!readOnly && <button className="ad-btn small" onClick={() => setConsent(!c.marketingConsent)}>{c.marketingConsent ? "Ghi nhận khách rút đồng ý" : "Ghi nhận khách đồng ý"}</button>}
         </section>
       </div>
 
