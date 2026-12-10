@@ -1,6 +1,7 @@
 import { api } from './api';
 import type { KeyValueStore } from './storage';
 import { loadReferral, saveReferral, type ClickResult } from './referral';
+import { currentSource, DIRECT_SOURCE, visitorId } from './visit';
 
 /** Loại tương tác backend ghi nhận (chỉ để thống kê cho CTV, không liên quan tiền). */
 export type TrackingEventType = 'PRODUCT_VIEW' | 'ADD_TO_CART' | 'CHECKOUT_START';
@@ -26,12 +27,14 @@ export async function trackReferralClick(store: KeyValueStore, code: string, cha
   }
 }
 
-/** Ghi một tương tác của khách đã vào qua link CTV. Không có link CTV còn hạn thì không làm gì. Gửi xong không chờ, lỗi bị bỏ qua. */
+/**
+ * Ghi một tương tác của khách. Có link CTV còn hạn thì tính cho CTV đó; không có thì ghi là khách tự vào kèm nguồn của lượt đang xem.
+ * Gửi xong không chờ, lỗi bị bỏ qua.
+ */
 export function trackEvent(store: KeyValueStore, type: TrackingEventType, productId?: string): void {
   const ref = loadReferral(store);
-  if (!ref) return;
-  void api('/public/tracking/events', {
-    method: 'POST',
-    body: { code: ref.code, visitorId: ref.visitorId, type, ...(productId ? { productId } : {}), ...(ref.channelCode ? { channel: ref.channelCode } : {}) },
-  }).catch(() => undefined);
+  const who = ref
+    ? { code: ref.code, visitorId: ref.visitorId, ...(ref.channelCode ? { channel: ref.channelCode } : {}) }
+    : { visitorId: visitorId(store), source: currentSource(store) ?? DIRECT_SOURCE };
+  void api('/public/tracking/events', { method: 'POST', body: { ...who, type, ...(productId ? { productId } : {}) } }).catch(() => undefined);
 }

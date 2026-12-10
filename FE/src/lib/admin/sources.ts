@@ -1,33 +1,43 @@
-// Báo cáo nguồn đơn hàng cho admin: gộp hoạt động (tracking) và đơn, tiền (ordering) theo từng CTV/team và kênh của link.
+// Báo cáo nguồn đơn hàng cho admin: gộp hoạt động (tracking) và đơn, tiền (ordering) theo từng CTV/team và kênh của link,
+// còn khách tự vào web (không qua link CTV) thì theo nguồn web tự nhận (Google, Facebook, gõ thẳng...).
 import { channelName } from '../partner';
 
-/** Hoạt động qua link của một CTV/team trên một kênh (GET /traffic-sources). Chỉ là hoạt động, không phải hoa hồng. */
-export interface SourceActivity { affiliateId: string; channelCode: string | null; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number }
-/** Đơn hợp lệ theo nguồn (GET /orders/sources). affiliateId null = khách tự vào web, không qua CTV. */
-export interface SourceOrders { affiliateId: string | null; channelCode: string | null; orders: number; viaCode: number; revenue: number }
-export interface SourceRow extends Omit<SourceActivity, 'affiliateId'>, Omit<SourceOrders, 'affiliateId' | 'channelCode'> { affiliateId: string | null }
+/**
+ * Hoạt động của một nguồn (GET /traffic-sources). Dòng CTV: affiliateId + channelCode (null = link chung), source null.
+ * Dòng khách tự vào: affiliateId null, source = facebook, google, direct... Chỉ là hoạt động, không phải hoa hồng.
+ */
+export interface SourceActivity {
+  affiliateId: string | null; channelCode: string | null; source: string | null;
+  visits: number; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number;
+}
+/** Đơn hợp lệ theo nguồn (GET /orders/sources). Khách tự vào: source là nguồn lúc đặt, null ở đơn trước khi có tính năng này. */
+export interface SourceOrders { affiliateId: string | null; channelCode: string | null; source: string | null; orders: number; viaCode: number; revenue: number }
+export interface SourceRow extends SourceActivity { orders: number; viaCode: number; revenue: number }
 
-const EMPTY = { clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0, orders: 0, viaCode: 0, revenue: 0 };
+const EMPTY = { visits: 0, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0, orders: 0, viaCode: 0, revenue: 0 };
+/** Khóa nguồn của đơn khách tự vào đặt trước khi web ghi nguồn. */
+const UNKNOWN = 'unknown';
 
 /**
- * Gộp hai nguồn số liệu theo (CTV, kênh). Xếp CTV có doanh thu (rồi lượt bấm) cao lên trước, các kênh của cùng CTV đứng liền nhau;
- * dòng khách tự vào web (không qua CTV) luôn ở cuối.
+ * Gộp hai nguồn số liệu. Xếp CTV có doanh thu (rồi lượt bấm) cao lên trước, các kênh của cùng CTV đứng liền nhau; các dòng khách
+ * tự vào web luôn ở cuối, nguồn nhiều doanh thu rồi nhiều lượt vào trước.
  */
 export function mergeSources(activity: SourceActivity[], orders: SourceOrders[]): SourceRow[] {
   const rows = new Map<string, SourceRow>();
-  const row = (affiliateId: string | null, channelCode: string | null) => {
-    const key = `${affiliateId ?? ''}|${channelCode ?? ''}`;
+  const row = (affiliateId: string | null, channelCode: string | null, source: string | null) => {
+    const ch = affiliateId ? channelCode : null;
+    const src = affiliateId ? null : source ?? UNKNOWN;
+    const key = `${affiliateId ?? ''}|${ch ?? ''}|${src ?? ''}`;
     let r = rows.get(key);
-    if (!r) rows.set(key, (r = { affiliateId, channelCode, ...EMPTY }));
+    if (!r) rows.set(key, (r = { affiliateId, channelCode: ch, source: src, ...EMPTY }));
     return r;
   };
   for (const a of activity) {
-    const r = row(a.affiliateId, a.channelCode);
-    Object.assign(r, { clicks: a.clicks, visitors: a.visitors, productViews: a.productViews, addToCart: a.addToCart, checkoutStarts: a.checkoutStarts });
+    const r = row(a.affiliateId, a.channelCode, a.source ?? 'direct');
+    r.visits += a.visits; r.clicks += a.clicks; r.visitors += a.visitors; r.productViews += a.productViews; r.addToCart += a.addToCart; r.checkoutStarts += a.checkoutStarts;
   }
   for (const o of orders) {
-    // Khách tự vào web: không có kênh để phân biệt, gộp một dòng.
-    const r = row(o.affiliateId, o.affiliateId ? o.channelCode : null);
+    const r = row(o.affiliateId, o.channelCode, o.source);
     r.orders += o.orders; r.viaCode += o.viaCode; r.revenue += o.revenue;
   }
   const list = [...rows.values()];
@@ -39,7 +49,10 @@ export function mergeSources(activity: SourceActivity[], orders: SourceOrders[])
     byAffiliate.set(r.affiliateId, t);
   }
   return list.sort((a, b) => {
-    if (!a.affiliateId || !b.affiliateId) return a.affiliateId ? -1 : b.affiliateId ? 1 : 0;
+    if (!a.affiliateId || !b.affiliateId) {
+      if (a.affiliateId || b.affiliateId) return a.affiliateId ? -1 : 1;
+      return b.revenue - a.revenue || b.visits - a.visits || (a.source ?? '').localeCompare(b.source ?? '');
+    }
     const ta = byAffiliate.get(a.affiliateId)!, tb = byAffiliate.get(b.affiliateId)!;
     return tb.revenue - ta.revenue || tb.clicks - ta.clicks || a.affiliateId.localeCompare(b.affiliateId)
       || b.revenue - a.revenue || b.clicks - a.clicks;
@@ -53,32 +66,48 @@ export function sourceTotals(rows: SourceRow[]): typeof EMPTY {
   return t;
 }
 
-/** Tên kênh hiển thị cho admin: link không gắn kênh thì ghi rõ là link chung. */
-export const sourceChannelLabel = (r: Pick<SourceRow, 'affiliateId' | 'channelCode'>): string =>
-  !r.affiliateId ? '—' : r.channelCode ? channelName(r.channelCode) : 'Link chung (không gắn kênh)';
+/** Tên nguồn dễ đọc: mạng xã hội theo tên kênh, cùng vài nguồn đặc biệt. */
+export function sourceName(key: string): string {
+  if (key === 'direct') return 'Gõ thẳng / không rõ';
+  if (key === 'referral') return 'Trang web khác';
+  if (key === 'google') return 'Google';
+  if (key === 'bing') return 'Bing';
+  if (key === 'coccoc') return 'Cốc Cốc';
+  if (key === 'messenger') return 'Messenger';
+  if (key === UNKNOWN) return 'Chưa ghi nguồn (đơn cũ)';
+  if (key === 'general') return 'Link CTV chung (không gắn kênh)';
+  return channelName(key);
+}
 
-/** Chỉ số vẽ biểu đồ nguồn. Lượt bấm không có ở khách tự vào web (chưa ghi). */
-export type SourceMetric = 'revenue' | 'orders' | 'clicks';
-export const SOURCE_METRIC_LABEL: Record<SourceMetric, string> = { revenue: 'Doanh thu', orders: 'Số đơn', clicks: 'Lượt bấm link' };
+/** Tên kênh/nguồn của một dòng: kênh của link CTV, hoặc nguồn web tự nhận của khách tự vào. */
+export const sourceChannelLabel = (r: Pick<SourceRow, 'affiliateId' | 'channelCode'> & { source?: string | null }): string =>
+  r.affiliateId ? (r.channelCode ? sourceName(r.channelCode) : 'Link chung (không gắn kênh)') : sourceName(r.source ?? 'direct');
 
-/** Khóa nhóm kênh: mã kênh, "general" (link chung không gắn kênh) hoặc "direct" (khách tự vào web). */
-export const channelKey = (r: Pick<SourceRow, 'affiliateId' | 'channelCode'>): string => (!r.affiliateId ? 'direct' : r.channelCode ?? 'general');
-const channelKeyLabel = (key: string): string => (key === 'direct' ? 'Khách tự vào web' : key === 'general' ? 'Link chung (không gắn kênh)' : channelName(key));
-
-export interface ChannelSlice { key: string; name: string; value: number; orders: number; revenue: number; clicks: number }
+/** Chỉ số vẽ biểu đồ nguồn. Lượt bấm link chỉ có ở khách qua link CTV. */
+export type SourceMetric = 'revenue' | 'orders' | 'visits' | 'clicks';
+export const SOURCE_METRIC_LABEL: Record<SourceMetric, string> = { revenue: 'Doanh thu', orders: 'Số đơn', visits: 'Lượt vào', clicks: 'Lượt bấm link' };
 
 /**
- * Gộp mọi team/CTV theo kênh (mạng xã hội) cho một chỉ số; kênh lớn trước. Thứ tự này cũng dùng để gán màu, nên cùng một kênh
- * có cùng màu ở mọi biểu đồ trên trang. Với lượt bấm thì bỏ nhóm khách tự vào web.
+ * Khóa nhóm theo mạng xã hội / nguồn: kênh của link CTV ("general" nếu link không gắn kênh) hoặc nguồn của khách tự vào.
+ * Cùng một mạng (vd Facebook qua link CTV và Facebook tự vào) gộp chung một nhóm.
+ */
+export const channelKey = (r: Pick<SourceRow, 'affiliateId' | 'channelCode' | 'source'>): string =>
+  r.affiliateId ? r.channelCode ?? 'general' : r.source ?? UNKNOWN;
+
+export interface ChannelSlice { key: string; name: string; value: number; orders: number; revenue: number; visits: number; clicks: number }
+
+/**
+ * Gộp mọi nguồn theo mạng xã hội cho một chỉ số; nhóm lớn trước. Thứ tự này cũng dùng để gán màu, nên cùng một kênh
+ * có cùng màu ở mọi biểu đồ trên trang. Lượt bấm link chỉ tính dòng CTV.
  */
 export function channelSlices(rows: SourceRow[], metric: SourceMetric): ChannelSlice[] {
   const map = new Map<string, ChannelSlice>();
   for (const r of rows) {
+    if (metric === 'clicks' && !r.affiliateId) continue;
     const key = channelKey(r);
-    if (metric === 'clicks' && key === 'direct') continue;
     let s = map.get(key);
-    if (!s) map.set(key, (s = { key, name: channelKeyLabel(key), value: 0, orders: 0, revenue: 0, clicks: 0 }));
-    s.orders += r.orders; s.revenue += r.revenue; s.clicks += r.clicks; s.value += r[metric];
+    if (!s) map.set(key, (s = { key, name: sourceName(key), value: 0, orders: 0, revenue: 0, visits: 0, clicks: 0 }));
+    s.orders += r.orders; s.revenue += r.revenue; s.visits += r.visits; s.clicks += r.clicks; s.value += r[metric];
   }
   return [...map.values()].sort((a, b) => b.value - a.value || b.revenue - a.revenue || a.name.localeCompare(b.name));
 }
@@ -99,7 +128,7 @@ export function teamBars(rows: SourceRow[], metric: SourceMetric, channelOrder: 
     .map(([affiliateId, m]) => ({
       affiliateId,
       total: [...m.values()].reduce((a, b) => a + b, 0),
-      segments: [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => rank(a[0]) - rank(b[0])).map(([key, value]) => ({ key, name: channelKeyLabel(key), value })),
+      segments: [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => rank(a[0]) - rank(b[0])).map(([key, value]) => ({ key, name: sourceName(key), value })),
     }))
     .filter((t) => t.total > 0)
     .sort((a, b) => b.total - a.total || a.affiliateId.localeCompare(b.affiliateId));

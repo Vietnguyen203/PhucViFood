@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { CartProvider } from "../context/CartContext";
 import { WishlistProvider } from "../context/WishlistContext";
 import { useRobotsMeta } from "../lib/seo";
+import { safeStorage } from "../lib/storage";
+import { noteVisit } from "../lib/visit";
 import { CartDrawer } from "./CartDrawer";
 import { MobileTabBar } from "./MobileTabBar";
 import "../shop.css";
@@ -17,6 +19,23 @@ function ScrollToTop() {
     }
     window.scrollTo(0, 0);
   }, [pathname, hash]);
+  return null;
+}
+
+const visitStore = safeStorage();
+
+/**
+ * Ghi lượt vào web: lần mở đầu tiên tự đoán nguồn (Google, Facebook, gõ thẳng...), các lần chuyển trang sau chỉ đánh dấu khách còn
+ * đang xem. Trang link CTV (/r/...) tự ghi sau khi xác nhận mã nên bỏ qua ở đây.
+ */
+function VisitTracker() {
+  const { pathname, search } = useLocation();
+  const first = useRef(true);
+  useEffect(() => {
+    if (pathname.startsWith("/r/")) return;
+    noteVisit(visitStore, { landingPath: `${pathname}${search}`, ...(first.current ? {} : { source: null }) });
+    first.current = false;
+  }, [pathname, search]);
   return null;
 }
 
@@ -39,6 +58,7 @@ export default function RootLayout() {
           Bỏ qua tới nội dung chính
         </a>
         <ScrollToTop />
+        <VisitTracker />
         <Outlet />
         <MobileTabBar />
         <CartDrawer />

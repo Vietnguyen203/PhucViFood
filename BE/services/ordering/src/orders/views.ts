@@ -31,7 +31,7 @@ export function toAdminView(o: OrderFull) {
     subtotalAmount: o.subtotalAmount, voucherCode: o.voucherCode, discountAmount: o.discountAmount, shippingFee: o.shippingFee, totalAmount: o.totalAmount,
     attribution: {
       affiliateId: o.affiliateId, linkId: o.linkId, channelCode: o.channelCode, referralCodeUsed: o.referralCodeUsed,
-      source: AttributionSourceCodec.toNameOrNull(o.attributionSource), isSelfPurchase: o.isSelfPurchase,
+      source: AttributionSourceCodec.toNameOrNull(o.attributionSource), isSelfPurchase: o.isSelfPurchase, trafficSource: o.trafficSource,
     },
     shipping: { name: o.shipName, phone: o.shipPhone, province: o.shipProvince, ward: o.shipWard, addressLine: o.shipAddressLine },
     customerNote: o.customerNote,

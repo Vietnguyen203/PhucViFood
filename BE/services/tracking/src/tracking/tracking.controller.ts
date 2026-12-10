@@ -1,7 +1,7 @@
 import { Controller, Get, Headers, HttpCode, Inject, Post, Query } from '@nestjs/common';
 import { ParamTypes, ValidBody } from '@phucvi/shared-library/api';
 import { CurrentUser, Public, Roles, type AuthUser } from '@phucvi/shared-library/auth';
-import { ClickDto, TrackEventDto } from './dto';
+import { ClickDto, TrackEventDto, VisitDto } from './dto';
 import { TrackingService } from './tracking.service';
 
 /** Web ghi lượt bấm link CTV và tương tác của người xem. Công khai, chỉ để thống kê. */
@@ -13,6 +13,11 @@ export class PublicTrackingController {
   @Post('referrals/click') @HttpCode(200)
   click(@ValidBody(ClickDto) dto: ClickDto, @Headers('user-agent') userAgent?: string) {
     return this.tracking.recordClick(dto, userAgent);
+  }
+
+  @Post('tracking/visits') @HttpCode(200)
+  visit(@ValidBody(VisitDto) dto: VisitDto) {
+    return this.tracking.recordVisit(dto);
   }
 
   @Post('tracking/events') @HttpCode(200)

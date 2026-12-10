@@ -89,10 +89,20 @@ erDiagram
   }
   tracking_events {
     uuid id PK
-    uuid affiliate_id "không FK"
+    uuid affiliate_id "không FK, NULL = khách tự vào"
     uuid visitor_id
     smallint type "TrackingEventTypeCode"
     uuid product_id "không FK"
+    text source "nguồn của khách tự vào"
+  }
+  visits {
+    uuid id PK
+    uuid visitor_id
+    uuid affiliate_id "không FK, NULL = khách tự vào"
+    text channel_code
+    text source "facebook, google, direct..."
+    text landing_path
+    timestamptz created_at
   }
   commissions {
     uuid id PK
@@ -220,6 +230,7 @@ erDiagram
     bigint total_amount
     uuid affiliate_id "snapshot, không FK"
     smallint attribution_source "AttributionSourceCode"
+    text traffic_source "nguồn truy cập lúc đặt"
     bool is_self_purchase
     text ship_name "snapshot giao hàng"
     timestamptz placed_at
@@ -340,7 +351,7 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 5. **Ngưỡng phân loại khách** ở `customer.settings` là giá trị mẫu: VIP khi từ 5 đơn hợp lệ hoặc từ 5.000.000đ; khách quen từ 2 đơn; hoạt động trong 60 ngày; sắp rời trong 120 ngày; quá 120 ngày là đã rời.
 6. **Outbox/Inbox**: `outbox_events` ở mỗi schema có phát sự kiện (có partial index cho bản ghi chưa gửi). `inbox_events` (UNIQUE `message_id` + `consumer`) ở schema có consumer, để xử lý idempotent khi RabbitMQ gửi lặp.
 7. **Một số bảng bổ sung so với đề xuất ban đầu**: cột `returned_at`, `bank_*` của CTV, `ip_hash` của click; `inbox_events`.
-8. **Dữ liệu tương tác** (`referral_clicks`, `tracking_events`) nằm ở `tracking_db` riêng (tách khỏi affiliate vì tăng nhanh). Chưa partition trong demo; sau này cân nhắc partition theo tháng hoặc dọn dữ liệu cũ.
+8. **Dữ liệu tương tác** (`referral_clicks`, `tracking_events`, `visits`) nằm ở `tracking_db` riêng (tách khỏi affiliate vì tăng nhanh). Chưa partition trong demo; sau này cân nhắc partition theo tháng hoặc dọn dữ liệu cũ.
 9. **Tồn kho** trừ khi đặt hàng thông qua một port của catalog; chưa có bảng `stock_movements`.
 
 ## 5. Chạy thử

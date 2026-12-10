@@ -170,7 +170,7 @@ export class OrderPlacementService {
               paymentMethod: PaymentMethodCodec.toCode(method), paymentStatus: PaymentStatusCodec.toCode(paymentStatus),
               subtotalAmount: subtotal, voucherCode, discountAmount: discount, shippingFee, totalAmount: subtotal - discount + shippingFee,
               affiliateId: a.attribution.affiliateId, linkId: a.attribution.linkId, channelCode: a.attribution.channelCode,
-              referralCodeUsed: a.attribution.referralCodeUsed,
+              referralCodeUsed: a.attribution.referralCodeUsed, trafficSource: a.dto.trafficSource ?? null,
               attributionSource: AttributionSourceCodec.toCodeOrNull(a.attribution.attributionSource),
               isSelfPurchase: a.attribution.isSelfPurchase,
               shipName: c.fullName, shipPhone: a.phone, shipProvince: c.province, shipWard: c.ward, shipAddressLine: c.addressLine,

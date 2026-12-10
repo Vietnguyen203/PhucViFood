@@ -271,14 +271,35 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
         expect((await event({ code: a.code, visitorId, type })).body.data).toEqual({ recorded: true });
         expect((await prisma.trackingEvent.findMany({ where: { affiliateId: a.id }, orderBy: { createdAt: 'asc' } }))[i + 1].type).toBe(type === 'PRODUCT_VIEW' ? 1 : 3);
       }
-      expect((await event({ code: 'khongco123', visitorId, type: 'PRODUCT_VIEW' })).body.data).toEqual({ recorded: false });
+      // Mã sai: không tính cho CTV nào, ghi là khách tự vào (nguồn mặc định direct).
+      expect((await event({ code: 'khongco123', visitorId, type: 'PRODUCT_VIEW' })).body.data).toEqual({ recorded: true });
+      expect(await prisma.trackingEvent.findFirst({ where: { visitorId, affiliateId: null } })).toMatchObject({ source: 'direct', channelCode: null });
       expect((await event({ code: a.code, visitorId, type: 'HACK' })).status).toBe(400);
     });
 
-    it('CTV không còn hiệu lực (valid:false): không ghi tương tác', async () => {
+    it('CTV không còn hiệu lực (valid:false): không tính cho CTV, ghi là khách tự vào', async () => {
       const a = track({ valid: false });
-      expect((await event({ code: a.code, visitorId: uuidv7(), type: 'PRODUCT_VIEW' })).body.data).toEqual({ recorded: false });
+      expect((await event({ code: a.code, visitorId: uuidv7(), type: 'PRODUCT_VIEW' })).body.data).toEqual({ recorded: true });
       expect(await prisma.trackingEvent.count({ where: { affiliateId: a.id } })).toBe(0);
+    });
+
+    it('khách không qua link CTV: ghi lượt vào và tương tác kèm nguồn; báo cáo admin tách theo nguồn', async () => {
+      const visitorId = uuidv7();
+      const src = `g${Date.now()}`; // nguồn riêng cho lần chạy này, không lẫn dữ liệu cũ
+      const a = track();
+      const visit = (body: object) => api('POST', '/public/tracking/visits', { body });
+      expect((await visit({ visitorId, source: src, landingPath: '/' })).body.data).toEqual({ recorded: true });
+      expect((await visit({ visitorId: uuidv7(), code: a.code, channel: 'zalo', source: 'zalo', landingPath: '/' })).body.data).toEqual({ recorded: true });
+      expect((await visit({ visitorId, source: 'Không hợp lệ!', landingPath: '/' })).status).toBe(400);
+      expect((await event({ visitorId, type: 'ADD_TO_CART', source: src })).body.data).toEqual({ recorded: true });
+
+      const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+      const r = await api('GET', `/traffic-sources?from=${today}&to=${today}`, { token: token('ADMIN', uuidv7()) });
+      expect(r.status).toBe(200);
+      const rows = r.body.data.rows as Array<Record<string, unknown>>;
+      expect(rows.find((x) => x.affiliateId === null && x.source === src)).toMatchObject({ visits: 1, visitors: 1, addToCart: 1 });
+      expect(rows.find((x) => x.affiliateId === a.id && x.channelCode === 'zalo')).toMatchObject({ visits: 1, source: null });
+      expect((await api('GET', `/traffic-sources?from=${today}&to=${today}`, { token: token('AFFILIATE', a.userId) })).status).toBe(403);
     });
   });
 

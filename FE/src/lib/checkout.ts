@@ -69,10 +69,12 @@ export interface PlaceOrderPayload {
   /** Mã giảm giá khách đã áp; máy chủ kiểm tra lại với giá thật. */
   voucherCode?: string;
   cookie?: OrderCookie;
+  /** Nguồn truy cập của lượt đang xem (facebook, google, direct...), chỉ để thống kê. */
+  trafficSource?: string;
   note?: string;
 }
 
-export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral: StoredReferral | null, voucherCode?: string | null): PlaceOrderPayload {
+export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral: StoredReferral | null, voucherCode?: string | null, trafficSource?: string | null): PlaceOrderPayload {
   const email = form.email.trim();
   const note = form.note.trim();
   const code = form.referralCode.trim().toLowerCase();
@@ -91,6 +93,7 @@ export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral:
     ...(code ? { referralCode: code } : {}),
     ...(voucherCode ? { voucherCode } : {}),
     ...(referral ? { cookie: toOrderCookie(referral) } : {}),
+    ...(trafficSource ? { trafficSource } : {}),
     ...(note ? { note } : {}),
   };
 }

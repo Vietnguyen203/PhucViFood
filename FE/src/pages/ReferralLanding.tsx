@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { safeStorage } from "../lib/storage";
 import { detectChannel, landingTarget } from "../lib/referral";
 import { trackReferralClick } from "../lib/tracking";
+import { noteVisit } from "../lib/visit";
 import "../home.css";
 
 const store = safeStorage();
@@ -29,7 +30,11 @@ export default function ReferralLanding() {
       : Promise.resolve(false);
     // Chỉ chuyển tới trang sản phẩm trong cửa hàng (không chuyển tới địa chỉ tùy ý, tránh bị lợi dụng làm link chuyển hướng).
     const target = landingTarget(new URLSearchParams(search).get("to"));
-    void run.finally(() => navigate(target, { replace: true }));
+    // Ghi lượt vào sau khi đã lưu link CTV (lượt vào được tính cho CTV); nguồn là kênh của link.
+    void run.finally(() => {
+      noteVisit(store, { landingPath: `${pathname}${search}`, source: channel && /^[a-z0-9_-]{1,50}$/.test(channel) ? channel : null });
+      navigate(target, { replace: true });
+    });
   }, [code, pathname, search, navigate]);
 
   return (

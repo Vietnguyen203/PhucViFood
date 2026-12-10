@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { ContactChannelCodec, PaymentMethodCodec } from '@phucvi/shared-library/contracts';
 import { IsVnPhone, trim, trimLower } from '../common/validators';
@@ -73,6 +73,10 @@ export class PlaceOrderDto {
 
   @IsOptional() @ValidateNested() @Type(() => ReferralCookieDto)
   cookie?: ReferralCookieDto;
+
+  /** Nguồn truy cập web tự nhận (facebook, google, direct...): chỉ để thống kê, không ảnh hưởng hoa hồng. */
+  @IsOptional() @Transform(trimLower) @IsString() @Matches(/^[a-z0-9_-]{1,50}$/)
+  trafficSource?: string;
 
   /** Mã giảm giá khách nhập ở thanh toán; server kiểm tra lại với giá thật, mã sai thì đơn không được tạo. */
   @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)) @IsString() @MaxLength(32)

@@ -97,7 +97,7 @@ export default function OrderDetailPage() {
                 : affiliate.loading ? "Đang tải..." : "—"}
             </dd>
             <dt>Mạng xã hội</dt>
-            <dd>{order.attribution.source === "CODE" ? "Không rõ (khách nhập mã lúc đặt)" : sourceChannelLabel({ affiliateId: order.attribution.affiliateId, channelCode: order.attribution.channelCode })}</dd>
+            <dd>{order.attribution.source === "CODE" ? "Không rõ (khách nhập mã lúc đặt)" : sourceChannelLabel({ affiliateId: order.attribution.affiliateId, channelCode: order.attribution.channelCode, source: order.attribution.trafficSource ?? "unknown" })}</dd>
             <dt>Mã giới thiệu</dt><dd>{order.attribution.referralCodeUsed ?? "—"}</dd>
             <dt>Nguồn</dt><dd>{order.attribution.source ?? "Không có"}</dd>
             <dt>Mã kênh</dt><dd>{order.attribution.channelCode ?? "—"}</dd>

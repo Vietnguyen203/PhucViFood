@@ -92,24 +92,24 @@ export class AdminStatsService {
 
   /**
    * Đơn theo nguồn trong khoảng ngày [from, to] (giờ Việt Nam): mỗi dòng là một CTV/team và kênh của link khách bấm
-   * (affiliateId null = khách tự vào, không qua CTV). Chỉ đơn hợp lệ (không CANCELLED, RETURNED), doanh thu cùng định nghĩa
+   * (affiliateId null = khách tự vào, không qua CTV; tách theo `source` = nguồn truy cập web tự nhận, null ở đơn cũ). Chỉ đơn hợp lệ (không CANCELLED, RETURNED), doanh thu cùng định nghĩa
    * với báo cáo. `viaCode`: số đơn khách nhập mã giới thiệu lúc đặt (không qua link nên không biết kênh).
    */
   async sources(fromRaw: unknown, toRaw: unknown) {
     const { from, to, start, end } = parseVnDateRange(fromRaw, toRaw, REPORT_MAX_DAYS);
-    const rows = await this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; orders: bigint; via_code: bigint; revenue: bigint }>>(
-      `SELECT affiliate_id, channel_code, count(*) AS orders,
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; orders: bigint; via_code: bigint; revenue: bigint }>>(
+      `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN traffic_source END AS source, count(*) AS orders,
               count(*) FILTER (WHERE attribution_source = $4) AS via_code,
               COALESCE(sum(total_amount), 0)::bigint AS revenue
          FROM ordering.orders
         WHERE placed_at >= $1 AND placed_at < $2 AND status <> ALL($3::smallint[])
-        GROUP BY affiliate_id, channel_code
+        GROUP BY 1, 2, 3
         ORDER BY revenue DESC`,
       start, end, this.excluded, AttributionSourceCode.CODE,
     );
     return {
       range: { from, to },
-      rows: rows.map((r) => ({ affiliateId: r.affiliate_id, channelCode: r.channel_code, orders: Number(r.orders), viaCode: Number(r.via_code), revenue: toSafeNumber(r.revenue) })),
+      rows: rows.map((r) => ({ affiliateId: r.affiliate_id, channelCode: r.channel_code, source: r.source, orders: Number(r.orders), viaCode: Number(r.via_code), revenue: toSafeNumber(r.revenue) })),
     };
   }
 

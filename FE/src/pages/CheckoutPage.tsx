@@ -16,6 +16,7 @@ import { isPaymentGatewayUrl } from "../lib/payment";
 import { checkVoucher, isVoucherMessage, payableTotal, type VoucherCheck } from "../lib/voucher";
 import { useAsync } from "../lib/useAsync";
 import { loadReferral } from "../lib/referral";
+import { currentSource } from "../lib/visit";
 import { safeStorage } from "../lib/storage";
 import { trackEvent } from "../lib/tracking";
 import { useDocumentTitle } from "../lib/pageTitle";
@@ -124,7 +125,7 @@ function Checkout() {
 
     setSubmitting(true);
     try {
-      const order = await placeOrder(buildOrderPayload(form, cart, referral, voucher?.code), idempotencyKey.current);
+      const order = await placeOrder(buildOrderPayload(form, cart, referral, voucher?.code, currentSource(store)), idempotencyKey.current);
       try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: form.phone.trim() })); } catch { /* không lưu được thì khách tự nhập SĐT */ }
       clear();
       // Đơn VNPay: chuyển khách sang cổng thanh toán ngay (rời trang; thanh toán xong cổng đưa về /checkout/vnpay). Link lạ thì ở lại trang đơn để thanh toán lại.

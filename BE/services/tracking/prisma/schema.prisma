@@ -37,15 +37,33 @@ model ReferralClick {
 
 model TrackingEvent {
   id          String   @id @default(uuid(7)) @db.Uuid
-  affiliateId String   @map("affiliate_id") @db.Uuid
+  affiliateId String?  @map("affiliate_id") @db.Uuid // NULL = khách không qua link CTV
   visitorId   String   @map("visitor_id") @db.Uuid
   channelCode String?  @map("channel_code")
   type        Int      @db.SmallInt // TrackingEventTypeCode
   productId   String?  @map("product_id") @db.Uuid // catalog.products.id (không FK)
+  source      String? // nguồn tự nhận của khách không qua CTV (facebook, google, direct...)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([affiliateId, type, createdAt])
   @@index([visitorId])
+  @@index([createdAt])
   @@map("tracking_events")
+  @@schema("tracking")
+}
+
+/// Lượt vào web của mọi khách (mỗi lần mở web sau 30 phút im lặng hoặc từ nguồn mới là một lượt).
+model Visit {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  visitorId   String   @map("visitor_id") @db.Uuid
+  affiliateId String?  @map("affiliate_id") @db.Uuid // CTV của link khách đã bấm (còn hạn); NULL = khách tự vào
+  channelCode String?  @map("channel_code")
+  source      String // facebook, google, zalo..., "direct" (gõ thẳng / không rõ), "referral" (trang web khác)
+  landingPath String   @map("landing_path")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@map("visits")
   @@schema("tracking")
 }

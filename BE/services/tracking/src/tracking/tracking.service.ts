@@ -5,7 +5,7 @@ import { DownstreamError } from '@phucvi/shared-library/http';
 import { normalizeChannelCode, normalizeReferralCode, uuidv7 } from '@phucvi/shared-library/utils';
 import { AffiliateClient } from '../clients/affiliate.client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ClickDto, TrackEventDto } from './dto';
+import type { ClickDto, TrackEventDto, VisitDto } from './dto';
 
 const DAY_MS = 86_400_000;
 /** Ngày/tháng tính theo giờ Việt Nam để khớp với lịch CTV nhìn thấy. */
@@ -47,32 +47,49 @@ export function mergeTimeline(
   return [...rows.values()].sort((a, b) => a.period.localeCompare(b.period));
 }
 
-/** Một dòng báo cáo nguồn cho admin: hoạt động qua link của một CTV/team trên một kênh (channelCode null = link chung không gắn kênh). */
+/**
+ * Một dòng báo cáo nguồn cho admin: hoạt động qua link của một CTV/team trên một kênh (channelCode null = link chung không gắn kênh),
+ * hoặc của khách tự vào web theo nguồn tự nhận (affiliateId null, `source` = facebook, google, direct...).
+ */
 export interface SourceActivityRow {
-  affiliateId: string; channelCode: string | null;
-  clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number;
+  affiliateId: string | null; channelCode: string | null; source: string | null;
+  visits: number; clicks: number; visitors: number; productViews: number; addToCart: number; checkoutStarts: number;
 }
 
-/** Gộp lượt bấm và tương tác theo (CTV, kênh); dòng nhiều lượt bấm đứng trước. */
+type Key = { affiliateId: string | null; channelCode: string | null; source: string | null };
+
+/**
+ * Gộp lượt vào, lượt bấm và tương tác theo (CTV, kênh) hoặc (khách tự vào, nguồn); dòng nhiều lượt vào rồi lượt bấm đứng trước.
+ * "Người xem" của dòng CTV lấy theo lượt bấm (như thống kê của CTV), của khách tự vào lấy theo lượt vào.
+ */
 export function mergeSourceRows(
-  clicks: Array<{ affiliateId: string; channelCode: string | null; clicks: number; visitors: number }>,
-  events: Array<{ affiliateId: string; channelCode: string | null; type: number; count: number }>,
+  visits: Array<Key & { visits: number; visitors: number }>,
+  clicks: Array<Key & { clicks: number; visitors: number }>,
+  events: Array<Key & { type: number; count: number }>,
 ): SourceActivityRow[] {
   const rows = new Map<string, SourceActivityRow>();
-  const row = (affiliateId: string, channelCode: string | null) => {
-    const key = `${affiliateId}|${channelCode ?? ''}`;
+  const row = (k: Key) => {
+    const affiliateId = k.affiliateId ?? null;
+    const channelCode = affiliateId ? k.channelCode ?? null : null;
+    const source = affiliateId ? null : k.source ?? 'direct';
+    const key = `${affiliateId ?? ''}|${channelCode ?? ''}|${source ?? ''}`;
     let r = rows.get(key);
-    if (!r) rows.set(key, (r = { affiliateId, channelCode, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 }));
+    if (!r) rows.set(key, (r = { affiliateId, channelCode, source, visits: 0, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0 }));
     return r;
   };
-  for (const c of clicks) Object.assign(row(c.affiliateId, c.channelCode), { clicks: c.clicks, visitors: c.visitors });
+  for (const v of visits) {
+    const r = row(v);
+    r.visits += v.visits;
+    if (!r.affiliateId) r.visitors += v.visitors;
+  }
+  for (const c of clicks) { const r = row(c); r.clicks += c.clicks; r.visitors += c.visitors; }
   for (const e of events) {
-    const r = row(e.affiliateId, e.channelCode);
+    const r = row(e);
     if (e.type === TrackingEventTypeCodec.toCode('PRODUCT_VIEW')) r.productViews += e.count;
     else if (e.type === TrackingEventTypeCodec.toCode('ADD_TO_CART')) r.addToCart += e.count;
     else if (e.type === TrackingEventTypeCodec.toCode('CHECKOUT_START')) r.checkoutStarts += e.count;
   }
-  return [...rows.values()].sort((a, b) => b.clicks - a.clicks || b.productViews - a.productViews);
+  return [...rows.values()].sort((a, b) => b.visits - a.visits || b.clicks - a.clicks || b.productViews - a.productViews);
 }
 
 /** Khoảng tối đa của báo cáo nguồn (ngày). */
@@ -133,19 +150,43 @@ export class TrackingService {
   }
 
   /**
-   * Ghi một tương tác (xem sản phẩm, thêm giỏ...). Chỉ để thống kê, không trả tiền, nên KHÔNG làm hỏng trải nghiệm mua hàng:
-   * mã không hợp lệ hoặc affiliate không trả lời thì bỏ qua (`recorded:false`).
+   * CTV của mã khách gửi kèm (link CTV còn hạn trong trình duyệt). Không có mã hoặc mã hết hiệu lực thì null (khách tự vào).
+   * Affiliate không trả lời thì ném DownstreamError để nơi gọi quyết định (không ghi nhầm thành khách tự vào).
    */
-  async recordEvent(dto: TrackEventDto): Promise<{ recorded: boolean }> {
-    const code = normalizeReferralCode(dto.code);
-    if (!code) return { recorded: false };
+  private async affiliateOf(rawCode: string | undefined, channelCode: string | null): Promise<string | null> {
+    const code = normalizeReferralCode(rawCode);
+    if (!code) return null;
+    const ctx = await this.affiliate.referralContext(code, channelCode);
+    return ctx.valid ? ctx.affiliateId : null;
+  }
+
+  /** Ghi một lượt vào web. Chỉ để thống kê: affiliate không trả lời thì bỏ qua (`recorded:false`), không làm hỏng việc xem hàng. */
+  async recordVisit(dto: VisitDto): Promise<{ recorded: boolean }> {
     const channelCode = normalizeChannelCode(dto.channel);
     try {
-      const ctx = await this.affiliate.referralContext(code, channelCode);
-      if (!ctx.valid) return { recorded: false };
+      const affiliateId = await this.affiliateOf(dto.code, channelCode);
+      await this.prisma.visit.create({
+        data: { visitorId: dto.visitorId, affiliateId, channelCode: affiliateId ? channelCode : null, source: dto.source, landingPath: dto.landingPath },
+      });
+      return { recorded: true };
+    } catch (e) {
+      if (!(e instanceof DownstreamError)) throw e;
+      this.logger.warn(`Bỏ qua lượt vào: không xác nhận được mã với affiliate (${e.reason ?? e.status})`);
+      return { recorded: false };
+    }
+  }
+
+  /**
+   * Ghi một tương tác (xem sản phẩm, thêm giỏ...). Chỉ để thống kê, không trả tiền, nên KHÔNG làm hỏng trải nghiệm mua hàng.
+   * Có mã CTV còn hiệu lực thì tính cho CTV (như trước); không có mã thì ghi là khách tự vào kèm nguồn. Affiliate không trả lời thì bỏ qua.
+   */
+  async recordEvent(dto: TrackEventDto): Promise<{ recorded: boolean }> {
+    const channelCode = normalizeChannelCode(dto.channel);
+    try {
+      const affiliateId = await this.affiliateOf(dto.code, channelCode);
       await this.prisma.trackingEvent.create({
         data: {
-          affiliateId: ctx.affiliateId, visitorId: dto.visitorId, channelCode,
+          affiliateId, visitorId: dto.visitorId, channelCode: affiliateId ? channelCode : null, source: affiliateId ? null : dto.source ?? 'direct',
           type: TrackingEventTypeCodec.toCode(dto.type as keyof typeof TrackingEventTypeCode), productId: dto.productId ?? null,
         },
       });
@@ -158,33 +199,42 @@ export class TrackingService {
   }
 
   /**
-   * Báo cáo nguồn cho admin: lượt bấm link, người xem duy nhất, xem sản phẩm, thêm giỏ, bắt đầu đặt hàng theo từng CTV/team và kênh,
+   * Báo cáo nguồn cho admin: lượt vào web, lượt bấm link, người xem duy nhất, xem sản phẩm, thêm giỏ, bắt đầu đặt hàng theo từng CTV/team và kênh,
    * trong khoảng ngày [from, to] (yyyy-mm-dd, giờ Việt Nam, gồm cả hai đầu). Chỉ là hoạt động, không phải hoa hồng.
    */
   async sourcesReport(query: Record<string, unknown>) {
     const { from, to, start, end } = parseVnDateRange(query.from, query.to, SOURCES_MAX_DAYS);
-    const [clicks, events] = await Promise.all([
+    const [visits, clicks, events] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; visits: bigint; visitors: bigint }>>(
+        `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN source END AS source,
+                count(*) AS visits, count(DISTINCT visitor_id) AS visitors
+           FROM tracking.visits WHERE created_at >= $1 AND created_at < $2
+          GROUP BY 1, 2, 3`,
+        start, end,
+      ),
       this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string; channel_code: string | null; clicks: bigint; visitors: bigint }>>(
         `SELECT affiliate_id, channel_code, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
            FROM tracking.referral_clicks WHERE created_at >= $1 AND created_at < $2
           GROUP BY affiliate_id, channel_code`,
         start, end,
       ),
-      this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string; channel_code: string | null; type: number; count: bigint }>>(
-        `SELECT affiliate_id, channel_code, type, count(*) AS count
+      this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; type: number; count: bigint }>>(
+        `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN source END AS source, type, count(*) AS count
            FROM tracking.tracking_events WHERE created_at >= $1 AND created_at < $2
-          GROUP BY affiliate_id, channel_code, type`,
+          GROUP BY 1, 2, 3, 4`,
         start, end,
       ),
     ]);
     return {
       range: { from, to },
       rows: mergeSourceRows(
-        clicks.map((c) => ({ affiliateId: c.affiliate_id, channelCode: c.channel_code, clicks: Number(c.clicks), visitors: Number(c.visitors) })),
-        events.map((e) => ({ affiliateId: e.affiliate_id, channelCode: e.channel_code, type: Number(e.type), count: Number(e.count) })),
+        visits.map((v) => ({ affiliateId: v.affiliate_id, channelCode: v.channel_code, source: v.source, visits: Number(v.visits), visitors: Number(v.visitors) })),
+        clicks.map((c) => ({ affiliateId: c.affiliate_id, channelCode: c.channel_code, source: null, clicks: Number(c.clicks), visitors: Number(c.visitors) })),
+        events.map((e) => ({ affiliateId: e.affiliate_id, channelCode: e.channel_code, source: e.source, type: Number(e.type), count: Number(e.count) })),
       ),
     };
   }
+
 
   /**
    * Thống kê tương tác của CTV đang đăng nhập: lượt bấm, người xem duy nhất, sự kiện theo kênh, diễn biến theo

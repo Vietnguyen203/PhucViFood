@@ -49,6 +49,8 @@ model Order {
   affiliateId       String?              @map("affiliate_id") @db.Uuid // affiliate.affiliates.id (không FK)
   linkId            String?              @map("link_id") @db.Uuid
   channelCode       String?              @map("channel_code")
+  /// Nguồn truy cập lúc đặt (facebook, google, direct...), web tự nhận; NULL ở đơn cũ.
+  trafficSource     String?              @map("traffic_source")
   referralCodeUsed  String?              @map("referral_code_used") // mã khách nhập hoặc mã từ cookie
   attributionSource Int?                 @map("attribution_source") @db.SmallInt // AttributionSourceCode
   isSelfPurchase    Boolean              @default(false) @map("is_self_purchase") // CTV tự mua: không có hoa hồng

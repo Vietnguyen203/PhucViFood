@@ -136,13 +136,21 @@ describe('mergeTimeline', () => {
 });
 
 describe('báo cáo nguồn cho admin', () => {
-  it('gộp lượt bấm và tương tác theo CTV + kênh, dòng nhiều lượt bấm trước', () => {
+  it('gộp lượt vào, lượt bấm, tương tác theo CTV + kênh; khách tự vào tách theo nguồn', () => {
     const rows = mergeSourceRows(
-      [{ affiliateId: 'a', channelCode: 'facebook', clicks: 5, visitors: 4 }, { affiliateId: 'b', channelCode: null, clicks: 9, visitors: 7 }],
-      [{ affiliateId: 'a', channelCode: 'facebook', type: 1, count: 3 }, { affiliateId: 'a', channelCode: 'facebook', type: 2, count: 1 }, { affiliateId: 'a', channelCode: 'tiktok', type: 1, count: 2 }],
+      [
+        { affiliateId: 'a', channelCode: 'facebook', source: null, visits: 6, visitors: 5 },
+        { affiliateId: null, channelCode: null, source: 'google', visits: 20, visitors: 15 },
+        { affiliateId: null, channelCode: null, source: null, visits: 3, visitors: 3 },
+      ],
+      [{ affiliateId: 'a', channelCode: 'facebook', source: null, clicks: 5, visitors: 4 }],
+      [
+        { affiliateId: 'a', channelCode: 'facebook', source: null, type: 1, count: 3 },
+        { affiliateId: null, channelCode: null, source: 'google', type: 2, count: 2 },
+      ],
     );
-    expect(rows.map((r) => [r.affiliateId, r.channelCode])).toEqual([['b', null], ['a', 'facebook'], ['a', 'tiktok']]);
-    expect(rows[1]).toMatchObject({ clicks: 5, visitors: 4, productViews: 3, addToCart: 1, checkoutStarts: 0 });
-    expect(rows[2]).toMatchObject({ clicks: 0, productViews: 2 });
+    expect(rows.map((r) => [r.affiliateId, r.channelCode, r.source])).toEqual([[null, null, 'google'], ['a', 'facebook', null], [null, null, 'direct']]);
+    expect(rows[0]).toMatchObject({ visits: 20, visitors: 15, addToCart: 2, clicks: 0 });
+    expect(rows[1]).toMatchObject({ visits: 6, clicks: 5, visitors: 4, productViews: 3 });
   });
 });

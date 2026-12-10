@@ -171,20 +171,22 @@ describe('theo dõi link CTV', () => {
     expect(bodyOf(0).landingPath).toHaveLength(500);
   });
 
-  it('tương tác: không có link CTV thì không gọi gì; có thì gửi mã, visitorId, loại, sản phẩm, kênh', async () => {
+  it('tương tác: không có link CTV thì ghi là khách tự vào kèm nguồn; có thì gửi mã, visitorId, loại, sản phẩm, kênh', async () => {
     fetchMock.mockImplementation(async () => ok({ recorded: true }));
     const store = new MemoryStore();
+    store.setItem('pv.visit', JSON.stringify({ source: 'google', lastAt: Date.now() }));
     trackEvent(store, 'ADD_TO_CART', 'p1');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(bodyOf(0)).toMatchObject({ source: 'google', type: 'ADD_TO_CART', productId: 'p1' });
+    expect(bodyOf(0)).not.toHaveProperty('code');
 
     fetchMock.mockImplementation(async () => ok(click));
     await trackReferralClick(store, 'linh01', 'tiktok', '/r/linh01');
     fetchMock.mockImplementation(async () => ok({ recorded: true }));
     trackEvent(store, 'ADD_TO_CART', 'p1');
     trackEvent(store, 'CHECKOUT_START');
-    expect(bodyOf(1)).toEqual({ code: 'linh01', visitorId: click.visitorId, type: 'ADD_TO_CART', productId: 'p1', channel: 'tiktok' });
-    expect(bodyOf(2)).not.toHaveProperty('productId');
-    expect(calls()[1].url).toBe('/api/public/tracking/events');
+    expect(bodyOf(2)).toEqual({ code: 'linh01', visitorId: click.visitorId, type: 'ADD_TO_CART', productId: 'p1', channel: 'tiktok' });
+    expect(bodyOf(3)).not.toHaveProperty('productId');
+    expect(calls()[2].url).toBe('/api/public/tracking/events');
   });
 
   it('tương tác lỗi thì không ném lỗi chưa xử lý', async () => {
