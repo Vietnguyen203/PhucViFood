@@ -4,6 +4,8 @@ import { ADJUSTMENT_STATUS_LABEL, COMMISSION_STATUS_LABEL, ORDER_STATUS_LABEL, t
 import type { PartnerOrder } from "../lib/partner";
 import { useAdmin } from "../admin/AdminContext";
 import { WithdrawSection } from "./WithdrawSection";
+import { TeamOrdersPage } from "./TeamOrdersPage";
+import { usePartner } from "./partnerContext";
 import { Badge, ErrorBox, Field, FilterBar, Loading, Modal, Pager, fmtBps, fmtDateTime, useList, useListFilters } from "../admin/ui";
 
 const commissionTone = (s: string) => (s === "PAID" ? "green" : s === "CONFIRMED" ? "blue" : s === "CANCELLED" ? "red" : "amber") as "green" | "blue" | "red" | "amber";
@@ -113,7 +115,13 @@ export function PayoutsPage() {
   );
 }
 
+/** Đơn hàng: CTV thấy tên viết tắt của khách; team kinh doanh thấy đủ thông tin và xử lý được đơn. */
 export function OrdersPage() {
+  const { profile } = usePartner();
+  return profile.isTeam ? <TeamOrdersPage /> : <AffiliateOrdersPage />;
+}
+
+function AffiliateOrdersPage() {
   const fl = useListFilters({ q: "", status: "" });
   const list = useList<PartnerOrder>("/me/orders", { page: fl.page, pageSize: fl.pageSize, sort: "-placedAt", q: fl.applied.q, filters: { status: fl.applied.status } });
   return (

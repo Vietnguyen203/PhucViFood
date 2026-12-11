@@ -19,7 +19,7 @@ export type AttributionSource = (typeof AttributionSource)[keyof typeof Attribut
 export const ReceivedBy = { CUSTOMER: 'CUSTOMER', ADMIN: 'ADMIN' } as const;
 export type ReceivedBy = (typeof ReceivedBy)[keyof typeof ReceivedBy];
 
-export const ActorType = { SYSTEM: 'SYSTEM', CUSTOMER: 'CUSTOMER', ADMIN: 'ADMIN' } as const;
+export const ActorType = { SYSTEM: 'SYSTEM', CUSTOMER: 'CUSTOMER', ADMIN: 'ADMIN', TEAM: 'TEAM' } as const;
 export type ActorType = (typeof ActorType)[keyof typeof ActorType];
 
 export const AffiliateStatus = { PENDING: 'PENDING', ACTIVE: 'ACTIVE', SUSPENDED: 'SUSPENDED', REJECTED: 'REJECTED' } as const;

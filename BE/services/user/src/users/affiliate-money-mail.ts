@@ -16,7 +16,7 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Lần chi không có tiền nào (kỳ team 0₫, không có khoản trừ) thì không gửi thư. */
 export const shouldMailPayout = (p: PayoutPaidPayload): boolean => p.amount > 0 || p.adjustmentAmount > 0;
 
-/** Thư báo đã chuyển hoa hồng (đợt chi của CTV hoặc kỳ của team CTV). */
+/** Thư báo đã chuyển hoa hồng (đợt chi của CTV hoặc kỳ của Team Kinh Doanh). */
 export function buildPayoutPaidMail(to: string, p: PayoutPaidPayload, publicBaseUrl: string): MailMessage {
   const team = p.kind === 'TEAM_PERIOD';
   const link = `${publicBaseUrl}${team ? '/affiliate/account/team-commission' : '/affiliate/account/payouts'}`;

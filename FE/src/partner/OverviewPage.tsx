@@ -35,11 +35,11 @@ export default function OverviewPage() {
   const total = points.reduce((t, p) => ({ count: t.count + p.orders, amount: t.amount + p.revenue }), { count: 0, amount: 0 });
   const s = summary.data;
 
-  // Team CTV: hoa hồng theo kỳ, không có hoa hồng từng đơn.
+  // Team Kinh Doanh: hoa hồng theo kỳ, không có hoa hồng từng đơn.
   if (profile.isTeam) {
     return (
       <>
-        <div className="ad-head"><h1>Xin chào, {profile.fullName}</h1><span className="ad-muted">Mã giới thiệu: <b>{profile.referralCode}</b> · Team CTV, hoa hồng theo kỳ</span></div>
+        <div className="ad-head"><h1>Xin chào, {profile.fullName}</h1><span className="ad-muted">Mã giới thiệu: <b>{profile.referralCode}</b> · Team Kinh Doanh, hoa hồng theo kỳ</span></div>
         <h2>Hoa hồng theo kỳ</h2>
         <TeamPeriodSummary />
         <PeriodPicker state={periodState} spaced />

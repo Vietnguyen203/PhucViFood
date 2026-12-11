@@ -40,7 +40,7 @@ export default function TeamCommissionPage() {
         </p>
       )}
       {ready && teams.length === 0 && (
-        <p className="ad-muted">Chưa có team nào. Đổi vai trò tài khoản sang <b>Team CTV</b> ở trang <Link className="ad-link" to="/admin/accounts">Tài khoản</Link>.</p>
+        <p className="ad-muted">Chưa có team nào. Đổi vai trò tài khoản sang <b>Team Kinh Doanh</b> ở trang <Link className="ad-link" to="/admin/accounts">Tài khoản</Link>.</p>
       )}
       {ready && teams.length > 0 && (
         <div className="ad-table-wrap">

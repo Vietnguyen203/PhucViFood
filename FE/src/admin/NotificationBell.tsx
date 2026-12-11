@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { AdminAffiliate, AdminCommission, AdminOrder, AdminPayout } from "../lib/admin/types";
 import type { PayoutRequest } from "../lib/payoutRequest";
-import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
+import { buildNotices, buildPartnerNotices, buildTeamNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
+import type { TeamOrder } from "../lib/partner";
 import { openNotificationStream } from "../lib/notificationStream";
 import { useAdmin } from "./AdminContext";
 import { AdIcon } from "./icons";
@@ -71,10 +72,16 @@ export function AdminBell() {
   return <NotificationBell load={load} live={auth.freshAccessToken} userId={session?.user.id ?? ""} scope="admin" heading="Việc cần xử lý" emptyText="Không có việc nào đang chờ." />;
 }
 
-/** Chuông của CTV (nằm trong AdminProvider của khu CTV). */
-export function PartnerBell() {
+/** Team kinh doanh: đơn mới qua link của team và đơn đổi trạng thái (team không có hoa hồng từng đơn). */
+export async function loadTeamNotices(adm: Adm): Promise<NoticeData> {
+  const o = await adm<TeamOrder[]>("/me/orders?sort=-updatedAt&pageSize=15");
+  return buildTeamNotices(o.data);
+}
+
+/** Chuông của CTV hoặc team kinh doanh (nằm trong AdminProvider của khu CTV). */
+export function PartnerBell({ team = false }: { team?: boolean }) {
   const { adm, auth, session } = useAdmin();
-  const load = useCallback(() => loadPartnerNotices(adm), [adm]);
+  const load = useCallback(() => (team ? loadTeamNotices(adm) : loadPartnerNotices(adm)), [adm, team]);
   return <NotificationBell load={load} live={auth.freshAccessToken} userId={session?.user.id ?? ""} scope="partner" heading="Thông báo" emptyText="Chưa có thông báo nào." />;
 }
 

@@ -12,7 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OrderNotifier } from './order-notifier.service';
 import type { CareNoteDto, PaymentDto } from './dto';
-import { toAdminView, toAffiliateView, toPublicView, type OrderFull } from './views';
+import { toAdminView, toAffiliateView, toPublicView, toTeamView, type OrderFull } from './views';
 
 export const ORDERS_SERVICE = Symbol('ORDERS_SERVICE');
 
@@ -25,6 +25,9 @@ const ORDER_FILTERS = {
 } as const;
 
 const FULL = { items: true, history: true, careNotes: true } as const;
+
+/** Trạng thái team kinh doanh được chuyển đơn của mình sang. */
+export const TEAM_TRANSITIONS: readonly OrderStatus[] = ['CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED'];
 
 /** Quản trị đơn hàng: danh sách, chi tiết, chuyển trạng thái, thanh toán, ghi chú CSKH. */
 @Injectable()
@@ -112,6 +115,17 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
 
   async adminTransition(id: string, to: OrderStatus, adminId: string, extra: TransitionExtra = {}) {
     return toAdminView(await this.transition(await this.byId(id), to, { type: 'ADMIN', id: adminId }, extra));
+  }
+
+  /**
+   * Team kinh doanh đổi trạng thái đơn của chính team (đơn ghi nhận cho hồ sơ `affiliateId` của team): xác nhận, giao, đã giao, hủy.
+   * Hoàn tất và hoàn trả vẫn do admin (quyết định doanh thu tính hoa hồng kỳ của team). Đơn của người khác: 404 như không tồn tại.
+   */
+  async teamTransition(id: string, to: OrderStatus, actor: { userId: string; affiliateId: string }, extra: TransitionExtra = {}) {
+    if (!TEAM_TRANSITIONS.includes(to)) throw AppException.forbidden('Team không được chuyển đơn sang trạng thái này');
+    const order = await this.byId(id);
+    if (order.affiliateId !== actor.affiliateId) throw AppException.notFound('Đơn hàng không tồn tại');
+    return toTeamView(await this.transition(order, to, { type: 'TEAM', id: actor.userId }, extra));
   }
 
   // ───────── Thanh toán ─────────
@@ -233,6 +247,26 @@ export class AffiliateOrdersService extends PrismaCrudService<OrderFull> {
 
   protected override toResponse(o: OrderFull) {
     return toAffiliateView(o);
+  }
+}
+
+/** Team kinh doanh xem đơn của chính team: đủ thông tin khách (xem toTeamView), tìm được theo mã đơn, tên, SĐT. */
+@Injectable()
+export class TeamOrdersService extends PrismaCrudService<OrderFull> {
+  constructor(@Inject(PrismaService) prisma: PrismaService) {
+    super(prisma.order, {
+      label: 'Đơn hàng',
+      // updatedAt: chuông thông báo của team lấy các đơn vừa đổi.
+      sortableFields: ['placedAt', 'totalAmount', 'status', 'updatedAt'],
+      defaultSort: '-placedAt',
+      filterableFields: { status: { codec: OrderStatusCodec }, placedAt: 'date' },
+      searchableFields: ['code', 'shipName', 'shipPhone'],
+      include: { items: true, history: true },
+    });
+  }
+
+  protected override toResponse(o: OrderFull) {
+    return toTeamView(o);
   }
 }
 

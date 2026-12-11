@@ -17,7 +17,7 @@ const CONSUMER = 'commission-order-events';
  * - ordering.order.placed        -> ESTIMATED (chỉ khi đơn gắn CTV hợp lệ, không phải tự mua)
  * - status_changed COMPLETED     -> CONFIRMED (khách xác nhận nhận hàng, hoặc admin chuyển sau khi CSKH xử lý)
  * - status_changed CANCELLED/RETURNED -> CANCELLED (nếu hoa hồng đã PAID thì giữ PAID và tạo khoản trừ chờ, xem AdjustmentsService)
- * - user.user.role_changed       -> đánh dấu hồ sơ là team CTV (vai trò TEAM) hay không; team không có hoa hồng theo đơn
+ * - user.user.role_changed       -> đánh dấu hồ sơ là Team Kinh Doanh (vai trò TEAM) hay không; team không có hoa hồng theo đơn
  * Xử lý idempotent: sự kiện gửi lặp không tạo trùng hay đổi trạng thái hai lần (inbox + order_id UNIQUE).
  */
 @Injectable()
@@ -56,7 +56,7 @@ export class CommissionEventsService {
       this.logger.warn(`Đơn ${p.code} gắn CTV ${p.affiliateId} không tồn tại; bỏ qua hoa hồng`);
       return;
     }
-    if (affiliate.isTeam) return; // team CTV: hoa hồng tính theo kỳ (team_periods), không theo đơn
+    if (affiliate.isTeam) return; // Team Kinh Doanh: hoa hồng tính theo kỳ (team_periods), không theo đơn
 
     const id = uuidv7();
     // Cơ sở là giá sản phẩm sau khi trừ mã giảm giá (không gồm ship): CTV không hưởng hoa hồng trên phần shop đã giảm cho khách.

@@ -51,7 +51,7 @@ export function TeamPeriodSummary() {
   );
 }
 
-/** Hoa hồng của team CTV theo kỳ: % Phúc Vị đặt từ đầu kỳ × doanh thu đơn đã hoàn tất trong kỳ. */
+/** Hoa hồng của Team Kinh Doanh theo kỳ: % Phúc Vị đặt từ đầu kỳ × doanh thu đơn đã hoàn tất trong kỳ. */
 export default function TeamCommissionPage() {
   const periods = useTeamPeriods();
   const rows = periods.data ?? [];

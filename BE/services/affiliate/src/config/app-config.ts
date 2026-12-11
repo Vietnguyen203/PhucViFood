@@ -16,7 +16,7 @@ export interface AppConfig {
   relayEnabled: boolean;
   /** Thư mục lưu tệp riêng tư (ảnh CCCD của CTV), không phục vụ công khai. Trong Docker là một volume. */
   privateDir: string;
-  /** Service ordering (API nội bộ): doanh thu kỳ của team CTV. */
+  /** Service ordering (API nội bộ): doanh thu kỳ của Team Kinh Doanh. */
   orderingUrl: string;
   downstreamTimeoutMs: number;
   downstreamResilience: ResilienceConfig;

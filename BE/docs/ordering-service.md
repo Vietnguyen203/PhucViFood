@@ -47,13 +47,15 @@ Tra cứu và thao tác của khách yêu cầu khớp mã đơn và SĐT; sai m
 | GET | `/orders/cskh-queue` | Hàng chờ CSKH: đơn DELIVERED chưa COMPLETED, giao lâu nhất lên đầu, kèm số ngày chờ và ghi chú liên hệ gần nhất |
 | POST | `/orders/:id/care-notes` | Ghi chú liên hệ khách `{note, contactChannel?: CALL \| ZALO \| SMS}` |
 
-**CTV (vai trò AFFILIATE)**
+**CTV (AFFILIATE), Team Kinh Doanh (TEAM), khách (CUSTOMER)**
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/my-orders`, `/my-orders/:code` | CUSTOMER. Lịch sử đơn của chính mình (đơn đặt khi đã đăng nhập): danh sách phân trang (`status`, `placedAt`, mới nhất trước), chi tiết theo mã đơn kèm lịch sử trạng thái và hướng dẫn chuyển khoản. Đơn của người khác trả 404 |
 | GET | `/my-orders/stream` | CUSTOMER. Luồng SSE cho chuông thông báo của khách (token trong header `Authorization`): gửi `event: ready` khi mở, `event: changed` khi đơn **của chính khách** đổi trạng thái hoặc thanh toán (không kèm dữ liệu, trình duyệt tự tải lại `/my-orders`), dòng `: ping` mỗi 15 giây. Tối đa 300 luồng (quá thì 503, chuông quay về hỏi định kỳ). Báo trong bộ nhớ của tiến trình ordering (`ChangeHub` theo id tài khoản), gọi sau khi đã lưu |
-| GET | `/me/orders`, `/me/orders/:id` | Đơn do mình giới thiệu. Khách chỉ hiện **tên viết tắt** (vd `N.V.A`), không có SĐT hay địa chỉ |
+| GET | `/me/orders`, `/me/orders/:id` | AFFILIATE, TEAM. Đơn do mình giới thiệu. CTV: Khách chỉ hiện **tên viết tắt** (vd `N.V.A`), không có SĐT hay địa chỉ ; **Team Kinh Doanh** (TEAM, người của công ty): đủ người nhận, SĐT, địa chỉ, ghi chú của khách, thanh toán, lịch sử trạng thái; tìm theo mã đơn, tên, SĐT; `sort=-updatedAt` cho chuông thông báo |
+| POST | `/me/orders/:id/confirm`, `/ship`, `/deliver`, `/cancel` (`{reason}`) | TEAM. Đổi trạng thái đơn **của chính team** (đơn của người khác: 404). Hoàn tất và hoàn trả vẫn do admin (quyết định doanh thu tính hoa hồng kỳ). Lịch sử ghi người thao tác `TEAM` (mã 4), khách nhận thư báo như khi admin đổi |
+| GET | `/me/customers`, `/me/customers/summary` | AFFILIATE, TEAM. Khách của mình. CTV: tên viết tắt, tỉnh/thành; Team Kinh Doanh: thêm họ tên đầy đủ, SĐT, địa chỉ theo đơn gần nhất |
 
 ## 2. Quy trình đặt hàng
 

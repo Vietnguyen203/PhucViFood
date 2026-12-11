@@ -5,7 +5,7 @@ import type { AffiliateStatus, UserRole } from '@phucvi/shared-library/contracts
  * Việc cần làm với tài khoản khi hồ sơ CTV đổi trạng thái (thuần hàm để dễ kiểm thử):
  * - Được duyệt lần đầu (PENDING -> ACTIVE): tài khoản khách thành tài khoản CTV, đăng xuất các phiên cũ (token còn ghi vai trò khách), gửi thư báo.
  * - Bị từ chối (PENDING -> REJECTED): giữ tài khoản khách, gửi thư báo.
- * - Tài khoản đã được admin đổi sang TEAM (team CTV) thì giữ nguyên TEAM khi được duyệt, vẫn gửi thư báo.
+ * - Tài khoản đã được admin đổi sang TEAM (Team Kinh Doanh) thì giữ nguyên TEAM khi được duyệt, vẫn gửi thư báo.
  * - Còn lại (tạm khóa, mở lại...): không đổi gì. Không bao giờ hạ hay đổi vai trò ADMIN.
  */
 export interface AffiliateStatusAction { promote: boolean; mail: 'APPROVED' | 'REJECTED' | null }

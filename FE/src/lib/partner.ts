@@ -1,6 +1,6 @@
 // Kiểu dữ liệu của khu vực cộng tác viên (API /me/*). Tiền là số nguyên VND.
 import type { DailyPoint } from './admin/dashboard';
-import type { AdminAffiliate } from './admin/types';
+import { ORDER_TRANSITIONS, type AdminAffiliate, type OrderStatus } from './admin/types';
 
 export type PartnerProfile = AdminAffiliate;
 export interface PartnerLink { id: string; channelCode: string; label: string; isActive: boolean; path: string; createdAt: string }
@@ -27,6 +27,24 @@ export interface PartnerOrder {
   id: string; code: string; status: string; customer: string; channelCode: string | null; isSelfPurchase: boolean;
   subtotalAmount: number; shippingFee: number; totalAmount: number; placedAt: string; deliveredAt: string | null; completedAt: string | null;
   items?: Array<{ name: string; quantity: number; lineTotal: number }>;
+}
+
+/** Đơn team kinh doanh xem (người của công ty): đủ người nhận, SĐT, địa chỉ, thanh toán và lịch sử trạng thái. */
+export interface TeamOrder extends PartnerOrder {
+  paymentMethod: string; paymentStatus: string; voucherCode: string | null; discountAmount: number;
+  shipping: { name: string; phone: string; province: string; ward: string; addressLine: string };
+  customerNote: string | null; cancelledAt: string | null; returnedAt: string | null; cancelReason: string | null; updatedAt: string;
+  items?: Array<{ name: string; variantName?: string | null; unitPrice?: number; quantity: number; lineTotal: number }>;
+  history?: Array<{ fromStatus: string | null; toStatus: string; actorType: string; actorId: string | null; note: string | null; at: string }>;
+}
+
+/** Ai đổi trạng thái đơn (lịch sử đơn). */
+export const ACTOR_LABEL: Record<string, string> = { SYSTEM: 'Hệ thống', CUSTOMER: 'Khách', ADMIN: 'Phúc Vị', TEAM: 'Team' };
+
+/** Team được xác nhận, giao, đã giao, hủy đơn của team; hoàn tất và hoàn trả do Phúc Vị (khớp TEAM_TRANSITIONS ở backend). */
+const TEAM_ACTIONS = new Set(['confirm', 'ship', 'deliver', 'cancel']);
+export function teamOrderActions(status: OrderStatus) {
+  return (ORDER_TRANSITIONS[status] ?? []).filter((t) => TEAM_ACTIONS.has(t.action));
 }
 
 export const EVENT_LABEL: Record<string, string> = { PRODUCT_VIEW: 'Xem sản phẩm', ADD_TO_CART: 'Thêm vào giỏ', CHECKOUT_START: 'Bắt đầu thanh toán' };

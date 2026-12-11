@@ -99,7 +99,7 @@ function PayModal({ p, onClose, onDone }: { p: TeamPeriod; onClose: () => void; 
   );
 }
 
-/** Hoa hồng theo kỳ của một team CTV: đặt % từ đầu kỳ, chốt khi hết kỳ, đánh dấu đã chi. */
+/** Hoa hồng theo kỳ của một Team Kinh Doanh: đặt % từ đầu kỳ, chốt khi hết kỳ, đánh dấu đã chi. */
 export function TeamPeriodsModal({ team, onClose }: { team: AdminAffiliate; onClose: () => void }) {
   const { adm, notify } = useAdmin();
   const list = useAsync(async (signal) => (await adm<TeamPeriod[]>(`/team-periods?affiliateId=${team.id}`, { signal })).data, [team.id]);

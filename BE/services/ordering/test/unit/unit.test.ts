@@ -1,11 +1,12 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { generateOrderCode, IDEMPOTENCY_KEY_REGEX, ORDER_CODE_REGEX, orderIdFromKey } from '../../src/common/validators';
 import { startOfVnDay, vnDateKey } from '../../src/stats/admin-stats.service';
 import { loadConfig } from '../../src/config/app-config';
 import { PlaceOrderDto } from '../../src/orders/dto';
-import { toAffiliateView, toPublicView, transferInstructions, type OrderFull } from '../../src/orders/views';
+import { toAffiliateView, toPublicView, toTeamView, transferInstructions, type OrderFull } from '../../src/orders/views';
+import { OrdersService, TEAM_TRANSITIONS } from '../../src/orders/orders.service';
 import { isUuid } from '@phucvi/shared-library/utils';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 
@@ -123,6 +124,45 @@ describe('view dữ liệu theo người xem', () => {
     expect(transferInstructions(order({ paymentStatus: 3 }), bank)).toBeUndefined(); // đã PAID
     expect(transferInstructions(order({ paymentMethod: 1, paymentStatus: 1 }), bank)).toBeUndefined(); // COD
     expect(transferInstructions(order(), null)).toBeUndefined(); // chưa cấu hình tài khoản
+  });
+});
+
+describe('team kinh doanh xem và xử lý đơn của team', () => {
+  it('thấy đủ người nhận, SĐT, địa chỉ, ghi chú khách và lịch sử; không có ghi chú CSKH hay mã khách', () => {
+    const v = toTeamView(order({
+      customerNote: 'giao giờ hành chính',
+      history: [{ id: 'h1', orderId: 'o1', fromStatus: null, toStatus: 1, actorType: 2, actorId: null, note: null, createdAt: new Date() }],
+      careNotes: [{ id: 'n1', orderId: 'o1', note: 'nội bộ', contactChannel: 1, contactedAt: new Date(), createdBy: 'ad', createdAt: new Date() }] as OrderFull['careNotes'],
+    }));
+    expect(v.customer).toBe('Nguyễn Văn An');
+    expect(v.shipping).toEqual({ name: 'Nguyễn Văn An', phone: '+84912345678', province: 'Hà Nội', ward: 'Cầu Giấy', addressLine: '12 Trần Thái Tông' });
+    expect(v.customerNote).toBe('giao giờ hành chính');
+    expect(v.history?.[0]).toMatchObject({ toStatus: 'PLACED', actorType: 'CUSTOMER' });
+    expect(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x))).not.toMatch(/nội bộ|careNotes|customerId/);
+  });
+
+  const service = (found: OrderFull) => {
+    const prisma = { order: { findUnique: vi.fn(async () => found) } };
+    const s = new OrdersService(prisma as never, {} as never, {} as never, {} as never);
+    const transition = vi.spyOn(s, 'transition').mockImplementation(async (o) => ({ ...(o as OrderFull), status: 2 }));
+    return { s, transition };
+  };
+  const id = '01930000-0000-7000-8000-000000000001';
+
+  it('chỉ xác nhận, giao, đã giao, hủy; ghi người thao tác là TEAM', async () => {
+    expect(TEAM_TRANSITIONS).toEqual(['CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED']);
+    const { s, transition } = service(order({ id }));
+    const v = await s.teamTransition(id, 'CONFIRMED', { userId: 'u-team', affiliateId: 'a1' });
+    expect(v.status).toBe('CONFIRMED');
+    expect(transition).toHaveBeenCalledWith(expect.objectContaining({ id }), 'CONFIRMED', { type: 'TEAM', id: 'u-team' }, {});
+  });
+
+  it('không được hoàn tất, hoàn trả; đơn của CTV/team khác thì như không tồn tại', async () => {
+    const { s, transition } = service(order({ id, affiliateId: 'a-khac' }));
+    await expect(s.teamTransition(id, 'COMPLETED', { userId: 'u', affiliateId: 'a1' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(s.teamTransition(id, 'RETURNED', { userId: 'u', affiliateId: 'a1' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(s.teamTransition(id, 'CONFIRMED', { userId: 'u', affiliateId: 'a1' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(transition).not.toHaveBeenCalled();
   });
 });
 

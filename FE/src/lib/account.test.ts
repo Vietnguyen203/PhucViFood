@@ -52,7 +52,7 @@ describe('đăng nhập chung', () => {
     expect(signedInTo(store)).toBe('/admin/orders');
   });
 
-  it('Team CTV (TEAM) dùng chung khu CTV', async () => {
+  it('Team Kinh Doanh (TEAM) dùng chung khu CTV', async () => {
     const store = new MemoryStore();
     const to = await signIn(apiWith(() => ok(tokens('TEAM'))), store, '/auth/login', 'a@b.vn', 'x');
     expect(to).toBe('/affiliate/account');

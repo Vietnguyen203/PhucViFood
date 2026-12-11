@@ -27,7 +27,7 @@ export function AffiliateDetailModal({ a, onClose, children }: { a: AdminAffilia
   return (
     <Modal title={a.fullName} onClose={onClose}>
       <p className="ad-aff-badges">
-        <Badge tone="blue">{a.isTeam ? "Team CTV" : "Cộng tác viên"}</Badge>{" "}
+        <Badge tone="blue">{a.isTeam ? "Team Kinh Doanh" : "Cộng tác viên"}</Badge>{" "}
         <Badge tone={a.status === "ACTIVE" ? "green" : a.status === "PENDING" ? "amber" : "red"}>{AFFILIATE_STATUS_LABEL[a.status] ?? a.status}</Badge>
       </p>
       {children}

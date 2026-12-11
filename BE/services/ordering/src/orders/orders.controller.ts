@@ -15,7 +15,7 @@ import { OrderPlacementService } from './order-placement.service';
 import { CustomerOrderHub, MAX_CUSTOMER_STREAMS } from './customer-order-hub';
 import { buildOrderConfirmation } from './order-email';
 import { customerUserIdFrom } from './optional-auth';
-import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
+import { AffiliateOrdersService, MyOrdersService, OrdersService, TeamOrdersService } from './orders.service';
 import { toPublicView } from './views';
 
 /** API công khai cho khách (không cần tài khoản). */
@@ -200,14 +200,27 @@ export class AdminOrdersController {
   }
 }
 
-/** CTV xem đơn do mình giới thiệu (khách chỉ hiện tên viết tắt). */
+/**
+ * Đơn do mình giới thiệu. CTV: khách chỉ hiện tên viết tắt. Team kinh doanh (người của công ty): đủ người nhận, SĐT, địa chỉ
+ * và được đổi trạng thái đơn của team (xác nhận, giao, đã giao, hủy).
+ */
 @Roles('AFFILIATE', 'TEAM')
 @Controller('me/orders')
 export class AffiliateOrdersController {
   constructor(
     @Inject(AffiliateOrdersService) private readonly orders: AffiliateOrdersService,
+    @Inject(TeamOrdersService) private readonly teamOrders: TeamOrdersService,
+    @Inject(OrdersService) private readonly admin: OrdersService,
     @Inject(AffiliateClient) private readonly affiliates: AffiliateClient,
   ) {}
+
+  private view(user: AuthUser) {
+    return user.role === 'TEAM' ? this.teamOrders : this.orders;
+  }
+
+  private async teamActor(user: AuthUser) {
+    return { userId: user.id, affiliateId: await this.affiliateIdOf(user) };
+  }
 
   private async affiliateIdOf(user: AuthUser): Promise<string> {
     let found;
@@ -222,16 +235,39 @@ export class AffiliateOrdersController {
 
   @Get() @ParamTypes(Object, Object)
   async list(@CurrentUser() user: AuthUser, @Query() query: Record<string, unknown>) {
-    return this.orders.list(query, { affiliateId: await this.affiliateIdOf(user) });
+    return this.view(user).list(query, { affiliateId: await this.affiliateIdOf(user) });
   }
 
   @Get(':id') @ParamTypes(Object, String)
   async get(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.orders.findOne(id, { affiliateId: await this.affiliateIdOf(user) });
+    return this.view(user).findOne(id, { affiliateId: await this.affiliateIdOf(user) });
+  }
+
+  @Post(':id/confirm') @Roles('TEAM') @HttpCode(200) @ParamTypes(Object, String)
+  async confirm(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.admin.teamTransition(id, 'CONFIRMED', await this.teamActor(user));
+  }
+
+  @Post(':id/ship') @Roles('TEAM') @HttpCode(200) @ParamTypes(Object, String)
+  async ship(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.admin.teamTransition(id, 'SHIPPING', await this.teamActor(user));
+  }
+
+  @Post(':id/deliver') @Roles('TEAM') @HttpCode(200) @ParamTypes(Object, String)
+  async deliver(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.admin.teamTransition(id, 'DELIVERED', await this.teamActor(user));
+  }
+
+  @Post(':id/cancel') @Roles('TEAM') @HttpCode(200) @ParamTypes(Object, String, Object)
+  async cancel(@CurrentUser() user: AuthUser, @Param('id') id: string, @ValidBody(AdminReasonDto) dto: AdminReasonDto) {
+    return this.admin.teamTransition(id, 'CANCELLED', await this.teamActor(user), { reason: dto.reason });
   }
 }
 
-/** Khách hàng do CTV giới thiệu: danh sách và số liệu cho biểu đồ. Chỉ tên viết tắt và tỉnh/thành, không SĐT hay địa chỉ. */
+/**
+ * Khách hàng do CTV giới thiệu: danh sách và số liệu cho biểu đồ. CTV: chỉ tên viết tắt và tỉnh/thành.
+ * Team kinh doanh: đủ họ tên, SĐT, địa chỉ (theo đơn gần nhất) để chăm sóc khách.
+ */
 @Roles('AFFILIATE', 'TEAM')
 @Controller('me/customers')
 export class AffiliateCustomersController {
@@ -254,11 +290,11 @@ export class AffiliateCustomersController {
   /** Số liệu cho biểu đồ: tổng khách, khách quay lại, khách mới theo ngày (30 ngày) hoặc tháng (12 tháng), theo tỉnh, khách nhiều đơn nhất. */
   @Get('summary') @ParamTypes(Object, Object)
   async summary(@CurrentUser() user: AuthUser, @Query('interval') interval?: string) {
-    return this.customers.summary(await this.affiliateIdOf(user), interval);
+    return this.customers.summary(await this.affiliateIdOf(user), interval, new Date(), user.role === 'TEAM');
   }
 
   @Get() @ParamTypes(Object, Object)
   async list(@CurrentUser() user: AuthUser, @Query() query: Record<string, unknown>) {
-    return this.customers.list(await this.affiliateIdOf(user), query);
+    return this.customers.list(await this.affiliateIdOf(user), query, user.role === 'TEAM');
   }
 }

@@ -5,7 +5,7 @@ import { AffiliatesService } from '../affiliates/affiliates.service';
 import { CreateTeamPeriodDto, PayTeamPeriodDto, UpdateTeamPeriodDto } from './dto';
 import { TeamPeriodsService } from './team-periods.service';
 
-/** Team CTV xem hoa hồng theo kỳ của mình (kỳ chưa chốt không có số tiền). */
+/** Team Kinh Doanh xem hoa hồng theo kỳ của mình (kỳ chưa chốt không có số tiền). */
 @Roles('AFFILIATE', 'TEAM')
 @Controller('me/team-periods')
 export class TeamPeriodsMeController {

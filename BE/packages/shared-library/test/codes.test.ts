@@ -26,7 +26,7 @@ const FROZEN: Array<[string, EnumCodec<string>, Record<string, number>]> = [
   ['VoucherDiscountType', VoucherDiscountTypeCodec, { PERCENT: 1, FIXED: 2 }],
   ['AttributionSource', AttributionSourceCodec, { LINK: 1, CODE: 2 }],
   ['ReceivedBy', ReceivedByCodec, { CUSTOMER: 1, ADMIN: 2 }],
-  ['ActorType', ActorTypeCodec, { SYSTEM: 1, CUSTOMER: 2, ADMIN: 3 }],
+  ['ActorType', ActorTypeCodec, { SYSTEM: 1, CUSTOMER: 2, ADMIN: 3, TEAM: 4 }],
   ['ContactChannel', ContactChannelCodec, { CALL: 1, ZALO: 2, SMS: 3 }],
   ['StockMovementReason', StockMovementReasonCodec, { ORDER_PLACED: 1, ORDER_CANCELLED: 2, ADMIN_ADJUSTMENT: 3 }],
   ['BannerSlot', BannerSlotCodec, { MAIN: 1, SIDE: 2 }],

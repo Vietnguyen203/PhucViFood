@@ -80,7 +80,7 @@ export class TeamRevenueRequestDto {
   periods!: TeamRevenueItemDto[];
 }
 
-/** API nội bộ cho service affiliate (cần header x-internal-key): doanh thu kỳ của team CTV. */
+/** API nội bộ cho service affiliate (cần header x-internal-key): doanh thu kỳ của Team Kinh Doanh. */
 @Public()
 @UseGuards(InternalKeyGuard)
 @Controller('internal/affiliates')

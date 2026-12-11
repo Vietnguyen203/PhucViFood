@@ -37,7 +37,8 @@ export enum VoucherDiscountTypeCode { PERCENT = 1, FIXED = 2 }
 export enum AttributionSourceCode { LINK = 1, CODE = 2 }
 /** Ai xác nhận đã nhận hàng (orders.received_by). */
 export enum ReceivedByCode { CUSTOMER = 1, ADMIN = 2 }
-export enum ActorTypeCode { SYSTEM = 1, CUSTOMER = 2, ADMIN = 3 }
+/** Ai đổi trạng thái đơn (order_status_history.actor_type). TEAM: team kinh doanh đổi trạng thái đơn của chính team. */
+export enum ActorTypeCode { SYSTEM = 1, CUSTOMER = 2, ADMIN = 3, TEAM = 4 }
 export enum ContactChannelCode { CALL = 1, ZALO = 2, SMS = 3 }
 
 /** Lý do thay đổi tồn kho (catalog.stock_movements.reason). */

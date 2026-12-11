@@ -7,7 +7,7 @@ export interface TeamRevenue { orders: number; revenue: number }
 
 const CHUNK = 100; // giới hạn một lần gọi của ordering
 
-/** Gọi ordering (API nội bộ) để tính doanh thu kỳ của team CTV. */
+/** Gọi ordering (API nội bộ) để tính doanh thu kỳ của Team Kinh Doanh. */
 @Injectable()
 export class OrderingClient {
   private readonly target: DownstreamTarget;

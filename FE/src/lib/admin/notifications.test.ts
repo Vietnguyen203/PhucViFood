@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotices, buildPartnerNotices, buildCustomerNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
+import { buildNotices, buildPartnerNotices, buildCustomerNotices, buildTeamNotices, countUnread, titleWithCount, type NoticeSources } from './notifications';
 
 const src: NoticeSources = {
   orders: { total: 7, items: [{ id: 'o1', code: 'PV-261203-AB12', totalAmount: 500000, placedAt: '2026-12-03T08:00:00Z', shipping: { name: 'Lan' } }] },
@@ -63,5 +63,29 @@ describe('thông báo khách', () => {
     expect(r.items.map((i) => i.key)).toEqual(['SHIPPING:PV-1', 'CONFIRMED:PV-1', 'paid:PV-1', 'DELIVERED:PV-2']);
     expect(r.items[2].detail).toContain('270.000');
     expect(r.items[0].href).toBe('/account?order=PV-1');
+  });
+});
+
+describe('thông báo của Team Kinh Doanh', () => {
+  const order = {
+    id: 'o1', code: 'PV-261211-AB12', customer: 'Nguyễn Văn An', totalAmount: 250_000,
+    history: [
+      { fromStatus: null, toStatus: 'PLACED', actorType: 'CUSTOMER', at: '2026-12-11T08:00:00Z' },
+      { fromStatus: 'PLACED', toStatus: 'CONFIRMED', actorType: 'TEAM', at: '2026-12-11T08:05:00Z' },
+      { fromStatus: 'CONFIRMED', toStatus: 'CONFIRMED', actorType: 'ADMIN', at: '2026-12-11T08:06:00Z' },
+      { fromStatus: 'CONFIRMED', toStatus: 'SHIPPING', actorType: 'ADMIN', at: '2026-12-11T09:00:00Z' },
+    ],
+  };
+  it('báo đơn mới cần xác nhận và đơn được Phúc Vị đổi trạng thái, mới nhất trước; bỏ thao tác của chính team và dòng thanh toán', () => {
+    const { items } = buildTeamNotices([order]);
+    expect(items.map((n) => [n.title, n.detail])).toEqual([
+      ['Đơn PV-261211-AB12 đang giao', 'Phúc Vị · Nguyễn Văn An'],
+      ['Đơn mới PV-261211-AB12 cần xác nhận', 'Nguyễn Văn An · 250.000₫'],
+    ]);
+    expect(items[0].href).toBe('/affiliate/account/orders?open=o1');
+  });
+  it('đơn hủy dùng kiểu thông báo hủy', () => {
+    const { items } = buildTeamNotices([{ ...order, history: [{ fromStatus: 'PLACED', toStatus: 'CANCELLED', actorType: 'SYSTEM', at: '2026-12-11T10:00:00Z' }] }]);
+    expect(items[0]).toMatchObject({ kind: 'cancelled', title: 'Đơn PV-261211-AB12 đã hủy', detail: 'Hệ thống · Nguyễn Văn An' });
   });
 });

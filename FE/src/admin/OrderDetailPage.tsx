@@ -127,7 +127,7 @@ export default function OrderDetailPage() {
           <h2>Lịch sử trạng thái</h2>
           <ul className="ad-timeline">
             {(order.history ?? []).map((h, i) => (
-              <li key={i}><span><b>{ORDER_STATUS_LABEL[h.toStatus]}</b> · {h.actorType === "ADMIN" ? "Admin" : h.actorType === "CUSTOMER" ? "Khách" : "Hệ thống"}{h.note ? ` · ${h.note}` : ""}</span><span className="ad-muted">{fmtDateTime(h.at)}</span></li>
+              <li key={i}><span><b>{ORDER_STATUS_LABEL[h.toStatus]}</b> · {h.actorType === "ADMIN" ? "Admin" : h.actorType === "CUSTOMER" ? "Khách" : h.actorType === "TEAM" ? "Team Kinh Doanh" : "Hệ thống"}{h.note ? ` · ${h.note}` : ""}</span><span className="ad-muted">{fmtDateTime(h.at)}</span></li>
             ))}
           </ul>
         </section>

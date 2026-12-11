@@ -1,7 +1,8 @@
 import { topWithOther } from './charts';
 
 /** Một khách của CTV: chỉ tên viết tắt và tỉnh/thành (không SĐT, địa chỉ), số đơn hợp lệ qua link của CTV. */
-export interface PartnerCustomer { name: string; province: string; orders: number; firstOrderAt: string; lastOrderAt: string }
+/** Khách của CTV. CTV: tên viết tắt và tỉnh/thành. Team kinh doanh: thêm họ tên đầy đủ, SĐT, địa chỉ theo đơn gần nhất. */
+export interface PartnerCustomer { name: string; province: string; orders: number; firstOrderAt: string; lastOrderAt: string; phone?: string; ward?: string; addressLine?: string }
 
 export type CustomerInterval = 'day' | 'month';
 

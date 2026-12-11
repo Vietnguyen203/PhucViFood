@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, fillTimeline, periodLabel, rangeToQuery, referralUrl } from './partner';
+import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, fillTimeline, periodLabel, rangeToQuery, referralUrl, teamOrderActions } from './partner';
 
 // 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -94,5 +94,15 @@ describe('link giới thiệu theo sản phẩm', () => {
     expect(url.href).toBe('https://phucvi.vn/r/viet8430?to=/products/mien-thao-duoc-500g');
     expect(url.pathname).toBe('/r/viet8430');
     expect(landingTarget(url.searchParams.get('to'))).toBe('/products/mien-thao-duoc-500g');
+  });
+});
+
+describe('nút đổi trạng thái của Team Kinh Doanh', () => {
+  it('xác nhận, giao, đã giao, hủy; không có hoàn tất, hoàn trả', () => {
+    expect(teamOrderActions('PLACED').map((t) => t.action)).toEqual(['confirm', 'cancel']);
+    expect(teamOrderActions('CONFIRMED').map((t) => t.action)).toEqual(['ship', 'cancel']);
+    expect(teamOrderActions('SHIPPING').map((t) => t.action)).toEqual(['deliver', 'cancel']);
+    expect(teamOrderActions('DELIVERED')).toEqual([]);
+    expect(teamOrderActions('COMPLETED')).toEqual([]);
   });
 });

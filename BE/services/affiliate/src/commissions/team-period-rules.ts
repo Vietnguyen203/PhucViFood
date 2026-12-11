@@ -1,4 +1,4 @@
-// Quy tắc kỳ hoa hồng của team CTV (thuần hàm để dễ kiểm thử).
+// Quy tắc kỳ hoa hồng của Team Kinh Doanh (thuần hàm để dễ kiểm thử).
 import type { TeamPeriodType } from '@phucvi/shared-library/contracts';
 
 const MONTHS: Record<TeamPeriodType, number> = { MONTH: 1, QUARTER: 3, YEAR: 12 };

@@ -10,13 +10,13 @@ export const EVENT_DEAD_LETTER_EXCHANGE = 'phucvi.events.dlx';
 /** Tên sự kiện: <miền>.<thực thể>.<hành động>. Đổi tên là thay đổi phá vỡ tương thích. */
 export const EventTypes = {
   USER_CREATED: 'user.user.created',
-  /** Admin đổi vai trò tài khoản (affiliate dùng để biết hồ sơ nào là team CTV). */
+  /** Admin đổi vai trò tài khoản (affiliate dùng để biết hồ sơ nào là Team Kinh Doanh). */
   USER_ROLE_CHANGED: 'user.user.role_changed',
   ORDER_PLACED: 'ordering.order.placed',
   ORDER_STATUS_CHANGED: 'ordering.order.status_changed',
   AFFILIATE_STATUS_CHANGED: 'affiliate.affiliate.status_changed',
   COMMISSION_STATUS_CHANGED: 'commission.commission.status_changed',
-  /** Đã chuyển tiền hoa hồng cho CTV (đợt chi trả) hoặc team CTV (kỳ team). User service gửi thư báo. */
+  /** Đã chuyển tiền hoa hồng cho CTV (đợt chi trả) hoặc Team Kinh Doanh (kỳ team). User service gửi thư báo. */
   PAYOUT_PAID: 'commission.payout.paid',
   /** Phát sinh khoản trừ (đơn hủy / hoàn sau khi hoa hồng đã chi). User service gửi thư báo. */
   ADJUSTMENT_CREATED: 'commission.adjustment.created',
@@ -89,7 +89,7 @@ export interface CommissionStatusChangedPayload {
 }
 
 export interface PayoutPaidPayload {
-  /** PAYOUT: đợt chi hoa hồng theo đơn; TEAM_PERIOD: chi hoa hồng một kỳ của team CTV. */
+  /** PAYOUT: đợt chi hoa hồng theo đơn; TEAM_PERIOD: chi hoa hồng một kỳ của Team Kinh Doanh. */
   kind: 'PAYOUT' | 'TEAM_PERIOD';
   /** id đợt chi (payouts) hoặc kỳ team (team_periods). */
   referenceId: string;

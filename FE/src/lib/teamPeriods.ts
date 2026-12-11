@@ -1,4 +1,4 @@
-// Hoa hồng của team CTV theo kỳ: admin đặt % từ đầu kỳ (tháng / quý / năm), hết kỳ chốt số tiền = doanh thu đơn hoàn tất x %.
+// Hoa hồng của Team Kinh Doanh theo kỳ: admin đặt % từ đầu kỳ (tháng / quý / năm), hết kỳ chốt số tiền = doanh thu đơn hoàn tất x %.
 
 export type TeamPeriodType = 'MONTH' | 'QUARTER' | 'YEAR';
 export type TeamPeriodStatus = 'OPEN' | 'FINALIZED' | 'PAID';

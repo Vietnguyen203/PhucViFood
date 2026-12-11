@@ -6,6 +6,8 @@ import { periodLabel } from "../lib/partner";
 import { ColumnChart } from "../admin/ColumnChart";
 import { barHeights, provinceRows, type CustomerInterval, type PartnerCustomer, type PartnerCustomerSummary } from "../lib/partnerCustomers";
 import { useAsync } from "../lib/useAsync";
+import { toLocalPhone } from "../lib/checkout";
+import { usePartner } from "./partnerContext";
 
 const INTERVALS: Array<[CustomerInterval, string]> = [["day", "30 ngày"], ["month", "12 tháng"]];
 const SORTS: Array<[string, string]> = [["-lastOrderAt", "Đặt gần nhất"], ["-orders", "Nhiều đơn nhất"], ["-firstOrderAt", "Khách mới nhất"]];
@@ -35,9 +37,13 @@ function NewCustomersChart({ timeline, interval }: { timeline: PartnerCustomerSu
   );
 }
 
-/** Khách hàng của CTV: những người đã đặt đơn qua link của bạn. Chỉ tên viết tắt và tỉnh/thành để bảo vệ thông tin khách. */
+/**
+ * Khách hàng của CTV: những người đã đặt đơn qua link của bạn. CTV chỉ thấy tên viết tắt và tỉnh/thành để bảo vệ thông tin khách;
+ * team kinh doanh (người của công ty) thấy đủ họ tên, SĐT, địa chỉ theo đơn gần nhất để chăm sóc khách.
+ */
 export default function CustomersPage() {
   const { adm } = useAdmin();
+  const team = usePartner().profile.isTeam;
   const [interval, setTimelineInterval] = useState<CustomerInterval>("day");
   const [sort, setSort] = useState("-lastOrderAt");
   const [page, setPage] = useState(1);
@@ -106,10 +112,14 @@ export default function CustomersPage() {
       {list.data && list.data.items.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
-            <thead><tr><th>Khách</th><th>Tỉnh / thành</th><th className="num">Số đơn</th><th>Đơn đầu tiên</th><th>Đơn gần nhất</th></tr></thead>
+            <thead><tr><th>Khách</th><th>{team ? "Địa chỉ" : "Tỉnh / thành"}</th><th className="num">Số đơn</th><th>Đơn đầu tiên</th><th>Đơn gần nhất</th></tr></thead>
             <tbody>
               {list.data.items.map((c, i) => (
-                <tr key={`${page}-${i}`}><td><b>{c.name}</b></td><td>{c.province}</td><td className="num">{c.orders}</td><td>{fmtDate(c.firstOrderAt)}</td><td>{fmtDate(c.lastOrderAt)}</td></tr>
+                <tr key={`${page}-${i}`}>
+                  <td><b>{c.name}</b>{c.phone && <div><a className="ad-link" href={`tel:${c.phone}`}>{toLocalPhone(c.phone)}</a></div>}</td>
+                  <td>{c.addressLine ? `${c.addressLine}, ${c.ward}, ${c.province}` : c.province}</td>
+                  <td className="num">{c.orders}</td><td>{fmtDate(c.firstOrderAt)}</td><td>{fmtDate(c.lastOrderAt)}</td>
+                </tr>
               ))}
             </tbody>
           </table>

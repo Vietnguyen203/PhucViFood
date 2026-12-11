@@ -1,5 +1,5 @@
 // Đăng nhập chung cho cửa hàng: một trang đăng nhập, vào đúng khu theo vai trò (ADMIN -> /admin, SUPPORT (CSKH) -> /admin/orders,
-// AFFILIATE và TEAM (team CTV) -> /affiliate/account, CUSTOMER -> /account).
+// AFFILIATE và TEAM (Team Kinh Doanh) -> /affiliate/account, CUSTOMER -> /account).
 import { ApiError, describeError, type createApi } from './api';
 import { createSessionStore, SESSION_KEY as ADMIN_KEY, type Session } from './admin/auth';
 import { rememberKey, type KeyValueStore } from './storage';
@@ -15,7 +15,7 @@ const AREAS: Record<string, { key: string; to: string }> = {
   // CSKH dùng chung khu quản trị (cùng khóa phiên) nhưng chỉ thấy đơn hàng và khách hàng.
   SUPPORT: { key: ADMIN_KEY, to: '/admin/orders' },
   AFFILIATE: { key: PARTNER_KEY, to: '/affiliate/account' },
-  // Team CTV: tài khoản cá nhân admin đổi sang TEAM, dùng chung khu CTV.
+  // Team Kinh Doanh: tài khoản cá nhân admin đổi sang TEAM, dùng chung khu CTV.
   TEAM: { key: PARTNER_KEY, to: '/affiliate/account' },
   CUSTOMER: { key: CUSTOMER_KEY, to: '/account' },
 };

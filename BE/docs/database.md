@@ -70,7 +70,7 @@ erDiagram
     date contract_start
     date contract_end
     int commission_rate_bps
-    bool is_team "team CTV: hoa hồng theo kỳ"
+    bool is_team "Team Kinh Doanh: hoa hồng theo kỳ"
     text bank_account_no
   }
   affiliate_links {
@@ -329,7 +329,7 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 
 | Cột | Mã số |
 |---|---|
-| `user.users.role` | 1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH), 5 TEAM (team CTV, quyền như AFFILIATE) |
+| `user.users.role` | 1 ADMIN, 2 AFFILIATE, 3 CUSTOMER, 4 SUPPORT (CSKH), 5 TEAM (Team Kinh Doanh, quyền như AFFILIATE) |
 | `user.users.status` | 1 ACTIVE, 2 DISABLED |
 | `affiliate.affiliates.status` | 1 PENDING, 2 ACTIVE, 3 SUSPENDED, 4 REJECTED |
 | `tracking.tracking_events.type` (tracking_db) | 1 PRODUCT_VIEW, 2 ADD_TO_CART, 3 CHECKOUT_START |
@@ -343,7 +343,7 @@ Nguồn sự thật: `BE/packages/shared-library/src/contracts/codes.ts`. Có te
 | `ordering.orders.payment_status` | 1 PENDING, 2 UNPAID, 3 PAID, 4 REFUNDED |
 | `ordering.orders.attribution_source` | 1 LINK, 2 CODE |
 | `ordering.orders.received_by` | 1 CUSTOMER, 2 ADMIN |
-| `ordering.order_status_history.actor_type` | 1 SYSTEM, 2 CUSTOMER, 3 ADMIN |
+| `ordering.order_status_history.actor_type` | 1 SYSTEM, 2 CUSTOMER, 3 ADMIN, 4 TEAM (team kinh doanh) |
 | `ordering.care_notes.contact_channel` | 1 CALL, 2 ZALO, 3 SMS |
 | `catalog.stock_movements.reason` | 1 ORDER_PLACED (giữ hàng), 2 ORDER_CANCELLED (trả hàng), 3 ADMIN_ADJUSTMENT |
 | `customer.consultation_requests.status` | 1 NEW (chờ gọi), 2 CONTACTED (đã liên hệ), 3 SPAM |

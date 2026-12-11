@@ -44,7 +44,7 @@ function ApproveModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () =
             <Field label="Hợp đồng kết thúc" error={err.contractEnd} hint="Để trống nếu không giới hạn."><DateField value={end} onChange={(v) => setEnd(v)} /></Field>
           </div>
           {a.isTeam
-            ? <p className="ad-info">Đây là <b>team CTV</b>: không có hoa hồng theo từng đơn. Sau khi duyệt, đặt tỷ lệ theo tháng / quý / năm ở nút <b>Hoa hồng theo kỳ</b>.</p>
+            ? <p className="ad-info">Đây là <b>Team Kinh Doanh</b>: không có hoa hồng theo từng đơn. Sau khi duyệt, đặt tỷ lệ theo tháng / quý / năm ở nút <b>Hoa hồng theo kỳ</b>.</p>
             : <Field label="Tỷ lệ hoa hồng (%)" error={err.commissionRateBps} hint="Để trống để dùng tỷ lệ mặc định của hệ thống."><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder="vd 10" /></Field>}
           <Field label="Ghi chú" error={err.note}><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
         </>
@@ -69,7 +69,7 @@ function EditModal({ a, onClose, onDone }: { a: AdminAffiliate; onClose: () => v
       {(err) => (
         <>
           {a.isTeam
-            ? <p className="ad-info">Team CTV: hoa hồng đặt theo kỳ ở nút <b>Hoa hồng theo kỳ</b>, không dùng tỷ lệ theo đơn.</p>
+            ? <p className="ad-info">Team Kinh Doanh: hoa hồng đặt theo kỳ ở nút <b>Hoa hồng theo kỳ</b>, không dùng tỷ lệ theo đơn.</p>
             : <p className="ad-info">Tỷ lệ mới chỉ áp cho đơn đặt SAU khi lưu; đơn cũ giữ tỷ lệ đã chốt.</p>}
           <div className="ad-grid2">
             <Field label="Hợp đồng bắt đầu" error={err.contractStart}><DateField value={start} onChange={(v) => setStart(v)} /></Field>

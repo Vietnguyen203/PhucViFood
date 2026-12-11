@@ -23,7 +23,7 @@ const SORTS: Record<string, string> = {
   '-orders': 'c.orders DESC, c.last_at DESC',
 };
 
-type Row = { orders: number; first_at: Date; last_at: Date; ship_name: string; ship_province: string };
+type Row = { orders: number; first_at: Date; last_at: Date; ship_name: string; ship_phone: string; ship_province: string; ship_ward: string; ship_address_line: string };
 
 /** Mốc (yyyy-mm-dd hoặc yyyy-mm) của các điểm trên biểu đồ, cũ trước mới sau, kết thúc ở ngày/tháng chứa `now`. */
 export function timelineKeys(interval: CustomerInterval, now: Date): string[] {
@@ -47,7 +47,8 @@ function timelineStart(keys: string[]): Date {
 
 /**
  * Khách hàng của một CTV: những khách đã có đơn hợp lệ (không hủy, không hoàn trả) ghi nhận cho CTV đó, trừ đơn CTV tự mua.
- * Chỉ trả tên viết tắt và tỉnh/thành (lấy từ đơn gần nhất), không trả SĐT, địa chỉ, email hay mã khách.
+ * CTV: chỉ tên viết tắt và tỉnh/thành (lấy từ đơn gần nhất), không SĐT, địa chỉ, email hay mã khách.
+ * Team kinh doanh (`full`): thêm họ tên đầy đủ, SĐT và địa chỉ theo đơn gần nhất.
  * Chỉ có số đơn, không có số tiền (tiền xem ở mục Hoa hồng).
  */
 @Injectable()
@@ -59,27 +60,28 @@ export class AffiliateCustomersService {
   /** CTE dùng chung: $1 = affiliateId, $2 = mã trạng thái bị loại. */
   private readonly base = `
     WITH v AS (
-      SELECT customer_id, placed_at, ship_name, ship_province FROM ordering.orders
+      SELECT customer_id, placed_at, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM ordering.orders
       WHERE affiliate_id = $1::uuid AND NOT is_self_purchase AND NOT (status = ANY($2::smallint[]))
     ), c AS (
       SELECT customer_id, count(*)::int AS orders, min(placed_at) AS first_at, max(placed_at) AS last_at FROM v GROUP BY customer_id
     ), latest AS (
-      SELECT DISTINCT ON (customer_id) customer_id, ship_name, ship_province FROM v ORDER BY customer_id, placed_at DESC
+      SELECT DISTINCT ON (customer_id) customer_id, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM v ORDER BY customer_id, placed_at DESC
     )`;
 
-  private view(r: Row) {
-    return { name: maskCustomerName(r.ship_name), province: r.ship_province, orders: Number(r.orders), firstOrderAt: r.first_at, lastOrderAt: r.last_at };
+  private view(r: Row, full: boolean) {
+    const base = { name: maskCustomerName(r.ship_name), province: r.ship_province, orders: Number(r.orders), firstOrderAt: r.first_at, lastOrderAt: r.last_at };
+    return full ? { ...base, name: r.ship_name, phone: r.ship_phone, ward: r.ship_ward, addressLine: r.ship_address_line } : base;
   }
 
   private rows(affiliateId: string, orderBy: string, limit: number, offset: number) {
     return this.prisma.$queryRawUnsafe<Row[]>(
-      `${this.base} SELECT c.orders, c.first_at, c.last_at, l.ship_name, l.ship_province FROM c JOIN latest l USING (customer_id)
+      `${this.base} SELECT c.orders, c.first_at, c.last_at, l.ship_name, l.ship_phone, l.ship_province, l.ship_ward, l.ship_address_line FROM c JOIN latest l USING (customer_id)
        ORDER BY ${orderBy}, c.customer_id LIMIT $3 OFFSET $4`,
       affiliateId, this.excluded, limit, offset,
     );
   }
 
-  async list(affiliateId: string, query: Record<string, unknown>) {
+  async list(affiliateId: string, query: Record<string, unknown>, full = false) {
     const { page, pageSize, skip, take } = parsePageParams(query);
     const sort = typeof query.sort === 'string' && query.sort ? query.sort : '-lastOrderAt';
     const orderBy = SORTS[sort];
@@ -88,10 +90,10 @@ export class AffiliateCustomersService {
       this.rows(affiliateId, orderBy, take, skip),
       this.prisma.$queryRawUnsafe<Array<{ n: number }>>(`${this.base} SELECT count(*)::int AS n FROM c`, affiliateId, this.excluded),
     ]);
-    return new PageResult(rows.map((r) => this.view(r)), Number(count[0]?.n ?? 0), page, pageSize);
+    return new PageResult(rows.map((r) => this.view(r, full)), Number(count[0]?.n ?? 0), page, pageSize);
   }
 
-  async summary(affiliateId: string, rawInterval: unknown, now = new Date()) {
+  async summary(affiliateId: string, rawInterval: unknown, now = new Date(), full = false) {
     const interval: CustomerInterval = rawInterval === undefined || rawInterval === '' ? 'day' : (rawInterval as CustomerInterval);
     if (interval !== 'day' && interval !== 'month') throw AppException.validation([{ field: 'interval', messages: ['interval là day hoặc month'] }]);
     const keys = timelineKeys(interval, now);
@@ -118,7 +120,7 @@ export class AffiliateCustomersService {
       totals: { customers, returning, oneTime: customers - returning },
       timeline: keys.map((period) => ({ period, newCustomers: byPeriod.get(period) ?? 0 })),
       byProvince: provinces.map((p) => ({ province: p.province, customers: Number(p.n) })),
-      topCustomers: top.map((r) => this.view(r)),
+      topCustomers: top.map((r) => this.view(r, full)),
     };
   }
 }

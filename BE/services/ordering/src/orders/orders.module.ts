@@ -17,14 +17,14 @@ import { CustomerOrderHub } from './customer-order-hub';
 import { OrderExpiryService } from './order-expiry.service';
 import { OrderNotifier } from './order-notifier.service';
 import { OrderPlacementService } from './order-placement.service';
-import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
+import { AffiliateOrdersService, MyOrdersService, OrdersService, TeamOrdersService } from './orders.service';
 
 @Module({
   controllers: [PaymentOptionsController, VnpayController, SepayController, BankTransactionsController, PublicOrdersController, AdminOrdersController, AffiliateOrdersController, AffiliateCustomersController, MyOrdersController, CustomerStatsController, InternalOrdersController, InternalAffiliateRevenueController, OrderSettingsController],
   providers: [
     AffiliateCustomersService,
     AdminStatsService, VnpayService, SepayService,
-    OrderPlacementService, CustomerOrderHub, OrderNotifier, OrdersService, AffiliateOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
+    OrderPlacementService, CustomerOrderHub, OrderNotifier, OrdersService, AffiliateOrdersService, TeamOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
     CatalogClient, AffiliateClient, CustomerClient, InternalKeyGuard,
     { provide: MAILER, useFactory: (config: AppConfig) => createMailer(config.mail), inject: [APP_CONFIG] },
     { provide: INTERNAL_API_KEY, useFactory: (config: AppConfig) => config.internalApiKey, inject: [APP_CONFIG] },

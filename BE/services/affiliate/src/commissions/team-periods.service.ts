@@ -15,7 +15,7 @@ const FINALIZED = TeamPeriodStatusCodec.toCode('FINALIZED');
 const PAID = TeamPeriodStatusCodec.toCode('PAID');
 
 /**
- * Hoa hồng của team CTV theo kỳ: admin đặt % từ đầu kỳ (tháng / quý / năm); trong kỳ doanh thu (đơn hoàn tất) lấy trực tiếp
+ * Hoa hồng của Team Kinh Doanh theo kỳ: admin đặt % từ đầu kỳ (tháng / quý / năm); trong kỳ doanh thu (đơn hoàn tất) lấy trực tiếp
  * từ ordering; hết kỳ admin chốt (ghi lại số đơn, doanh thu, số tiền) rồi đánh dấu đã chi.
  */
 @Injectable()
@@ -97,7 +97,7 @@ export class TeamPeriodsService {
   async create(adminId: string, dto: CreateTeamPeriodDto) {
     const affiliate = await this.prisma.affiliate.findUnique({ where: { id: dto.affiliateId }, select: { isTeam: true } });
     if (!affiliate) throw AppException.notFound('Không tìm thấy cộng tác viên');
-    if (!affiliate.isTeam) throw AppException.businessRule('Chỉ đặt hoa hồng theo kỳ cho tài khoản team CTV (đổi vai trò ở mục Tài khoản)');
+    if (!affiliate.isTeam) throw AppException.businessRule('Chỉ đặt hoa hồng theo kỳ cho tài khoản Team Kinh Doanh (đổi vai trò ở mục Tài khoản)');
     const type = dto.periodType as TeamPeriodType;
     const range = periodRange(type, dto.periodStart);
     if (!range) {

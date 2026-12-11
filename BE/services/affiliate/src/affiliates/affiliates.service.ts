@@ -36,7 +36,7 @@ export const toAffiliateView = (a: AffiliateWithReferrer) => ({
   phone: a.phone,
   referralCode: a.referralCode,
   status: AffiliateStatusCodec.toName(a.status),
-  /** Team CTV: hoa hồng theo kỳ (% doanh thu), không theo từng đơn. */
+  /** Team Kinh Doanh: hoa hồng theo kỳ (% doanh thu), không theo từng đơn. */
   isTeam: a.isTeam,
   contractStart: dateOnly(a.contractStart),
   contractEnd: dateOnly(a.contractEnd),

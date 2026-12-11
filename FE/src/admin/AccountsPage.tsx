@@ -39,7 +39,7 @@ function RoleModal({ u, onClose, onDone }: { u: AdminUser; onClose: () => void; 
           <Field label="Vai trò" error={err.role}><RoleSelect value={role} onChange={setRole} /></Field>
           {role === "TEAM" && (
             <p className="ad-muted">
-              Team CTV dùng trang CTV với đủ chức năng (link giới thiệu, đơn hàng, khách hàng...). Nếu tài khoản chưa có hồ sơ CTV được duyệt,
+              Team Kinh Doanh dùng trang CTV với đủ chức năng (link giới thiệu, đơn hàng, khách hàng...). Nếu tài khoản chưa có hồ sơ CTV được duyệt,
               lần đăng nhập tới team sẽ điền hồ sơ (kèm link kênh chính), rồi bạn duyệt ở mục <b>Cộng tác viên</b> như thường.
             </p>
           )}

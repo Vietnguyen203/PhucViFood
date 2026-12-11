@@ -75,6 +75,40 @@ export function buildPartnerNotices(s: PartnerNoticeSources, limit = 15): Notice
   return { items: items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit) };
 }
 
+export interface TeamNoticeOrder {
+  id: string; code: string; customer: string; totalAmount: number;
+  history?: Array<{ fromStatus: string | null; toStatus: string; actorType: string; at: string }>;
+}
+
+/** Trạng thái đơn báo cho team (đơn mới cần xác nhận, đơn được Phúc Vị / khách / hệ thống đổi trạng thái). */
+const TEAM_STATUS_TITLE: Record<string, string> = {
+  CONFIRMED: 'đã xác nhận', SHIPPING: 'đang giao', DELIVERED: 'đã giao', COMPLETED: 'đã hoàn tất', CANCELLED: 'đã hủy', RETURNED: 'đã hoàn trả',
+};
+const TEAM_ACTOR: Record<string, string> = { SYSTEM: 'Hệ thống', CUSTOMER: 'Khách', ADMIN: 'Phúc Vị' };
+
+/**
+ * Thông báo của team kinh doanh, mới nhất trước: đơn mới qua link của team (chờ xác nhận) và đơn đổi trạng thái.
+ * Thao tác do chính team làm thì không báo lại.
+ */
+export function buildTeamNotices(orders: TeamNoticeOrder[], limit = 15): NoticeData {
+  const items: AdminNotice[] = [];
+  for (const o of orders) {
+    const href = `/affiliate/account/orders?open=${encodeURIComponent(o.id)}`;
+    for (const h of o.history ?? []) {
+      if (h.fromStatus === h.toStatus || h.actorType === 'TEAM') continue;
+      if (h.toStatus === 'PLACED') {
+        items.push({ key: `placed:${o.id}`, kind: 'order', title: `Đơn mới ${o.code} cần xác nhận`, detail: `${o.customer} · ${formatVnd(o.totalAmount)}`, at: h.at, href });
+        continue;
+      }
+      const label = TEAM_STATUS_TITLE[h.toStatus];
+      if (!label) continue;
+      const kind = h.toStatus === 'CANCELLED' || h.toStatus === 'RETURNED' ? 'cancelled' : 'confirmed';
+      items.push({ key: `${h.toStatus}:${o.id}`, kind, title: `Đơn ${o.code} ${label}`, detail: `${TEAM_ACTOR[h.actorType] ?? ''}${TEAM_ACTOR[h.actorType] ? ' · ' : ''}${o.customer}`, at: h.at, href });
+    }
+  }
+  return { items: items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit) };
+}
+
 export interface CustomerNoticeOrder {
   code: string;
   totalAmount: number;

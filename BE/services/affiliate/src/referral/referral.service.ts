@@ -67,7 +67,7 @@ export class ReferralService {
    * Quyết định ghi nhận CTV cho một đơn (ordering gọi lúc đặt hàng):
    * mã khách nhập ưu tiên hơn cookie; cookie quá hạn bị bỏ; hợp đồng kiểm tra theo NGÀY ĐẶT HÀNG;
    * CTV tự mua (SĐT khách trùng SĐT CTV) giữ liên kết nhưng không có hoa hồng.
-   * Team CTV: đơn vẫn ghi cho team (để tính doanh thu kỳ) nhưng không có tỷ lệ hoa hồng theo đơn (commissionRateBps null).
+   * Team Kinh Doanh: đơn vẫn ghi cho team (để tính doanh thu kỳ) nhưng không có tỷ lệ hoa hồng theo đơn (commissionRateBps null).
    */
   async resolveAttribution(dto: ResolveAttributionDto) {
     const orderedAt = dto.orderedAt ? new Date(dto.orderedAt) : new Date();

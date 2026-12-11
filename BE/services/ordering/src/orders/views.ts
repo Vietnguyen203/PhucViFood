@@ -43,6 +43,25 @@ export function toAdminView(o: OrderFull) {
   };
 }
 
+/**
+ * Dữ liệu cho team kinh doanh (người của công ty) xem đơn của chính team: đủ người nhận, SĐT, địa chỉ, ghi chú của khách,
+ * thanh toán và lịch sử trạng thái để chăm sóc, xử lý đơn. Không có ghi chú CSKH nội bộ hay chi tiết ghi nhận CTV.
+ */
+export function toTeamView(o: OrderFull) {
+  return {
+    ...toAffiliateView(o),
+    customer: o.shipName,
+    paymentMethod: PaymentMethodCodec.toName(o.paymentMethod),
+    paymentStatus: PaymentStatusCodec.toName(o.paymentStatus),
+    voucherCode: o.voucherCode,
+    shipping: { name: o.shipName, phone: o.shipPhone, province: o.shipProvince, ward: o.shipWard, addressLine: o.shipAddressLine },
+    customerNote: o.customerNote,
+    cancelledAt: o.cancelledAt, returnedAt: o.returnedAt, cancelReason: o.cancelReason, updatedAt: o.updatedAt,
+    ...(o.items ? { items: o.items.map(itemView) } : {}),
+    ...(o.history ? { history: [...o.history].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map(historyView) } : {}),
+  };
+}
+
 export interface BankAccount { bankName: string; accountNo: string; accountHolder: string }
 
 /** Hướng dẫn chuyển khoản QR: nội dung chuyển khoản là mã đơn để admin đối soát. */

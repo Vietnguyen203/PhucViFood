@@ -45,7 +45,7 @@ export type AffiliateStatus = "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED" | 
 export interface AdminAffiliate {
   id: string; userId: string; fullName: string; phone: string; referralCode: string; status: AffiliateStatus;
   contractStart: string | null; contractEnd: string | null; commissionRateBps: number | null;
-  /** Team CTV (tài khoản vai trò TEAM): hoa hồng theo kỳ, không theo từng đơn. */
+  /** Team Kinh Doanh (tài khoản vai trò TEAM): hoa hồng theo kỳ, không theo từng đơn. */
   isTeam?: boolean;
   bankName: string | null; bankAccountNo: string | null; bankAccountHolder: string | null; approvedAt: string | null; note: string | null; createdAt: string;
   /** Số CCCD, link mạng xã hội, đã có ảnh CCCD hai mặt chưa (hồ sơ cũ có thể thiếu). */
@@ -105,7 +105,7 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, Array<{ action: "confirm" | 
 export const STOCK_REASON_LABEL: Record<string, string> = { ORDER_PLACED: "Đặt hàng", ORDER_CANCELLED: "Hủy đơn (hoàn kho)", ADMIN_ADJUSTMENT: "Admin điều chỉnh" };
 
 export interface AdminUser { id: string; email: string; role: string; status: string; createdAt: string; lastLoginAt: string | null }
-export const USER_ROLE_LABEL: Record<string, string> = { ADMIN: "Quản trị viên", SUPPORT: "CSKH", AFFILIATE: "Cộng tác viên", TEAM: "Team CTV", CUSTOMER: "Khách hàng" };
+export const USER_ROLE_LABEL: Record<string, string> = { ADMIN: "Quản trị viên", SUPPORT: "CSKH", AFFILIATE: "Cộng tác viên", TEAM: "Team Kinh Doanh", CUSTOMER: "Khách hàng" };
 export const USER_STATUS_LABEL: Record<string, string> = { ACTIVE: "Hoạt động", DISABLED: "Đã khóa" };
 
 export type BannerSlot = "MAIN" | "SIDE";
