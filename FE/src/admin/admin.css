@@ -6,7 +6,7 @@
 .ad-brand:hover { color: var(--color-accent); }
 .ad-brand small { font: 500 14px "Be Vietnam Pro", sans-serif; color: var(--color-accent); margin-left: 6px; }
 .ad-side nav { flex: 1; padding: 0 10px; }
-.ad-side h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--color-accent); opacity: .85; margin: 16px 10px 4px; }
+.ad-side h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: color-mix(in srgb, var(--color-accent) 55%, #fff); margin: 16px 10px 4px; }
 .ad-side nav a { display: block; padding: 11px 14px; font-size: 16px; border-radius: 10px; font-weight: 500; color: inherit; text-decoration: none; }
 .ad-side nav a:hover { background: rgba(255, 255, 255, .1); }
 .ad-side nav a.active { background: var(--color-accent); color: var(--color-primary-dark); font-weight: 700; }
@@ -107,6 +107,9 @@
 @media (max-width: 900px) {
   .ad-side { position: fixed; z-index: 40; transform: translateX(-100%); transition: transform .2s; }
   .ad-side.open { transform: none; }
+  /* Điện thoại: 100vh của Safari gồm cả phần thanh công cụ che mất, nên dùng dvh; khối email + đăng xuất luôn dính đáy menu. */
+  .ad-side { height: 100dvh; }
+  .ad-user { position: sticky; bottom: 0; background: var(--color-primary-dark); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .ad-top { display: flex; }
   .ad-content { padding: 16px 14px 60px; }
   .ad-grid2, .ad-cols { grid-template-columns: 1fr; }
