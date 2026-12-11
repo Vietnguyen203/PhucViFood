@@ -72,3 +72,18 @@ export const SETTING_LABEL: Record<string, { label: string; unit?: 'vnd' | 'phú
   min_payout_amount: { label: 'Số dư tối thiểu để CTV rút tiền', unit: 'vnd', hint: 'CTV chỉ gửi được yêu cầu rút khi hoa hồng đã xác nhận (trừ khoản trừ chờ) đạt mức này. Đổi có hiệu lực ngay cho lần gửi sau; yêu cầu đang chờ vẫn xử lý như cũ.' },
   cookie_days: { label: 'Thời hạn ghi nhận link CTV', unit: 'ngày', hint: 'Khách bấm link CTV rồi đặt hàng trong số ngày này thì đơn tính hoa hồng cho CTV. Chỉ áp dụng cho lượt bấm mới.' },
 };
+
+/** Một mục "cần xử lý" ở trang tổng quan: số việc đang chờ (undefined khi chưa tải được). */
+export interface TodoItem { key: string; count: number | undefined; loading: boolean }
+
+/**
+ * Tách các mục cần xử lý: `active` có việc (giữ thứ tự ưu tiên truyền vào), `idle` đã tải và không có việc,
+ * `loading` còn mục đang tải. Mục lỗi (không tải được) không vào nhóm nào; trang hiện hộp lỗi riêng.
+ */
+export function splitTodos<T extends TodoItem>(items: T[]): { active: T[]; idle: T[]; loading: boolean } {
+  return {
+    active: items.filter((i) => !i.loading && (i.count ?? 0) > 0),
+    idle: items.filter((i) => !i.loading && i.count === 0),
+    loading: items.some((i) => i.loading),
+  };
+}

@@ -708,3 +708,46 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 @media (min-width: 601px) { .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { padding-left: 14px; } }
 @media (min-width: 601px) and (max-width: 900px) { .ad-sources td:nth-child(2) { min-width: 120px; } }
 .ad-sources tr.ad-sources-top td.ad-sources-rankcol { font-weight: 800; color: var(--color-primary); }
+
+/* ───────── Tổng quan admin: một danh sách việc cần làm, dải trạng thái đơn, khung doanh thu ───────── */
+.ad-dash { display: grid; gap: 16px; align-items: start; }
+/* Màn rộng: việc cần làm bên trái, đơn và doanh thu bên phải (dải trạng thái đơn chia 2 × 2 cho đủ chỗ chữ). */
+@media (min-width: 1100px) { .ad-dash { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .ad-dash .ad-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ad-dash-side { display: grid; gap: 16px; min-width: 0; }
+.ad-dash-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.ad-content .ad-dash-head h2 { margin: 0; }
+.ad-content h2.ad-dash-title { margin: 0 0 12px; }
+
+.ad-todo-list { list-style: none; margin: 0; padding: 0; }
+.ad-todo-list li + li { border-top: 1px solid var(--color-line); }
+.ad-todo-row { display: flex; align-items: center; gap: 12px; padding: 11px 8px; margin: 0 -8px; color: inherit; text-decoration: none; border-radius: 10px; }
+.ad-todo-row:hover { background: color-mix(in srgb, var(--color-accent) 12%, #fff); }
+.ad-todo-row:focus-visible, .ad-todo-chip:focus-visible, .ad-flow-step:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ad-todo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ad-todo-count { min-width: 34px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 28%, #fff); color: var(--color-primary-dark); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.ad-todo-go { color: var(--color-muted); font-size: 20px; line-height: 1; }
+.ad-todo-empty { display: flex; align-items: center; gap: 8px; margin: 4px 0; color: var(--color-success); font-weight: 600; }
+.ad-todo-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--color-line); font-size: 13px; }
+.ad-todo-chip { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-bg); color: var(--color-muted); text-decoration: none; }
+.ad-todo-chip:hover { color: var(--color-primary); border-color: var(--color-primary); }
+
+.ad-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ad-flow-step { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; height: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: var(--color-bg); color: inherit; text-decoration: none; }
+.ad-flow-step:hover { background: color-mix(in srgb, var(--color-accent) 16%, #fff); }
+.ad-flow-step span { font-size: 13px; }
+.ad-flow-step b { font-size: 22px; line-height: 1.2; color: var(--color-primary-dark); font-variant-numeric: tabular-nums; }
+.ad-flow-step.is-zero b { color: var(--color-muted); font-weight: 600; }
+
+.ad-revenue { margin: 0 0 10px; }
+.ad-revenue > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.ad-revenue > div + div { border-top: 1px solid var(--color-line); }
+.ad-revenue dt { color: var(--color-muted); }
+.ad-revenue dd { margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.ad-revenue dd b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ad-revenue dd small { min-width: 44px; text-align: right; }
+.ad-revenue .is-zero dd b { color: var(--color-muted); font-weight: 600; }
+
+@media (max-width: 600px) {
+  .ad-todo-chip { padding: 6px 12px; }
+  .ad-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

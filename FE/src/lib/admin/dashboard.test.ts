@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankConfigured, chartBars, dayLabel, monthlyPoints, type ShopSetting } from './dashboard';
+import { bankConfigured, chartBars, dayLabel, monthlyPoints, splitTodos, type ShopSetting } from './dashboard';
 
 const d = (date: string, revenue: number, orders = revenue > 0 ? 1 : 0) => ({ date, orders, revenue });
 const s = (key: string, value: ShopSetting['value']): ShopSetting => ({ key, value, description: null, updatedBy: null, updatedAt: null });
@@ -43,5 +43,20 @@ describe('bankConfigured', () => {
     expect(bankConfigured([...full.slice(0, 2), s('payment.bank_account_holder', '   ')])).toBe(false);
     expect(bankConfigured([...full.slice(0, 2), s('payment.bank_account_holder', null)])).toBe(false);
     expect(bankConfigured([])).toBe(false);
+  });
+});
+
+describe('splitTodos', () => {
+  it('tách mục có việc (giữ thứ tự), không có việc, đang tải; mục lỗi bỏ ra', () => {
+    const r = splitTodos([
+      { key: 'a', count: 0, loading: false },
+      { key: 'b', count: 3, loading: false },
+      { key: 'c', count: undefined, loading: true },
+      { key: 'd', count: 1, loading: false },
+      { key: 'e', count: undefined, loading: false },
+    ]);
+    expect(r.active.map((i) => i.key)).toEqual(['b', 'd']);
+    expect(r.idle.map((i) => i.key)).toEqual(['a']);
+    expect(r.loading).toBe(true);
   });
 });
