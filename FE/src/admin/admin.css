@@ -23,7 +23,7 @@
 .ad-head h1 { margin: 0; }
 
 .ad-card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; padding: 18px; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
-.ad-table-wrap { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; overflow-x: auto; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
+.ad-table-wrap { position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; overflow-x: auto; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
 .ad-table { width: 100%; border-collapse: collapse; }
 .ad-table th, .ad-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .ad-table th { background: #fbf7f1; font-weight: 600; font-size: 13px; color: var(--color-primary-dark); white-space: nowrap; }
@@ -51,8 +51,10 @@
 .ad-btn.block { width: 100%; padding: 9px; }
 .ad-row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
-.ad-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
-.ad-filters .ad-field { flex: 1 1 150px; min-width: 150px; margin-bottom: 0; }
+.ad-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; margin-bottom: 14px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
+/* Ô lọc dồn sang phải (mọi trang), không giãn hết hàng; ô tìm kiếm rộng hơn. Điện thoại: chia đôi hàng như cũ. */
+.ad-filters .ad-field { flex: 0 1 190px; min-width: 150px; margin-bottom: 0; }
+@media (min-width: 601px) { .ad-filters .ad-field:first-child:has(input) { flex-basis: 260px; } }
 .ad-filters .ad-field input, .ad-filters .ad-field select { height: 40px; }
 .ad-filter-actions { display: flex; gap: 8px; align-items: center; }
 .ad-filter-actions .ad-btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; }
@@ -682,32 +684,27 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-period-label { min-width: 170px; text-align: center; font-weight: 700; }
 @media (max-width: 420px) { .ad-period-label { min-width: 0; flex: 1; } }
 /* Xếp hạng nguồn: chọn đơn vị so sánh và cột xếp hạng; dòng hạng 1 và cột đang xếp in đậm. */
-.ad-sources-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 4px; }
+.ad-sources-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 18px 0 10px; }
+.ad-sources-rank h2 { margin: 0; }
 .ad-sources-rank .ad-sources-metric { margin: 0; }
 .ad-field.ad-sources-rankby { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
 .ad-field.ad-sources-rankby > span { margin: 0; white-space: nowrap; }
 .ad-sources-rankby select { width: auto; min-width: 150px; }
-.ad-sources-leader { margin: 8px 0 10px; }
+.ad-sources .ad-sources-name { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.ad-aff-badges { margin: 0 0 12px; }
+.ad-aff-period { margin: 0 0 8px; font-size: 15px; }
+.ad-aff-channels { margin-bottom: 16px; overflow-x: auto; }
+/* Bảng nhỏ trong phiếu (giữ dạng bảng cả trên điện thoại, không đổi thành thẻ). */
+.ad-mini-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ad-mini-table th, .ad-mini-table td { padding: 7px 8px; border-bottom: 1px solid var(--color-line); text-align: left; }
+.ad-mini-table th { font-size: 13px; font-weight: 600; color: var(--color-muted); }
+.ad-mini-table .num { text-align: right; white-space: nowrap; }
+.ad-mini-table th.num { white-space: normal; }
+@media (max-width: 420px) { .ad-mini-table th, .ad-mini-table td { padding: 6px 5px; } }
+.ad-mini-table tr.is-total td { border-bottom: 0; background: #fbf7f1; }
 .ad-sources .ad-sort.active { color: var(--color-primary); }
 .ad-sources td.ad-sources-sorted { font-weight: 700; }
 .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { width: 40px; }
 @media (min-width: 601px) { .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { padding-left: 14px; } }
 @media (min-width: 601px) and (max-width: 900px) { .ad-sources td:nth-child(2) { min-width: 120px; } }
-/* Dòng team: mũi tên mở / đóng các kênh; dòng kênh thụt vào, nền nhạt. */
-.ad-sources-who { display: flex; align-items: flex-start; gap: 6px; }
-.ad-sources-toggle { flex: none; width: 26px; height: 26px; margin-top: -2px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-surface); color: var(--color-primary); font-size: 18px; line-height: 1; cursor: pointer; }
-.ad-sources-toggle span { display: inline-block; transition: transform 0.15s; }
-.ad-sources-toggle[aria-expanded="true"] span { transform: rotate(90deg); }
-.ad-sources-toggle:hover { border-color: var(--color-primary); }
-.ad-sources-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.ad-sources tr.ad-sources-child td { background: color-mix(in srgb, var(--color-line) 22%, var(--color-surface)); font-size: 14px; }
-@media (min-width: 601px) { .ad-sources tr.ad-sources-child td:nth-child(2) { padding-left: 40px; } }
-@media (prefers-reduced-motion: reduce) { .ad-sources-toggle span { transition: none; } }
 .ad-sources tr.ad-sources-top td.ad-sources-rankcol { font-weight: 800; color: var(--color-primary); }
-/* Điện thoại: dòng kênh của team thành thẻ con thụt vào, bỏ ô Hạng trống, nhãn "Kênh". */
-@media (max-width: 600px) {
-  .ad-sources tr.ad-sources-child { margin-left: 16px; }
-  .ad-sources tr.ad-sources-child td.ad-sources-rankcol { display: none; }
-  .ad-sources tr.ad-sources-child td:nth-child(2)::before { content: "Kênh"; }
-  .ad-sources tr.ad-sources-child td:nth-child(2) { font-weight: 600; }
-}

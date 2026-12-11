@@ -4,9 +4,9 @@ import { AFFILIATE_STATUS_LABEL, type AdminAffiliate } from "../lib/admin/types"
 import { useAdmin } from "./AdminContext";
 import { IconButton } from "./icons";
 import { ExportButton } from "./ExportButton";
-import { IdCardImage } from "./IdCardImage";
+import { AffiliateDetailModal } from "./AffiliateDetailModal";
 import { affiliateColumns } from "../lib/admin/exportColumns";
-import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtBps, fmtDate, useList, useListFilters } from "./ui";
+import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Pager, SortHeader, fmtBps, fmtDate, useList, useListFilters } from "./ui";
 import { DateField } from "./DateField";
 import { TeamPeriodsModal } from "./TeamPeriodsModal";
 import { useAsync } from "../lib/useAsync";
@@ -152,22 +152,7 @@ export default function AffiliatesPage() {
           reason={{ label: "Ghi chú" }}
           onConfirm={async (note) => { await adm(`/affiliates/${act.a.id}/${act.action}`, { method: "POST", body: note ? { note } : {} }); list.reload(); }} />
       )}
-      {detail && (
-        <Modal title={detail.fullName} onClose={() => setDetail(null)}>
-          <dl className="ad-dl">
-            <dt>Mã giới thiệu</dt><dd>{detail.referralCode}</dd><dt>SĐT</dt><dd>{detail.phone}</dd>
-            <dt>Người giới thiệu</dt><dd>{detail.referrer ? `${detail.referrer.fullName} (${detail.referrer.referralCode})` : "—"}</dd>
-            <dt>Số CCCD</dt><dd>{detail.idNumber ?? "—"}</dd>
-            <dt>Mạng xã hội</dt><dd>{detail.socialUrl ? <a className="ad-link" href={detail.socialUrl} target="_blank" rel="noopener noreferrer">{detail.socialUrl}</a> : "—"}</dd>
-            <dt>Ngân hàng</dt><dd>{detail.bankName ?? "—"}</dd><dt>Số tài khoản</dt><dd>{detail.bankAccountNo ?? "—"}</dd><dt>Chủ tài khoản</dt><dd>{detail.bankAccountHolder ?? "—"}</dd>
-            <dt>Duyệt lúc</dt><dd>{fmtDate(detail.approvedAt)}</dd><dt>Ghi chú</dt><dd>{detail.note ?? "—"}</dd>
-          </dl>
-          <div className="ad-idcards">
-            <IdCardImage path={`/affiliates/${detail.id}/id-card/front`} label="CCCD mặt trước" />
-            <IdCardImage path={`/affiliates/${detail.id}/id-card/back`} label="CCCD mặt sau" />
-          </div>
-        </Modal>
-      )}
+      {detail && <AffiliateDetailModal a={detail} onClose={() => setDetail(null)} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { compactVnd, formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
 import {
@@ -8,18 +8,11 @@ import {
 import { useAdmin } from "./AdminContext";
 import { useAffiliateMap } from "./useAffiliateMap";
 import { chartColor, DonutChart, StackedBarChart } from "./ReportCharts";
-import { ErrorBox, Loading } from "./ui";
+import { ErrorBox, Loading, Modal } from "./ui";
 import { PeriodPicker, usePeriod } from "./PeriodPicker";
+import { AffiliateDetailModal } from "./AffiliateDetailModal";
 
 interface Report<T> { range: { from: string; to: string }; rows: T[] }
-
-/** Link kênh chính CTV khai lúc đăng ký (Facebook, TikTok...): mở tab mới, không gửi thông tin trang admin. */
-function SocialLink({ url }: { url?: string | null }) {
-  if (!url || !/^https?:\/\//i.test(url)) return null;
-  let host = url;
-  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* giữ nguyên chuỗi */ }
-  return <a className="ad-link" href={url} target="_blank" rel="noopener noreferrer nofollow">Kênh chính: {host} ↗</a>;
-}
 
 /**
  * Nguồn đơn hàng: mỗi CTV/team (một tài khoản CTV) và kênh mạng xã hội của link khách bấm, với hoạt động (lượt bấm, xem, thêm giỏ)
@@ -56,25 +49,45 @@ export default function SourcesPage() {
   const teamKeys = new Set(bars.flatMap((b) => b.segments.map((s) => s.key)));
 
   const [rankBy, setRankBy] = useState<RankField>("revenue");
-  // Mỗi team/CTV (và "Khách tự vào web") một dòng; bấm mũi tên để xem từng kênh / nguồn của dòng đó.
+  // Mỗi team/CTV (và "Khách tự vào web") một dòng; bấm tên để mở phiếu: thông tin CTV và số liệu từng kênh / nguồn trong kỳ.
   const ranked = rankSources(groupSources(rows, "team"), rankBy);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const toggleRow = (key: string) => setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  // Phiếu đang mở: id CTV, "" là khách tự vào web, null là không mở.
+  const [card, setCard] = useState<string | null>(null);
   const fmtField = (f: RankField, v: number) => (f === "revenue" ? formatVnd(v) : String(v));
 
   const teamName = (affiliateId: string) => affiliates.data?.get(affiliateId)?.fullName ?? (affiliates.loading ? "Đang tải..." : "CTV không còn trong danh sách");
-  /** Tên dòng dùng trong câu tóm tắt. */
-  const rowName = (g: SourceGroup) => (g.affiliateId ? teamName(g.affiliateId) : "Khách tự vào web");
-  const leaders = ranked.filter((g) => g.rank === 1);
-
   const who = (r: Pick<SourceGroup, "affiliateId">) => {
-    if (!r.affiliateId) return <b>Khách tự vào web</b>;
-    const a = affiliates.data?.get(r.affiliateId);
+    if (!r.affiliateId) return <button type="button" className="ad-link ad-sources-name" onClick={() => setCard("")}>Khách tự vào web</button>;
+    const id = r.affiliateId;
+    const a = affiliates.data?.get(id);
     return (
       <>
-        <b>{teamName(r.affiliateId)}</b>
+        {a ? <button type="button" className="ad-link ad-sources-name" onClick={() => setCard(id)}>{teamName(id)}</button> : <b>{teamName(id)}</b>}
         {a && <div className="ad-muted">Mã {a.referralCode}</div>}
-        <div><SocialLink url={a?.socialUrl} /></div>
+      </>
+    );
+  };
+  const cardAff = card ? affiliates.data?.get(card) : undefined;
+  const cardRow = card !== null ? ranked.find((g) => g.key === card) : undefined;
+  /** Bảng từng kênh (CTV) hoặc từng nguồn (khách tự vào web) của dòng đang mở, trong kỳ đang xem. */
+  const cardBody = () => {
+    const direct = card === "";
+    return (
+      <>
+        <h3 className="ad-aff-period">Số liệu {period.label.charAt(0).toLowerCase() + period.label.slice(1)}</h3>
+        {cardRow ? (
+          <div className="ad-aff-channels">
+            <table className="ad-mini-table">
+              <thead><tr><th>{direct ? "Nguồn" : "Kênh"}</th><th className="num">{direct ? "Lượt vào" : "Lượt bấm link"}</th><th className="num">Số đơn</th><th className="num">Doanh thu</th></tr></thead>
+              <tbody>
+                {sourceChildren(rows, cardRow.key, "revenue").map((c) => (
+                  <tr key={c.key}><td>{c.label}</td><td className="num">{direct ? c.visits : c.clicks}</td><td className="num">{c.orders}</td><td className="num">{formatVnd(c.revenue)}</td></tr>
+                ))}
+                <tr className="is-total"><td><b>Tổng</b></td><td className="num">{direct ? cardRow.visits : cardRow.clicks}</td><td className="num"><b>{cardRow.orders}</b></td><td className="num"><b>{formatVnd(cardRow.revenue)}</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="ad-muted">Chưa có hoạt động hay đơn trong kỳ này.</p>}
       </>
     );
   };
@@ -107,8 +120,8 @@ export default function SourcesPage() {
                 format={fmt} empty={`Chưa có team/CTV nào có ${SOURCE_METRIC_LABEL[metric].toLowerCase()} trong khoảng này.`} />
             </section>
           </div>
-          <h2 style={{ marginTop: 18 }}>Chi tiết và xếp hạng</h2>
           <div className="ad-sources-rank">
+            <h2>Chi tiết và xếp hạng</h2>
             <label className="ad-field ad-sources-rankby">
               <span className="ad-muted">Xếp hạng theo</span>
               <select value={rankBy} onChange={(e) => setRankBy(e.target.value as RankField)}>
@@ -116,11 +129,6 @@ export default function SourcesPage() {
               </select>
             </label>
           </div>
-          <p role="status" className="ad-sources-leader">
-            {leaders.length === 0
-              ? <>Chưa có nguồn nào có {RANK_FIELD_LABEL[rankBy].toLowerCase()} trong khoảng này.</>
-              : <>Cao nhất theo <b>{RANK_FIELD_LABEL[rankBy]}</b>: {leaders.slice(0, 3).map((g) => rowName(g)).join(", ")}{leaders.length > 3 ? ` và ${leaders.length - 3} dòng khác` : ""} ({fmtField(rankBy, leaders[0][rankBy])}).</>}
-          </p>
         <div className="ad-table-wrap">
           <table className="ad-table ad-sources">
             <thead>
@@ -137,43 +145,19 @@ export default function SourcesPage() {
               </tr>
             </thead>
             <tbody>
-              {ranked.map((g) => {
-                const open = expanded.has(g.key);
-                const name = rowName(g);
-                const cells = (r: SourceGroup) => RANK_FIELDS.map((f) => {
-                  const v = rankValue(r, f);
-                  const cls = `num${f === "orders" ? " ad-sources-money" : ""}${rankBy === f ? " ad-sources-sorted" : ""}`;
-                  return v === null
-                    ? <td key={f} className={`${cls} ad-muted`} title="Khách tự vào không bấm link CTV">—</td>
-                    : <td key={f} className={cls}>{fmtField(f, v)}</td>;
-                });
-                return (
-                  <Fragment key={g.key}>
-                    <tr className={g.rank === 1 ? "ad-sources-top" : undefined}>
-                      <td className="num ad-sources-rankcol">{g.rank ?? <span className="ad-muted" title="Chưa có số liệu ở cột đang xếp">—</span>}</td>
-                      <td>
-                        <div className="ad-sources-who">
-                          <button type="button" className="ad-sources-toggle" aria-expanded={open} aria-label={`${open ? "Ẩn" : "Xem"} từng kênh của ${name}`} onClick={() => toggleRow(g.key)}>
-                            <span aria-hidden="true">›</span>
-                          </button>
-                          <div>{who(g)}</div>
-                        </div>
-                      </td>
-                      {cells(g)}
-                    </tr>
-                    {open && sourceChildren(rows, g.key, rankBy).map((c) => (
-                      <tr key={c.key} className="ad-sources-child">
-                        <td className="ad-sources-rankcol" />
-                        <td>
-                          {c.label}
-                          {c.viaCode > 0 && <div className="ad-muted">{c.viaCode} đơn nhập mã lúc đặt</div>}
-                        </td>
-                        {cells(c)}
-                      </tr>
-                    ))}
-                  </Fragment>
-                );
-              })}
+              {ranked.map((g) => (
+                <tr key={g.key} className={g.rank === 1 ? "ad-sources-top" : undefined}>
+                  <td className="num ad-sources-rankcol">{g.rank ?? <span className="ad-muted" title="Chưa có số liệu ở cột đang xếp">—</span>}</td>
+                  <td>{who(g)}</td>
+                  {RANK_FIELDS.map((f) => {
+                    const v = rankValue(g, f);
+                    const cls = `num${f === "orders" ? " ad-sources-money" : ""}${rankBy === f ? " ad-sources-sorted" : ""}`;
+                    return v === null
+                      ? <td key={f} className={`${cls} ad-muted`} title="Khách tự vào không bấm link CTV">—</td>
+                      : <td key={f} className={cls}>{fmtField(f, v)}</td>;
+                  })}
+                </tr>
+              ))}
               <tr className="ad-sources-total">
                 <td /><td><b>Tổng cộng</b></td>
                 {RANK_FIELDS.map((f) => <td key={f} className={`num${f === "orders" ? " ad-sources-money" : ""}`}>{f === "orders" || f === "revenue" ? <b>{fmtField(f, totals[f])}</b> : fmtField(f, totals[f])}</td>)}
@@ -183,6 +167,8 @@ export default function SourcesPage() {
         </div>
         </>
       )}
+      {cardAff && <AffiliateDetailModal a={cardAff} onClose={() => setCard(null)}>{cardBody()}</AffiliateDetailModal>}
+      {card === "" && <Modal title="Khách tự vào web" onClose={() => setCard(null)}><p className="ad-muted">Khách không qua link CTV, tách theo nguồn web tự nhận.</p>{cardBody()}</Modal>}
     </>
   );
 }
