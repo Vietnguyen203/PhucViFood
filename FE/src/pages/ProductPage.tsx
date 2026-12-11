@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ComboContents } from "../components/ComboContents";
 import { OptionPicker } from "../components/OptionPicker";
 import { Link, useNavigate, useParams } from "react-router";
@@ -79,7 +79,8 @@ export default function ProductPage() {
   const [pickMissing, setPickMissing] = useState(false);
   // Đổi sản phẩm hoặc admin đổi nhóm phân loại thì chọn lại từ đầu.
   const optionsKey = (p?.options ?? []).map((g) => `${g.name}:${g.values.map((v) => v.name).join(",")}`).join("|");
-  useEffect(() => { setSelection(p?.options ? initialSelection(p.options) : []); setPickMissing(false); }, [p?.id, optionsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // useLayoutEffect: lựa chọn sẵn (nhóm chỉ một giá trị) có trước lần vẽ đầu, giá và ảnh không nháy.
+  useLayoutEffect(() => { setSelection(p?.options ? initialSelection(p.options) : []); setPickMissing(false); }, [p?.id, optionsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Luôn đủ một ô cho mỗi nhóm (null = chưa chọn), kể cả trước khi effect trên chạy.
   const selection: Selection = (p?.options ?? []).map((_, i) => picked[i] ?? null);
   const variant = withOptions ? findVariant(p!.variants!, selection) : null;
@@ -198,7 +199,7 @@ export default function ProductPage() {
             <div className="shop-detail">
               {/* Bộ ảnh (ảnh chính + ảnh phụ) dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
               <div className="shop-detail-media">
-                <ProductGallery images={images} name={p.name} focus={optionImage}
+                <ProductGallery images={images} name={p.name} focus={optionImage} focusKey={selection.map((v) => v ?? "").join("\u001f")}
                   badge={buyable && unitDiscount > 0 ? <span className="shop-detail-badge">{formatDiscount(unitDiscount)}</span> : undefined} />
               </div>
               <div className="shop-detail-info">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { wrapIndex } from "../lib/productGallery";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -11,24 +11,34 @@ const AUTOPLAY_MS = 4000;
  * Nhiều ảnh thì tự chuyển như banner; dừng khi rê chuột, dùng bàn phím, chạm, mở ảnh phóng to, tab bị ẩn,
  * hoặc máy đặt giảm chuyển động. Chuyển tay thì đếm lại từ đầu.
  */
-export function ProductGallery({ images, name, badge, focus }: {
+export function ProductGallery({ images, name, badge, focus, focusKey }: {
   images: string[]; name: string; badge?: React.ReactNode;
   /** Ảnh cần hiện ngay (vd ảnh của phân loại khách vừa chọn): đổi thì nhảy tới ảnh đó và dừng tự chuyển tới khi khách tự chuyển ảnh. */
   focus?: string | null;
+  /** Đổi mỗi lần khách chọn lại (vd chuỗi lựa chọn): để nhảy lại tới `focus` cả khi ảnh không đổi (hai loại chung ảnh, khách đã lướt đi ảnh khác). */
+  focusKey?: string;
 }) {
-  const [active, setActive] = useState(0);
+  // Mở trang mà đã có lựa chọn thì hiện đúng ảnh đó ngay từ lần vẽ đầu (không nháy ảnh 1).
+  const [active, setActive] = useState(() => Math.max(0, focus ? images.indexOf(focus) : 0));
   const n = images.length;
   const many = n > 1;
   const thumbs = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const zoom = useRef<HTMLDialogElement>(null);
   // Đang giữ ảnh của phân loại đã chọn (không tự chuyển đi mất).
-  const [pinned, setPinned] = useState(false);
-  useEffect(() => { setActive(0); setPinned(false); }, [images.join("|")]);
-  useEffect(() => {
+  const [pinned, setPinned] = useState(() => !!focus && images.includes(focus));
+  const imagesKey = images.join("|");
+  const lastImages = useRef(imagesKey);
+  // Một effect duy nhất (không phụ thuộc thứ tự effect): có focus thì nhảy tới và giữ; không có thì thôi giữ,
+  // đổi bộ ảnh thì về ảnh đầu. useLayoutEffect để đổi ảnh trước khi trình duyệt vẽ, tránh nháy.
+  useLayoutEffect(() => {
+    const changed = lastImages.current !== imagesKey;
+    lastImages.current = imagesKey;
     const i = focus ? images.indexOf(focus) : -1;
-    if (i >= 0) { setActive(i); setPinned(true); } else setPinned(false);
-  }, [focus, images.join("|")]);
+    if (i >= 0) { setActive(i); setPinned(true); return; }
+    setPinned(false);
+    if (changed) setActive(0);
+  }, [imagesKey, focus, focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [hover, setHover] = useState(false);

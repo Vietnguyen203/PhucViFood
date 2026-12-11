@@ -130,7 +130,7 @@ export function VariantsEditor({ options, variants, defaultPrice, onChange, erro
       {options.length > 0 && variants.length === 0 && (
         <div className="ad-variant-pending">
           <b>Giá bán từng loại</b>
-          <p className="ad-muted">{pendingHint(options)}</p>
+          <p className="ad-muted" aria-live="polite">{pendingHint(options)}</p>
         </div>
       )}
 
