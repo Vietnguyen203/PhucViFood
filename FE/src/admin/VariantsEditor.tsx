@@ -46,6 +46,19 @@ function ValueImage({ url, label, onChange }: { url: string | null; label: strin
   );
 }
 
+/** Nhắc admin còn thiếu gì để bảng giá từng loại hiện ra (bảng chỉ sinh từ nhóm có tên và có giá trị). */
+function pendingHint(options: ProductOption[]): string {
+  const named = (g: ProductOption) => !!g.name.trim();
+  const valued = (g: ProductOption) => g.values.some((v) => v.name.trim());
+  if (!options.some(named) && !options.some(valued))
+    return "Gõ tên nhóm (vd Màu sắc) và tên từng giá trị (vd Tím, Đỏ); bảng nhập giá bán, giá gốc cho từng loại sẽ hiện ngay tại đây.";
+  const noName = options.findIndex((g) => !named(g));
+  if (noName >= 0) return `Đặt tên cho nhóm ${noName + 1} (vd Màu sắc) để hiện bảng nhập giá cho từng loại.`;
+  const noValue = options.find((g) => !valued(g));
+  if (noValue) return `Gõ tên ít nhất một giá trị cho nhóm "${noValue.name.trim()}" để hiện bảng nhập giá cho từng loại.`;
+  return "Gõ tên nhóm và tên giá trị để hiện bảng nhập giá cho từng loại.";
+}
+
 /**
  * Phân loại sản phẩm (kiểu Shopee): admin tự đặt các nhóm (Màu sắc, Độ dày...), mỗi nhóm nhiều giá trị, giá trị có thể có ảnh riêng.
  * Bảng phía dưới tự sinh mọi tổ hợp; mỗi tổ hợp một giá, giá gốc và SKU riêng, bỏ tick tổ hợp không bán.
@@ -113,6 +126,13 @@ export function VariantsEditor({ options, variants, defaultPrice, onChange, erro
         onClick={() => setOptions([...options, { name: "", values: [{ name: "", imageUrl: null }] }])}>
         + Thêm nhóm phân loại{options.length >= MAX_OPTION_GROUPS ? ` (tối đa ${MAX_OPTION_GROUPS})` : ""}
       </button>
+
+      {options.length > 0 && variants.length === 0 && (
+        <div className="ad-variant-pending">
+          <b>Giá bán từng loại</b>
+          <p className="ad-muted">{pendingHint(options)}</p>
+        </div>
+      )}
 
       {variants.length > 0 && (
         <>

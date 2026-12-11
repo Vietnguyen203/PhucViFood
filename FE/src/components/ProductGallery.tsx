@@ -11,14 +11,24 @@ const AUTOPLAY_MS = 4000;
  * Nhiều ảnh thì tự chuyển như banner; dừng khi rê chuột, dùng bàn phím, chạm, mở ảnh phóng to, tab bị ẩn,
  * hoặc máy đặt giảm chuyển động. Chuyển tay thì đếm lại từ đầu.
  */
-export function ProductGallery({ images, name, badge }: { images: string[]; name: string; badge?: React.ReactNode }) {
+export function ProductGallery({ images, name, badge, focus }: {
+  images: string[]; name: string; badge?: React.ReactNode;
+  /** Ảnh cần hiện ngay (vd ảnh của phân loại khách vừa chọn): đổi thì nhảy tới ảnh đó và dừng tự chuyển tới khi khách tự chuyển ảnh. */
+  focus?: string | null;
+}) {
   const [active, setActive] = useState(0);
   const n = images.length;
   const many = n > 1;
   const thumbs = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const zoom = useRef<HTMLDialogElement>(null);
-  useEffect(() => setActive(0), [images.join("|")]);
+  // Đang giữ ảnh của phân loại đã chọn (không tự chuyển đi mất).
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => { setActive(0); setPinned(false); }, [images.join("|")]);
+  useEffect(() => {
+    const i = focus ? images.indexOf(focus) : -1;
+    if (i >= 0) { setActive(i); setPinned(true); } else setPinned(false);
+  }, [focus, images.join("|")]);
 
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [hover, setHover] = useState(false);
@@ -32,15 +42,15 @@ export function ProductGallery({ images, name, badge }: { images: string[]; name
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
   const autoplay = many && !reduceMotion;
-  const running = autoplay && !hover && !focused && !touching && !zoomOpen && !hidden;
+  const running = autoplay && !pinned && !hover && !focused && !touching && !zoomOpen && !hidden;
   useEffect(() => {
     if (!running) return;
     const t = window.setTimeout(() => setActive((a) => wrapIndex(a + 1, n)), AUTOPLAY_MS);
     return () => window.clearTimeout(t);
   }, [running, active, n]);
 
-  const go = (i: number) => setActive(wrapIndex(i, n));
-  const step = (d: -1 | 1) => setActive((a) => wrapIndex(a + d, n));
+  const go = (i: number) => { setPinned(false); setActive(wrapIndex(i, n)); };
+  const step = (d: -1 | 1) => { setPinned(false); setActive((a) => wrapIndex(a + d, n)); };
   // Giữ ảnh nhỏ đang chọn trong tầm nhìn khi hàng ảnh nhỏ cuộn ngang.
   useEffect(() => {
     // Chỉ cuộn hàng ảnh nhỏ (không dùng scrollIntoView để trang không bị kéo theo).

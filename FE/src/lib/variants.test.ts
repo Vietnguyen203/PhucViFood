@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { combinations, draftsFromProduct, findVariant, initialSelection, isAvailable, optionsProblem, priceRange, rebuildVariants, renameInDrafts, selectionImage, toggle } from './variants';
+import { combinations, draftsFromProduct, findVariant, initialSelection, isAvailable, optionImages, optionsProblem, priceRange, rebuildVariants, renameInDrafts, selectionImage, toggle } from './variants';
 import type { ProductOption, ProductVariant } from './types';
 
 const options: ProductOption[] = [
@@ -76,5 +76,15 @@ describe('bảng tổ hợp trong form admin', () => {
     expect(optionsProblem([{ name: 'Màu', values: [] }])).toMatch(/ít nhất một/);
     expect(optionsProblem([{ name: 'Màu', values: [{ name: 'Tím', imageUrl: null }, { name: 'tím ', imageUrl: null }] }])).toMatch(/trùng/);
     expect(optionsProblem([{ name: '', values: [] }])).toBeNull();
+  });
+});
+
+describe('ảnh phân loại gắn vào bộ ảnh', () => {
+  it('lấy ảnh mọi giá trị theo thứ tự, bỏ rỗng và trùng', () => {
+    expect(optionImages([
+      { name: 'Màu', values: [{ name: 'Tím', imageUrl: '/a.jpg' }, { name: 'Đỏ', imageUrl: null }, { name: 'Xanh', imageUrl: ' ' }] },
+      { name: 'Cỡ', values: [{ name: 'S', imageUrl: '/b.jpg' }, { name: 'M', imageUrl: '/a.jpg' }] },
+    ])).toEqual(['/a.jpg', '/b.jpg']);
+    expect(optionImages([])).toEqual([]);
   });
 });

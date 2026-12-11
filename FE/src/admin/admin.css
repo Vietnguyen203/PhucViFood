@@ -593,6 +593,8 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-variant-table input[type="text"], .ad-variant-table td input:not([type]) { width: 100%; min-width: 110px; border: 1px solid #dfd0c6; border-radius: 8px; padding: 6px 8px; font: inherit; box-sizing: border-box; }
 .ad-variant-table td small { display: block; margin-top: 2px; }
 @media (max-width: 600px) { .ad-variant-group-head { flex-wrap: wrap; } .ad-variant-group-head .ad-field { flex-basis: 100%; } }
+.ad-variant-pending { display: grid; gap: 4px; padding: 10px 12px; border: 1px dashed var(--color-line); border-radius: 10px; font-size: 13px; }
+.ad-variant-pending p { margin: 0; }
 .ad-variant-table tr.is-off td { color: var(--color-muted); background: #faf7f2; }
 .ad-variant-table td b { white-space: nowrap; }
 

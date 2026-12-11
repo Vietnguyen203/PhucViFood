@@ -42,6 +42,12 @@ export function selectionImage(options: ProductOption[], selection: Selection): 
   return null;
 }
 
+/** Ảnh của mọi giá trị phân loại (theo thứ tự nhóm, giá trị), bỏ rỗng và trùng: gắn thêm vào bộ ảnh sản phẩm. */
+export function optionImages(options: ProductOption[]): string[] {
+  const all = options.flatMap((g) => g.values.map((v) => (v.imageUrl ?? '').trim())).filter(Boolean);
+  return [...new Set(all)];
+}
+
 /** Khoảng giá của các tổ hợp (để hiện "1.500.000₫ – 1.689.655₫" khi chưa chọn đủ). */
 export function priceRange(variants: ProductVariant[]): { min: number; max: number } | null {
   if (variants.length === 0) return null;

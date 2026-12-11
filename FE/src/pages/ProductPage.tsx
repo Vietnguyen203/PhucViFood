@@ -29,7 +29,7 @@ import { safeStorage } from "../lib/storage";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
 import { trackEvent } from "../lib/tracking";
 import { LIVE, useAsync } from "../lib/useAsync";
-import { findVariant, hasOptions, initialSelection, missingGroups, priceRange, selectionImage, variantLabel, type Selection } from "../lib/variants";
+import { findVariant, hasOptions, initialSelection, missingGroups, optionImages, priceRange, selectionImage, variantLabel, type Selection } from "../lib/variants";
 import "../home.css";
 
 const store = safeStorage();
@@ -152,11 +152,12 @@ export default function ProductPage() {
   const notFound = product.error instanceof ApiError && product.error.status === 404;
   const discounted = unitOriginal !== null && unitOriginal > unitPrice;
   const images = useMemo(() => {
+    // Ảnh sản phẩm trước, sau đó gắn thêm ảnh của từng phân loại (bỏ trùng). Chọn phân loại thì bộ ảnh nhảy tới ảnh đó (focus).
     const list = p ? productImages(p) : [];
-    // Ảnh của phân loại đang chọn lên đầu bộ ảnh.
-    const all = optionImage ? [optionImage, ...list.filter((u) => u !== optionImage)] : list;
+    const extra = p?.options?.length ? optionImages(p.options) : [];
+    const all = [...new Set([...list, ...extra])];
     return all.length ? all : [PRODUCT_PLACEHOLDER];
-  }, [p, optionImage]);
+  }, [p]);
   const missing = withOptions ? missingGroups(p!.options!, selection) : [];
   const descBlocks = useMemo(() => (p?.description ? descriptionBlocks(p.description) : []), [p?.description]);
   const asideCombos: Product[] = combos.data ?? [];
@@ -197,7 +198,7 @@ export default function ProductPage() {
             <div className="shop-detail">
               {/* Bộ ảnh (ảnh chính + ảnh phụ) dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
               <div className="shop-detail-media">
-                <ProductGallery images={images} name={p.name}
+                <ProductGallery images={images} name={p.name} focus={optionImage}
                   badge={buyable && unitDiscount > 0 ? <span className="shop-detail-badge">{formatDiscount(unitDiscount)}</span> : undefined} />
               </div>
               <div className="shop-detail-info">
