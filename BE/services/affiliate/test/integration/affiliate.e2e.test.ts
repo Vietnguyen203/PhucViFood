@@ -9,8 +9,10 @@ import {
   AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec, EventTypes, createEnvelope, type AffiliateStatus, type EventEnvelope,
 } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
-import { uuidv7 } from '@phucvi/shared-library/utils';
+import { toVnDateString, uuidv7 } from '@phucvi/shared-library/utils';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -44,7 +46,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   const orderCodes: string[] = [];
 
   // ───────── Hỗ trợ ─────────
-  const tokenFor = (userId: string, role: 'ADMIN' | 'AFFILIATE', email = `${rand(6)}@example.com`) =>
+  const tokenFor = (userId: string, role: 'ADMIN' | 'AFFILIATE' | 'TEAM', email = `${rand(6)}@example.com`) =>
     signAccessToken({ id: userId, email, role }, { ...config.jwt, privateKey: KEYS.privateKey });
   const adminToken = () => tokenFor(uuidv7(), 'ADMIN');
   const PRIVATE_DIR = mkdtempSync(join(tmpdir(), 'phucvi-it-private-'));
@@ -134,13 +136,39 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   const outboxCount = async (schema: 'affiliate' | 'commission', aggregateId: string) =>
     Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema}.outbox_events WHERE aggregate_id = $1::uuid`, aggregateId))[0].n);
 
+  /** Ordering giả cho API doanh thu kỳ của team: trả doanh thu theo affiliateId, hoặc lỗi 500 khi `orderingDown`. */
+  const fakeRevenue = new Map<string, { orders: number; revenue: number }>();
+  let orderingDown = false;
+  let orderingCalls = 0;
+  let orderingServer: Server;
+  const startFakeOrdering = async () => {
+    orderingServer = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => { raw += c; });
+      req.on('end', () => {
+        orderingCalls++;
+        const send = (status: number, body: object) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+        if (req.headers['x-internal-key'] !== INTERNAL_KEY) return send(401, { success: false, error: { code: 'UNAUTHORIZED' } });
+        if (orderingDown) return send(500, { success: false, error: { code: 'INTERNAL_ERROR' } });
+        if (req.method !== 'POST' || !req.url?.endsWith('/internal/affiliates/team-revenue')) return send(404, { success: false, error: { code: 'NOT_FOUND' } });
+        const { periods } = JSON.parse(raw) as { periods: Array<{ key: string; affiliateId: string }> };
+        send(200, { success: true, data: { results: periods.map((p) => ({ key: p.key, ...(fakeRevenue.get(p.affiliateId) ?? { orders: 0, revenue: 0 }) })) } });
+      });
+    });
+    await new Promise<void>((r) => orderingServer.listen(0, '127.0.0.1', r));
+    return `http://127.0.0.1:${(orderingServer.address() as AddressInfo).port}/api`;
+  };
+
   beforeAll(async () => {
     process.env.AFFILIATE_DATABASE_URL = DB_URL;
+    const orderingUrl = await startFakeOrdering();
     config = loadConfig({
       AFFILIATE_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
       JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
       INTERNAL_API_KEY: INTERNAL_KEY, AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       PRIVATE_DIR,
+      ORDERING_URL: orderingUrl, DOWNSTREAM_TIMEOUT_MS: '1500',
+      DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '1', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
@@ -163,6 +191,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     await prisma.$executeRawUnsafe(`DELETE FROM affiliate.outbox_events WHERE aggregate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM commission.inbox_events WHERE message_id = ANY($1::uuid[])`, publishedEventIds);
     await prisma.$executeRawUnsafe(`DELETE FROM affiliate.affiliate_links WHERE affiliate_id = ANY($1::uuid[])`, ids);
+    await prisma.$executeRawUnsafe(`DELETE FROM commission.team_periods WHERE affiliate_id = ANY($1::uuid[])`, ids);
     await prisma.$executeRawUnsafe(`DELETE FROM affiliate.affiliates WHERE id = ANY($1::uuid[])`, ids);
     const ch = await rawConn.createChannel();
     await ch.deleteQueue(config.eventQueue).catch(() => undefined);
@@ -170,6 +199,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     await rawConn.close();
     await publisher.close();
     await app.close();
+    await new Promise((r) => orderingServer.close(r));
     void orderCodes;
   });
 
@@ -1196,6 +1226,179 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       expect((await putIdCard(owner, 'side')).status).toBe(404);
       // tải lại thay ảnh cũ
       expect((await putIdCard(owner, 'front')).status).toBe(200);
+    });
+  });
+
+  // ═════════════════════════ Team CTV và hoa hồng theo kỳ ═════════════════════════
+  describe('team CTV: vai trò TEAM và hoa hồng theo kỳ', () => {
+    /** Ngày đầu tháng (giờ VN) lệch `offset` tháng so với tháng hiện tại, dạng YYYY-MM-DD. */
+    const monthStart = (offset: number) => {
+      const [y, m] = toVnDateString(new Date()).split('-').map(Number);
+      const d = new Date(Date.UTC(y, m - 1 + offset, 1));
+      return d.toISOString().slice(0, 10);
+    };
+    const roleChanged = (userId: string, fromRole: 'AFFILIATE' | 'TEAM' | 'CUSTOMER', toRole: 'AFFILIATE' | 'TEAM' | 'CUSTOMER') =>
+      createEnvelope({ type: EventTypes.USER_ROLE_CHANGED, source: 'user', aggregateType: 'User', aggregateId: userId, payload: { userId, fromRole, toRole } });
+    const isTeamOf = async (id: string) => (await prisma.affiliate.findUniqueOrThrow({ where: { id } })).isTeam;
+
+    let team: Awaited<ReturnType<typeof makeAffiliate>>;
+    let teamToken = '';
+    beforeAll(async () => {
+      team = await makeAffiliate({ rate: 1000 });
+      teamToken = tokenFor(team.userId, 'TEAM');
+    });
+
+    it('admin đổi vai trò sang TEAM: hồ sơ được đánh dấu team (qua sự kiện), đổi lại thì bỏ', async () => {
+      const toTeam = roleChanged(team.userId, 'AFFILIATE', 'TEAM');
+      await publish(toTeam);
+      await waitProcessed(toTeam.id);
+      expect(await isTeamOf(team.id)).toBe(true);
+      // gửi lại cùng sự kiện không đổi gì (inbox)
+      await publish(toTeam);
+
+      const back = roleChanged(team.userId, 'TEAM', 'AFFILIATE');
+      await publish(back);
+      await waitProcessed(back.id);
+      expect(await isTeamOf(team.id)).toBe(false);
+
+      const again = roleChanged(team.userId, 'AFFILIATE', 'TEAM');
+      await publish(again);
+      await waitProcessed(again.id);
+      expect(await isTeamOf(team.id)).toBe(true);
+    });
+
+    it('tài khoản TEAM dùng được các API của CTV, thấy isTeam; không vào được API admin', async () => {
+      const me = await api('GET', '/me/affiliate', { token: teamToken });
+      expect(me.status).toBe(200);
+      expect(me.body.data).toMatchObject({ id: team.id, isTeam: true });
+      expect((await api('GET', '/me/commissions', { token: teamToken })).status).toBe(200);
+      expect((await api('GET', '/me/links', { token: teamToken })).status).toBe(200);
+      expect((await api('GET', '/me/team-periods', { token: teamToken })).status).toBe(200);
+      expect((await api('GET', '/team-periods', { token: teamToken })).status).toBe(403);
+      expect((await api('POST', '/team-periods', { token: teamToken, body: {} })).status).toBe(403);
+      expect((await api('GET', '/me/team-periods')).status).toBe(401);
+      expect((await api('GET', `/affiliates/${team.id}`, { token: adminToken() })).body.data.isTeam).toBe(true);
+    });
+
+    it('team tự lập hồ sơ (chưa có hồ sơ khi được đổi vai trò): hồ sơ được đánh dấu team ngay', async () => {
+      const userId = uuidv7();
+      const token = tokenFor(userId, 'TEAM');
+      await uploadCards(token);
+      const r = await api('POST', '/me/affiliate', { token, body: { fullName: 'Team Tự Lập', phone: `09${digits(8)}`, idNumber: idNo() } });
+      expect(r.status).toBe(201);
+      affiliateIds.push(r.body.data.id);
+      expect(r.body.data).toMatchObject({ status: 'PENDING', isTeam: true });
+    });
+
+    it('đơn qua team không sinh hoa hồng theo đơn; ghi nhận CTV cho đơn không kèm tỷ lệ', async () => {
+      const placed = placedEvent({ affiliateId: team.id, rate: 1000, subtotal: 500_000 });
+      await publish(placed);
+      await waitProcessed(placed.id);
+      expect(await commissionOf(placed.payload.orderId)).toBeNull();
+
+      const resolved = await api('POST', '/internal/attribution/resolve', { headers: { 'x-internal-key': INTERNAL_KEY }, body: { referralCode: team.referralCode, customerPhone: `09${digits(8)}` } });
+      expect(resolved.status).toBe(200);
+      expect(resolved.body.data).toMatchObject({ affiliateId: team.id, attributionSource: 'CODE', commissionRateBps: null });
+    });
+
+    it('đặt kỳ: chỉ cho team, phải đúng ngày đầu kỳ, không trùng kỳ', async () => {
+      const admin = adminToken();
+      const normal = await makeAffiliate();
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: normal.id, periodType: 'MONTH', periodStart: monthStart(0), rateBps: 500 } })).status).toBe(422);
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: uuidv7(), periodType: 'MONTH', periodStart: monthStart(0), rateBps: 500 } })).status).toBe(404);
+      const midMonth = `${monthStart(0).slice(0, 8)}15`;
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: midMonth, rateBps: 500 } })).status).toBe(400);
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'QUARTER', periodStart: '2026-02-01', rateBps: 500 } })).status).toBe(400);
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(0), rateBps: 10_001 } })).status).toBe(400);
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'WEEK', periodStart: monthStart(0), rateBps: 500 } })).status).toBe(400);
+
+      fakeRevenue.set(team.id, { orders: 3, revenue: 1_234_567 });
+      const r = await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(0), rateBps: 500, note: 'Kỳ thử' } });
+      expect(r.status).toBe(201);
+      expect(r.body.data).toMatchObject({
+        affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(0), rateBps: 500, status: 'OPEN', state: 'RUNNING', canFinalize: false,
+        orderCount: 3, revenue: 1_234_567, estimatedAmount: 61_728, amount: null, note: 'Kỳ thử', revenueUnavailable: false,
+      });
+      // Quý chứa tháng này trùng thời gian; cùng tháng thì trùng ngày bắt đầu.
+      const q = Number(monthStart(0).slice(5, 7));
+      const quarterStart = `${monthStart(0).slice(0, 5)}${String(Math.floor((q - 1) / 3) * 3 + 1).padStart(2, '0')}-01`;
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'QUARTER', periodStart: quarterStart, rateBps: 500 } })).status).toBe(409);
+      expect((await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(0), rateBps: 700 } })).status).toBe(409);
+    });
+
+    it('kỳ đang chạy: chưa chốt được; sửa được tỷ lệ; team không thấy số tiền dự kiến', async () => {
+      const admin = adminToken();
+      const current = (await api('GET', `/team-periods?affiliateId=${team.id}`, { token: admin })).body.data.find((p: any) => p.periodStart === monthStart(0));
+      expect((await api('POST', `/team-periods/${current.id}/finalize`, { token: admin })).status).toBe(422);
+      const edited = await api('PATCH', `/team-periods/${current.id}`, { token: admin, body: { rateBps: 800 } });
+      expect(edited.status).toBe(200);
+      expect(edited.body.data).toMatchObject({ rateBps: 800, estimatedAmount: 98_765 });
+
+      const mine = await api('GET', '/me/team-periods', { token: teamToken });
+      expect(mine.status).toBe(200);
+      const row = mine.body.data.find((p: any) => p.id === current.id);
+      expect(row).toMatchObject({ status: 'OPEN', orderCount: 3, revenue: 1_234_567, amount: null });
+      expect(row).not.toHaveProperty('estimatedAmount');
+      // CTV khác không thấy kỳ của team
+      expect((await api('GET', '/me/team-periods', { token: (await makeAffiliate()).token })).body.data).toEqual([]);
+    });
+
+    it('kỳ đã hết: chốt ghi doanh thu và số tiền; sau đó không sửa/xóa; chi một lần', async () => {
+      const admin = adminToken();
+      fakeRevenue.set(team.id, { orders: 7, revenue: 10_000_001 });
+      const created = await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(-1), rateBps: 550 } });
+      expect(created.status).toBe(201);
+      const id = created.body.data.id;
+      expect(created.body.data).toMatchObject({ state: 'ENDED', canFinalize: true });
+
+      const done = await api('POST', `/team-periods/${id}/finalize`, { token: admin });
+      expect(done.status).toBe(200);
+      expect(done.body.data).toMatchObject({ status: 'FINALIZED', orderCount: 7, revenue: 10_000_001, amount: 550_000, canFinalize: false });
+      expect(done.body.data.finalizedAt).toBeTruthy();
+
+      // Doanh thu đổi sau khi chốt không làm đổi số đã chốt.
+      fakeRevenue.set(team.id, { orders: 1, revenue: 1 });
+      const mine = (await api('GET', '/me/team-periods', { token: teamToken })).body.data.find((p: any) => p.id === id);
+      expect(mine).toMatchObject({ status: 'FINALIZED', orderCount: 7, revenue: 10_000_001, amount: 550_000 });
+
+      expect((await api('POST', `/team-periods/${id}/finalize`, { token: admin })).status).toBe(422);
+      expect((await api('PATCH', `/team-periods/${id}`, { token: admin, body: { rateBps: 900 } })).status).toBe(422);
+      expect((await api('DELETE', `/team-periods/${id}`, { token: admin })).status).toBe(422);
+
+      const paid = await api('POST', `/team-periods/${id}/pay`, { token: admin, body: { paymentReference: 'CK-IT-001' } });
+      expect(paid.status).toBe(200);
+      expect(paid.body.data).toMatchObject({ status: 'PAID', paymentReference: 'CK-IT-001', amount: 550_000 });
+      expect((await api('POST', `/team-periods/${id}/pay`, { token: admin, body: {} })).status).toBe(422);
+      expect((await api('GET', '/team-periods?status=PAID', { token: admin })).body.data.some((p: any) => p.id === id)).toBe(true);
+    });
+
+    it('chưa chốt thì không chi được; kỳ chưa chốt xóa được', async () => {
+      const admin = adminToken();
+      const created = await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(2), rateBps: 500 } });
+      expect(created.status).toBe(201);
+      expect(created.body.data.state).toBe('UPCOMING');
+      expect((await api('POST', `/team-periods/${created.body.data.id}/pay`, { token: admin, body: {} })).status).toBe(422);
+      expect((await api('DELETE', `/team-periods/${created.body.data.id}`, { token: admin })).status).toBe(200);
+      expect((await api('DELETE', `/team-periods/${created.body.data.id}`, { token: admin })).status).toBe(404);
+    });
+
+    it('ordering lỗi: danh sách vẫn hiện (báo thiếu doanh thu), chốt kỳ báo 503 và không đổi trạng thái', async () => {
+      const admin = adminToken();
+      const created = await api('POST', '/team-periods', { token: admin, body: { affiliateId: team.id, periodType: 'MONTH', periodStart: monthStart(-2), rateBps: 500 } });
+      expect(created.status).toBe(201);
+      orderingDown = true;
+      try {
+        const list = await api('GET', `/team-periods?affiliateId=${team.id}`, { token: admin });
+        expect(list.status).toBe(200);
+        const row = list.body.data.find((p: any) => p.id === created.body.data.id);
+        expect(row).toMatchObject({ status: 'OPEN', revenueUnavailable: true, revenue: null, orderCount: null });
+        expect(row).not.toHaveProperty('estimatedAmount');
+        expect((await api('POST', `/team-periods/${created.body.data.id}/finalize`, { token: admin })).status).toBe(503);
+        expect((await prisma.teamPeriod.findUniqueOrThrow({ where: { id: created.body.data.id } })).status).toBe(1);
+      } finally {
+        orderingDown = false;
+      }
+      expect(orderingCalls).toBeGreaterThan(0);
     });
   });
 });

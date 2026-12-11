@@ -5,7 +5,7 @@ import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
-import { OrderStatusCodec, PaymentStatusCodec } from '@phucvi/shared-library/contracts';
+import { AttributionSourceCodec, OrderStatusCodec, PaymentStatusCodec, ReceivedByCodec } from '@phucvi/shared-library/contracts';
 import { MAILER, type MemoryMailer } from '@phucvi/shared-library/mail';
 import { uuidv7 } from '@phucvi/shared-library/utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -768,6 +768,57 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   });
 
   // ═════════════════════════ API nội bộ cho service customer ═════════════════════════
+  describe('API nội bộ: doanh thu kỳ của team CTV', () => {
+    const post = (body: object, key: string | null = INTERNAL_KEY) =>
+      api('POST', '/internal/affiliates/team-revenue', { body, headers: key ? { 'x-internal-key': key } : {} });
+    /** Đặt đơn rồi sửa thẳng trong DB: gắn team, trạng thái, ngày hoàn tất (giờ Việt Nam), giảm giá, tự mua. */
+    async function teamOrder(affiliateId: string, price: number, o: { status?: 'COMPLETED' | 'DELIVERED' | 'RETURNED'; completedAt?: string; discount?: number; self?: boolean } = {}) {
+      const r = await place({ items: [{ productId: product({ price }).id, quantity: 1 }] });
+      expect(r.status).toBe(201);
+      await prisma.order.update({
+        where: { code: r.body.data.code },
+        data: {
+          affiliateId, attributionSource: AttributionSourceCodec.toCode('LINK'), status: OrderStatusCodec.toCode(o.status ?? 'COMPLETED'), isSelfPurchase: o.self ?? false,
+          ...(o.discount ? { voucherCode: 'ITTEAM', discountAmount: BigInt(o.discount), totalAmount: { decrement: BigInt(o.discount) } } : {}),
+          completedAt: o.completedAt ? new Date(o.completedAt) : null,
+          receivedBy: o.completedAt ? ReceivedByCodec.toCode('ADMIN') : null, deliveredAt: new Date(o.completedAt ?? Date.now()), returnedAt: o.status === 'RETURNED' ? new Date() : null,
+        },
+      });
+    }
+
+    it('cần khóa nội bộ; dữ liệu sai thì 400', async () => {
+      const period = { key: 'k', affiliateId: uuidv7(), from: '2026-11-01', to: '2026-11-30' };
+      expect((await post({ periods: [period] }, null)).status).toBe(401);
+      expect((await post({ periods: [] })).status).toBe(400);
+      expect((await post({ periods: [{ ...period, affiliateId: 'abc' }] })).status).toBe(400);
+      expect((await post({ periods: [{ ...period, from: '2026-12-01', to: '2026-11-30' }] })).status).toBe(400);
+    });
+
+    it('chỉ tính đơn hoàn tất trong kỳ (giờ VN), không tự mua; doanh thu = tiền hàng sau giảm giá, không gồm ship', async () => {
+      const team = uuidv7();
+      const other = uuidv7();
+      await teamOrder(team, 200_000, { completedAt: '2026-11-01T00:30:00+07:00' }); // đầu kỳ theo giờ VN (30/10 UTC)
+      await teamOrder(team, 300_000, { completedAt: '2026-11-30T23:30:00+07:00', discount: 30_000 }); // cuối kỳ, có giảm giá
+      await teamOrder(team, 400_000, { completedAt: '2026-10-31T23:59:00+07:00' }); // trước kỳ
+      await teamOrder(team, 500_000, { completedAt: '2026-12-01T00:00:00+07:00' }); // sau kỳ
+      await teamOrder(team, 600_000, { completedAt: '2026-11-10T10:00:00+07:00', self: true }); // tự mua
+      await teamOrder(team, 700_000, { status: 'DELIVERED' }); // chưa hoàn tất
+      await teamOrder(team, 800_000, { status: 'RETURNED', completedAt: '2026-11-15T10:00:00+07:00' }); // hoàn tất rồi trả hàng
+      await teamOrder(other, 900_000, { completedAt: '2026-11-15T10:00:00+07:00' }); // team khác
+
+      const r = await post({ periods: [
+        { key: 'nov', affiliateId: team, from: '2026-11-01', to: '2026-11-30' },
+        { key: 'q4', affiliateId: team, from: '2026-10-01', to: '2026-12-31' },
+        { key: 'empty', affiliateId: uuidv7(), from: '2026-11-01', to: '2026-11-30' },
+      ] });
+      expect(r.status).toBe(200);
+      const byKey = Object.fromEntries(r.body.data.results.map((x: any) => [x.key, x]));
+      expect(byKey.nov).toEqual({ key: 'nov', orders: 2, revenue: 200_000 + 270_000 });
+      expect(byKey.q4).toEqual({ key: 'q4', orders: 4, revenue: 200_000 + 270_000 + 400_000 + 500_000 });
+      expect(byKey.empty).toEqual({ key: 'empty', orders: 0, revenue: 0 });
+    });
+  });
+
   describe('API nội bộ: thống kê đơn theo khách', () => {
     const post = (body: object, key: string | null = INTERNAL_KEY) =>
       api('POST', '/internal/customers/order-stats', { body, headers: key ? { 'x-internal-key': key } : {} });
