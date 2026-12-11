@@ -16,7 +16,6 @@ export default function CskhPage() {
   return (
     <>
       <div className="ad-head"><h1>Hàng chờ CSKH</h1></div>
-      <p className="ad-muted">Đơn đã giao chưa hoàn tất. Liên hệ khách xác nhận đã nhận hàng, ghi nhận trong đơn rồi hoàn tất (hoặc hoàn trả).</p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />
       {list.data && list.data.items.length > 0 && (

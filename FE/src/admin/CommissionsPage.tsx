@@ -29,7 +29,6 @@ export default function CommissionsPage() {
   return (
     <>
       <div className="ad-head"><h1>Hoa hồng</h1><ExportButton path="/commissions" query={query} sheet="Hoa hồng" filePrefix="hoa-hong" columns={commissionColumns(names.nameOf)} /></div>
-      <p className="ad-muted">Hoa hồng tạm tính tự chuyển sang "Đã xác nhận" sau thời gian giữ; admin có thể xác nhận sớm. Chi trả theo đợt ở mục "Đợt chi trả".</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Mã đơn"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="PV-..." /></Field>
         <Field label="Trạng thái">

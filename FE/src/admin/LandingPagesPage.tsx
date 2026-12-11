@@ -32,7 +32,6 @@ export default function LandingPagesPage() {
         <h1>Landing page</h1>
         <Link className="ad-btn primary" to="/admin/landing-pages/new">+ Tạo trang</Link>
       </div>
-      <p className="ad-muted">Trang chiến dịch (Tết, Noel, quà doanh nghiệp...) ghép từ các khối. Trang đang hiện mới nhất tự lên mục Sự kiện trên menu; có thể đặt thêm link trang ở banner, ô tròn trang chủ.</p>
       <p className="ad-muted" role="status">
         Mục <b>Sự kiện</b> trên menu cửa hàng tự mở trang đang hiện có ngày đăng mới nhất
         {eventPage === undefined ? "." : eventPage ? <>: hiện là <b>{eventPage.title}</b>.</> : ". Chưa có trang nào đang hiện nên menu ẩn mục này."}

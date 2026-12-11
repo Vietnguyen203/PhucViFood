@@ -51,15 +51,6 @@ export default function ReportPage() {
     <>
       <div className="ad-head"><h1>Báo cáo</h1></div>
       <PeriodPicker state={periodState} />
-      <details className="pt-explain ad-howto">
-        <summary>Cách tính</summary>
-        <ul>
-          <li>Doanh thu, số đơn: đơn hợp lệ (không gồm đơn hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</li>
-          <li>Đơn theo trạng thái: trạng thái hiện tại của các đơn đặt trong kỳ, gồm cả đơn hủy và hoàn trả.</li>
-          <li>Hoa hồng: theo ngày phát sinh, chia theo trạng thái hiện tại; chi trả theo ngày chi.</li>
-          <li>Sản phẩm bán chạy và CTV hoa hồng cao nhất: tối đa 10 mục.</li>
-        </ul>
-      </details>
 
       <h2>Đơn và doanh thu</h2>
 

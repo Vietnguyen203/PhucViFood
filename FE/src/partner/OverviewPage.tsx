@@ -82,7 +82,7 @@ export default function OverviewPage() {
             <ColumnChart label={`Biểu đồ hoa hồng phát sinh, ${label}`} labelSpace={period === "year" ? 60 : undefined}
               columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản` }))} />
           ))}
-        <small className="ad-muted">Không tính hoa hồng đã hủy.{daily.data && daily.data.length >= 100 ? " Chỉ tính 100 khoản mới nhất." : ""}</small>
+        {daily.data && daily.data.length >= 100 && <small className="ad-muted">Chỉ tính 100 khoản mới nhất.</small>}
       </div>
 
       <ActivitySection from={range.from} to={range.to} />

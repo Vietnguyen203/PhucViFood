@@ -29,10 +29,6 @@ function ProductLinks({ code, copy }: { code: string; copy: (url: string) => voi
   return (
     <section className="pt-product-links" aria-labelledby="product-links-title">
       <h2 id="product-links-title">Link sản phẩm</h2>
-      <p className="ad-muted">
-        Một link dùng được ở mọi nơi: Facebook, Zalo, TikTok, Instagram... Khách bấm vào là tới thẳng trang sản phẩm.
-        Hệ thống tự nhận biết khách đến từ ứng dụng nào (khách chép link rồi mở bằng trình duyệt khác thì ghi là "không rõ kênh", đơn vẫn tính cho bạn).
-      </p>
       <div className="pt-home-link">
         <span><b>Link trang chủ</b><small>{referralUrl(origin, code)}</small></span>
         <button type="button" className="ad-btn small" onClick={() => copy(referralUrl(origin, code))}>Sao chép</button>
@@ -111,12 +107,10 @@ export default function LinksPage() {
   return (
     <>
       <div className="ad-head"><h1>Link giới thiệu</h1></div>
-      <p className="ad-muted">Khách bấm link của bạn rồi đặt hàng trong thời hạn lưu mã thì đơn được tính hoa hồng cho bạn.</p>
       <ProductLinks code={profile.referralCode} copy={(url) => void copyUrl(url)} />
 
       <section className="pt-channel-links" aria-labelledby="channel-links-title">
         <div className="ad-head"><h2 id="channel-links-title">Link theo kênh <span className="ad-muted">(không bắt buộc)</span></h2><button className="ad-btn" onClick={() => setEdit("new")}>+ Tạo link theo kênh</button></div>
-        <p className="ad-muted">Chỉ cần khi muốn ghi rõ kênh cho một nơi mà hệ thống không tự nhận ra (vd nhóm riêng, website của bạn). Link này đưa khách về trang chủ.</p>
       <ErrorBox error={state.error} onRetry={state.reload} />
       {state.loading && !state.data && <Loading loading />}
       {links.length > 0 && (

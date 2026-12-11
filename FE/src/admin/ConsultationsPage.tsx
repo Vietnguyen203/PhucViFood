@@ -42,7 +42,6 @@ export default function ConsultationsPage() {
   return (
     <>
       <div className="ad-head"><h1>Yêu cầu tư vấn</h1></div>
-      <p className="ad-muted">Khách để lại số điện thoại ở trang chủ. Gọi lại rồi cập nhật trạng thái để không gọi trùng.</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Tìm số điện thoại"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="0912..." inputMode="tel" /></Field>
         <Field label="Trạng thái">

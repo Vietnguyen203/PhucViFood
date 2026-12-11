@@ -62,20 +62,6 @@ export function ActivitySection({ from, to }: { /** Khoảng xem chọn ở Tổ
       <div className="ad-head" style={{ marginTop: 20, marginBottom: 4 }}>
         <h2 id="pt-activity-title" style={{ margin: 0 }}>Hoạt động của link giới thiệu</h2>
       </div>
-      <p className="ad-muted pt-note">
-        Đây là <b>hoạt động</b> của người xem (bấm, xem, thêm giỏ, bắt đầu thanh toán), chưa phải mua hàng. Đơn đã đặt xem ở{" "}
-        <Link className="ad-link" to="/affiliate/account/orders">Đơn hàng</Link>, tiền xem ở <Link className="ad-link" to="/affiliate/account/commissions">Hoa hồng</Link>.
-      </p>
-      <details className="pt-explain">
-        <summary>Vì sao số liệu có thể thấp hơn thực tế?</summary>
-        <ul>
-          <li>Chỉ ghi khi khách vào bằng link giới thiệu của bạn; hiệu lực tính từ lần bấm gần nhất theo số ngày của chương trình.</li>
-          <li>Khách bấm link của CTV khác sau đó thì các hoạt động tiếp theo tính cho link mới.</li>
-          <li>Khách đổi điện thoại hay trình duyệt, xóa dữ liệu duyệt web, dùng chế độ chặn theo dõi hoặc mạng lỗi thì lượt đó không được ghi.</li>
-          <li>Khách tự nhập mã giới thiệu khi đặt hàng vẫn được tính đơn cho bạn, nhưng không có lượt bấm hay lượt xem.</li>
-          <li>Người truy cập đếm theo trình duyệt, một người dùng hai máy được tính là hai.</li>
-        </ul>
-      </details>
 
       <ErrorBox error={stats.error} onRetry={stats.reload} />
       <Loading loading={stats.loading && !d} />
@@ -104,7 +90,6 @@ export function ActivitySection({ from, to }: { /** Khoảng xem chọn ở Tổ
                       <>
                         <ErrorBox error={catalog.error} onRetry={catalog.reload} />
                         <ProductBars items={products} namesLoading={catalog.loading} />
-                        <small className="ad-muted">Tối đa 10 sản phẩm nhiều lượt xem và thêm giỏ nhất. Không có "Bắt đầu thanh toán" vì bước này không gắn với sản phẩm cụ thể.</small>
                       </>
                     )}
                 </div>

@@ -30,7 +30,7 @@ function NewCustomersChart({ timeline, interval }: { timeline: PartnerCustomerSu
     <>
       <ColumnChart label={`Khách mới theo ${interval === "day" ? "ngày" : "tháng"}: tổng ${total} khách`} labelSpace={interval === "day" ? undefined : 60}
         columns={timeline.map((t, i) => ({ key: t.period, label: periodLabel(t.period), heightPct: heights[i], title: `${periodLabel(t.period)}: ${t.newCustomers} khách mới` }))} />
-      <p className="ad-muted">Tổng {total} khách mới trong {interval === "day" ? "30 ngày" : "12 tháng"} gần nhất. Rê chuột lên cột để xem số từng {interval === "day" ? "ngày" : "tháng"}.</p>
+      <p className="ad-muted">Tổng {total} khách mới trong {interval === "day" ? "30 ngày" : "12 tháng"} gần nhất.</p>
     </>
   );
 }
@@ -48,10 +48,6 @@ export default function CustomersPage() {
   return (
     <>
       <div className="ad-head"><h1>Khách hàng của bạn</h1></div>
-      <p className="ad-muted" style={{ marginTop: 0 }}>
-        Khách đã có đơn hợp lệ qua link của bạn (không gồm đơn hủy, hoàn trả và đơn bạn tự mua). Để bảo vệ thông tin khách, chỉ hiện tên viết tắt và tỉnh/thành.
-        Đây là số khách và số đơn, không phải hoa hồng; hoa hồng xem ở mục Hoa hồng.
-      </p>
 
       <ErrorBox error={summary.error} onRetry={summary.reload} />
       <Loading loading={summary.loading && !s} />
@@ -86,7 +82,6 @@ export default function CustomersPage() {
               <h2>Theo tỉnh/thành</h2>
               <HBarChart label="Số khách theo tỉnh/thành" format={(v) => `${v} khách`} empty="Chưa có khách nào."
                 items={provinceRows(s.byProvince).map((p) => ({ key: p.province, name: p.province, value: p.customers }))} />
-              <p className="ad-muted">Theo địa chỉ giao hàng của đơn gần nhất.</p>
             </section>
           </div>
 
@@ -94,7 +89,6 @@ export default function CustomersPage() {
             <h2>Khách đặt nhiều đơn nhất</h2>
             <HBarChart label="Số đơn của từng khách" format={(v) => `${v} đơn`} empty="Chưa có khách nào."
               items={s.topCustomers.map((c, i) => ({ key: `${i}`, name: c.name, value: c.orders, sub: c.province }))} />
-            <p className="ad-muted">Tối đa 10 khách.</p>
           </section>
         </>
       )}

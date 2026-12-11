@@ -29,7 +29,6 @@ export default function BankTransactionsPage() {
   return (
     <>
       <div className="ad-head"><h1>Giao dịch ngân hàng</h1></div>
-      <p className="ad-muted">Tiền vào tài khoản do SePay báo về. Giao dịch có mã đơn và đủ tiền được tự xác nhận thanh toán; các giao dịch còn lại cần kiểm tra và xử lý trong trang đơn.</p>
       <div className="ad-filters" role="group" aria-label="Lọc giao dịch">
         {FILTERS.map(([v, label]) => (
           <button key={label} className={`ad-btn small${result === v ? " primary" : ""}`} onClick={() => { setResult(v); setPage(1); }}>{label}</button>

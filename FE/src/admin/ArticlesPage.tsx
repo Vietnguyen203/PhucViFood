@@ -64,7 +64,6 @@ export default function ArticlesPage() {
         <h1>Bài viết</h1>
         <button className="ad-btn primary" onClick={() => setEdit("new")}>+ Thêm bài viết</button>
       </div>
-      <p className="ad-muted">Bài viết hiện ở trang Tin tức của cửa hàng. Muốn đẩy từ ô tròn trang chủ, đặt đích bấm là /news/đường-dẫn-bài.</p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && items.length === 0} />
       {items.length > 0 && (

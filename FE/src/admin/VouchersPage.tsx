@@ -99,7 +99,6 @@ export default function VouchersPage() {
         <h1>Mã giảm giá</h1>
         <button className="ad-btn primary" onClick={() => setEdit("new")}>+ Thêm mã</button>
       </div>
-      <p className="ad-muted">Khách nhập mã ở bước thanh toán. Mức giảm tính trên giá sản phẩm (không giảm phí ship); hoa hồng CTV tính trên giá sau giảm. Đơn bị hủy sẽ trả lại lượt dùng.</p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && items.length === 0} />
       {items.length > 0 && (

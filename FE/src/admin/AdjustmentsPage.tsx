@@ -19,7 +19,6 @@ export default function AdjustmentsPage() {
   return (
     <>
       <div className="ad-head"><h1>Khoản trừ hoa hồng</h1></div>
-      <p className="ad-muted">Phát sinh khi đơn bị hoàn SAU KHI hoa hồng đã chi trả. Khoản trừ chờ sẽ tự trừ vào đợt chi kế tiếp; admin có thể miễn trừ.</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Mã đơn"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} /></Field>
         <Field label="Trạng thái">

@@ -124,7 +124,6 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </dl>
-                <small className="ad-muted">Đơn hợp lệ (không gồm hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</small>
               </>
             ) : <Loading loading={overview.loading} />}
           </section>

@@ -47,7 +47,6 @@ export default function PayoutRequestsPage() {
   return (
     <>
       <div className="ad-head"><h1>Yêu cầu rút tiền</h1><ExportButton path="/payout-requests" query={query} sheet="Yêu cầu rút tiền" filePrefix="yeu-cau-rut-tien" columns={payoutRequestColumns} /></div>
-      <p className="ad-muted">CTV gửi yêu cầu khi hoa hồng đã xác nhận đạt mức tối thiểu (cài ở Cấu hình bán hàng). Duyệt = tạo đợt chi trả cho CTV; từ chối phải ghi lý do để CTV biết.</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Trạng thái">
           <select value={fl.filters.status} onChange={(e) => fl.applyNow({ status: e.target.value })}>

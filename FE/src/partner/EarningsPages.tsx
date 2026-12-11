@@ -14,7 +14,6 @@ export function CommissionsPage() {
   return (
     <>
       <div className="ad-head"><h1>Hoa hồng</h1></div>
-      <p className="ad-muted">Hoa hồng tạm tính chuyển sang "Đã xác nhận" khi đơn được giao và qua thời gian giữ; Phúc Vị chi trả theo đợt.</p>
       <FilterBar onApply={fl.apply} onReset={fl.reset}>
         <Field label="Mã đơn"><input value={fl.filters.q} onChange={(e) => fl.setField("q", e.target.value)} placeholder="PV-..." /></Field>
         <Field label="Trạng thái">
@@ -83,7 +82,6 @@ export function PayoutsPage() {
       <Pager meta={payouts.data?.meta} onPage={setPage} />
 
       <h2>Khoản trừ</h2>
-      <p className="ad-muted">Phát sinh khi đơn bị hoàn sau khi hoa hồng đã chi; khoản chờ sẽ được trừ vào đợt chi tiếp theo.</p>
       <ErrorBox error={adjustments.error} onRetry={adjustments.reload} />
       <Loading loading={adjustments.loading && !adjustments.data} empty={!adjustments.loading && !adjustments.error && adjustments.data?.items.length === 0} />
       {adjustments.data && adjustments.data.items.length > 0 && (

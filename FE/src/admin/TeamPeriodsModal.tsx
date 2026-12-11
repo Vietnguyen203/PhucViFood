@@ -153,7 +153,6 @@ export function TeamPeriodsModal({ team, onClose }: { team: AdminAffiliate; onCl
           </table>
         </div>
       )}
-      <p className="ad-muted">"≈" là số tiền nếu chốt bây giờ (team không thấy số này). Đơn hoàn trả sau khi đã chốt không tự trừ; nếu cần, trừ vào kỳ sau.</p>
 
       {creating && <CreatePeriodModal team={team} onClose={() => setCreating(false)} onDone={list.reload} />}
       {edit && <EditRateModal p={edit} onClose={() => setEdit(null)} onDone={list.reload} />}

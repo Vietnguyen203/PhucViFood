@@ -18,10 +18,7 @@ function RunningCard({ p }: { p: TeamPeriod }) {
     <div className="ad-card">
       <div className="ad-muted">Kỳ đang chạy: <b>{p.label}</b> · tỷ lệ {fmtBps(p.rateBps)}</div>
       <h1 style={{ margin: "4px 0" }}>{p.revenue === null ? "—" : formatVnd(p.revenue)}</h1>
-      <small className="ad-muted">
-        Doanh thu {p.orderCount ?? 0} đơn đã hoàn tất, tính đến hiện tại ({fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}).
-        Hoa hồng được tính khi Phúc Vị chốt kỳ.
-      </small>
+      <small className="ad-muted">{p.orderCount ?? 0} đơn đã hoàn tất · {fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}</small>
     </div>
   );
 }
@@ -62,10 +59,6 @@ export default function TeamCommissionPage() {
   return (
     <>
       <div className="ad-head"><h1>Hoa hồng theo kỳ</h1></div>
-      <p className="ad-muted">
-        Team nhận hoa hồng theo tháng, quý hoặc năm: tỷ lệ Phúc Vị đặt từ đầu kỳ × doanh thu các đơn qua link của team <b>đã hoàn tất</b> trong kỳ
-        (tiền hàng sau giảm giá, không gồm phí ship). Đơn hủy hoặc hoàn trả không tính. Số tiền có sau khi Phúc Vị chốt kỳ.
-      </p>
       <ErrorBox error={periods.error} onRetry={periods.reload} />
       <Loading loading={periods.loading && !periods.data} empty={!periods.loading && !periods.error && rows.length === 0} />
       {rows.some((r) => r.revenueUnavailable) && <p className="ad-error" role="alert">Chưa lấy được doanh thu kỳ đang chạy, vui lòng tải lại sau.</p>}
