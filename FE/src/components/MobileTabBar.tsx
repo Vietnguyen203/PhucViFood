@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
-import { signedInTo } from "../lib/account";
+import { returnState, signedInTo } from "../lib/account";
 import { activeMobileTab, hidesMobileTabBar, type MobileTab } from "../lib/mobileNav";
 import { authStorage } from "../lib/storage";
 import { HomeIcon, type HomeIconName } from "./Icon";
@@ -14,7 +14,8 @@ const countLabel = (n: number) => (n > 99 ? "99+" : String(n));
  * Ô trống phía trước giữ chỗ để thanh không che chân trang.
  */
 export function MobileTabBar() {
-  const { pathname, hash } = useLocation();
+  const location = useLocation();
+  const { pathname, hash } = location;
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   if (hidesMobileTabBar(pathname)) return null;
@@ -42,7 +43,7 @@ export function MobileTabBar() {
         <Link className={cls("wishlist")} to="/wishlist" aria-current={active === "wishlist" ? "page" : undefined}
           aria-label={`Yêu thích, ${wishCount} sản phẩm`}>{item("wishlist", "heart", "Yêu thích", wishCount)}</Link>
         <button type="button" className={cls("cart")} onClick={openCart} aria-label={`Giỏ hàng, ${count} sản phẩm`}>{item("cart", "cart", "Giỏ hàng", count)}</button>
-        <Link className={cls("account")} to={account ?? "/login"} aria-current={active === "account" ? "page" : undefined}>
+        <Link className={cls("account")} to={account ?? "/login"} state={account ? undefined : returnState(location)} aria-current={active === "account" ? "page" : undefined}>
           {item("account", "user", account ? "Tài khoản" : "Đăng nhập")}
         </Link>
       </nav>

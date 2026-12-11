@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAdmin } from "./AdminContext";
 import { Field, FormModal } from "./ui";
+import { PasswordInput } from "../components/PasswordInput";
 
 /** Đổi mật khẩu của chính mình (dùng chung cho khu quản trị và khu CTV). Các phiên khác bị đăng xuất, phiên này giữ nguyên. */
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
@@ -19,9 +20,9 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
       }}>
       {(err) => (
         <>
-          <Field label="Mật khẩu hiện tại" error={err.currentPassword}><input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" autoFocus /></Field>
-          <Field label="Mật khẩu mới" error={err.newPassword}><input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
-          <Field label="Nhập lại mật khẩu mới" error={mismatch ? "Chưa khớp mật khẩu mới" : undefined}><input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
+          <Field label="Mật khẩu hiện tại" error={err.currentPassword}><PasswordInput value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" autoFocus /></Field>
+          <Field label="Mật khẩu mới" error={err.newPassword}><PasswordInput value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
+          <Field label="Nhập lại mật khẩu mới" error={mismatch ? "Chưa khớp mật khẩu mới" : undefined}><PasswordInput value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
         </>
       )}
     </FormModal>

@@ -1,0 +1,6 @@
+/* Khung đăng nhập ở trang thanh toán (CheckoutAuthDialog): nằm trên thanh đầu trang và thanh điều hướng điện thoại của cửa hàng. */
+.co-auth .ad-overlay { z-index: 80; }
+.co-auth-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 2px 0 12px; font-size: 14px; }
+.co-auth-remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.co-auth-remember input { width: 18px; height: 18px; accent-color: var(--color-primary); }
+.co-auth-submit { width: 100%; min-height: 44px; margin-top: 4px; }

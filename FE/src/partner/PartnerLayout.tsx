@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { returnState } from "../lib/account";
 import { useAsync } from "../lib/useAsync";
 import { ApiError } from "../lib/api";
 import { AFFILIATE_STATUS_LABEL } from "../lib/admin/types";
@@ -35,7 +36,8 @@ const ICONS: Record<string, AdIconName> = {
 function Shell() {
   useRobotsMeta();
   const { session, adm } = useAdmin();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const team = session?.user.role === "TEAM";
   const areaName = team ? "Team CTV" : "Cộng tác viên";
   const section = [...NAV, ...TEAM_NAV].flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
@@ -47,7 +49,7 @@ function Shell() {
       throw e;
     }
   }, [session?.user.id]);
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return <Navigate to="/login" replace state={returnState(location)} />;
 
   const profile = state.data;
   const active = profile?.status === "ACTIVE";

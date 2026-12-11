@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, lineKey, MAX_QUANTITY, parseCart, removeFromCart, setQuantity,
+  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, lineKey, MAX_QUANTITY, mergeCarts, parseCart, removeFromCart, setQuantity, subtractLines,
 } from './cart';
 
 const khoGa = { id: 'p1', name: 'Khô gà lá chanh', slug: 'kho-ga', imageUrl: null, unit: 'hộp 500g', price: 145_000 };
@@ -99,5 +99,29 @@ describe('giỏ hàng có phân loại', () => {
   it('giỏ bản cũ (chưa có phân loại) vẫn đọc được', () => {
     const old = JSON.stringify({ lines: [{ productId: 'p1', name: 'Khô cá', slug: 'kho-ca', imageUrl: null, unit: null, price: 100, quantity: 2 }] });
     expect(parseCart(old).lines[0]).toMatchObject({ productId: 'p1', variantId: null, variantName: null, quantity: 2 });
+  });
+});
+
+describe('gộp giỏ khi đăng nhập và trừ dòng đã đặt', () => {
+  const tim = { id: 'v1', name: 'Tím', price: 150_000, imageUrl: null };
+  it('gộp giỏ khách vào giỏ tài khoản: cùng dòng cộng số lượng, lấy giá mới; dòng mới thêm vào cuối', () => {
+    const saved = addToCart(addToCart(EMPTY_CART, khoGa, 2), lapXuong);
+    const guest = addToCart(addToCart(EMPTY_CART, { ...khoGa, price: 150_000 }, 3), khoGa, 1, tim);
+    const merged = mergeCarts(saved, guest);
+    expect(merged.lines.map((l) => [lineKey(l), l.quantity, l.price])).toEqual([
+      ['p1|', 5, 150_000], ['p2|', 1, 189_000], ['p1|v1', 1, 150_000],
+    ]);
+  });
+  it('gộp không vượt quá MAX_QUANTITY, giỏ khách trống thì giữ nguyên', () => {
+    const saved = addToCart(EMPTY_CART, khoGa, MAX_QUANTITY - 1);
+    expect(mergeCarts(saved, addToCart(EMPTY_CART, khoGa, 5)).lines[0].quantity).toBe(MAX_QUANTITY);
+    expect(mergeCarts(saved, EMPTY_CART)).toEqual(saved);
+  });
+  it('trừ đúng số lượng đã đặt, hết thì bỏ dòng, dòng chưa đặt giữ nguyên', () => {
+    // Giỏ sau khi gộp: khô gà 5 (đặt 3), lạp xưởng 1 (đặt 1), tổ hợp tím 2 (không đặt).
+    const cart = addToCart(addToCart(addToCart(EMPTY_CART, khoGa, 5), lapXuong), khoGa, 2, tim);
+    const left = subtractLines(cart, [{ productId: 'p1', variantId: null, quantity: 3 }, { productId: 'p2', variantId: null, quantity: 1 }]);
+    expect(left.lines.map((l) => [lineKey(l), l.quantity])).toEqual([['p1|', 2], ['p1|v1', 2]]);
+    expect(subtractLines(cart, cart.lines)).toEqual(EMPTY_CART);
   });
 });

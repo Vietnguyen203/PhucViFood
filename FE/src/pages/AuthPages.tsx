@@ -3,12 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { RegisterSheet } from "../components/RegisterSheet";
-import { signedInTo, signIn } from "../lib/account";
-import { api, ApiError, describeError } from "../lib/api";
+import { authErrorMessage, safeReturnPath, signedInTo, signIn } from "../lib/account";
+import { api } from "../lib/api";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { passwordIssues } from "../lib/partnerAuth";
 import { authStorage } from "../lib/storage";
 import "../home.css";
+import { PasswordInput } from "../components/PasswordInput";
 
 const store = authStorage();
 
@@ -33,9 +34,11 @@ function AuthForm({ mode }: { mode: Mode }) {
   const isPartner = mode === "register-partner";
   useDocumentTitle(isPartner ? "Đăng ký cộng tác viên" : mode === "register" ? "Đăng ký tài khoản" : "Đăng nhập");
   const navigate = useNavigate();
-  const routeState = useLocation().state as { passwordReset?: boolean; needLogin?: boolean } | null;
+  const routeState = useLocation().state as { passwordReset?: boolean; from?: unknown } | null;
   const passwordReset = Boolean(routeState?.passwordReset);
-  const needLogin = Boolean(routeState?.needLogin);
+  // Trang khách đang xem trước khi bấm đăng nhập (vd trang sản phẩm): xong thì quay lại đó.
+  const from = safeReturnPath(routeState?.from);
+  const keepFrom = from ? { from } : undefined;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +48,9 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const isRegister = mode !== "login";
-  const already = signedInTo(store);
+  // Chỉ xét lúc mở trang (đã đăng nhập sẵn thì vào khu của mình). Không xét lại sau khi vừa đăng nhập ở đây: lần vẽ lại lúc tắt
+  // "Đang xử lý" chạy trước khi chuyển trang xong, nếu xét lại sẽ đá sang trang tài khoản thay vì trang khách đang xem.
+  const [already] = useState(() => signedInTo(store));
   if (already) return <Navigate to={already} replace />;
 
   async function submit(ev: FormEvent) {
@@ -68,16 +73,11 @@ function AuthForm({ mode }: { mode: Mode }) {
       const path = mode === "login" ? "/auth/login" : isPartner ? "/auth/register" : "/auth/register-customer";
       const extra: Record<string, string> = mode === "register" ? { fullName: fullName.trim().replace(/\s+/g, " ") } : {};
       const area = await signIn(api, store, path, email.trim(), password, extra, mode === "login" && remember);
-      // Đăng nhập xong về trang chủ (vào khu quản trị/CTV/tài khoản qua biểu tượng tài khoản ở đầu trang); đăng ký thì vào khu của mình.
-      navigate(mode === "login" ? "/" : area, { replace: true });
+      // Đăng nhập xong quay lại trang đang xem (không có thì về trang chủ; vào khu quản trị/CTV/tài khoản qua biểu tượng tài khoản).
+      // Đăng ký CTV thì vào khu của mình để điền tiếp hồ sơ.
+      navigate(mode === "login" ? (from ?? "/") : area, { replace: true });
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 401 ? "Email hoặc mật khẩu không đúng."
-        : e instanceof ApiError && e.status === 403 ? "Tài khoản này đã bị khóa hoặc không có quyền đăng nhập."
-        : e instanceof ApiError && e.status === 409 ? "Email này đã được đăng ký, hãy đăng nhập."
-        : e instanceof ApiError && e.status === 429 ? "Thử quá nhiều lần, vui lòng đợi một chút."
-        : describeError(e),
-      );
+      setError(authErrorMessage(e));
     } finally { setBusy(false); }
   }
 
@@ -100,11 +100,11 @@ function AuthForm({ mode }: { mode: Mode }) {
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoFocus={mode !== "register"} />
           </Field>
           <Field label="Mật khẩu" error={errors.password} hint={isRegister ? "Ít nhất 8 ký tự, có chữ và số." : undefined}>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? "new-password" : "current-password"} />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? "new-password" : "current-password"} />
           </Field>
           {isRegister && (
             <Field label="Nhập lại mật khẩu" error={errors.confirm}>
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+              <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
             </Field>
           )}
           {mode === "login" && (
@@ -114,14 +114,13 @@ function AuthForm({ mode }: { mode: Mode }) {
             </label>
           )}
           {passwordReset && mode === "login" && <p className="shop-note" role="status">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>}
-          {needLogin && mode === "login" && <p className="shop-note" role="status">Vui lòng đăng nhập (hoặc đăng ký) để thêm sản phẩm vào giỏ hàng và đặt hàng.</p>}
           {error && <p className="shop-error" role="alert">{error}</p>}
           <button className="shop-btn primary" type="submit" disabled={busy}>{busy ? "Đang xử lý..." : isRegister ? "Tạo tài khoản" : "Đăng nhập"}</button>
           <p className="shop-auth-links">
             {mode === "login" && <><Link to="/forgot-password">Quên mật khẩu?</Link><br /></>}
             {isRegister
-              ? <>Đã có tài khoản? <Link to="/login">Đăng nhập</Link></>
-              : <>Chưa có tài khoản? <Link to="/register">Đăng ký</Link></>}
+              ? <>Đã có tài khoản? <Link to="/login" state={keepFrom}>Đăng nhập</Link></>
+              : <>Chưa có tài khoản? <Link to="/register" state={keepFrom}>Đăng ký</Link></>}
             <br />
             {isPartner
               ? <Link to="/affiliate">Tìm hiểu chương trình cộng tác viên</Link>
@@ -139,13 +138,16 @@ export const LoginPage = () => <AuthForm mode="login" />;
 export function RegisterPage() {
   useDocumentTitle("Đăng ký tài khoản");
   const navigate = useNavigate();
-  const already = signedInTo(store);
+  const from = safeReturnPath((useLocation().state as { from?: unknown } | null)?.from);
+  // Chỉ xét lúc mở trang, như trang đăng nhập (không đá sang trang tài khoản ngay sau khi vừa tạo tài khoản ở đây).
+  const [already] = useState(() => signedInTo(store));
   if (already) return <Navigate to={already} replace />;
   return (
     <div className="home-page">
       <HomeHeader />
       <main className="shop-page ad-vars ad-sheet-page">
-        <RegisterSheet kind="customer" onDone={(to) => navigate(to, { replace: true })} />
+        {/* Tạo tài khoản xong quay lại trang đang xem (vd trang sản phẩm), không có thì vào trang tài khoản. */}
+        <RegisterSheet kind="customer" onDone={(to) => navigate(from ?? to, { replace: true })} />
       </main>
       <HomeFooter />
     </div>

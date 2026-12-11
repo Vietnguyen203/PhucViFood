@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addToCart, EMPTY_CART } from './cart';
 import {
-  buildOrderPayload, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, normalizeVnPhone, validateCheckout, type CheckoutForm,
+  buildOrderPayload, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, normalizeVnPhone, parseCheckoutDraft, prefillFromLastOrder,
+  serializeCheckoutDraft, toLocalPhone, validateCheckout, type CheckoutForm,
 } from './checkout';
 
 const cart = addToCart(addToCart(EMPTY_CART, { id: 'p1', name: 'Khô gà', slug: 'kho-ga', imageUrl: null, unit: null, price: 145_000 }, 2), { id: 'p2', name: 'Lạp xưởng', slug: 'lx', imageUrl: null, unit: null, price: 189_000 });
@@ -98,5 +99,43 @@ describe('describeStockProblems', () => {
       'Sản phẩm: chỉ còn 0 (bạn chọn 1).',
     ]);
     expect(describeStockProblems(undefined, cart)).toEqual([]);
+  });
+});
+
+describe('bản nháp thanh toán', () => {
+  it('đọc lại đúng bản nháp của chính người lưu, hoặc nháp lúc chưa đăng nhập', () => {
+    expect(parseCheckoutDraft(serializeCheckoutDraft(good, 'u1'), 'u1')).toEqual(good);
+    expect(parseCheckoutDraft(serializeCheckoutDraft(good, null), 'u1')).toEqual(good);
+    expect(parseCheckoutDraft(serializeCheckoutDraft(good, null), null)).toEqual(good);
+  });
+  it('bỏ nháp của tài khoản khác (máy dùng chung) và nháp của tài khoản khi đã đăng xuất', () => {
+    expect(parseCheckoutDraft(serializeCheckoutDraft(good, 'u1'), 'u2')).toBeNull();
+    expect(parseCheckoutDraft(serializeCheckoutDraft(good, 'u1'), null)).toBeNull();
+  });
+  it('dữ liệu hỏng hoặc sai kiểu: bỏ trường sai, thiếu thì lấy mặc định', () => {
+    expect(parseCheckoutDraft(null, null)).toBeNull();
+    expect(parseCheckoutDraft('{hỏng', null)).toBeNull();
+    expect(parseCheckoutDraft(JSON.stringify({ owner: null, form: { phone: 912, fullName: 'An', paymentMethod: 'BITCOIN', marketingConsent: 'yes' } }), null))
+      .toEqual({ ...EMPTY_CHECKOUT, fullName: 'An' });
+  });
+});
+
+describe('điền sẵn theo đơn gần nhất', () => {
+  const last = { name: 'Trần Thị Bình', phone: '+84987654321', province: 'Thành phố Hà Nội', ward: 'Phường Láng', addressLine: '5 Chùa Láng' };
+  it('SĐT lưu dạng +84 đổi về dạng 0...', () => {
+    expect(toLocalPhone('+84987654321')).toBe('0987654321');
+    expect(toLocalPhone('lạ')).toBe('lạ');
+  });
+  it('điền cả bộ người nhận, SĐT, địa chỉ (đè tên lấy từ tài khoản), giữ email và ghi chú', () => {
+    const form = { ...EMPTY_CHECKOUT, fullName: 'Chủ tài khoản', email: 'a@b.vn', note: 'giao chiều' };
+    expect(prefillFromLastOrder(form, last)).toEqual({
+      ...form, fullName: 'Trần Thị Bình', phone: '0987654321', province: 'Thành phố Hà Nội', ward: 'Phường Láng', addressLine: '5 Chùa Láng',
+    });
+  });
+  it('không đè ô khách đã tự sửa; ô đã sửa mà để trống thì vẫn điền', () => {
+    const form = { ...EMPTY_CHECKOUT, phone: '0912 345 678', addressLine: '' };
+    const out = prefillFromLastOrder(form, last, new Set(['phone', 'addressLine'] as const));
+    expect(out.phone).toBe('0912 345 678');
+    expect(out.addressLine).toBe('5 Chùa Láng');
   });
 });

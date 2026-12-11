@@ -57,6 +57,36 @@ export function removeFromCart(state: CartState, key: string): CartState {
   return { lines: state.lines.filter((l) => lineKey(l) !== key) };
 }
 
+/**
+ * Gộp giỏ `extra` (giỏ lúc chưa đăng nhập) vào giỏ `base` (giỏ đã lưu của tài khoản): cùng sản phẩm và tổ hợp thì cộng số lượng
+ * (tối đa MAX_QUANTITY) và lấy giá mới nhất của `extra`; dòng mới thêm vào cuối.
+ */
+export function mergeCarts(base: CartState, extra: CartState): CartState {
+  let lines = [...base.lines];
+  for (const l of extra.lines) {
+    const key = lineKey(l);
+    const i = lines.findIndex((x) => lineKey(x) === key);
+    if (i === -1) lines = [...lines, l];
+    else lines = lines.map((x, j) => (j === i ? { ...x, ...l, quantity: clamp(x.quantity + l.quantity) } : x));
+  }
+  return { lines };
+}
+
+/**
+ * Trừ các dòng vừa đặt hàng khỏi giỏ: giảm đúng số lượng đã đặt, hết thì bỏ dòng; dòng khác giữ nguyên
+ * (vd giỏ đã lưu của tài khoản được gộp vào sau khi khách đăng nhập lúc đặt hàng).
+ */
+export function subtractLines(state: CartState, ordered: readonly Pick<CartLine, 'productId' | 'variantId' | 'quantity'>[]): CartState {
+  const left = new Map<string, number>();
+  for (const o of ordered) left.set(lineKey(o), (left.get(lineKey(o)) ?? 0) + o.quantity);
+  const lines: CartLine[] = [];
+  for (const l of state.lines) {
+    const q = l.quantity - (left.get(lineKey(l)) ?? 0);
+    if (q > 0) lines.push(q === l.quantity ? l : { ...l, quantity: q });
+  }
+  return { lines };
+}
+
 export const cartCount = (state: CartState): number => state.lines.reduce((n, l) => n + l.quantity, 0);
 export const cartSubtotal = (state: CartState): number => state.lines.reduce((s, l) => s + l.price * l.quantity, 0);
 

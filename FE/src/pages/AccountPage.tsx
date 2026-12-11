@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { api, ApiError, describeError } from "../lib/api";
-import { CUSTOMER_KEY, switchArea } from "../lib/account";
+import { CUSTOMER_KEY, returnState, switchArea } from "../lib/account";
 import { authStorage } from "../lib/storage";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type OrderStatus } from "../lib/admin/types";
 import { customerAuth } from "../lib/customerAuth";
@@ -13,6 +13,7 @@ import { passwordIssues } from "../lib/partnerAuth";
 import type { PublicOrder } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import "../home.css";
+import { PasswordInput } from "../components/PasswordInput";
 
 const PAGE_SIZE = 5;
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour12: false });
@@ -120,9 +121,9 @@ function PasswordCard() {
   return (
     <form className="shop-card" onSubmit={submit} noValidate>
       <h2>Đổi mật khẩu</h2>
-      <Field label="Mật khẩu hiện tại" error={errors.current}><input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
-      <Field label="Mật khẩu mới" error={errors.next}><input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
-      <Field label="Nhập lại mật khẩu mới" error={errors.again}><input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
+      <Field label="Mật khẩu hiện tại" error={errors.current}><PasswordInput value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
+      <Field label="Mật khẩu mới" error={errors.next}><PasswordInput value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
+      <Field label="Nhập lại mật khẩu mới" error={errors.again}><PasswordInput value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
       {message && <p className={message.ok ? "shop-note" : "shop-error"} role={message.ok ? "status" : "alert"}>{message.text}</p>}
       <button className="shop-btn" type="submit" disabled={busy}>{busy ? "Đang đổi..." : "Đổi mật khẩu"}</button>
     </form>
@@ -214,7 +215,8 @@ export default function AccountPage() {
   useDocumentTitle("Tài khoản của tôi");
   const navigate = useNavigate();
   const [session, setSession] = useState(() => customerAuth.session());
-  if (!session) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!session) return <Navigate to="/login" replace state={returnState(location)} />;
 
   async function logout() {
     await customerAuth.logout();

@@ -6,6 +6,7 @@ import { api, ApiError, describeError } from "../lib/api";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { passwordIssues } from "../lib/partnerAuth";
 import "../home.css";
+import { PasswordInput } from "../components/PasswordInput";
 
 function Shell({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
@@ -118,10 +119,10 @@ export function ResetPasswordPage() {
     <Shell title="Đặt mật khẩu mới">
       <form onSubmit={submit} noValidate style={{ display: "grid", gap: 14 }}>
         <Field label="Mật khẩu mới" error={errors.password}>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
         </Field>
         <Field label="Nhập lại mật khẩu mới" error={errors.confirm}>
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+          <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         </Field>
         {message && <p className="shop-error" role="alert">{message} <Link to="/forgot-password">Yêu cầu liên kết mới</Link></p>}
         <button className="shop-btn primary" type="submit" disabled={busy}>{busy ? "Đang lưu..." : "Đặt mật khẩu"}</button>

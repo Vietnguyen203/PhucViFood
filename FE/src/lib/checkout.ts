@@ -23,6 +23,64 @@ export const EMPTY_CHECKOUT: CheckoutForm = {
 
 export type CheckoutErrors = Partial<Record<keyof CheckoutForm | 'items', string>>;
 
+/** Thông tin đang điền ở trang thanh toán, giữ trong phiên của tab (không mất khi khách rời trang để đăng nhập, quên mật khẩu...). */
+export const CHECKOUT_DRAFT_KEY = 'pv.checkout.draft';
+
+/** Bản nháp kèm chủ của nó (id tài khoản lúc lưu, null nếu chưa đăng nhập). */
+export function serializeCheckoutDraft(form: CheckoutForm, owner: string | null): string {
+  return JSON.stringify({ owner, form });
+}
+
+/**
+ * Đọc bản nháp đã lưu cho người đang dùng `userId`. Nháp của tài khoản khác thì bỏ (máy dùng chung không lộ địa chỉ người trước);
+ * nháp lúc chưa đăng nhập thì ai cũng dùng được (khách vừa điền rồi đăng nhập). Trường sai kiểu thì bỏ, thiếu thì lấy mặc định.
+ */
+export function parseCheckoutDraft(raw: string | null, userId: string | null): CheckoutForm | null {
+  if (!raw) return null;
+  try {
+    const wrapper = JSON.parse(raw) as { owner?: unknown; form?: unknown } | null;
+    if (!wrapper || typeof wrapper !== 'object') return null;
+    const owner = typeof wrapper.owner === 'string' ? wrapper.owner : null;
+    if (owner !== null && owner !== userId) return null;
+    const v = wrapper.form as Record<string, unknown> | null;
+    if (!v || typeof v !== 'object') return null;
+    const out: CheckoutForm = { ...EMPTY_CHECKOUT };
+    for (const k of ['fullName', 'phone', 'email', 'province', 'ward', 'addressLine', 'note', 'referralCode'] as const) {
+      if (typeof v[k] === 'string') out[k] = (v[k] as string).slice(0, 500);
+    }
+    if (v.paymentMethod === 'COD' || v.paymentMethod === 'BANK_QR' || v.paymentMethod === 'VNPAY') out.paymentMethod = v.paymentMethod;
+    if (typeof v.marketingConsent === 'boolean') out.marketingConsent = v.marketingConsent;
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** SĐT lưu dạng +84xxxxxxxxx thành dạng quen thuộc 0xxxxxxxxx để khách dễ đọc, sửa. */
+export function toLocalPhone(phone: string): string {
+  const p = normalizeVnPhone(phone);
+  return p ? `0${p.slice(3)}` : phone;
+}
+
+export type LastShipping = { name: string; phone: string; province: string; ward: string; addressLine: string };
+
+/**
+ * Điền sẵn người nhận, SĐT và địa chỉ theo đơn gần nhất của khách (cùng một bộ, vd người nhận khác chủ tài khoản).
+ * Không đè lên ô khách đã tự sửa (`edited`) mà còn chữ; ô trống thì luôn điền.
+ */
+export function prefillFromLastOrder(form: CheckoutForm, shipping: LastShipping, edited: ReadonlySet<keyof CheckoutForm> = new Set()): CheckoutForm {
+  const fill = (key: 'fullName' | 'phone' | 'province' | 'ward' | 'addressLine', next: string) =>
+    (edited.has(key) && form[key].trim()) || !next.trim() ? form[key] : next;
+  return {
+    ...form,
+    fullName: fill('fullName', shipping.name),
+    phone: fill('phone', toLocalPhone(shipping.phone)),
+    province: fill('province', shipping.province),
+    ward: fill('ward', shipping.ward),
+    addressLine: fill('addressLine', shipping.addressLine),
+  };
+}
+
 /**
  * Chuẩn hóa SĐT Việt Nam về +84xxxxxxxxx, giống backend (chấp nhận "0912 345 678", "+84 912-345-678", "84912345678", "912345678").
  * Trả về null nếu không hợp lệ.

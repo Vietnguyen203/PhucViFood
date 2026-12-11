@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { returnState } from "../lib/account";
 import { AdminProvider, useAdmin } from "./AdminContext";
 import { formatTitle } from "../lib/pageTitle";
 import { AppShell, type NavGroup } from "./AppShell";
@@ -42,11 +43,12 @@ const ICONS: Record<string, AdIconName> = {
 function Shell() {
   useRobotsMeta();
   const { session, readOnly } = useAdmin();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const nav = readOnly ? SUPPORT_NAV : NAV;
   const section = nav.flatMap((g) => g.items).filter(([to]) => pathname === to || pathname.startsWith(to + "/")).sort((a, b) => b[0].length - a[0].length)[0];
   useEffect(() => { document.title = formatTitle(`${section ? section[1] : "Quản trị"} (${readOnly ? "CSKH" : "quản trị"})`); }, [section, readOnly]);
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return <Navigate to="/login" replace state={returnState(location)} />;
   if (readOnly) {
     if (!supportAllowed(pathname)) return <Navigate to={SUPPORT_HOME} replace />;
     return <AppShell area="CSKH" nav={SUPPORT_NAV} rootPath="/admin" collapsible icons={ICONS}><Outlet /></AppShell>;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApi } from './api';
-import { areaFor, signedInTo, signIn, switchArea } from './account';
+import { ApiError } from './api';
+import { areaFor, authErrorMessage, returnState, safeReturnPath, signedInTo, signIn, switchArea } from './account';
 import { MemoryStore } from './storage';
 
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200 });
@@ -104,4 +105,25 @@ describe('switchArea: khách vừa được duyệt CTV', () => {
     expect(store.getItem('pv.customer.session')).toContain('"new"');
     expect(store.getItem('pv.partner.session')).toBeNull();
   });
+});
+
+describe('quay lại trang đang xem sau khi đăng nhập', () => {
+  it('nhận đường dẫn trong web, kể cả query', () => {
+    expect(safeReturnPath('/products/kho-ga?ref=abc')).toBe('/products/kho-ga?ref=abc');
+    expect(safeReturnPath('/checkout')).toBe('/checkout');
+    expect(returnState({ pathname: '/products/kho-ga', search: '?ref=abc' })).toEqual({ from: '/products/kho-ga?ref=abc' });
+  });
+  it.each([undefined, null, 42, '', 'https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/login', '/login?x=1', '/register', '/forgot-password', '/reset-password?token=t', '/affiliate/register'])(
+    'bỏ %j', (raw) => expect(safeReturnPath(raw)).toBeNull(),
+  );
+  it('không nhầm trang có tên bắt đầu giống trang đăng nhập', () => {
+    expect(safeReturnPath('/login-help')).toBe('/login-help');
+  });
+});
+
+describe('lời báo lỗi đăng nhập', () => {
+  it.each([
+    [401, 'Email hoặc mật khẩu không đúng.'], [403, 'Tài khoản này đã bị khóa hoặc không có quyền đăng nhập.'],
+    [409, 'Email này đã được đăng ký, hãy đăng nhập.'], [429, 'Thử quá nhiều lần, vui lòng đợi một chút.'],
+  ])('%i', (status, text) => expect(authErrorMessage(new ApiError(status, 'X', 'm'))).toBe(text));
 });

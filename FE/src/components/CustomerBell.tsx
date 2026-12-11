@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { returnState } from "../lib/account";
 import { NotificationBell } from "../admin/NotificationBell";
 import { AdIcon } from "../admin/icons";
 import "../admin/notification-bell.css";
@@ -20,6 +21,7 @@ export function CustomerBell({ userId }: { userId: string }) {
 /** Chuông khi chưa đăng nhập tài khoản khách: bấm vào thì mời đăng nhập để nhận thông báo đơn hàng. */
 export function GuestBell() {
   const [open, setOpen] = useState(false);
+  const loginState = returnState(useLocation());
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -38,7 +40,7 @@ export function GuestBell() {
         <div className="ad-bell-panel" role="dialog" aria-label="Thông báo">
           <div className="ad-bell-head">Thông báo đơn hàng</div>
           <p className="ad-bell-empty">Đăng nhập để nhận thông báo khi đơn được xác nhận, đang giao, đã giao hoặc đã thanh toán.</p>
-          <p className="ad-bell-empty" style={{ paddingTop: 0 }}><Link to="/login" onClick={() => setOpen(false)}>Đăng nhập</Link> · <Link to="/register" onClick={() => setOpen(false)}>Tạo tài khoản</Link></p>
+          <p className="ad-bell-empty" style={{ paddingTop: 0 }}><Link to="/login" state={loginState} onClick={() => setOpen(false)}>Đăng nhập</Link> · <Link to="/register" state={loginState} onClick={() => setOpen(false)}>Tạo tài khoản</Link></p>
         </div>
       )}
     </div>

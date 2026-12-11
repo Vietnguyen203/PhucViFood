@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Field } from "../admin/ui";
-import { signIn } from "../lib/account";
-import { api, ApiError, describeError } from "../lib/api";
+import { authErrorMessage, safeReturnPath, signIn } from "../lib/account";
+import { api } from "../lib/api";
 import { passwordIssues } from "../lib/partnerAuth";
 import { authStorage } from "../lib/storage";
 import "../admin/admin.css";
+import { PasswordInput } from "./PasswordInput";
 
 const store = authStorage();
 
@@ -20,6 +21,8 @@ export function RegisterSheet({ kind, onDone }: { kind: "customer" | "partner"; 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Chuyển sang trang đăng nhập vẫn mang theo trang khách đang xem (để đăng nhập xong quay lại đó).
+  const from = safeReturnPath((useLocation().state as { from?: unknown } | null)?.from);
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
@@ -38,8 +41,7 @@ export function RegisterSheet({ kind, onDone }: { kind: "customer" | "partner"; 
       const to = await signIn(api, store, partner ? "/auth/register" : "/auth/register-customer", f.email.trim(), f.password, partner ? {} : { fullName: f.fullName.trim().replace(/\s+/g, " ") });
       onDone(to);
     } catch (e) {
-      setMessage(e instanceof ApiError && e.status === 409 ? "Email này đã được đăng ký, hãy đăng nhập."
-        : e instanceof ApiError && e.status === 429 ? "Thử quá nhiều lần, vui lòng đợi một chút." : describeError(e));
+      setMessage(authErrorMessage(e));
     } finally { setBusy(false); }
   }
 
@@ -63,13 +65,13 @@ export function RegisterSheet({ kind, onDone }: { kind: "customer" | "partner"; 
           <div className="ad-span2">
             <Field label="Email *" error={errors.email} hint="Dùng để đăng nhập và nhận thư từ Phúc Vị."><input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} autoComplete="username" autoFocus={partner} /></Field>
           </div>
-          <Field label="Mật khẩu *" error={errors.password} hint="Ít nhất 8 ký tự, có chữ và số."><input type="password" value={f.password} onChange={(e) => set("password", e.target.value)} autoComplete="new-password" /></Field>
-          <Field label="Nhập lại mật khẩu *" error={errors.confirm}><input type="password" value={f.confirm} onChange={(e) => set("confirm", e.target.value)} autoComplete="new-password" /></Field>
+          <Field label="Mật khẩu *" error={errors.password} hint="Ít nhất 8 ký tự, có chữ và số."><PasswordInput value={f.password} onChange={(e) => set("password", e.target.value)} autoComplete="new-password" /></Field>
+          <Field label="Nhập lại mật khẩu *" error={errors.confirm}><PasswordInput value={f.confirm} onChange={(e) => set("confirm", e.target.value)} autoComplete="new-password" /></Field>
         </div>
       </section>
       <footer className="ad-sheet-foot">
         {message && <p className="ad-error" role="alert">{message}</p>}
-        <p className="ad-muted" style={{ margin: 0 }}>Đã có tài khoản? <Link className="ad-link" to="/login">Đăng nhập</Link>{partner ? <> · <Link className="ad-link" to="/affiliate">Tìm hiểu chương trình cộng tác viên</Link></> : <> · <Link className="ad-link" to="/affiliate/register">Đăng ký làm cộng tác viên</Link></>}</p>
+        <p className="ad-muted" style={{ margin: 0 }}>Đã có tài khoản? <Link className="ad-link" to="/login" state={from ? { from } : undefined}>Đăng nhập</Link>{partner ? <> · <Link className="ad-link" to="/affiliate">Tìm hiểu chương trình cộng tác viên</Link></> : <> · <Link className="ad-link" to="/affiliate/register">Đăng ký làm cộng tác viên</Link></>}</p>
         <button className="ad-btn primary" type="submit" disabled={busy}>{busy ? "Đang tạo..." : partner ? "Tạo tài khoản, sang bước 2" : "Tạo tài khoản"}</button>
       </footer>
     </form>

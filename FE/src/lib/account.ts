@@ -1,6 +1,6 @@
 // Đăng nhập chung cho cửa hàng: một trang đăng nhập, vào đúng khu theo vai trò (ADMIN -> /admin, SUPPORT (CSKH) -> /admin/orders,
 // AFFILIATE và TEAM (team CTV) -> /affiliate/account, CUSTOMER -> /account).
-import type { createApi } from './api';
+import { ApiError, describeError, type createApi } from './api';
 import { createSessionStore, SESSION_KEY as ADMIN_KEY, type Session } from './admin/auth';
 import { rememberKey, type KeyValueStore } from './storage';
 
@@ -34,6 +34,34 @@ export async function signIn(api: Api, store: KeyValueStore, path: '/auth/login'
   if (remember) store.setItem(rememberKey(area.key), '1'); else store.removeItem(rememberKey(area.key));
   return area.to;
 }
+
+/** Lời báo lỗi đăng nhập / đăng ký cho người dùng (sai mật khẩu, bị khóa, email đã có, thử quá nhiều lần...). */
+export function authErrorMessage(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.status === 401) return 'Email hoặc mật khẩu không đúng.';
+    if (e.status === 403) return 'Tài khoản này đã bị khóa hoặc không có quyền đăng nhập.';
+    if (e.status === 409) return 'Email này đã được đăng ký, hãy đăng nhập.';
+    if (e.status === 429) return 'Thử quá nhiều lần, vui lòng đợi một chút.';
+  }
+  return describeError(e);
+}
+
+/** Trang không nên quay lại sau khi đăng nhập (chính các trang đăng nhập, đăng ký, lấy lại mật khẩu). */
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/affiliate/register'];
+
+/**
+ * Trang để quay lại sau khi đăng nhập / đăng ký (vd trang sản phẩm khách đang xem). Chỉ nhận đường dẫn trong web
+ * ("/..." nhưng không "//", không phải trang đăng nhập); còn lại trả null để dùng trang mặc định.
+ */
+export function safeReturnPath(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null;
+  const path = raw.split(/[?#]/)[0];
+  if (AUTH_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) return null;
+  return raw;
+}
+
+/** `state` gửi kèm liên kết tới trang đăng nhập / đăng ký để xong thì quay lại đúng trang đang xem. */
+export const returnState = (loc: { pathname: string; search: string }): { from: string } => ({ from: `${loc.pathname}${loc.search}` });
 
 /** Khóa lưu phiên theo thứ tự ưu tiên: quản trị (cả CSKH), CTV, khách. */
 const SESSION_KEYS = [ADMIN_KEY, PARTNER_KEY, CUSTOMER_KEY];

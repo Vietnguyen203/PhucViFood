@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
+import { CheckoutAuthDialog } from "../components/CheckoutAuthDialog";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { useCart } from "../context/CartContext";
 import { ApiError, describeError } from "../lib/api";
-import { estimateShipping, lineKey } from "../lib/cart";
+import { estimateShipping, lineKey, type CartState } from "../lib/cart";
+import { signedInUserId } from "../lib/account";
 import {
-  buildOrderPayload, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, validateCheckout, type CheckoutErrors, type CheckoutForm,
+  buildOrderPayload, CHECKOUT_DRAFT_KEY, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, parseCheckoutDraft, prefillFromLastOrder, serializeCheckoutDraft,
+  validateCheckout,
+  type CheckoutErrors, type CheckoutForm,
 } from "../lib/checkout";
 import { formatVnd } from "../lib/money";
 import { customerAuth } from "../lib/customerAuth";
@@ -17,7 +21,8 @@ import { checkVoucher, isVoucherMessage, payableTotal, type VoucherCheck } from 
 import { useAsync } from "../lib/useAsync";
 import { loadReferral } from "../lib/referral";
 import { currentSource } from "../lib/visit";
-import { safeStorage } from "../lib/storage";
+import { authStorage, safeStorage } from "../lib/storage";
+import type { PublicOrder } from "../lib/types";
 import { trackEvent } from "../lib/tracking";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
@@ -37,20 +42,45 @@ function Field({ label, error, children, hint }: { label: string; error?: string
   );
 }
 
-/** Đặt hàng chỉ dành cho người đã đăng nhập (giỏ hàng gắn với tài khoản). */
-export default function CheckoutPage() {
-  const { signedIn } = useCart();
-  if (!signedIn) return <Navigate to="/login" replace state={{ needLogin: true }} />;
-  return <Checkout />;
+/** Bản nháp thông tin giao hàng của tab này (giữ khi khách rời trang để đăng nhập, lấy lại mật khẩu...). */
+function loadDraft(): CheckoutForm | null {
+  try { return parseCheckoutDraft(sessionStorage.getItem(CHECKOUT_DRAFT_KEY), signedInUserId(authStorage())); } catch { return null; }
+}
+function saveDraft(form: CheckoutForm | null) {
+  try {
+    if (form) sessionStorage.setItem(CHECKOUT_DRAFT_KEY, serializeCheckoutDraft(form, signedInUserId(authStorage())));
+    else sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+  } catch { /* không lưu được thì thôi, khách vẫn đặt hàng bình thường */ }
 }
 
-function Checkout() {
+/**
+ * Thanh toán: ai cũng vào điền thông tin được; chỉ khi bấm "Đặt hàng" mà chưa đăng nhập mới hiện khung đăng nhập / tạo tài khoản
+ * ngay trên trang, xong thì đặt luôn bằng thông tin đã điền. Đơn gắn với tài khoản để khách xem lại.
+ */
+export default function CheckoutPage() {
   useDocumentTitle("Thanh toán");
-  const { cart, subtotal, clear } = useCart();
+  const { cart, subtotal, syncUser, removeOrdered } = useCart();
   const navigate = useNavigate();
-  // Khách đã đăng nhập: điền sẵn họ tên và email từ tài khoản (sửa được); đơn sẽ gắn với tài khoản để xem lại.
+  // Khách đã đăng nhập: điền sẵn họ tên và email từ tài khoản (sửa được).
   const account = customerAuth.session()?.user;
-  const [form, setForm] = useState<CheckoutForm>(() => ({ ...EMPTY_CHECKOUT, fullName: account?.fullName ?? "", email: account?.email ?? "" }));
+  const draft = useRef(loadDraft());
+  const [form, setForm] = useState<CheckoutForm>(() => draft.current ?? { ...EMPTY_CHECKOUT, fullName: account?.fullName ?? "", email: account?.email ?? "" });
+  useEffect(() => { saveDraft(form); }, [form]);
+  // Ô khách đã tự gõ (kể cả bản nháp lần trước): điền sẵn theo đơn cũ không đè lên.
+  const edited = useRef(new Set<keyof CheckoutForm>(draft.current ? (Object.keys(draft.current) as (keyof CheckoutForm)[]) : []));
+  // Địa chỉ lưu cho lần sau: khách đã đăng nhập khi mở trang thì điền sẵn người nhận, SĐT, địa chỉ theo đơn gần nhất (sửa được).
+  // Đăng nhập trong khung lúc đặt hàng thì không điền (khách đã điền đủ và đơn được đặt ngay).
+  useEffect(() => {
+    if (!customerAuth.session()) return;
+    const controller = new AbortController();
+    customerAuth.authed<PublicOrder[]>("/my-orders?pageSize=1&sort=-placedAt", { signal: controller.signal }).then(
+      (r) => { const last = r.data[0]; if (last) setForm((f) => prefillFromLastOrder(f, last.shipping, edited.current)); },
+      () => { /* không lấy được đơn cũ thì khách tự điền */ },
+    );
+    return () => controller.abort();
+  }, []);
+  // Khung đăng nhập mở khi khách chưa đăng nhập bấm "Đặt hàng"; `pending` là các dòng giỏ lúc bấm (đặt đúng những gì khách đã thấy).
+  const [pending, setPending] = useState<CartState | null>(null);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   // VNPay và chuyển khoản chỉ hiện khi cửa hàng đã bật; lỗi tải thì coi như chưa bật (còn COD).
   const { data: payOptions } = useAsync((signal) => fetchPaymentOptions(signal), []);
@@ -107,6 +137,7 @@ function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal]);
   const set = <K extends keyof CheckoutForm>(key: K, value: CheckoutForm[K]) => {
+    edited.current.add(key);
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
@@ -122,19 +153,33 @@ function Checkout() {
       document.querySelector<HTMLElement>(".shop-field.invalid input, .shop-field.invalid textarea")?.focus();
       return;
     }
+    // Chưa đăng nhập: giữ nguyên trang, mở khung đăng nhập; đăng nhập xong mới đặt (onSignedIn).
+    if (!signedInUserId(authStorage())) { setPending(cart); return; }
+    await submitOrder(cart);
+  }
 
+  /** Vừa đăng nhập / tạo tài khoản trong khung: nạp phiên mới (gộp giỏ đã lưu của tài khoản) rồi đặt đúng các dòng lúc khách bấm. */
+  function onSignedIn() {
+    const lines = pending;
+    setPending(null);
+    syncUser();
+    if (lines) void submitOrder(lines);
+  }
+
+  async function submitOrder(lines: CartState) {
     setSubmitting(true);
     try {
-      const order = await placeOrder(buildOrderPayload(form, cart, referral, voucher?.code, currentSource(store)), idempotencyKey.current);
+      const order = await placeOrder(buildOrderPayload(form, lines, referral, voucher?.code, currentSource(store)), idempotencyKey.current);
       try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: form.phone.trim() })); } catch { /* không lưu được thì khách tự nhập SĐT */ }
-      clear();
+      removeOrdered(lines.lines);
+      saveDraft(null);
       // Đơn VNPay: chuyển khách sang cổng thanh toán ngay (rời trang; thanh toán xong cổng đưa về /checkout/vnpay). Link lạ thì ở lại trang đơn để thanh toán lại.
       if (order.paymentUrl && isPaymentGatewayUrl(order.paymentUrl)) { window.location.assign(order.paymentUrl); return; }
       navigate(`/orders/${order.code}`, { replace: true, state: { justPlaced: true } });
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.code === "VALIDATION_FAILED") setErrors((prev) => ({ ...prev, ...mapServerFieldErrors(e.details) }));
-        const problems = describeStockProblems(e.details, cart);
+        const problems = describeStockProblems(e.details, lines);
         if (problems.length > 0) setStockProblems(problems);
         // Mã giảm giá bị từ chối lúc đặt (hết lượt, hết hạn...): hiện đúng lý do và bỏ mã.
         const voucherProblem = e.status === 422 && isVoucherMessage(e.message);
@@ -273,6 +318,9 @@ function Checkout() {
                 </div>
               )}
               <button className="shop-btn primary" type="submit" disabled={submitting}>{submitting ? "Đang đặt hàng..." : "Đặt hàng"}</button>
+              {pending && (
+                <CheckoutAuthDialog fullName={form.fullName} email={form.email} onSignedIn={onSignedIn} onClose={() => setPending(null)} />
+              )}
               <Link className="shop-link" to="/#best-sellers">← Tiếp tục mua sắm</Link>
             </aside>
           </form>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { signedInTo } from "../lib/account";
+import { Link, useLocation } from "react-router";
+import { returnState, signedInTo } from "../lib/account";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
@@ -28,6 +28,8 @@ export function HomeHeader() {
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const account = signedInTo(authStorage());
+  // Chưa đăng nhập: liên kết đăng nhập mang theo trang đang xem để đăng nhập xong quay lại đúng trang này.
+  const loginState = returnState(useLocation());
   // Chuông cho khách mua hàng: có phiên khách là hiện, kể cả khi trình duyệt đang đăng nhập thêm admin hoặc CTV.
   const customer = customerAuth.session();
   // Mục Sự kiện: landing page đang hiện có ngày đăng mới nhất; không có trang nào đang hiện thì ẩn (Tin tức vẫn ở chân trang).
@@ -71,7 +73,7 @@ export function HomeHeader() {
           </Link>
           {/* Phần thêm của menu điện thoại: tài khoản, gọi hotline, đăng ký CTV. */}
           <div className="home-nav-extra">
-            <Link className="home-nav-row" to={account ?? "/login"} onClick={() => setOpen(false)}>
+            <Link className="home-nav-row" to={account ?? "/login"} state={account ? undefined : loginState} onClick={() => setOpen(false)}>
               <HomeIcon name="user" size={18} /> {account ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
             </Link>
             <div className="home-nav-ctas">
@@ -93,7 +95,7 @@ export function HomeHeader() {
             {wishCount > 0 && <span>{wishCount > 99 ? "99+" : wishCount}</span>}
           </Link>
           {customer ? <CustomerBell userId={customer.user.id} /> : <GuestBell />}
-          <Link className="home-account" to={account ?? "/login"} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} title={account ? "Tài khoản của tôi" : "Đăng nhập"}>
+          <Link className="home-account" to={account ?? "/login"} state={account ? undefined : loginState} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} title={account ? "Tài khoản của tôi" : "Đăng nhập"}>
             <HomeIcon name="user" size={18} />
           </Link>
           <button className="home-cart" onClick={openCart} aria-label={`Giỏ hàng, ${count} sản phẩm`}>
