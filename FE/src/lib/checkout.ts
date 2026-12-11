@@ -135,7 +135,9 @@ export interface PlaceOrderPayload {
 export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral: StoredReferral | null, voucherCode?: string | null, trafficSource?: string | null): PlaceOrderPayload {
   const email = form.email.trim();
   const note = form.note.trim();
-  const code = form.referralCode.trim().toLowerCase();
+  // Ô mã CTV được điền sẵn mã của link khách đã bấm: còn giữ nguyên thì không gửi như mã nhập tay (đơn vẫn tính "qua link", giữ kênh).
+  const typed = form.referralCode.trim().toLowerCase();
+  const code = referral && typed === referral.code.trim().toLowerCase() ? '' : typed;
   return {
     items: cart.lines.map((l) => ({ productId: l.productId, ...(l.variantId ? { variantId: l.variantId } : {}), quantity: l.quantity })),
     paymentMethod: form.paymentMethod,

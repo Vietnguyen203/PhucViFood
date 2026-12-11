@@ -64,7 +64,12 @@ export default function CheckoutPage() {
   // Khách đã đăng nhập: điền sẵn họ tên và email từ tài khoản (sửa được).
   const account = customerAuth.session()?.user;
   const draft = useRef(loadDraft());
-  const [form, setForm] = useState<CheckoutForm>(() => draft.current ?? { ...EMPTY_CHECKOUT, fullName: account?.fullName ?? "", email: account?.email ?? "" });
+  // Khách vào qua link CTV: ô mã CTV điền sẵn mã của link đó (khách vẫn đổi được).
+  const referral = loadReferral(store);
+  const [form, setForm] = useState<CheckoutForm>(() => {
+    const base = draft.current ?? { ...EMPTY_CHECKOUT, fullName: account?.fullName ?? "", email: account?.email ?? "" };
+    return base.referralCode.trim() || !referral ? base : { ...base, referralCode: referral.code };
+  });
   useEffect(() => { saveDraft(form); }, [form]);
   // Ô khách đã tự gõ (kể cả bản nháp lần trước): điền sẵn theo đơn cũ không đè lên.
   const edited = useRef(new Set<keyof CheckoutForm>(draft.current ? (Object.keys(draft.current) as (keyof CheckoutForm)[]) : []));
@@ -91,7 +96,6 @@ export default function CheckoutPage() {
   const [stockProblems, setStockProblems] = useState<string[]>([]);
   // Cùng khóa cho các lần gửi lại sau lỗi mạng (backend trả đúng đơn cũ, không tạo trùng); đổi khóa sau lỗi dứt khoát.
   const idempotencyKey = useRef(newIdempotencyKey());
-  const referral = loadReferral(store);
   // Mã giảm giá: ô nhập + mã đã áp (xem trước số tiền giảm; khi đặt hàng máy chủ tính lại).
   const [voucherInput, setVoucherInput] = useState("");
   const [voucher, setVoucher] = useState<VoucherCheck | null>(null);
@@ -261,10 +265,7 @@ export default function CheckoutPage() {
               </div>
 
               <h2>Mã giới thiệu</h2>
-              {referral && (
-                <p className="shop-note">Bạn đang được cộng tác viên mã <b>{referral.code}</b> giới thiệu. Đơn hàng sẽ được ghi nhận cho cộng tác viên này.</p>
-              )}
-              <Field label="Mã cộng tác viên (nếu có)" error={errors.referralCode} hint={referral ? "Nhập mã khác sẽ được ưu tiên hơn link đã bấm." : undefined}>
+              <Field label="Mã cộng tác viên (nếu có)" error={errors.referralCode} hint={referral ? "Theo link giới thiệu bạn đã bấm." : undefined}>
                 <input value={form.referralCode} onChange={(e) => set("referralCode", e.target.value)} autoCapitalize="none" maxLength={12} />
               </Field>
 

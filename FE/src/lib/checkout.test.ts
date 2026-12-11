@@ -59,6 +59,12 @@ describe('buildOrderPayload', () => {
     const p = buildOrderPayload({ ...good, referralCode: ' LINH01 ' }, cart, referral);
     expect(p.referralCode).toBe('linh01');
     expect(p.cookie).toEqual({ code: 'minh02', channelCode: 'tiktok', clickedAt: '2026-11-20T00:00:00.000Z', maxAgeDays: 30 });
+  });
+  it('ô mã CTV còn đúng mã của link đã bấm (điền sẵn): không gửi như mã nhập tay, chỉ gửi cookie để đơn vẫn tính qua link', () => {
+    const referral = { code: 'minh02', channelCode: 'tiktok', clickedAt: '2026-11-20T00:00:00.000Z', maxAgeDays: 30, visitorId: 'v-1' };
+    const p = buildOrderPayload({ ...good, referralCode: ' MINH02 ' }, cart, referral);
+    expect(p.referralCode).toBeUndefined();
+    expect(p.cookie?.code).toBe('minh02');
     expect(JSON.stringify(p)).not.toContain('v-1');
   });
 });
