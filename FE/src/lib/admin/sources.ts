@@ -133,3 +133,79 @@ export function teamBars(rows: SourceRow[], metric: SourceMetric, channelOrder: 
     .filter((t) => t.total > 0)
     .sort((a, b) => b.total - a.total || a.affiliateId.localeCompare(b.affiliateId));
 }
+
+// ───────── Xếp hạng nguồn theo từng cột ─────────
+
+/** Các cột xếp hạng được (đúng các cột số của bảng chi tiết). */
+export type RankField = 'visits' | 'clicks' | 'visitors' | 'productViews' | 'addToCart' | 'checkoutStarts' | 'orders' | 'revenue';
+export const RANK_FIELDS: RankField[] = ['visits', 'clicks', 'visitors', 'productViews', 'addToCart', 'checkoutStarts', 'orders', 'revenue'];
+export const RANK_FIELD_LABEL: Record<RankField, string> = {
+  visits: 'Lượt vào', clicks: 'Lượt bấm link', visitors: 'Người xem', productViews: 'Xem SP', addToCart: 'Thêm giỏ', checkoutStarts: 'Bắt đầu đặt', orders: 'Số đơn', revenue: 'Doanh thu',
+};
+
+/** Đơn vị so sánh: từng dòng (team × kênh), gộp theo team/CTV, hoặc gộp theo kênh / nguồn. */
+export type RankGroup = 'row' | 'team' | 'channel';
+export const RANK_GROUP_LABEL: Record<RankGroup, string> = { row: 'Team × kênh', team: 'Team / CTV', channel: 'Kênh / nguồn' };
+
+/** Một dòng của bảng xếp hạng. `direct`: chỉ gồm khách tự vào web (không có lượt bấm link, cột đó để trống). */
+export interface SourceGroup extends Record<RankField, number> {
+  key: string;
+  /** Team/CTV của dòng (chế độ dòng và team); null với khách tự vào hoặc chế độ kênh. */
+  affiliateId: string | null;
+  direct: boolean;
+  /** Chế độ dòng: tên kênh; team: các kênh của team; kênh: tên kênh / nguồn. */
+  label: string;
+  /** Chế độ kênh: gồm bao nhiêu team/CTV, có khách tự vào không. */
+  detail: string | null;
+  viaCode: number;
+}
+
+const METRICS = [...RANK_FIELDS, 'viaCode'] as const;
+
+/** Gộp các dòng nguồn theo đơn vị so sánh. "Người xem" khi gộp là tổng các dòng (một người có thể được đếm ở nhiều dòng). */
+export function groupSources(rows: SourceRow[], group: RankGroup): SourceGroup[] {
+  const map = new Map<string, { g: SourceGroup; names: string[]; teams: Set<string> }>();
+  for (const r of rows) {
+    const key = group === 'row' ? `${r.affiliateId ?? ''}|${r.channelCode ?? ''}|${r.source ?? ''}` : group === 'team' ? r.affiliateId ?? '' : channelKey(r);
+    let e = map.get(key);
+    if (!e) {
+      const g: SourceGroup = {
+        key, affiliateId: group === 'channel' ? null : r.affiliateId, direct: true, label: '', detail: null,
+        visits: 0, clicks: 0, visitors: 0, productViews: 0, addToCart: 0, checkoutStarts: 0, orders: 0, revenue: 0, viaCode: 0,
+      };
+      map.set(key, (e = { g, names: [], teams: new Set() }));
+    }
+    for (const m of METRICS) e.g[m] += r[m];
+    if (r.affiliateId) { e.g.direct = false; e.teams.add(r.affiliateId); }
+    const name = group === 'channel' ? sourceName(key) : sourceChannelLabel(r);
+    if (!e.names.includes(name)) e.names.push(name);
+  }
+  return [...map.values()].map(({ g, names, teams }) => {
+    g.label = group === 'team' ? names.join(', ') : names[0];
+    if (group === 'channel') {
+      const parts = [teams.size ? `${teams.size} team/CTV` : null, g.direct || rows.some((r) => !r.affiliateId && channelKey(r) === g.key) ? 'khách tự vào' : null].filter(Boolean);
+      g.detail = parts.join(' · ');
+    }
+    return g;
+  });
+}
+
+/** Giá trị của dòng ở một cột; null khi cột không áp dụng (lượt bấm link của khách tự vào). */
+export const rankValue = (g: SourceGroup, field: RankField): number | null => (field === 'clicks' && g.direct ? null : g[field]);
+
+/**
+ * Xếp hạng theo một cột, cao nhất trước. Bằng nhau thì cùng hạng (1, 1, 3); dòng bằng 0 hoặc không áp dụng không có hạng
+ * và đứng cuối. Cùng giá trị thì dòng nhiều doanh thu, nhiều đơn, nhiều lượt vào đứng trước.
+ */
+export function rankSources(groups: SourceGroup[], field: RankField): Array<SourceGroup & { rank: number | null }> {
+  const sorted = [...groups].sort((a, b) =>
+    (rankValue(b, field) ?? -1) - (rankValue(a, field) ?? -1) || b.revenue - a.revenue || b.orders - a.orders || b.visits - a.visits || a.label.localeCompare(b.label));
+  let rank = 0;
+  let prev: number | null = null;
+  return sorted.map((g, i) => {
+    const v = rankValue(g, field);
+    if (!v) return { ...g, rank: null };
+    if (v !== prev) { rank = i + 1; prev = v; }
+    return { ...g, rank };
+  });
+}

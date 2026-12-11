@@ -660,7 +660,7 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-sources .ad-sources-money { border-left: 2px solid var(--color-line); }
 .ad-sources tr.ad-sources-first td { border-top: 2px solid var(--color-line); }
 .ad-sources tr.ad-sources-total td { background: #fbf7f1; }
-@media (min-width: 601px) { .ad-sources th, .ad-sources td { padding-left: 8px; padding-right: 8px; } .ad-sources td:first-child { min-width: 150px; max-width: 190px; white-space: normal; } .ad-sources td:first-child .ad-link { white-space: normal; overflow-wrap: anywhere; } .ad-sources td:nth-child(2) { min-width: 110px; } .ad-sources th.num { white-space: normal; } }
+@media (min-width: 601px) { .ad-sources th, .ad-sources td { padding-left: 8px; padding-right: 8px; } .ad-sources td:nth-child(2) { min-width: 150px; max-width: 190px; white-space: normal; } .ad-sources td:nth-child(2) .ad-link { white-space: normal; overflow-wrap: anywhere; } .ad-sources td:nth-child(3) { min-width: 110px; } .ad-sources th.num { white-space: normal; } }
 @media (max-width: 600px) { .ad-sources .ad-sources-money { border-left: 0; } }
 
 /* Biểu đồ thanh chồng (vd từng team chia theo kênh). */
@@ -672,3 +672,16 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-stack-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .ad-sources-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 10px; }
 .ad-sources-metric h2 { margin: 0 8px 0 0; }
+/* Xếp hạng nguồn: chọn đơn vị so sánh và cột xếp hạng; dòng hạng 1 và cột đang xếp in đậm. */
+.ad-sources-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 4px; }
+.ad-sources-rank .ad-sources-metric { margin: 0; }
+.ad-field.ad-sources-rankby { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+.ad-field.ad-sources-rankby > span { margin: 0; white-space: nowrap; }
+.ad-sources-rankby select { width: auto; min-width: 150px; }
+.ad-sources-leader { margin: 8px 0 10px; }
+.ad-sources .ad-sort.active { color: var(--color-primary); }
+.ad-sources td.ad-sources-sorted { font-weight: 700; }
+.ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { width: 40px; }
+@media (min-width: 601px) { .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { padding-left: 14px; } }
+@media (min-width: 601px) and (max-width: 900px) { .ad-sources td:nth-child(2) { min-width: 120px; } .ad-sources td:nth-child(3) { min-width: 90px; } }
+.ad-sources tr.ad-sources-top td.ad-sources-rankcol { font-weight: 800; color: var(--color-primary); }
