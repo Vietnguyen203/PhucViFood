@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affiliatesCsv, csvCell, dailyCsv, presetRange, productsCsv, rangeError, vnToday, type CommissionReport, type SalesReport } from './report';
+import { affiliatesCsv, csvCell, dailyCsv, periodOf, presetRange, productsCsv, rangeError, vnToday, type CommissionReport, type SalesReport } from './report';
 
 // 2026-03-15 22:00 UTC = 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -73,5 +73,30 @@ describe('CSV cộng tác viên', () => {
       '"Nguyễn, Linh",linh01,2,1000,100',
       'a2,,1,500,50',
     ]);
+  });
+});
+
+describe('kỳ xem nhanh Ngày / Tuần / Tháng (giờ Việt Nam)', () => {
+  const fri = new Date('2026-12-10T18:00:00Z'); // 01:00 thứ Sáu 11/12/2026 giờ Việt Nam
+
+  it('ngày: hôm nay, hôm qua, các ngày trước', () => {
+    expect(periodOf('day', 0, fri)).toEqual({ from: '2026-12-11', to: '2026-12-11', label: 'Hôm nay, 11/12/2026' });
+    expect(periodOf('day', -1, fri)).toMatchObject({ from: '2026-12-10', to: '2026-12-10', label: 'Hôm qua, 10/12/2026' });
+    expect(periodOf('day', -11, fri)).toMatchObject({ from: '2026-11-30', label: '30/11/2026' });
+  });
+
+  it('tuần từ thứ Hai; tuần này tính đến hôm nay; Chủ nhật vẫn thuộc tuần đó', () => {
+    expect(periodOf('week', 0, fri)).toEqual({ from: '2026-12-07', to: '2026-12-11', label: 'Tuần này: 07/12 – 13/12/2026' });
+    expect(periodOf('week', -1, fri)).toEqual({ from: '2026-11-30', to: '2026-12-06', label: 'Tuần trước: 30/11 – 06/12/2026' });
+    expect(periodOf('week', 0, new Date('2026-12-13T10:00:00Z'))).toMatchObject({ from: '2026-12-07', to: '2026-12-13' });
+    expect(periodOf('week', 0, new Date('2026-12-14T01:00:00Z'))).toMatchObject({ from: '2026-12-14', to: '2026-12-14' });
+  });
+
+  it('tháng: tháng này đến hôm nay, tháng trước đủ tháng, qua năm; kỳ sau coi như kỳ hiện tại', () => {
+    expect(periodOf('month', 0, fri)).toEqual({ from: '2026-12-01', to: '2026-12-11', label: 'Tháng này: 12/2026' });
+    expect(periodOf('month', -1, fri)).toEqual({ from: '2026-11-01', to: '2026-11-30', label: 'Tháng trước: 11/2026' });
+    expect(periodOf('month', -10, fri)).toMatchObject({ from: '2026-02-01', to: '2026-02-28', label: 'Tháng: 02/2026' });
+    expect(periodOf('month', -12, fri)).toMatchObject({ from: '2025-12-01', to: '2025-12-31' });
+    expect(periodOf('month', 3, fri)).toEqual(periodOf('month', 0, fri));
   });
 });

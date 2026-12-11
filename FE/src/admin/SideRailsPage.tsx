@@ -77,7 +77,7 @@ export default function SideRailsPage() {
     setF(toForm(state.data?.value ?? DEFAULT_SIDE_RAILS));
   }, [state.data]);
 
-  if (!f) return (<><div className="ad-head"><h1>Dải dọc hai bên</h1></div><ErrorBox error={state.error} onRetry={state.reload} /><Loading loading={state.loading} /></>);
+  if (!f) return (<><div className="ad-head"><h1>Quảng cáo</h1></div><ErrorBox error={state.error} onRetry={state.reload} /><Loading loading={state.loading} /></>);
 
   const preview: SideRails = { left: toRail(f.left), right: toRail(f.right) };
   const save = async () => {
@@ -86,7 +86,7 @@ export default function SideRailsPage() {
       const { data } = await adm<NonNullable<Saved>>("/site-contents/side-rails", { method: "PUT", body: preview });
       setSaved(data);
       setF(toForm(data.value));
-      notify("Đã lưu dải dọc hai bên");
+      notify("Đã lưu quảng cáo");
     } catch (e) {
       const fe = fieldErrors(e);
       setErr(fe);
@@ -99,7 +99,7 @@ export default function SideRailsPage() {
   return (
     <>
       <div className="ad-head">
-        <h1>Dải dọc hai bên</h1>
+        <h1>Quảng cáo</h1>
         <span className="ad-muted">{saved ? `Lưu lần cuối ${fmtDateTime(saved.updatedAt)}` : "Chưa lưu lần nào"}</span>
       </div>
       <p className="ad-muted" style={{ marginTop: 0 }}>

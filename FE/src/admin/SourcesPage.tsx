@@ -2,16 +2,15 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { compactVnd, formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
-import { PRESETS, presetRange, rangeError, type DateRange } from "../lib/admin/report";
+import { PERIOD_KINDS, periodOf, type PeriodKind } from "../lib/admin/report";
 import {
   channelSlices, groupSources, mergeSources, RANK_FIELD_LABEL, RANK_FIELDS, RANK_GROUP_LABEL, rankSources, rankValue, SOURCE_METRIC_LABEL, sourceTotals, teamBars,
   type RankField, type RankGroup, type SourceActivity, type SourceGroup, type SourceMetric, type SourceOrders,
 } from "../lib/admin/sources";
 import { useAdmin } from "./AdminContext";
-import { DateField } from "./DateField";
 import { useAffiliateMap } from "./useAffiliateMap";
 import { chartColor, DonutChart, StackedBarChart } from "./ReportCharts";
-import { ErrorBox, Field, Loading } from "./ui";
+import { ErrorBox, Loading } from "./ui";
 
 interface Report<T> { range: { from: string; to: string }; rows: T[] }
 
@@ -29,11 +28,11 @@ function SocialLink({ url }: { url?: string | null }) {
  */
 export default function SourcesPage() {
   const { adm } = useAdmin();
-  const [draft, setDraft] = useState<DateRange>(() => presetRange("last30"));
-  const [applied, setApplied] = useState<DateRange>(draft);
-  const error = rangeError(draft);
-  const apply = (range: DateRange) => { setDraft(range); if (!rangeError(range)) setApplied(range); };
-  const q = `from=${applied.from}&to=${applied.to}`;
+  // Kỳ xem: Ngày / Tuần / Tháng, mũi tên để lùi (tiến) từng kỳ; mặc định tháng này.
+  const [kind, setKind] = useState<PeriodKind>("month");
+  const [offset, setOffset] = useState(0);
+  const period = periodOf(kind, offset);
+  const q = `from=${period.from}&to=${period.to}`;
   const report = useAsync(async (signal) => {
     const [activity, orders] = await Promise.all([
       adm<Report<SourceActivity>>(`/traffic-sources?${q}`, { signal }),
@@ -85,17 +84,19 @@ export default function SourcesPage() {
     <>
       <div className="ad-head"><h1>Nguồn đơn hàng</h1></div>
       <p className="ad-muted">Đơn và lượt tương tác đến từ link của team/CTV nào, trên mạng xã hội nào. Mỗi team là một tài khoản CTV; kênh lấy theo link CTV tạo (vd link gắn kênh Facebook). Khách tự vào web được tách theo nguồn web tự nhận (Google, Facebook, gõ thẳng...).</p>
-      <form className="ad-filters" onSubmit={(e) => { e.preventDefault(); apply(draft); }}>
-        <Field label="Từ ngày"><DateField value={draft.from} onChange={(v) => setDraft({ ...draft, from: v })} /></Field>
-        <Field label="Đến ngày"><DateField value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} /></Field>
-        <div className="ad-filter-actions" style={{ marginLeft: 0 }}>
-          <button className="ad-btn primary" type="submit" disabled={!!error}>Xem</button>
+      <div className="ad-sources-period">
+        <div className="ad-sources-metric" role="group" aria-label="Kỳ xem">
+          {PERIOD_KINDS.map((k) => (
+            <button key={k.key} type="button" className={`ad-btn small${kind === k.key ? " primary" : ""}`} aria-pressed={kind === k.key} onClick={() => { setKind(k.key); setOffset(0); }}>{k.label}</button>
+          ))}
         </div>
-        <div className="ad-presets">
-          {PRESETS.map((p) => <button key={p.key} type="button" className="ad-btn small" onClick={() => apply(presetRange(p.key))}>{p.label}</button>)}
+        <div className="ad-sources-step">
+          <button type="button" className="ad-btn small" aria-label="Kỳ trước" onClick={() => setOffset((o) => o - 1)}>‹</button>
+          <span className="ad-sources-period-label" aria-live="polite">{period.label}</span>
+          <button type="button" className="ad-btn small" aria-label="Kỳ sau" disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))}>›</button>
+          {offset < 0 && <button type="button" className="ad-btn small" onClick={() => setOffset(0)}>Về hiện tại</button>}
         </div>
-      </form>
-      {error && <p className="ad-error" role="alert">{error}</p>}
+      </div>
 
       <ErrorBox error={report.error} onRetry={report.reload} />
       <Loading loading={report.loading && !report.data} empty={!report.loading && !report.error && rows.length === 0} />

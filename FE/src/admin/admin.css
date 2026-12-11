@@ -672,6 +672,12 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-stack-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .ad-sources-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 10px; }
 .ad-sources-metric h2 { margin: 0 8px 0 0; }
+/* Kỳ xem của trang Nguồn đơn hàng: Ngày / Tuần / Tháng và mũi tên lùi, tiến từng kỳ. */
+.ad-sources-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 4px; }
+.ad-sources-period .ad-sources-metric { margin: 0; }
+.ad-sources-step { display: flex; align-items: center; gap: 6px; }
+.ad-sources-step .ad-btn[aria-label] { min-width: 34px; font-size: 18px; line-height: 1; }
+.ad-sources-period-label { min-width: 170px; text-align: center; font-weight: 700; }
 /* Xếp hạng nguồn: chọn đơn vị so sánh và cột xếp hạng; dòng hạng 1 và cột đang xếp in đậm. */
 .ad-sources-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 4px; }
 .ad-sources-rank .ad-sources-metric { margin: 0; }

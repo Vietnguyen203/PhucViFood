@@ -93,3 +93,37 @@ export function affiliatesCsv(report: CommissionReport): string {
     ...report.topAffiliates.map((a) => [a.fullName ?? a.affiliateId, a.referralCode ?? '', a.commissions, a.baseAmount, a.amount])];
   return `\uFEFF${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
 }
+
+/** Kỳ xem nhanh: ngày, tuần (thứ Hai đến Chủ nhật) hoặc tháng; `offset` 0 là kỳ hiện tại, -1 là kỳ trước... */
+export type PeriodKind = 'day' | 'week' | 'month';
+export const PERIOD_KINDS: Array<{ key: PeriodKind; label: string }> = [
+  { key: 'day', label: 'Ngày' }, { key: 'week', label: 'Tuần' }, { key: 'month', label: 'Tháng' },
+];
+
+/**
+ * Khoảng ngày (giờ Việt Nam, tính cả hai đầu) và nhãn của một kỳ. Kỳ hiện tại tính đến hôm nay; offset dương (kỳ sau) coi như
+ * kỳ hiện tại vì chưa có số liệu.
+ */
+export function periodOf(kind: PeriodKind, offset: number, now: Date = new Date()): DateRange & { label: string } {
+  const today = vnToday(now);
+  const off = Math.min(0, Math.trunc(offset));
+  const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const cap = (d: string) => (d > today ? today : d);
+  if (kind === 'day') {
+    const d = addDays(today, off);
+    return { from: d, to: d, label: off === 0 ? `Hôm nay, ${dmy(d)}` : off === -1 ? `Hôm qua, ${dmy(d)}` : dmy(d) };
+  }
+  if (kind === 'week') {
+    const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // thứ Hai = 0
+    const start = addDays(today, -weekday + off * 7);
+    const end = addDays(start, 6);
+    const prefix = off === 0 ? 'Tuần này' : off === -1 ? 'Tuần trước' : 'Tuần';
+    return { from: start, to: cap(end), label: `${prefix}: ${dm(start)} – ${dmy(end)}` };
+  }
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1 + off;
+  const start = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  const end = addDays(new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 10), -1);
+  const prefix = off === 0 ? 'Tháng này' : off === -1 ? 'Tháng trước' : 'Tháng';
+  return { from: start, to: cap(end), label: `${prefix}: ${start.slice(5, 7)}/${start.slice(0, 4)}` };
+}
