@@ -1,14 +1,13 @@
-import { useState } from "react";
 import { compactVnd, formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
-import { chartBars } from "../lib/admin/dashboard";
-import { affiliatesCsv, dailyCsv, PRESETS, presetRange, productsCsv, rangeError, type CommissionReport, type DateRange, type SalesReport } from "../lib/admin/report";
+import { chartBars, monthlyPoints } from "../lib/admin/dashboard";
+import { affiliatesCsv, dailyCsv, productsCsv, type CommissionReport, type SalesReport } from "../lib/admin/report";
 import { COMMISSION_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type CommissionStatus, type OrderStatus } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { ColumnChart } from "./ColumnChart";
 import { DonutChart, HBarChart } from "./ReportCharts";
-import { ErrorBox, Field, Loading } from "./ui";
-import { DateField } from "./DateField";
+import { ErrorBox, Loading } from "./ui";
+import { PeriodPicker, usePeriod } from "./PeriodPicker";
 
 const COMMISSION_ORDER: CommissionStatus[] = ["ESTIMATED", "CONFIRMED", "PAID", "CANCELLED"];
 const STATUS_ORDER: OrderStatus[] = ["PLACED", "CONFIRMED", "SHIPPING", "DELIVERED", "COMPLETED", "CANCELLED", "RETURNED"];
@@ -32,44 +31,44 @@ function Stat({ label, value, sub }: { label: string; value: string | number; su
   );
 }
 
-/** Báo cáo bán hàng theo khoảng ngày tùy chọn (giờ Việt Nam), kèm xuất CSV. */
+/** Báo cáo bán hàng theo kỳ (ngày / tuần / tháng / năm, giờ Việt Nam): đơn và doanh thu trước, rồi hoa hồng và chi trả; kèm xuất CSV. */
 export default function ReportPage() {
   const { adm } = useAdmin();
-  const [draft, setDraft] = useState<DateRange>(() => presetRange("last30"));
-  const [applied, setApplied] = useState<DateRange>(draft);
-  const error = rangeError(draft);
+  const periodState = usePeriod("month");
+  const applied = periodState.period;
 
   const report = useAsync(async (signal) => (await adm<SalesReport>(`/orders/report?from=${applied.from}&to=${applied.to}`, { signal })).data, [applied.from, applied.to]);
   const commission = useAsync(async (signal) => (await adm<CommissionReport>(`/commissions/report?from=${applied.from}&to=${applied.to}`, { signal })).data, [applied.from, applied.to]);
   const r = report.data;
   const cr = commission.data;
-  const bars = r ? chartBars(r.daily) : [];
-  const apply = (range: DateRange) => { setDraft(range); if (!rangeError(range)) setApplied(range); };
+  // Kỳ năm: mỗi cột một tháng (mm/yyyy) cho dễ đọc; các kỳ khác mỗi cột một ngày.
+  const byMonth = periodState.kind === "year";
+  const bars = r ? (byMonth ? chartBars(monthlyPoints(r.daily)).map((b) => ({ ...b, label: `${b.date.slice(5, 7)}/${b.date.slice(0, 4)}` })) : chartBars(r.daily)) : [];
   const placedTotal = r ? STATUS_ORDER.reduce((n, st) => n + (r.byStatus[st] ?? 0), 0) : 0;
   const shareOfAffiliate = r && r.totals.revenue > 0 ? Math.round((r.totals.viaAffiliate.revenue / r.totals.revenue) * 100) : 0;
 
   return (
     <>
       <div className="ad-head"><h1>Báo cáo</h1></div>
-      <form className="ad-filters" onSubmit={(e) => { e.preventDefault(); apply(draft); }}>
-        <Field label="Từ ngày"><DateField value={draft.from} onChange={(v) => setDraft({ ...draft, from: v })} /></Field>
-        <Field label="Đến ngày"><DateField value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} /></Field>
-        <div className="ad-filter-actions" style={{ marginLeft: 0 }}>
-          <button className="ad-btn primary" type="submit" disabled={!!error}>Xem báo cáo</button>
-        </div>
-        <div className="ad-presets">
-          {PRESETS.map((p) => <button key={p.key} type="button" className="ad-btn small" onClick={() => apply(presetRange(p.key))}>{p.label}</button>)}
-        </div>
-      </form>
-      {error && <p className="ad-error" role="alert">{error}</p>}
-      <p className="ad-muted">Tính trên đơn hợp lệ (không gồm đơn hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</p>
+      <PeriodPicker state={periodState} />
+      <details className="pt-explain ad-howto">
+        <summary>Cách tính</summary>
+        <ul>
+          <li>Doanh thu, số đơn: đơn hợp lệ (không gồm đơn hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</li>
+          <li>Đơn theo trạng thái: trạng thái hiện tại của các đơn đặt trong kỳ, gồm cả đơn hủy và hoàn trả.</li>
+          <li>Hoa hồng: theo ngày phát sinh, chia theo trạng thái hiện tại; chi trả theo ngày chi.</li>
+          <li>Sản phẩm bán chạy và CTV hoa hồng cao nhất: tối đa 10 mục.</li>
+        </ul>
+      </details>
+
+      <h2>Đơn và doanh thu</h2>
 
       <ErrorBox error={report.error} onRetry={report.reload} />
       <Loading loading={report.loading && !r} />
       {r && (
         <>
           <div className="ad-cols ad-stat-grid">
-            <Stat label="Doanh thu" value={formatVnd(r.totals.revenue)} sub={`${r.range.days} ngày: ${r.range.from} → ${r.range.to}`} />
+            <Stat label="Doanh thu" value={formatVnd(r.totals.revenue)} sub={`${r.range.days} ngày`} />
             <Stat label="Số đơn" value={r.totals.orders} />
             <Stat label="Giá trị đơn trung bình" value={formatVnd(r.totals.averageOrderValue)} />
             <Stat label="Đơn qua cộng tác viên" value={r.totals.viaAffiliate.orders} sub={`${formatVnd(r.totals.viaAffiliate.revenue)} (${shareOfAffiliate}% doanh thu)`} />
@@ -77,17 +76,17 @@ export default function ReportPage() {
 
           <div className="ad-card" style={{ marginTop: 14 }}>
             <div className="ad-head" style={{ marginBottom: 6 }}>
-              <h2 style={{ margin: 0 }}>Doanh thu theo ngày</h2>
+              <h2 style={{ margin: 0 }}>Doanh thu theo {byMonth ? "tháng" : "ngày"}</h2>
               <button className="ad-btn small" onClick={() => saveCsv(`bao-cao-${r.range.from}_${r.range.to}.csv`, dailyCsv(r))}>Xuất CSV</button>
             </div>
-            <ColumnChart label="Biểu đồ doanh thu theo ngày"
+            <ColumnChart label={`Biểu đồ doanh thu theo ${byMonth ? "tháng" : "ngày"}`} labelSpace={byMonth ? 60 : undefined}
               columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn` }))} />
           </div>
 
           <div className="ad-cols" style={{ marginTop: 14 }}>
             <section className="ad-card ad-chart-card">
               <h2>Nguồn doanh thu</h2>
-              <DonutChart label="Doanh thu theo nguồn" center={compactVnd(r.totals.revenue)} centerSub="doanh thu" format={formatVnd} empty="Chưa có đơn hợp lệ trong khoảng này."
+              <DonutChart label="Doanh thu theo nguồn" center={compactVnd(r.totals.revenue)} centerSub="doanh thu" format={formatVnd} empty="Chưa có đơn hợp lệ trong kỳ này."
                 items={[
                   { key: "direct", name: "Không qua CTV", value: r.totals.revenue - r.totals.viaAffiliate.revenue, sub: `${r.totals.orders - r.totals.viaAffiliate.orders} đơn` },
                   { key: "affiliate", name: "Qua cộng tác viên", value: r.totals.viaAffiliate.revenue, sub: `${r.totals.viaAffiliate.orders} đơn` },
@@ -95,7 +94,7 @@ export default function ReportPage() {
             </section>
             <section className="ad-card ad-chart-card">
               <h2>Theo hình thức thanh toán</h2>
-              <DonutChart label="Doanh thu theo hình thức thanh toán" center={compactVnd(r.totals.revenue)} centerSub="doanh thu" format={formatVnd} empty="Chưa có đơn hợp lệ trong khoảng này."
+              <DonutChart label="Doanh thu theo hình thức thanh toán" center={compactVnd(r.totals.revenue)} centerSub="doanh thu" format={formatVnd} empty="Chưa có đơn hợp lệ trong kỳ này."
                 items={r.byPayment.map((m) => ({ key: m.method, name: PAYMENT_METHOD_LABEL[m.method] ?? m.method, value: m.revenue, sub: `${m.orders} đơn` }))} />
             </section>
           </div>
@@ -103,25 +102,22 @@ export default function ReportPage() {
           <div className="ad-cols" style={{ marginTop: 14 }}>
             <section className="ad-card ad-chart-card">
               <h2>Đơn theo trạng thái</h2>
-              <DonutChart label="Số đơn theo trạng thái" center={String(placedTotal)} centerSub="đơn đã đặt" format={String} empty="Chưa có đơn nào đặt trong khoảng này."
+              <DonutChart label="Số đơn theo trạng thái" center={String(placedTotal)} centerSub="đơn đã đặt" format={String} empty="Chưa có đơn nào đặt trong kỳ này."
                 items={STATUS_ORDER.map((st) => ({ key: st, name: ORDER_STATUS_LABEL[st], value: r.byStatus[st] ?? 0 }))} />
-              <p className="ad-muted">Trạng thái hiện tại của các đơn đặt trong khoảng ngày, gồm cả đơn hủy và hoàn trả.</p>
             </section>
             <section className="ad-card ad-chart-card">
               <div className="ad-head" style={{ marginBottom: 8 }}>
                 <h2 style={{ margin: 0 }}>Sản phẩm bán chạy</h2>
                 {r.topProducts.length > 0 && <button className="ad-btn small" onClick={() => saveCsv(`san-pham-${r.range.from}_${r.range.to}.csv`, productsCsv(r))}>Xuất CSV</button>}
               </div>
-              <HBarChart label="Doanh thu theo sản phẩm" format={formatVnd} empty="Chưa có đơn hợp lệ."
+              <HBarChart label="Doanh thu theo sản phẩm" format={formatVnd} empty="Chưa có đơn hợp lệ trong kỳ này."
                 items={r.topProducts.map((p) => ({ key: p.productId, name: p.name, value: p.revenue, sub: `${p.quantity} sản phẩm` }))} />
-              <p className="ad-muted">Tối đa 10 sản phẩm, xếp theo doanh thu.</p>
             </section>
           </div>
         </>
       )}
 
       <h2>Hoa hồng và chi trả</h2>
-      <p className="ad-muted">Hoa hồng tính theo ngày phát sinh (chia theo trạng thái hiện tại); chi trả tính theo ngày chi.</p>
       <ErrorBox error={commission.error} onRetry={commission.reload} />
       <Loading loading={commission.loading && !cr} />
       {cr && (
@@ -134,7 +130,7 @@ export default function ReportPage() {
           <div className="ad-cols" style={{ marginTop: 14 }}>
             <section className="ad-card ad-chart-card">
               <h2>Hoa hồng theo trạng thái</h2>
-              <DonutChart label="Hoa hồng phát sinh theo trạng thái" center={compactVnd(cr.commissions.amount)} centerSub="hoa hồng" format={formatVnd} empty="Chưa có hoa hồng trong khoảng này."
+              <DonutChart label="Hoa hồng phát sinh theo trạng thái" center={compactVnd(cr.commissions.amount)} centerSub="hoa hồng" format={formatVnd} empty="Chưa có hoa hồng trong kỳ này."
                 items={COMMISSION_ORDER.filter((k) => k !== "CANCELLED").map((k) => ({ key: k, name: COMMISSION_STATUS_LABEL[k] ?? k, value: cr.commissions.byStatus[k]?.amount ?? 0, sub: `${cr.commissions.byStatus[k]?.count ?? 0} khoản` }))} />
               {(cr.commissions.byStatus.CANCELLED?.count ?? 0) > 0 && (
                 <p className="ad-muted">Không tính {cr.commissions.byStatus.CANCELLED.count} khoản đã hủy ({formatVnd(cr.commissions.byStatus.CANCELLED.amount)}).</p>
@@ -145,9 +141,8 @@ export default function ReportPage() {
                 <h2 style={{ margin: 0 }}>CTV có hoa hồng cao nhất</h2>
                 {cr.topAffiliates.length > 0 && <button className="ad-btn small" onClick={() => saveCsv(`ctv-${cr.range.from}_${cr.range.to}.csv`, affiliatesCsv(cr))}>Xuất CSV</button>}
               </div>
-              <HBarChart label="Hoa hồng theo cộng tác viên" format={formatVnd} empty="Chưa có hoa hồng trong khoảng này."
+              <HBarChart label="Hoa hồng theo cộng tác viên" format={formatVnd} empty="Chưa có hoa hồng trong kỳ này."
                 items={cr.topAffiliates.map((a) => ({ key: a.affiliateId, name: a.fullName ?? a.affiliateId.slice(0, 8), value: a.amount, sub: [a.referralCode, `${a.commissions} khoản`].filter(Boolean).join(" · ") }))} />
-              <p className="ad-muted">Tối đa 10 CTV, xếp theo hoa hồng.</p>
             </section>
           </div>
         </>

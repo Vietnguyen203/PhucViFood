@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, periodRange, periodText, fillTimeline, periodLabel, rangeToQuery, referralUrl } from './partner';
+import { chunk, channelBreakdown, channelName, commissionsByDay, commissionsByMonth, fillTimeline, periodLabel, rangeToQuery, referralUrl } from './partner';
 
 // 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -71,18 +71,7 @@ describe('chia lô mã sản phẩm', () => {
 });
 
 describe('khoảng Ngày / Tháng / Năm ở Tổng quan CTV', () => {
-  it('Ngày = hôm nay, Tháng = từ mùng 1, Năm = 12 tháng tính cả tháng này', () => {
-    expect(periodRange('day', '2026-12-09')).toEqual({ from: '2026-12-09', to: '2026-12-09' });
-    expect(periodRange('month', '2026-12-09')).toEqual({ from: '2026-12-01', to: '2026-12-09' });
-    expect(periodRange('year', '2026-12-09')).toEqual({ from: '2026-01-01', to: '2026-12-09' });
-    expect(periodRange('year', '2026-03-15')).toEqual({ from: '2025-04-01', to: '2026-03-15' });
-  });
 
-  it('mô tả khoảng', () => {
-    expect(periodText('day', '2026-12-09')).toBe('Hôm nay, 09/12/2026');
-    expect(periodText('month', '2026-12-09')).toBe('Tháng 12/2026');
-    expect(periodText('year', '2026-03-15')).toBe('12 tháng: 04/2025 – 03/2026');
-  });
 
   it('gom hoa hồng theo tháng, đủ 12 tháng, bỏ khoản đã hủy', () => {
     const d = commissionsByMonth([

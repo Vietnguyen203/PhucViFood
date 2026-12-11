@@ -8,6 +8,7 @@ import { useEventPage } from "../lib/stockTracking";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { fetchProducts } from "../lib/catalog";
 import { formatVnd } from "../lib/money";
+import { revealAttr, useReveal } from "../lib/useReveal";
 import type { Product } from "../lib/types";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { SwipeRow } from "../components/SwipeRow";
@@ -250,6 +251,7 @@ function Header() {
 }
 
 function PhoneMockup() {
+  const [miniReveal, miniShown] = useReveal<HTMLDivElement>();
   return (
     // Hình minh họa giao diện CTV: số liệu là ví dụ, không phải dữ liệu thật nên ẩn với trình đọc màn hình.
     <div className="phone-wrap" aria-hidden="true">
@@ -292,7 +294,7 @@ function PhoneMockup() {
             <span>Đơn hàng</span>
           </div>
         </div>
-        <div className="mini-chart">
+        <div className="mini-chart" ref={miniReveal} data-reveal={revealAttr(miniShown)}>
           <span>Thu nhập 7 ngày</span>
           <svg viewBox="0 0 240 70" preserveAspectRatio="none">
             <defs>
@@ -512,6 +514,7 @@ function Products() {
 }
 
 function DashboardPreview() {
+  const [dashReveal, dashShown] = useReveal<HTMLDivElement>();
   const [copied, setCopied] = useState(false);
   return (
     <section className="dashboard-section">
@@ -580,7 +583,7 @@ function DashboardPreview() {
           <strong>Hoa hồng theo ngày</strong>
           <span>+1.720.000₫ tuần này</span>
         </div>
-        <div className="dashboard-chart">
+        <div className="dashboard-chart" ref={dashReveal} data-reveal={revealAttr(dashShown)}>
           <div className="chart-lines">
             <i />
             <i />

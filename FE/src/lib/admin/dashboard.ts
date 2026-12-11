@@ -40,6 +40,18 @@ export function chartBars(daily: DailyPoint[]): Bar[] {
   }));
 }
 
+/** Gom số liệu theo ngày thành theo tháng (khóa ngày đầu tháng yyyy-mm-01), giữ thứ tự; dùng cho biểu đồ kỳ năm. */
+export function monthlyPoints(daily: DailyPoint[]): DailyPoint[] {
+  const map = new Map<string, DailyPoint>();
+  for (const d of daily) {
+    const key = `${d.date.slice(0, 7)}-01`;
+    const m = map.get(key) ?? { date: key, orders: 0, revenue: 0 };
+    m.orders += d.orders; m.revenue += d.revenue;
+    map.set(key, m);
+  }
+  return [...map.values()];
+}
+
 /** Tài khoản nhận chuyển khoản đã cấu hình đủ ba trường chưa (thiếu thì khách chọn chuyển khoản sẽ không thấy hướng dẫn). */
 export function bankConfigured(settings: ShopSetting[]): boolean {
   return ['payment.bank_name', 'payment.bank_account_no', 'payment.bank_account_holder']

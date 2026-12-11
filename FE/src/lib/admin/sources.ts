@@ -209,3 +209,11 @@ export function rankSources(groups: SourceGroup[], field: RankField): Array<Sour
     return { ...g, rank };
   });
 }
+
+/**
+ * Các kênh / nguồn của một team/CTV (`teamKey` là id CTV, '' là khách tự vào web), xếp theo cột đang xếp:
+ * dòng con khi mở một team trong bảng xếp hạng.
+ */
+export function sourceChildren(rows: SourceRow[], teamKey: string, field: RankField): Array<SourceGroup & { rank: number | null }> {
+  return rankSources(groupSources(rows.filter((r) => (r.affiliateId ?? '') === teamKey), 'row'), field);
+}

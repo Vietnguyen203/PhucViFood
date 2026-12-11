@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { donutSlices, percent } from "../lib/charts";
+import { revealAttr, useReveal } from "../lib/useReveal";
 
 /** Một mục của biểu đồ: tên, giá trị và (tùy chọn) dòng phụ như "12 đơn". */
 export interface ChartItem { key: string; name: string; value: number; sub?: string }
@@ -22,15 +23,16 @@ export function DonutChart({ items, label, center, centerSub, format, empty }: {
   items: ChartItem[]; label: string; center: string; centerSub: string; format: (v: number) => string; empty: string;
 }) {
   const [hover, setHover] = useState<string | null>(null);
+  const [reveal, shown] = useReveal<HTMLDivElement>();
   const slices = donutSlices(items, (i) => i.value, 90, 90, 86, 54);
   if (slices.length === 0) return <p className="ad-muted">{empty}</p>;
   const colorOf = (key: string) => SLICE_COLORS[items.findIndex((i) => i.key === key) % SLICE_COLORS.length];
   const shareOf = (key: string) => slices.find((s) => s.item.key === key)?.share ?? 0;
   return (
-    <div className="pt-donut">
+    <div className="pt-donut" ref={reveal} data-reveal={revealAttr(shown)}>
       <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label={`${label}: ${slices.map((s) => `${s.item.name} ${percent(s.share)}`).join(", ")}`}>
-        {slices.map((s) => (
-          <path key={s.item.key} d={s.path} style={{ fill: colorOf(s.item.key), opacity: hover && hover !== s.item.key ? 0.35 : 1 }} stroke="var(--color-surface)" strokeWidth={2}
+        {slices.map((s, n) => (
+          <path key={s.item.key} d={s.path} style={{ "--i": n, fill: colorOf(s.item.key), opacity: hover && hover !== s.item.key ? 0.35 : 1 } as CSSProperties} stroke="var(--color-surface)" strokeWidth={2}
             onPointerEnter={() => setHover(s.item.key)} onPointerLeave={() => setHover(null)}>
             <title>{`${s.item.name}: ${format(s.value)} (${percent(s.share)})`}</title>
           </path>
@@ -39,8 +41,8 @@ export function DonutChart({ items, label, center, centerSub, format, empty }: {
         <text x="90" y="108" textAnchor="middle" className="pt-axis">{centerSub}</text>
       </svg>
       <ul className="pt-donut-legend">
-        {items.map((i) => (
-          <li key={i.key} className={`${hover === i.key ? "is-hover" : ""}${i.value > 0 ? "" : " is-zero"}`} onPointerEnter={() => setHover(i.key)} onPointerLeave={() => setHover(null)}>
+        {items.map((i, n) => (
+          <li key={i.key} style={{ "--i": n } as CSSProperties} className={`${hover === i.key ? "is-hover" : ""}${i.value > 0 ? "" : " is-zero"}`} onPointerEnter={() => setHover(i.key)} onPointerLeave={() => setHover(null)}>
             <i style={{ background: i.value > 0 ? colorOf(i.key) : "var(--color-line)" }} />
             <span>{i.name}{i.sub && <small className="ad-donut-sub">{i.sub}</small>}</span>
             <b>{format(i.value)}</b>
@@ -54,12 +56,13 @@ export function DonutChart({ items, label, center, centerSub, format, empty }: {
 
 /** Biểu đồ cột nằm ngang một chuỗi số (tên dài vẫn đọc được), xếp sẵn theo thứ tự truyền vào. */
 export function HBarChart({ items, label, format, empty }: { items: ChartItem[]; label: string; format: (v: number) => string; empty: string }) {
+  const [reveal, shown] = useReveal<HTMLOListElement>();
   if (items.length === 0) return <p className="ad-muted">{empty}</p>;
   const top = Math.max(1, ...items.map((i) => i.value));
   return (
-    <ol className="pt-bars" aria-label={label}>
-      {items.map((i) => (
-        <li key={i.key}>
+    <ol className="pt-bars" aria-label={label} ref={reveal} data-reveal={revealAttr(shown)}>
+      {items.map((i, n) => (
+        <li key={i.key} style={{ "--i": n } as CSSProperties}>
           <div className="pt-bars-head">
             <span className="pt-bars-name" title={i.name}>{i.name}</span>
             {i.sub && <small className="ad-muted ad-hbar-sub">{i.sub}</small>}
@@ -84,13 +87,14 @@ export interface StackedBar { key: string; name: string; sub?: string; total: nu
 export function StackedBarChart({ bars, legend, colorOf, label, format, empty }: {
   bars: StackedBar[]; legend: Array<{ key: string; name: string }>; colorOf: (key: string) => string; label: string; format: (v: number) => string; empty: string;
 }) {
+  const [reveal, shown] = useReveal<HTMLOListElement>();
   if (bars.length === 0) return <p className="ad-muted">{empty}</p>;
   const top = Math.max(1, ...bars.map((b) => b.total));
   return (
     <>
-      <ol className="pt-bars ad-stack" aria-label={label}>
-        {bars.map((b) => (
-          <li key={b.key}>
+      <ol className="pt-bars ad-stack" aria-label={label} ref={reveal} data-reveal={revealAttr(shown)}>
+        {bars.map((b, n) => (
+          <li key={b.key} style={{ "--i": n } as CSSProperties}>
             <div className="pt-bars-head">
               <span className="pt-bars-name" title={b.name}>{b.name}</span>
               {b.sub && <small className="ad-muted ad-hbar-sub">{b.sub}</small>}

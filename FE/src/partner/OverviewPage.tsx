@@ -1,15 +1,15 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
 import { COMMISSION_STATUS_LABEL } from "../lib/admin/types";
 import { chartBars } from "../lib/admin/dashboard";
 import type { AdminCommission } from "../lib/admin/types";
-import { OVERVIEW_PERIODS, commissionsByMonth, commissionsByRange, periodRange, periodText, rangeToQuery, type CommissionSummary, type OverviewPeriod } from "../lib/partner";
+import { commissionsByMonth, commissionsByRange, rangeToQuery, type CommissionSummary } from "../lib/partner";
 import { ActivitySection } from "./ActivitySection";
 import { useAdmin } from "../admin/AdminContext";
 import { ErrorBox, Loading, fmtBps } from "../admin/ui";
 import { ColumnChart } from "../admin/ColumnChart";
+import { PeriodPicker, usePeriod } from "../admin/PeriodPicker";
 import { usePartner } from "./partnerContext";
 import { TeamPeriodSummary } from "./TeamCommissionPage";
 
@@ -17,10 +17,10 @@ import { TeamPeriodSummary } from "./TeamCommissionPage";
 export default function OverviewPage() {
   const { profile } = usePartner();
   const { adm } = useAdmin();
-  // Khoảng xem chung cho hoa hồng phát sinh và hoạt động link: Ngày (hôm nay), Tháng (tháng này), Năm (12 tháng).
-  const [period, setPeriod] = useState<OverviewPeriod>("month");
-  const range = periodRange(period);
-  const label = periodText(period);
+  // Kỳ xem chung cho hoa hồng phát sinh và hoạt động link (bộ chọn kỳ dùng chung với admin).
+  const periodState = usePeriod("month");
+  const { kind: period, period: range } = periodState;
+  const label = range.label;
   const summary = useAsync(async (signal) => (await adm<CommissionSummary>("/me/commissions/summary", { signal })).data, []);
 
   // Hoa hồng phát sinh trong khoảng (tối đa 100 khoản mới nhất trong khoảng; đủ cho biểu đồ của một CTV).
@@ -42,14 +42,7 @@ export default function OverviewPage() {
         <div className="ad-head"><h1>Xin chào, {profile.fullName}</h1><span className="ad-muted">Mã giới thiệu: <b>{profile.referralCode}</b> · Team CTV, hoa hồng theo kỳ</span></div>
         <h2>Hoa hồng theo kỳ</h2>
         <TeamPeriodSummary />
-        <div className="pt-period">
-          <div className="pt-period-tabs" role="group" aria-label="Khoảng thời gian thống kê">
-            {OVERVIEW_PERIODS.map((p) => (
-              <button key={p.key} type="button" className={period === p.key ? "on" : undefined} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
-            ))}
-          </div>
-          <span className="pt-period-text">{label}</span>
-        </div>
+        <PeriodPicker state={periodState} spaced />
         <ActivitySection from={range.from} to={range.to} />
       </>
     );
@@ -74,14 +67,7 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className="pt-period">
-        <div className="pt-period-tabs" role="group" aria-label="Khoảng thời gian thống kê">
-          {OVERVIEW_PERIODS.map((p) => (
-            <button key={p.key} type="button" className={period === p.key ? "on" : undefined} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
-          ))}
-        </div>
-        <span className="pt-period-text">{label}</span>
-      </div>
+      <PeriodPicker state={periodState} spaced />
 
       <div className="ad-card" style={{ marginTop: 12 }}>
         <div className="ad-head" style={{ marginBottom: 6 }}>
@@ -91,7 +77,7 @@ export default function OverviewPage() {
         <ErrorBox error={daily.error} onRetry={daily.reload} />
         <Loading loading={daily.loading && !daily.data} />
         {daily.data && (total.count === 0
-          ? <p className="ad-muted">Chưa có hoa hồng phát sinh {period === "day" ? "hôm nay" : period === "month" ? "trong tháng này" : "trong 12 tháng gần nhất"}.</p>
+          ? <p className="ad-muted">Chưa có hoa hồng phát sinh trong kỳ này.</p>
           : period !== "day" && (
             <ColumnChart label={`Biểu đồ hoa hồng phát sinh, ${label}`} labelSpace={period === "year" ? 60 : undefined}
               columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} khoản` }))} />

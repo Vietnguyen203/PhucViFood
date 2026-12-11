@@ -1677,3 +1677,33 @@ footer {
 /* Ảnh ngang rộng hết khung; ảnh vuông, ảnh dọc cao tối đa 70% màn hình và nằm giữa (không phóng to ảnh nhỏ). */
 :where(.rt-figure img) { display: block; width: auto; max-width: 100%; height: auto; max-height: 70vh; margin: 0 auto; border-radius: 14px; background: var(--color-bg); }
 :where(.rt-figure figcaption) { margin-top: 8px; text-align: center; font-size: 13.5px; font-style: italic; color: var(--color-muted); line-height: 1.5; }
+
+/* ───────── Hiệu ứng xuất hiện của biểu đồ ─────────
+   Chạy một lần khi biểu đồ cuộn tới (data-reveal: "wait" -> "in", xem lib/useReveal.ts): cột mọc lên, thanh chạy ra,
+   lát tròn xoay mở, đường vẽ dần từ trái sang. Chỉ bật khi người dùng không chọn "giảm chuyển động". */
+@keyframes chart-grow-y { from { transform: scaleY(0); } }
+@keyframes chart-grow-x { from { transform: scaleX(0); } }
+@keyframes chart-slice { from { opacity: 0; transform: rotate(-35deg) scale(0.75); } }
+@keyframes chart-fade-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes chart-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Cột theo thời gian */
+  [data-reveal="wait"] .ad-bar-fill { transform: scaleY(0); }
+  [data-reveal="in"] .ad-bar-fill { transform-origin: bottom; animation: chart-grow-y 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: min(calc(var(--i, 0) * 20ms), 600ms); }
+  /* Thanh ngang (thường và chồng đoạn) */
+  [data-reveal="wait"] .pt-bars-fill, [data-reveal="wait"] .ad-stack-track { transform: scaleX(0); }
+  [data-reveal="in"] .pt-bars-fill, [data-reveal="in"] .ad-stack-track { transform-origin: left center; animation: chart-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: min(calc(var(--i, 0) * 60ms), 600ms); }
+  [data-reveal="wait"] .pt-bars-row b { opacity: 0; }
+  [data-reveal="in"] .pt-bars-row b { animation: chart-fade-up 0.4s ease-out backwards; animation-delay: calc(min(calc(var(--i, 0) * 60ms), 600ms) + 0.35s); }
+  /* Biểu đồ tròn: lát, số ở giữa, chú thích */
+  .pt-donut[data-reveal="wait"] svg path, .pt-donut[data-reveal="wait"] svg text, .pt-donut[data-reveal="wait"] .pt-donut-legend li { opacity: 0; }
+  .pt-donut[data-reveal="in"] svg path { transform-box: view-box; transform-origin: 50% 50%; animation: chart-slice 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+  .pt-donut[data-reveal="in"] svg text { animation: chart-fade-up 0.5s ease-out 0.35s backwards; }
+  .pt-donut[data-reveal="in"] .pt-donut-legend li { animation: chart-fade-up 0.45s ease-out backwards; animation-delay: calc(0.2s + var(--i, 0) * 50ms); }
+  /* Biểu đồ đường của CTV: mỗi chỉ số vẽ dần (cả khi bật thêm chỉ số) */
+  svg[data-reveal="wait"] .pt-series { clip-path: inset(0 100% 0 0); }
+  svg[data-reveal="in"] .pt-series { animation: chart-wipe 1s ease-out backwards; }
+  /* Hình minh họa ở trang giới thiệu CTV */
+  .mini-chart[data-reveal="wait"] svg, .dashboard-chart[data-reveal="wait"] svg { clip-path: inset(0 100% 0 0); }
+  .mini-chart[data-reveal="in"] svg, .dashboard-chart[data-reveal="in"] svg { animation: chart-wipe 1.2s ease-out backwards; }
+}

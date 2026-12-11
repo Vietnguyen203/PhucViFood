@@ -2,10 +2,10 @@ import { Link } from "react-router";
 import { useStockTracking } from "../lib/stockTracking";
 import { formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
-import { chartBars, type OrderOverview } from "../lib/admin/dashboard";
+import type { OrderOverview } from "../lib/admin/dashboard";
+import type { TeamPeriod } from "../lib/teamPeriods";
 import { ORDER_STATUS_LABEL, type AdminProduct, type OrderStatus } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
-import { ColumnChart } from "./ColumnChart";
 import { Badge, ErrorBox, Loading } from "./ui";
 
 const LOW_STOCK = 10;
@@ -34,6 +34,9 @@ export default function DashboardPage() {
   const pendingAffiliates = useCount("/affiliates?filter[status]=PENDING&pageSize=1");
   const payable = useCount("/commissions?filter[status]=CONFIRMED&pageSize=1");
   const adjustments = useCount("/adjustments?filter[status]=PENDING&pageSize=1");
+  const payoutRequests = useCount("/payout-requests?filter[status]=PENDING&pageSize=1");
+  const consultations = useCount("/consultation-requests?filter[status]=NEW&pageSize=1");
+  const teamDue = useAsync(async (signal) => (await adm<TeamPeriod[]>("/team-periods?status=OPEN", { signal })).data.filter((p) => p.canFinalize).length, []);
   const tracking = useStockTracking();
   const lowStock = useAsync(async (signal) => {
     const r = await adm<AdminProduct[]>(`/products?filter[stockQuantity][lte]=${LOW_STOCK}&filter[isVisible]=true&sort=stockQuantity&pageSize=6`, { signal });
@@ -41,45 +44,53 @@ export default function DashboardPage() {
   }, []);
 
   const o = overview.data;
-  const bars = o ? chartBars(o.daily) : [];
+  const counts = [pendingAffiliates, payable, adjustments, payoutRequests, consultations, teamDue];
+  const reloadAll = () => { overview.reload(); lowStock.reload(); counts.forEach((c) => c.reload()); };
+  /** Ô "cần xử lý": có việc thì tô vàng, không có thì để trơn. */
+  const todo = (label: string, n: number | undefined, to: string, sub?: string, loading?: boolean) => (
+    <Stat label={label} value={n ?? 0} sub={sub} to={to} loading={loading} tone={(n ?? 0) > 0 ? "amber" : undefined} />
+  );
 
   return (
     <>
-      <div className="ad-head"><h1>Tổng quan</h1><button className="ad-btn" onClick={() => { overview.reload(); pendingAffiliates.reload(); payable.reload(); adjustments.reload(); lowStock.reload(); }}>Làm mới</button></div>
+      <div className="ad-head"><h1>Tổng quan</h1><button className="ad-btn" onClick={reloadAll}>Làm mới</button></div>
 
-      <h2>Doanh thu</h2>
-      <p className="ad-muted">Tính trên đơn hợp lệ (không gồm đơn hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</p>
+      {/* Việc cần làm trước, số liệu sau; biểu đồ và phân tích ở trang Báo cáo. */}
+      <h2>Cần xử lý</h2>
       <ErrorBox error={overview.error} onRetry={overview.reload} />
-      <Loading loading={overview.loading && !o} />
+      <div className="ad-cols ad-stat-grid">
+        {todo("Đơn mới đặt", o?.byStatus.PLACED, "/admin/orders", "Chờ xác nhận", !o)}
+        {todo("Đơn chờ chuyển khoản", o?.awaitingPayment, "/admin/orders", "Đang giữ hàng", !o)}
+        {todo("Đơn chờ CSKH", o?.cskhWaiting, "/admin/care-queue", "Đã giao, chưa hoàn tất", !o)}
+        {todo("Yêu cầu tư vấn mới", consultations.data, "/admin/consultations", undefined, consultations.loading)}
+        {todo("CTV chờ duyệt", pendingAffiliates.data, "/admin/affiliates", undefined, pendingAffiliates.loading)}
+        {todo("Yêu cầu rút tiền", payoutRequests.data, "/admin/payout-requests", "Chờ duyệt", payoutRequests.loading)}
+        {todo("Kỳ team cần chốt", teamDue.data, "/admin/team-commission", "Đã hết kỳ", teamDue.loading)}
+        <Stat label="Hoa hồng chờ chi trả" value={payable.data ?? 0} loading={payable.loading} sub="Đã xác nhận" to="/admin/payouts" />
+        <Stat label="Khoản trừ chờ" value={adjustments.data ?? 0} loading={adjustments.loading} to="/admin/adjustments" />
+      </div>
+      <ErrorBox error={counts.find((c) => c.error)?.error} />
+
       {o && (
         <>
+          <h2>Đơn hàng đang xử lý</h2>
+          <div className="ad-cols ad-stat-grid">
+            {PIPELINE.map((st) => <Stat key={st} label={ORDER_STATUS_LABEL[st]} value={o.byStatus[st] ?? 0} to="/admin/orders" />)}
+          </div>
+
+          <div className="ad-head" style={{ marginTop: 20 }}>
+            <h2 style={{ margin: 0 }}>Doanh thu</h2>
+            <Link className="ad-link" to="/admin/reports">Xem báo cáo →</Link>
+          </div>
           <div className="ad-cols ad-stat-grid">
             <Stat label="Hôm nay" value={formatVnd(o.today.revenue)} sub={`${o.today.orders} đơn`} />
             <Stat label="7 ngày gần nhất" value={formatVnd(o.last7Days.revenue)} sub={`${o.last7Days.orders} đơn`} />
             <Stat label="30 ngày gần nhất" value={formatVnd(o.last30Days.revenue)} sub={`${o.last30Days.orders} đơn`} />
           </div>
-          <div className="ad-card" style={{ marginTop: 14 }}>
-            <h2 style={{ marginTop: 0 }}>Doanh thu 14 ngày gần nhất</h2>
-            <ColumnChart label="Biểu đồ doanh thu 14 ngày gần nhất"
-              columns={bars.map((b) => ({ key: b.date, label: b.label, heightPct: b.heightPct, title: `${b.label}: ${formatVnd(b.revenue)} · ${b.orders} đơn` }))} />
-          </div>
-
-          <h2>Đơn hàng đang xử lý</h2>
-          <div className="ad-cols ad-stat-grid">
-            {PIPELINE.map((s) => <Stat key={s} label={ORDER_STATUS_LABEL[s]} value={o.byStatus[s] ?? 0} to="/admin/orders" tone={s === "PLACED" && o.byStatus.PLACED > 0 ? "amber" : undefined} />)}
-          </div>
+          <small className="ad-muted">Đơn hợp lệ (không gồm hủy, hoàn trả), theo ngày đặt, giờ Việt Nam.</small>
         </>
       )}
-
-      <h2>Cần xử lý</h2>
-      <div className="ad-cols ad-stat-grid">
-        <Stat label="Đơn chờ chuyển khoản" value={o?.awaitingPayment ?? 0} loading={!o} sub="Đang giữ hàng" to="/admin/orders" tone={o && o.awaitingPayment > 0 ? "amber" : undefined} />
-        <Stat label="Đơn chờ CSKH" value={o?.cskhWaiting ?? 0} loading={!o} sub="Đã giao, chưa hoàn tất" to="/admin/care-queue" tone={o && o.cskhWaiting > 0 ? "amber" : undefined} />
-        <Stat label="CTV chờ duyệt" value={pendingAffiliates.data ?? 0} loading={pendingAffiliates.loading} to="/admin/affiliates" tone={(pendingAffiliates.data ?? 0) > 0 ? "amber" : undefined} />
-        <Stat label="Hoa hồng chờ chi trả" value={payable.data ?? 0} loading={payable.loading} sub="Đã xác nhận" to="/admin/payouts" />
-        <Stat label="Khoản trừ chờ" value={adjustments.data ?? 0} loading={adjustments.loading} to="/admin/adjustments" />
-      </div>
-      <ErrorBox error={pendingAffiliates.error ?? payable.error ?? adjustments.error} />
+      <Loading loading={overview.loading && !o} />
 
       {/* Đang tắt quản lý tồn kho thì không có "hàng sắp hết" để theo dõi. */}
       {tracking !== false && (<>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { percentToBps, teamPeriodLabel, teamPeriodOptions } from './teamPeriods';
+import { overviewByTeam, percentToBps, teamPeriodLabel, teamPeriodOptions, type TeamPeriod } from './teamPeriods';
 
 describe('kỳ hoa hồng của team', () => {
   it('tên kỳ theo tháng / quý / năm', () => {
@@ -26,5 +26,29 @@ describe('kỳ hoa hồng của team', () => {
     expect(percentToBps('101')).toBeNull();
     expect(percentToBps('abc')).toBeNull();
     expect(percentToBps('')).toBeNull();
+  });
+});
+
+describe('gom kỳ theo team', () => {
+  const base: TeamPeriod = {
+    id: 'p', affiliateId: 'A', periodType: 'MONTH', label: 'Tháng 12/2026', periodStart: '2026-12-01', periodEnd: '2026-12-31', rateBps: 500,
+    status: 'OPEN', orderCount: 0, revenue: 0, amount: null, revenueUnavailable: false, state: 'RUNNING', canFinalize: false,
+    finalizedAt: null, paidAt: null, paymentReference: null, note: null, createdAt: '2026-12-01T00:00:00Z',
+  };
+  it('tách kỳ đang chạy, kỳ cần chốt và kỳ chờ chi; team chưa có kỳ vẫn có mục rỗng', () => {
+    const m = overviewByTeam(['A', 'B'], [
+      { ...base, id: '1' },
+      { ...base, id: '2', label: 'Tháng 11/2026', periodStart: '2026-11-01', state: 'ENDED', canFinalize: true },
+      { ...base, id: '3', label: 'Tháng 10/2026', periodStart: '2026-10-01', state: 'ENDED', status: 'FINALIZED', amount: 16500 },
+      { ...base, id: '4', label: 'Tháng 9/2026', periodStart: '2026-09-01', state: 'ENDED', status: 'PAID', amount: 1000 },
+      { ...base, id: '5', affiliateId: 'X' },
+    ]);
+    const a = m.get('A')!;
+    expect(a.running?.id).toBe('1');
+    expect(a.due.map((p) => p.id)).toEqual(['2']);
+    expect(a.unpaid).toEqual({ count: 1, amount: 16500 });
+    expect(a.hasCurrentOrUpcoming).toBe(true);
+    expect(m.get('B')).toEqual({ running: null, due: [], unpaid: { count: 0, amount: 0 }, hasCurrentOrUpcoming: false });
+    expect(m.has('X')).toBe(false);
   });
 });

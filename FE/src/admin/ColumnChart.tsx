@@ -1,5 +1,7 @@
 import { axisLabelIndexes, DATE_LABEL_SPACE } from "../lib/charts";
 import { useWidth } from "../lib/useWidth";
+import { revealAttr, useReveal } from "../lib/useReveal";
+import type { CSSProperties } from "react";
 
 export interface Column { key: string; label: string; heightPct: number; title: string }
 
@@ -9,6 +11,7 @@ export interface Column { key: string; label: string; heightPct: number; title: 
  */
 export function ColumnChart({ columns, label, labelSpace }: { columns: Column[]; label: string; labelSpace?: number }) {
   const [box, width] = useWidth<HTMLDivElement>();
+  const [reveal, shown] = useReveal<HTMLDivElement>();
   const space = labelSpace ?? DATE_LABEL_SPACE;
   const labeled = axisLabelIndexes(columns.length, width, space);
   const n = columns.length;
@@ -19,10 +22,10 @@ export function ColumnChart({ columns, label, labelSpace }: { columns: Column[];
   };
   return (
     <div className="ad-colchart" ref={box}>
-      <div className="ad-chart" role="img" aria-label={label}>
-        {columns.map((c) => (
+      <div className="ad-chart" role="img" aria-label={label} ref={reveal} data-reveal={revealAttr(shown)}>
+        {columns.map((c, i) => (
           <div className="ad-bar" key={c.key} title={c.title}>
-            <div className="ad-bar-fill" style={{ height: `${c.heightPct}%` }} />
+            <div className="ad-bar-fill" style={{ height: `${c.heightPct}%`, "--i": i } as CSSProperties} />
           </div>
         ))}
       </div>

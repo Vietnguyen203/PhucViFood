@@ -158,31 +158,6 @@ export function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** Khoảng xem ở Tổng quan CTV: Ngày = hôm nay, Tháng = tháng này, Năm = 12 tháng gần nhất (tính cả tháng này). */
-export type OverviewPeriod = 'day' | 'month' | 'year';
-export const OVERVIEW_PERIODS: Array<{ key: OverviewPeriod; label: string }> = [
-  { key: 'day', label: 'Ngày' }, { key: 'month', label: 'Tháng' }, { key: 'year', label: 'Năm' },
-];
-
-/** Ngày đầu và ngày cuối (YYYY-MM-DD, tính cả hai đầu, giờ Việt Nam) của khoảng xem. */
-export function periodRange(period: OverviewPeriod, today: string = vnToday()): { from: string; to: string } {
-  if (period === 'day') return { from: today, to: today };
-  if (period === 'month') return { from: `${today.slice(0, 8)}01`, to: today };
-  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 11;
-  const start = new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 10);
-  return { from: start, to: today };
-}
-
-/** Mô tả khoảng xem cho người dùng, vd "Hôm nay, 09/12/2026", "Tháng 12/2026", "12 tháng: 01/2026 – 12/2026". */
-export function periodText(period: OverviewPeriod, today: string = vnToday()): string {
-  const r = periodRange(period, today);
-  const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-  const my = (d: string) => `${d.slice(5, 7)}/${d.slice(0, 4)}`;
-  if (period === 'day') return `Hôm nay, ${dmy(today)}`;
-  if (period === 'month') return `Tháng ${my(today)}`;
-  return `12 tháng: ${my(r.from)} – ${my(r.to)}`;
-}
-
 /** Hoa hồng gom theo tháng (khóa YYYY-MM, đủ mọi tháng trong khoảng, kể cả tháng không có khoản nào); bỏ khoản đã hủy. */
 export function commissionsByMonth(items: Array<{ createdAt: string; amount: number; status: string }>, from: string, to: string): DailyPoint[] {
   const points = new Map<string, DailyPoint>();

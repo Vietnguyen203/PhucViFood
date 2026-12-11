@@ -156,7 +156,6 @@
 .ad-row-actions .ad-icon-btn { width: 32px; height: 32px; }
 .ad-table .actions .ad-row-actions { flex-wrap: nowrap; }
 @media (max-width: 600px) { .ad-filter-actions { width: 100%; justify-content: flex-end; } }
-.ad-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-basis: 100%; }
 
 /* ───────── Bảng dạng thẻ trên điện thoại ───────── */
 @media (max-width: 600px) {
@@ -566,13 +565,11 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-datefield-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .ad-datefield input.ad-datefield-native { position: absolute; right: 4px; bottom: 0; width: 32px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 /* Tổng quan CTV: chọn khoảng Ngày / Tháng / Năm (một nhóm nút liền nhau) và mô tả khoảng bên cạnh. */
-.pt-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 22px; }
 .pt-period-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); }
 .pt-period-tabs button { min-width: 72px; padding: 7px 16px; border: 0; border-radius: 7px; background: transparent; color: var(--color-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
 .pt-period-tabs button:not(.on):hover { color: var(--color-primary); }
 .pt-period-tabs button.on { background: var(--color-primary); color: #fff; }
 .pt-period-tabs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.pt-period-text { color: var(--color-muted); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .pt-period-tabs button { transition: none; } }
 
 /* ───────── Phân loại sản phẩm (form sản phẩm) ───────── */
@@ -660,7 +657,7 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-sources .ad-sources-money { border-left: 2px solid var(--color-line); }
 .ad-sources tr.ad-sources-first td { border-top: 2px solid var(--color-line); }
 .ad-sources tr.ad-sources-total td { background: #fbf7f1; }
-@media (min-width: 601px) { .ad-sources th, .ad-sources td { padding-left: 8px; padding-right: 8px; } .ad-sources td:nth-child(2) { min-width: 150px; max-width: 190px; white-space: normal; } .ad-sources td:nth-child(2) .ad-link { white-space: normal; overflow-wrap: anywhere; } .ad-sources td:nth-child(3) { min-width: 110px; } .ad-sources th.num { white-space: normal; } }
+@media (min-width: 601px) { .ad-sources th, .ad-sources td { padding-left: 8px; padding-right: 8px; } .ad-sources td:nth-child(2) { min-width: 150px; max-width: 190px; white-space: normal; } .ad-sources td:nth-child(2) .ad-link { white-space: normal; overflow-wrap: anywhere; } .ad-sources th.num { white-space: normal; } }
 @media (max-width: 600px) { .ad-sources .ad-sources-money { border-left: 0; } }
 
 /* Biểu đồ thanh chồng (vd từng team chia theo kênh). */
@@ -673,11 +670,14 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-sources-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 10px; }
 .ad-sources-metric h2 { margin: 0 8px 0 0; }
 /* Kỳ xem của trang Nguồn đơn hàng: Ngày / Tuần / Tháng và mũi tên lùi, tiến từng kỳ. */
-.ad-sources-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 4px; }
-.ad-sources-period .ad-sources-metric { margin: 0; }
-.ad-sources-step { display: flex; align-items: center; gap: 6px; }
-.ad-sources-step .ad-btn[aria-label] { min-width: 34px; font-size: 18px; line-height: 1; }
-.ad-sources-period-label { min-width: 170px; text-align: center; font-weight: 700; }
+/* Bộ chọn kỳ dùng chung (PeriodPicker): nằm ngay dưới tiêu đề trang. */
+.ad-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 16px; }
+.ad-period.is-spaced { margin-top: 22px; }
+.pt-explain.ad-howto { margin: -8px 0 8px; }
+.ad-period-step { display: flex; align-items: center; gap: 6px; }
+.ad-period-step .ad-btn[aria-label] { min-width: 34px; font-size: 18px; line-height: 1; }
+.ad-period-label { min-width: 170px; text-align: center; font-weight: 700; }
+@media (max-width: 420px) { .ad-period-label { min-width: 0; flex: 1; } }
 /* Xếp hạng nguồn: chọn đơn vị so sánh và cột xếp hạng; dòng hạng 1 và cột đang xếp in đậm. */
 .ad-sources-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 4px; }
 .ad-sources-rank .ad-sources-metric { margin: 0; }
@@ -689,5 +689,22 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-sources td.ad-sources-sorted { font-weight: 700; }
 .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { width: 40px; }
 @media (min-width: 601px) { .ad-sources th.ad-sources-rankcol, .ad-sources td.ad-sources-rankcol { padding-left: 14px; } }
-@media (min-width: 601px) and (max-width: 900px) { .ad-sources td:nth-child(2) { min-width: 120px; } .ad-sources td:nth-child(3) { min-width: 90px; } }
+@media (min-width: 601px) and (max-width: 900px) { .ad-sources td:nth-child(2) { min-width: 120px; } }
+/* Dòng team: mũi tên mở / đóng các kênh; dòng kênh thụt vào, nền nhạt. */
+.ad-sources-who { display: flex; align-items: flex-start; gap: 6px; }
+.ad-sources-toggle { flex: none; width: 26px; height: 26px; margin-top: -2px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-surface); color: var(--color-primary); font-size: 18px; line-height: 1; cursor: pointer; }
+.ad-sources-toggle span { display: inline-block; transition: transform 0.15s; }
+.ad-sources-toggle[aria-expanded="true"] span { transform: rotate(90deg); }
+.ad-sources-toggle:hover { border-color: var(--color-primary); }
+.ad-sources-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ad-sources tr.ad-sources-child td { background: color-mix(in srgb, var(--color-line) 22%, var(--color-surface)); font-size: 14px; }
+@media (min-width: 601px) { .ad-sources tr.ad-sources-child td:nth-child(2) { padding-left: 40px; } }
+@media (prefers-reduced-motion: reduce) { .ad-sources-toggle span { transition: none; } }
 .ad-sources tr.ad-sources-top td.ad-sources-rankcol { font-weight: 800; color: var(--color-primary); }
+/* Điện thoại: dòng kênh của team thành thẻ con thụt vào, bỏ ô Hạng trống, nhãn "Kênh". */
+@media (max-width: 600px) {
+  .ad-sources tr.ad-sources-child { margin-left: 16px; }
+  .ad-sources tr.ad-sources-child td.ad-sources-rankcol { display: none; }
+  .ad-sources tr.ad-sources-child td:nth-child(2)::before { content: "Kênh"; }
+  .ad-sources tr.ad-sources-child td:nth-child(2) { font-weight: 600; }
+}

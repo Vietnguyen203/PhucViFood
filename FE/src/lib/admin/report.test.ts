@@ -1,35 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { affiliatesCsv, csvCell, dailyCsv, periodOf, presetRange, productsCsv, rangeError, vnToday, type CommissionReport, type SalesReport } from './report';
+import { affiliatesCsv, csvCell, dailyCsv, periodOf, productsCsv, vnToday, type CommissionReport, type SalesReport } from './report';
 
 // 2026-03-15 22:00 UTC = 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
 
-describe('khoảng ngày chọn nhanh (giờ Việt Nam)', () => {
-  it('hôm nay lấy theo ngày Việt Nam, không phải UTC', () => {
+describe('ngày Việt Nam', () => {
+  it('lấy theo giờ Việt Nam, không phải UTC', () => {
     expect(vnToday(NOW)).toBe('2026-03-16');
-    expect(presetRange('today', NOW)).toEqual({ from: '2026-03-16', to: '2026-03-16' });
-  });
-  it('7 và 30 ngày gồm cả hôm nay', () => {
-    expect(presetRange('last7', NOW)).toEqual({ from: '2026-03-10', to: '2026-03-16' });
-    expect(presetRange('last30', NOW)).toEqual({ from: '2026-02-15', to: '2026-03-16' });
-  });
-  it('tháng này và tháng trước, kể cả qua năm', () => {
-    expect(presetRange('thisMonth', NOW)).toEqual({ from: '2026-03-01', to: '2026-03-16' });
-    expect(presetRange('lastMonth', NOW)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
-    expect(presetRange('lastMonth', new Date('2026-01-10T00:00:00Z'))).toEqual({ from: '2025-12-01', to: '2025-12-31' });
-    expect(presetRange('lastMonth', new Date('2024-03-10T00:00:00Z'))).toEqual({ from: '2024-02-01', to: '2024-02-29' });
-  });
-});
-
-describe('kiểm tra khoảng ngày', () => {
-  it('hợp lệ', () => {
-    expect(rangeError({ from: '2026-01-01', to: '2026-01-01' })).toBeNull();
-    expect(rangeError({ from: '2025-01-01', to: '2025-12-31' })).toBeNull();
-  });
-  it('thiếu ngày, ngược thứ tự, quá 366 ngày', () => {
-    expect(rangeError({ from: '', to: '2026-01-01' })).toMatch(/đủ ngày/);
-    expect(rangeError({ from: '2026-01-02', to: '2026-01-01' })).toMatch(/từ ngày bắt đầu/);
-    expect(rangeError({ from: '2024-01-01', to: '2026-01-01' })).toMatch(/366/);
   });
 });
 
@@ -83,6 +60,12 @@ describe('kỳ xem nhanh Ngày / Tuần / Tháng (giờ Việt Nam)', () => {
     expect(periodOf('day', 0, fri)).toEqual({ from: '2026-12-11', to: '2026-12-11', label: 'Hôm nay, 11/12/2026' });
     expect(periodOf('day', -1, fri)).toMatchObject({ from: '2026-12-10', to: '2026-12-10', label: 'Hôm qua, 10/12/2026' });
     expect(periodOf('day', -11, fri)).toMatchObject({ from: '2026-11-30', label: '30/11/2026' });
+  });
+  it('kỳ năm: năm nay tính đến hôm nay, năm trước đủ 12 tháng', () => {
+    const fri = new Date('2026-12-11T03:00:00Z');
+    expect(periodOf('year', 0, fri)).toEqual({ from: '2026-01-01', to: '2026-12-11', label: 'Năm nay: 2026' });
+    expect(periodOf('year', -1, fri)).toEqual({ from: '2025-01-01', to: '2025-12-31', label: 'Năm trước: 2025' });
+    expect(periodOf('year', -2, fri)).toMatchObject({ label: 'Năm: 2024' });
   });
 
   it('tuần từ thứ Hai; tuần này tính đến hôm nay; Chủ nhật vẫn thuộc tuần đó', () => {

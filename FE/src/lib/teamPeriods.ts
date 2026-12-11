@@ -59,3 +59,31 @@ export function percentToBps(input: string): number | null {
   const bps = Math.round(Number(t) * 100);
   return bps >= 0 && bps <= 10_000 ? bps : null;
 }
+
+/** Tình hình hoa hồng theo kỳ của một team (trang Hoa hồng team của admin). */
+export interface TeamPeriodOverview {
+  /** Kỳ đang chạy (nếu có nhiều thì kỳ bắt đầu sớm nhất). */
+  running: TeamPeriod | null;
+  /** Kỳ đã hết, chưa chốt. */
+  due: TeamPeriod[];
+  /** Kỳ đã chốt, chờ chi: số kỳ và tổng tiền. */
+  unpaid: { count: number; amount: number };
+  /** Có kỳ nào cho tới hiện tại hay chưa (chưa có thì nhắc admin đặt kỳ). */
+  hasCurrentOrUpcoming: boolean;
+}
+
+/** Gom các kỳ (GET /team-periods, mọi team) theo team. Team chưa có kỳ nào vẫn có mục rỗng. */
+export function overviewByTeam(teamIds: string[], periods: TeamPeriod[]): Map<string, TeamPeriodOverview> {
+  const out = new Map<string, TeamPeriodOverview>();
+  for (const id of teamIds) out.set(id, { running: null, due: [], unpaid: { count: 0, amount: 0 }, hasCurrentOrUpcoming: false });
+  const sorted = [...periods].sort((a, b) => a.periodStart.localeCompare(b.periodStart));
+  for (const p of sorted) {
+    const o = out.get(p.affiliateId);
+    if (!o) continue;
+    if (p.status === 'OPEN' && p.state === 'RUNNING' && !o.running) o.running = p;
+    if (p.status === 'OPEN' && p.state !== 'ENDED') o.hasCurrentOrUpcoming = true;
+    if (p.canFinalize) o.due.push(p);
+    if (p.status === 'FINALIZED') { o.unpaid.count += 1; o.unpaid.amount += p.amount ?? 0; }
+  }
+  return out;
+}

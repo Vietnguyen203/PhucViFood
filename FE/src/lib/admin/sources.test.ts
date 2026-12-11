@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { channelSlices, groupSources, mergeSources, rankSources, rankValue, sourceChannelLabel, sourceTotals, teamBars, type SourceActivity } from './sources';
+import { channelSlices, groupSources, mergeSources, rankSources, rankValue, sourceChannelLabel, sourceChildren, sourceTotals, teamBars, type SourceActivity } from './sources';
 
 const act = (affiliateId: string | null, channelCode: string | null, clicks: number, source: string | null = null): SourceActivity =>
   ({ affiliateId, channelCode, source, visits: clicks, clicks: affiliateId ? clicks : 0, visitors: clicks, productViews: 1, addToCart: 0, checkoutStarts: 0 });
@@ -89,6 +89,12 @@ describe('xếp hạng nguồn theo từng cột', () => {
     expect(r.map((g) => [g.key, g.visits, g.rank])).toEqual([['', 45, 1], ['a', 40, 2], ['b', 30, 3]]);
     expect(r.find((g) => g.key === 'a')).toMatchObject({ label: 'Facebook, Zalo', orders: 2, revenue: 500000, direct: false });
     expect(r.find((g) => g.key === '')).toMatchObject({ affiliateId: null, direct: true });
+  });
+
+  it('mở một team: từng kênh của team đó, xếp theo cột đang xếp; khách tự vào tách theo nguồn', () => {
+    expect(sourceChildren(rows, 'a', 'visits').map((g) => [g.label, g.visits])).toEqual([['Zalo', 30], ['Facebook', 10]]);
+    expect(sourceChildren(rows, 'a', 'revenue').map((g) => g.label)).toEqual(['Facebook', 'Zalo']);
+    expect(sourceChildren(rows, '', 'visits').map((g) => g.key)).toEqual(['||facebook', '||direct']);
   });
 
   it('gộp theo kênh: cùng mạng xã hội qua CTV và tự vào gộp chung', () => {

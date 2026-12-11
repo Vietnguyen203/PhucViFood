@@ -92,6 +92,7 @@ const router = createBrowserRouter([
           { path: "affiliates", ...admin(() => import("./admin/AffiliatesPage")) },
           { path: "commissions", ...admin(() => import("./admin/CommissionsPage")) },
           { path: "payouts", ...admin(() => import("./admin/PayoutsPage")) },
+          { path: "team-commission", ...admin(() => import("./admin/TeamCommissionPage")) },
           { path: "payout-requests", ...admin(() => import("./admin/PayoutRequestsPage")) },
           { path: "adjustments", ...admin(() => import("./admin/AdjustmentsPage")) },
           { path: "customers", ...admin(() => import("./admin/CustomersPage")) },

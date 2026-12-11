@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router";
 import { useWidth } from "../lib/useWidth";
+import { revealAttr, useReveal } from "../lib/useReveal";
 import { axisLabelIndexes, axisTicks, DATE_LABEL_SPACE, donutSlices, linePath, nearestIndex, niceMax, percent, pointX, topWithOther } from "../lib/charts";
 import { ACTIVITY_METRIC_LABEL, PRODUCT_AVAILABILITY_LABEL, channelName, periodLabel, type ActivityMetric, type ActivityPoint, type ChannelRow, type ProductAvailability, type StatsInterval } from "../lib/partner";
 
@@ -30,6 +31,7 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
   const [shown, setShown] = useState<ActivityMetric[]>(["clicks", "productViews", "addToCart"]);
   const [active, setActive] = useState<number | null>(null);
   const [box, width] = useWidth<HTMLDivElement>();
+  const [reveal, revealed] = useReveal<SVGSVGElement>();
   const w = Math.max(0, width - PAD.left - PAD.right);
   const h = LINE_HEIGHT - PAD.top - PAD.bottom;
   const top = niceMax(Math.max(0, ...points.flatMap((p) => shown.map((m) => p[m]))));
@@ -78,7 +80,7 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
         aria-label={`Biểu đồ đường theo ${unit}. Dùng phím mũi tên trái phải để xem số từng ${unit}.`}
       >
         {width > 0 && (
-          <svg width={width} height={LINE_HEIGHT} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setActive(null)} aria-hidden="true">
+          <svg ref={reveal} data-reveal={revealAttr(revealed)} width={width} height={LINE_HEIGHT} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setActive(null)} aria-hidden="true">
             <g transform={`translate(${PAD.left},${PAD.top})`}>
               {axisTicks(top).map((t) => {
                 const y = h - (t / top) * h;
@@ -94,7 +96,7 @@ export function ActivityLineChart({ points, interval }: { points: ActivityPoint[
               ))}
               {active !== null && <line x1={pointX(active, points.length, w)} x2={pointX(active, points.length, w)} y1={0} y2={h} className="pt-guide" />}
               {shown.map((m) => (
-                <g key={m}>
+                <g key={m} className="pt-series">
                   <path d={linePath(points.map((pt) => pt[m]), w, h, top)} fill="none" style={{ stroke: SERIES[m].color }} strokeWidth={2.5} strokeDasharray={SERIES[m].dash} strokeLinejoin="round" strokeLinecap="round" />
                   {(points.length <= 31 || active !== null) && points.map((pt, i) => (points.length <= 31 || i === active) && (
                     <circle key={pt.period} cx={pointX(i, points.length, w)} cy={h - (pt[m] / top) * h} r={i === active ? 4.5 : 2.5} style={{ fill: i === active ? SERIES[m].color : "var(--color-surface)", stroke: SERIES[m].color }} strokeWidth={2} />
@@ -123,6 +125,7 @@ type Slice = { name: string; value: number };
 export function ChannelDonut({ rows }: { rows: ChannelRow[] }) {
   const [metric, setMetric] = useState<ChannelMetric>("clicks");
   const [hover, setHover] = useState<string | null>(null);
+  const [reveal, revealed] = useReveal<HTMLDivElement>();
   const items = topWithOther<Slice>(
     rows.map((r) => ({ name: channelName(r.channelCode), value: r[metric] })).filter((s) => s.value > 0),
     (s) => s.value, MAX_SLICES - 1, (rest) => ({ name: "Kênh khác", value: rest.reduce((n, s) => n + s.value, 0) }),
@@ -136,17 +139,17 @@ export function ChannelDonut({ rows }: { rows: ChannelRow[] }) {
         {CHANNEL_METRICS.map((m) => <button key={m} type="button" className={`ad-btn small${metric === m ? " primary" : ""}`} aria-pressed={metric === m} onClick={() => setMetric(m)}>{ACTIVITY_METRIC_LABEL[m]}</button>)}
       </div>
       {total === 0 ? <p className="ad-muted">Chưa có {ACTIVITY_METRIC_LABEL[metric].toLowerCase()} nào trong khoảng này.</p> : (
-        <div className="pt-donut">
+        <div className="pt-donut" ref={reveal} data-reveal={revealAttr(revealed)}>
           <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label={`Tỷ lệ ${ACTIVITY_METRIC_LABEL[metric].toLowerCase()} theo kênh: ${slices.map((s) => `${s.item.name} ${percent(s.share)}`).join(", ")}`}>
             {slices.map((s, i) => (
-              <path key={s.item.name} d={s.path} style={{ fill: SLICE_COLORS[i % SLICE_COLORS.length], opacity: hover && hover !== s.item.name ? 0.35 : 1 }} stroke="var(--color-surface)" strokeWidth={2} onPointerEnter={() => setHover(s.item.name)} onPointerLeave={() => setHover(null)} />
+              <path key={s.item.name} d={s.path} style={{ "--i": i, fill: SLICE_COLORS[i % SLICE_COLORS.length], opacity: hover && hover !== s.item.name ? 0.35 : 1 } as CSSProperties} stroke="var(--color-surface)" strokeWidth={2} onPointerEnter={() => setHover(s.item.name)} onPointerLeave={() => setHover(null)} />
             ))}
             <text x="90" y="86" textAnchor="middle" className="pt-donut-total">{total}</text>
             <text x="90" y="106" textAnchor="middle" className="pt-axis">{ACTIVITY_METRIC_LABEL[metric].toLowerCase()}</text>
           </svg>
           <ul className="pt-donut-legend">
             {slices.map((s, i) => (
-              <li key={s.item.name} className={hover === s.item.name ? "is-hover" : undefined} onPointerEnter={() => setHover(s.item.name)} onPointerLeave={() => setHover(null)}>
+              <li key={s.item.name} style={{ "--i": i } as CSSProperties} className={hover === s.item.name ? "is-hover" : undefined} onPointerEnter={() => setHover(s.item.name)} onPointerLeave={() => setHover(null)}>
                 <i style={{ background: SLICE_COLORS[i % SLICE_COLORS.length] }} />
                 <span>{s.item.name}</span>
                 <b>{s.value}</b>
@@ -174,17 +177,18 @@ export interface ProductBar {
 export function ProductBars({ items, namesLoading }: { items: ProductBar[]; namesLoading: boolean }) {
   const top = Math.max(1, ...items.flatMap((p) => [p.views, p.addToCart]));
   const pct = (v: number) => `${v > 0 ? Math.max(2, (v / top) * 100) : 0}%`;
+  const [reveal, revealed] = useReveal<HTMLOListElement>();
   return (
     <div className="pt-chart">
       <div className="pt-legend" aria-hidden="true">
         <span className="pt-legend-item"><i className="pt-swatch is-views" />Xem sản phẩm</span>
         <span className="pt-legend-item"><i className="pt-swatch is-cart" />Thêm vào giỏ</span>
       </div>
-      <ol className="pt-bars">
-        {items.map((p) => {
+      <ol className="pt-bars" ref={reveal} data-reveal={revealAttr(revealed)}>
+        {items.map((p, n) => {
           const name = p.name ?? (namesLoading ? "Đang tải tên sản phẩm…" : "Không tìm thấy sản phẩm");
           return (
-            <li key={p.productId}>
+            <li key={p.productId} style={{ "--i": n } as CSSProperties}>
               <div className="pt-bars-head">
                 {p.slug && p.availability === "ACTIVE"
                   ? <Link className="ad-link pt-bars-name" to={`/products/${p.slug}`} target="_blank" rel="noopener" title={name}>{name}</Link>

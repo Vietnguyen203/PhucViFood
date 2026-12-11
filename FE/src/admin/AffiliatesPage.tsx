@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import { AFFILIATE_STATUS_LABEL, type AdminAffiliate } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
@@ -109,7 +110,7 @@ export default function AffiliatesPage() {
         </Field>
       </FilterBar>
       {due.data && due.data.length > 0 && (
-        <p className="ad-info" role="status">Có <b>{due.data.length}</b> kỳ hoa hồng team đã hết nhưng chưa chốt. Mở nút <b>Hoa hồng theo kỳ</b> ở dòng team để chốt.</p>
+        <p className="ad-info" role="status">Có <b>{due.data.length}</b> kỳ hoa hồng team đã hết nhưng chưa chốt. Xem ở <Link className="ad-link" to="/admin/team-commission">Hoa hồng team</Link>.</p>
       )}
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && list.data?.items.length === 0} />

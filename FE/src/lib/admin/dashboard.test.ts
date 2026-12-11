@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankConfigured, chartBars, dayLabel, type ShopSetting } from './dashboard';
+import { bankConfigured, chartBars, dayLabel, monthlyPoints, type ShopSetting } from './dashboard';
 
 const d = (date: string, revenue: number, orders = revenue > 0 ? 1 : 0) => ({ date, orders, revenue });
 const s = (key: string, value: ShopSetting['value']): ShopSetting => ({ key, value, description: null, updatedBy: null, updatedAt: null });
@@ -20,6 +20,14 @@ describe('chartBars', () => {
   });
   it('giữ nguyên số đơn và doanh thu', () => {
     expect(chartBars([d('2026-11-26', 5_000, 3)])[0]).toMatchObject({ orders: 3, revenue: 5_000 });
+  });
+});
+
+describe('monthlyPoints', () => {
+  it('cộng đơn và doanh thu theo tháng, giữ thứ tự', () => {
+    expect(monthlyPoints([
+      { date: '2026-01-30', orders: 1, revenue: 100 }, { date: '2026-01-31', orders: 2, revenue: 50 }, { date: '2026-02-01', orders: 1, revenue: 10 },
+    ])).toEqual([{ date: '2026-01-01', orders: 3, revenue: 150 }, { date: '2026-02-01', orders: 1, revenue: 10 }]);
   });
 });
 
