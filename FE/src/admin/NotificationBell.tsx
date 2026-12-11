@@ -3,14 +3,17 @@ import { Link } from "react-router";
 import type { AdminAffiliate, AdminCommission, AdminOrder, AdminPayout } from "../lib/admin/types";
 import type { PayoutRequest } from "../lib/payoutRequest";
 import { buildNotices, buildPartnerNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
+import { openNotificationStream } from "../lib/notificationStream";
 import { useAdmin } from "./AdminContext";
 import { AdIcon } from "./icons";
 import "./notification-bell.css";
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour12: false, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-/** Hỏi máy chủ mỗi 15 giây khi tab đang mở. */
+/** Hỏi máy chủ mỗi 15 giây khi tab đang mở (khi chưa có luồng báo ngay). */
 const POLL_MS = 15_000;
+/** Có luồng báo ngay (SSE) thì chỉ hỏi định kỳ thưa để phòng sót. */
+const LIVE_POLL_MS = 60_000;
 
 /** Tiếng "ting" ngắn bằng WebAudio (trình duyệt chặn thì thôi). */
 function ting() {
@@ -61,23 +64,24 @@ export async function loadPartnerNotices(adm: Adm): Promise<NoticeData> {
 
 /** Chuông của admin (nằm trong AdminProvider). */
 export function AdminBell() {
-  const { adm, session } = useAdmin();
+  const { adm, auth, session } = useAdmin();
   const load = useCallback(() => loadAdminNotices(adm), [adm]);
-  return <NotificationBell load={load} userId={session?.user.id ?? ""} scope="admin" heading="Việc cần xử lý" emptyText="Không có việc nào đang chờ." />;
+  return <NotificationBell load={load} live={auth.freshAccessToken} userId={session?.user.id ?? ""} scope="admin" heading="Việc cần xử lý" emptyText="Không có việc nào đang chờ." />;
 }
 
 /** Chuông của CTV (nằm trong AdminProvider của khu CTV). */
 export function PartnerBell() {
-  const { adm, session } = useAdmin();
+  const { adm, auth, session } = useAdmin();
   const load = useCallback(() => loadPartnerNotices(adm), [adm]);
-  return <NotificationBell load={load} userId={session?.user.id ?? ""} scope="partner" heading="Thông báo" emptyText="Chưa có thông báo nào." />;
+  return <NotificationBell load={load} live={auth.freshAccessToken} userId={session?.user.id ?? ""} scope="partner" heading="Thông báo" emptyText="Chưa có thông báo nào." />;
 }
 
 /**
  * Chuông thông báo (dùng chung admin, CTV và khách). Admin: số trên chuông là tổng việc đang chờ, có ô tóm tắt từng nhóm.
  * CTV: số trên chuông là số thông báo mới kể từ lần mở chuông trước.
+ * Có `live` (hàm lấy token): nghe luồng SSE để tải lại ngay khi có thay đổi; luồng đứt thì quay về hỏi mỗi 15 giây.
  */
-export function NotificationBell({ load: fetchNotices, userId, scope, heading, emptyText, className = "" }: { load: () => Promise<NoticeData>; userId: string; scope: string; heading: string; emptyText: string; className?: string }) {
+export function NotificationBell({ load: fetchNotices, live: liveToken, userId, scope, heading, emptyText, className = "" }: { load: () => Promise<NoticeData>; live?: () => Promise<string | null>; userId: string; scope: string; heading: string; emptyText: string; className?: string }) {
   const seenKey = `pv.${scope}.notif.seen.${userId}`;
   const [data, setData] = useState<NoticeData | null>(null);
   const [lastSeen, setLastSeen] = useState<string | null>(() => localStorage.getItem(seenKey));
@@ -96,15 +100,29 @@ export function NotificationBell({ load: fetchNotices, userId, scope, heading, e
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let live = false;
+    // Tab đang ẩn thì không tải (như khi hỏi định kỳ); quay lại tab thì tải ngay (onVis).
+    const visible = () => document.visibilityState === "visible";
+    const refresh = () => { if (visible()) void load().catch(() => {}); };
+    const schedule = (ms: number) => { clearTimeout(timer); if (!stopped) timer = setTimeout(tick, ms); };
     const tick = async () => {
-      if (document.visibilityState === "visible") await load().catch(() => {});
-      if (!stopped) timer = setTimeout(tick, POLL_MS);
+      if (visible()) await load().catch(() => {});
+      schedule(live ? LIVE_POLL_MS : POLL_MS);
     };
     void tick();
-    const onVis = () => { if (document.visibilityState === "visible") void load().catch(() => {}); };
+    const stopStream = liveToken
+      ? openNotificationStream(liveToken, {
+        // Vừa thông (hoặc nối lại): tải một lần để bắt kịp thay đổi lúc đứt.
+        onReady: () => { live = true; refresh(); },
+        onChanged: refresh,
+        // Đứt: quay về hỏi mỗi 15 giây ngay, không chờ hết lượt hỏi thưa.
+        onDown: () => { if (live) { live = false; schedule(POLL_MS); } },
+      })
+      : undefined;
+    const onVis = () => refresh();
     document.addEventListener("visibilitychange", onVis);
-    return () => { stopped = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); };
-  }, [load]);
+    return () => { stopped = true; clearTimeout(timer); stopStream?.(); document.removeEventListener("visibilitychange", onVis); };
+  }, [load, liveToken]);
 
   const unread = data ? countUnread(data.items, lastSeen) : 0;
   // Admin: tổng việc đang chờ; CTV: số mới.

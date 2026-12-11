@@ -6,6 +6,7 @@ import { AffiliatesModule } from './affiliates/affiliates.module';
 import { CommissionsModule } from './commissions/commissions.module';
 import { APP_CONFIG, AppConfig } from './config/app-config';
 import { LinksModule } from './links/links.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PrismaService } from './prisma/prisma.service';
 import { ReferralModule } from './referral/referral.module';
@@ -31,6 +32,7 @@ export class AppModule {
         LinksModule,
         ReferralModule,
         CommissionsModule,
+        NotificationsModule,
       ],
       controllers: [createHealthController('affiliate') as never],
       providers: [{ provide: APP_CONFIG, useValue: config }],

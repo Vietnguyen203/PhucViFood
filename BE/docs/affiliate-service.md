@@ -54,6 +54,12 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | PATCH | `/affiliate-settings/:key` | Đổi `cookie_days` `{value}` (số nguyên 1-365); lưu người sửa, áp dụng ngay ở bản đang trả lời (các bản khác trong tối đa 60 giây) |
 | POST | `/adjustments/:id/waive` | Miễn trừ một khoản đang chờ, bắt buộc `reason` |
 
+**Chuông thông báo theo thời gian thực (ADMIN, AFFILIATE, TEAM)**
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/notifications/stream` | Luồng SSE (`text/event-stream`, token trong header `Authorization`). Mở ra gửi `event: ready`; mỗi khi có thay đổi gửi `event: changed` (không kèm dữ liệu, trình duyệt tự tải lại danh sách qua API thường); 15 giây gửi một dòng giữ kết nối. Báo khi: có yêu cầu ghi thành công tới service này (CTV đăng ký, gửi yêu cầu rút; admin duyệt, chi trả...) hoặc nhận sự kiện đơn mới / đổi trạng thái đơn. Gom các thay đổi trong 0,5 giây thành một lần báo. Tối đa 300 luồng cùng lúc (quá thì 503). |
+
 ## 2. Quy tắc nghiệp vụ
 
 - **Hồ sơ CTV:** tài khoản đăng nhập do service `user` tạo; CTV tự điền hồ sơ (họ tên, SĐT, mã giới thiệu, ngân hàng) ở đây, trạng thái PENDING. Mã 4-12 ký tự chữ thường và số, không trùng từ khóa hệ thống; SĐT chuẩn hóa +84. CTV không tự đổi được trạng thái, SĐT hay mã.
@@ -118,3 +124,4 @@ Test tích hợp tạo dữ liệu riêng (CTV `IT-*`, đơn `IT-*`) rồi dọn
 - Chưa có thông báo cho CTV khi được duyệt hoặc được chi trả.
 - Khoản trừ chỉ trừ vào đợt chi kế tiếp, không thu hồi tiền mặt; CTV ngừng hoạt động sau khi bị hoàn đơn thì khoản trừ nằm chờ (admin có thể miễn trừ).
 - Chưa thông báo cho CTV khi phát sinh khoản trừ.
+- Luồng thông báo SSE giữ trong bộ nhớ của một tiến trình affiliate: chạy nhiều bản affiliate thì mỗi bản chỉ báo thay đổi do chính nó xử lý (chuông vẫn hỏi lại mỗi 60 giây để phòng sót). Luồng đứt hoặc hosting giữ phản hồi lại thì chuông quay về hỏi mỗi 15 giây.

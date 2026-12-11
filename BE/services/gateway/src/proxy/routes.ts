@@ -9,7 +9,7 @@ export const ROUTE_PREFIXES: Record<ServiceName, readonly string[]> = {
   affiliate: [
     '/me/affiliate', '/me/links', '/me/commissions', '/me/payouts', '/me/payout-requests', '/me/adjustments', '/me/team-periods',
     '/affiliates', '/commissions', '/payouts', '/payout-requests', '/adjustments', '/affiliate-settings', '/team-periods',
-    '/public/referrals',
+    '/public/referrals', '/notifications',
   ],
   tracking: ['/public/tracking', '/me/stats', '/traffic-sources'],
   catalog: ['/public/content-version', '/public/categories', '/public/products', '/public/uploads', '/public/banners', '/public/creators', '/public/videos', '/public/shortcuts', '/public/articles', '/public/landing-pages', '/public/site-contents', '/public/catalog-settings', '/public/seo', '/categories', '/products', '/product-summaries', '/banners', '/creators', '/videos', '/shortcuts', '/articles', '/landing-pages', '/site-contents', '/catalog-settings'],
