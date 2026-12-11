@@ -52,6 +52,7 @@ Tra cứu và thao tác của khách yêu cầu khớp mã đơn và SĐT; sai m
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/my-orders`, `/my-orders/:code` | CUSTOMER. Lịch sử đơn của chính mình (đơn đặt khi đã đăng nhập): danh sách phân trang (`status`, `placedAt`, mới nhất trước), chi tiết theo mã đơn kèm lịch sử trạng thái và hướng dẫn chuyển khoản. Đơn của người khác trả 404 |
+| GET | `/my-orders/stream` | CUSTOMER. Luồng SSE cho chuông thông báo của khách (token trong header `Authorization`): gửi `event: ready` khi mở, `event: changed` khi đơn **của chính khách** đổi trạng thái hoặc thanh toán (không kèm dữ liệu, trình duyệt tự tải lại `/my-orders`), dòng `: ping` mỗi 15 giây. Tối đa 300 luồng (quá thì 503, chuông quay về hỏi định kỳ). Báo trong bộ nhớ của tiến trình ordering (`ChangeHub` theo id tài khoản), gọi sau khi đã lưu |
 | GET | `/me/orders`, `/me/orders/:id` | Đơn do mình giới thiệu. Khách chỉ hiện **tên viết tắt** (vd `N.V.A`), không có SĐT hay địa chỉ |
 
 ## 2. Quy trình đặt hàng

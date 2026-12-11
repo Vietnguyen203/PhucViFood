@@ -57,7 +57,7 @@ export class SepayService {
     return this.process(p);
   }
 
-  private async decideFor(p: SepayPayload): Promise<{ result: MatchResult; note: string; orderCode: string | null; order: { id: string; status: number; paymentStatus: number; code: string; customerId: string; totalAmount: bigint; shipName: string } | null }> {
+  private async decideFor(p: SepayPayload): Promise<{ result: MatchResult; note: string; orderCode: string | null; order: { id: string; status: number; paymentStatus: number; code: string; customerId: string; userId: string | null; totalAmount: bigint; shipName: string } | null }> {
     if (p.transferType !== 'in') return { result: 'IGNORED', note: 'Tiền ra', orderCode: null, order: null };
     const bank = await this.settings.bankAccount();
     if (bank && p.accountNumber && digits(bank.accountNo) !== digits(p.accountNumber)) {

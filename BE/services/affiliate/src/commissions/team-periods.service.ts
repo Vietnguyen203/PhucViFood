@@ -2,11 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { TeamPeriodStatusCodec, TeamPeriodTypeCodec, type TeamPeriodType } from '@phucvi/shared-library/contracts';
 import { DownstreamError } from '@phucvi/shared-library/http';
-import { calculateCommission, toDateOnly, toVnDateString } from '@phucvi/shared-library/utils';
+import { calculateCommission, toDateOnly, toSafeNumber, toVnDateString } from '@phucvi/shared-library/utils';
 import type { TeamPeriod } from '../../generated/client';
 import { OrderingClient, type TeamRevenue } from '../clients/ordering.client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateTeamPeriodDto, PayTeamPeriodDto, UpdateTeamPeriodDto } from './dto';
+import { MoneyNotifier } from './money-notifier';
 import { canFinalize, periodLabel, periodRange, periodsOverlap } from './team-period-rules';
 
 const OPEN = TeamPeriodStatusCodec.toCode('OPEN');
@@ -24,6 +25,7 @@ export class TeamPeriodsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OrderingClient) private readonly ordering: OrderingClient,
+    @Inject(MoneyNotifier) private readonly money: MoneyNotifier,
   ) {}
 
   /**
@@ -166,11 +168,25 @@ export class TeamPeriodsService {
   async pay(adminId: string, id: string, dto: PayTeamPeriodDto) {
     const p = await this.findOrThrow(id);
     if (p.status !== FINALIZED) throw AppException.businessRule(p.status === PAID ? 'Kỳ này đã được chi' : 'Cần chốt kỳ trước khi chi');
-    const { count } = await this.prisma.teamPeriod.updateMany({
-      where: { id, status: FINALIZED },
-      data: { status: PAID, paidAt: new Date(), paidBy: adminId, paymentReference: dto.paymentReference || null, ...(dto.note !== undefined ? { note: dto.note || null } : {}) },
+    const paidAt = new Date();
+    const paymentReference = dto.paymentReference || null;
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.teamPeriod.updateMany({
+        where: { id, status: FINALIZED },
+        data: { status: PAID, paidAt, paidBy: adminId, paymentReference, ...(dto.note !== undefined ? { note: dto.note || null } : {}) },
+      });
+      if (count === 0) throw AppException.businessRule('Kỳ này đã được chi');
+      // Thư báo cho team (user service gửi sau khi transaction ghi xong).
+      const team = await tx.affiliate.findUnique({ where: { id: p.affiliateId }, select: { userId: true } });
+      if (team) {
+        await this.money.payoutPaid(tx, {
+          kind: 'TEAM_PERIOD', referenceId: p.id, affiliateId: p.affiliateId, userId: team.userId,
+          amount: toSafeNumber(p.amount ?? 0n), adjustmentAmount: 0,
+          periodLabel: periodLabel(TeamPeriodTypeCodec.toName(p.periodType) as TeamPeriodType, toDateOnly(p.periodStart)),
+          paymentReference, paidAt: paidAt.toISOString(),
+        });
+      }
     });
-    if (count === 0) throw AppException.businessRule('Kỳ này đã được chi');
     return this.one(await this.findOrThrow(id));
   }
 }

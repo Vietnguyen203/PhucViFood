@@ -4,16 +4,17 @@ import { NotificationBell } from "../admin/NotificationBell";
 import { AdIcon } from "../admin/icons";
 import "../admin/notification-bell.css";
 import { buildCustomerNotices, type NoticeData } from "../lib/admin/notifications";
+import { API_BASE } from "../lib/api";
 import { customerAuth } from "../lib/customerAuth";
 import type { PublicOrder } from "../lib/types";
 
-/** Chuông thông báo của khách đã đăng nhập: đơn đổi trạng thái, Phúc Vị đã nhận tiền. */
+/** Chuông thông báo của khách đã đăng nhập: đơn đổi trạng thái, Phúc Vị đã nhận tiền. Nghe luồng báo của đơn mình để tải lại ngay. */
 export function CustomerBell({ userId }: { userId: string }) {
   const load = useCallback(async (): Promise<NoticeData> => {
     const r = await customerAuth.authed<PublicOrder[]>("/my-orders?pageSize=10&sort=-placedAt");
     return buildCustomerNotices(r.data);
   }, []);
-  return <NotificationBell className="shop" load={load} userId={userId} scope="customer" heading="Thông báo đơn hàng" emptyText="Chưa có thông báo nào." />;
+  return <NotificationBell className="shop" load={load} live={customerAuth.freshAccessToken} liveUrl={`${API_BASE}/my-orders/stream`} userId={userId} scope="customer" heading="Thông báo đơn hàng" emptyText="Chưa có thông báo nào." />;
 }
 
 /** Chuông khi chưa đăng nhập tài khoản khách: bấm vào thì mời đăng nhập để nhận thông báo đơn hàng. */

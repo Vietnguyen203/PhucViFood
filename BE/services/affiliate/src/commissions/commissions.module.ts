@@ -10,6 +10,7 @@ import { OrderingClient } from '../clients/ordering.client';
 import { TeamPeriodsAdminController, TeamPeriodsMeController } from './team-periods.controller';
 import { TeamPeriodsService } from './team-periods.service';
 import { CommissionNotifier } from './commission-notifier';
+import { MoneyNotifier } from './money-notifier';
 import { COMMISSIONS_SERVICE, CommissionsService } from './commissions.service';
 import {
   AdjustmentsActionsController, AdjustmentsMeController, CommissionsActionsController, CommissionsMeController, PayoutRequestsActionsController,
@@ -49,7 +50,7 @@ const AdjustmentsAdminCrud = createCrudController({
   ],
   providers: [
     OrderingClient, TeamPeriodsService,
-    CommissionNotifier, CommissionsService, PayoutsService, PayoutRequestsService, AdjustmentsService, CommissionEventsService, CommissionConsumer,
+    CommissionNotifier, MoneyNotifier, CommissionsService, PayoutsService, PayoutRequestsService, AdjustmentsService, CommissionEventsService, CommissionConsumer,
     { provide: COMMISSIONS_SERVICE, useExisting: CommissionsService },
     { provide: PAYOUTS_SERVICE, useExisting: PayoutsService },
     { provide: ADJUSTMENTS_SERVICE, useExisting: AdjustmentsService },

@@ -3,6 +3,7 @@ import { formatVnd } from "../lib/money";
 import { dayEnd, dayStart } from "../lib/admin/query";
 import { COMMISSION_STATUS_LABEL, type AdminCommission } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
 import { useAffiliateNames } from "./AffiliatesPage";
 import { IconButton } from "./icons";
 import { ExportButton } from "./ExportButton";
@@ -56,7 +57,7 @@ export default function CommissionsPage() {
               {list.data.items.map((c) => (
                 <tr key={c.id}>
                   <td><b>{c.orderCode}</b>{c.channelCode && <div className="ad-muted">kênh {c.channelCode}</div>}</td>
-                  <td>{names.nameOf(c.affiliateId)}</td>
+                  <td><AffiliateName a={names.map.get(c.affiliateId)} fallback={names.nameOf(c.affiliateId)} /></td>
                   <td className="num">{formatVnd(c.baseAmount)}</td>
                   <td className="num">{fmtBps(c.rateBps)}</td>
                   <td className="num"><b>{formatVnd(c.amount)}</b></td>

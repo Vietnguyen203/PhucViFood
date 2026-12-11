@@ -16,6 +16,10 @@ export const EventTypes = {
   ORDER_STATUS_CHANGED: 'ordering.order.status_changed',
   AFFILIATE_STATUS_CHANGED: 'affiliate.affiliate.status_changed',
   COMMISSION_STATUS_CHANGED: 'commission.commission.status_changed',
+  /** Đã chuyển tiền hoa hồng cho CTV (đợt chi trả) hoặc team CTV (kỳ team). User service gửi thư báo. */
+  PAYOUT_PAID: 'commission.payout.paid',
+  /** Phát sinh khoản trừ (đơn hủy / hoàn sau khi hoa hồng đã chi). User service gửi thư báo. */
+  ADJUSTMENT_CREATED: 'commission.adjustment.created',
 } as const;
 
 export type ServiceName = 'gateway' | 'user' | 'catalog' | 'ordering' | 'customer' | 'affiliate';
@@ -84,6 +88,32 @@ export interface CommissionStatusChangedPayload {
   toStatus: CommissionStatus;
 }
 
+export interface PayoutPaidPayload {
+  /** PAYOUT: đợt chi hoa hồng theo đơn; TEAM_PERIOD: chi hoa hồng một kỳ của team CTV. */
+  kind: 'PAYOUT' | 'TEAM_PERIOD';
+  /** id đợt chi (payouts) hoặc kỳ team (team_periods). */
+  referenceId: string;
+  affiliateId: string;
+  userId: string;
+  /** Số tiền thực chuyển (đã trừ khoản trừ nếu có). */
+  amount: number;
+  /** Tổng khoản trừ đã trừ vào lần chi này (0 nếu không có). */
+  adjustmentAmount: number;
+  /** Tên kỳ (chỉ kỳ team), vd "Tháng 11/2026". */
+  periodLabel: string | null;
+  paymentReference: string | null;
+  paidAt: string; // ISO
+}
+
+export interface AdjustmentCreatedPayload {
+  adjustmentId: string;
+  affiliateId: string;
+  userId: string;
+  orderCode: string;
+  amount: number;
+  reason: string;
+}
+
 /** Ánh xạ tên sự kiện sang kiểu payload. Thêm sự kiện mới: khai báo ở EventTypes và ở đây. */
 export interface EventPayloads {
   [EventTypes.USER_CREATED]: UserCreatedPayload;
@@ -92,6 +122,8 @@ export interface EventPayloads {
   [EventTypes.USER_ROLE_CHANGED]: UserRoleChangedPayload;
   [EventTypes.AFFILIATE_STATUS_CHANGED]: AffiliateStatusChangedPayload;
   [EventTypes.COMMISSION_STATUS_CHANGED]: CommissionStatusChangedPayload;
+  [EventTypes.PAYOUT_PAID]: PayoutPaidPayload;
+  [EventTypes.ADJUSTMENT_CREATED]: AdjustmentCreatedPayload;
 }
 
 export type EventType = keyof EventPayloads;

@@ -2,10 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { AdjustmentStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
+import { toSafeNumber } from '@phucvi/shared-library/utils';
 import type { Payout, Prisma } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionNotifier } from './commission-notifier';
 import type { CreatePayoutDto } from './dto';
+import { MoneyNotifier } from './money-notifier';
 
 export const PAYOUTS_SERVICE = Symbol('PAYOUTS_SERVICE');
 
@@ -40,6 +42,7 @@ export class PayoutsService extends PrismaCrudService<PayoutWithCommissions> {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CommissionNotifier) private readonly notifier: CommissionNotifier,
+    @Inject(MoneyNotifier) private readonly money: MoneyNotifier,
   ) {
     super(prisma.payout, {
       label: 'Đợt chi trả',
@@ -73,7 +76,7 @@ export class PayoutsService extends PrismaCrudService<PayoutWithCommissions> {
   async createPayoutIn(tx: Prisma.TransactionClient, adminId: string, dto: CreatePayoutDto): Promise<Payout> {
     const ids = dto.commissionIds ? [...new Set(dto.commissionIds)] : null;
     {
-      const affiliate = await tx.affiliate.findUnique({ where: { id: dto.affiliateId }, select: { id: true } });
+      const affiliate = await tx.affiliate.findUnique({ where: { id: dto.affiliateId }, select: { id: true, userId: true } });
       if (!affiliate) throw AppException.notFound('Cộng tác viên không tồn tại');
 
       const confirmed = CommissionStatusCodec.toCode('CONFIRMED');
@@ -131,6 +134,12 @@ export class PayoutsService extends PrismaCrudService<PayoutWithCommissions> {
       });
 
       for (const c of candidates) await this.notifier.emit(tx, c, 'CONFIRMED', 'PAID');
+      // Thư báo cho CTV (user service gửi sau khi transaction ghi xong).
+      await this.money.payoutPaid(tx, {
+        kind: 'PAYOUT', referenceId: created.id, affiliateId: dto.affiliateId, userId: affiliate.userId,
+        amount: toSafeNumber(remaining), adjustmentAmount: toSafeNumber(adjustmentAmount), periodLabel: null,
+        paymentReference: created.paymentReference ?? null, paidAt: paidAt.toISOString(),
+      });
       return created;
     }
   }

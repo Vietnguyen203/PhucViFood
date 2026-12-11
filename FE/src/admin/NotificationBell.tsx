@@ -14,6 +14,8 @@ const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hou
 const POLL_MS = 15_000;
 /** Có luồng báo ngay (SSE) thì chỉ hỏi định kỳ thưa để phòng sót. */
 const LIVE_POLL_MS = 60_000;
+/** Tab ẩn quá lâu thì đóng luồng (bớt kết nối giữ mở trên hosting), quay lại tab thì mở lại. */
+const HIDDEN_CLOSE_MS = 60_000;
 
 /** Tiếng "ting" ngắn bằng WebAudio (trình duyệt chặn thì thôi). */
 function ting() {
@@ -79,9 +81,10 @@ export function PartnerBell() {
 /**
  * Chuông thông báo (dùng chung admin, CTV và khách). Admin: số trên chuông là tổng việc đang chờ, có ô tóm tắt từng nhóm.
  * CTV: số trên chuông là số thông báo mới kể từ lần mở chuông trước.
- * Có `live` (hàm lấy token): nghe luồng SSE để tải lại ngay khi có thay đổi; luồng đứt thì quay về hỏi mỗi 15 giây.
+ * Có `live` (hàm lấy token): nghe luồng SSE (`liveUrl`, mặc định luồng của admin/CTV) để tải lại ngay khi có thay đổi;
+ * luồng đứt thì quay về hỏi mỗi 15 giây.
  */
-export function NotificationBell({ load: fetchNotices, live: liveToken, userId, scope, heading, emptyText, className = "" }: { load: () => Promise<NoticeData>; live?: () => Promise<string | null>; userId: string; scope: string; heading: string; emptyText: string; className?: string }) {
+export function NotificationBell({ load: fetchNotices, live: liveToken, liveUrl, userId, scope, heading, emptyText, className = "" }: { load: () => Promise<NoticeData>; live?: () => Promise<string | null>; liveUrl?: string; userId: string; scope: string; heading: string; emptyText: string; className?: string }) {
   const seenKey = `pv.${scope}.notif.seen.${userId}`;
   const [data, setData] = useState<NoticeData | null>(null);
   const [lastSeen, setLastSeen] = useState<string | null>(() => localStorage.getItem(seenKey));
@@ -110,19 +113,28 @@ export function NotificationBell({ load: fetchNotices, live: liveToken, userId, 
       schedule(live ? LIVE_POLL_MS : POLL_MS);
     };
     void tick();
-    const stopStream = liveToken
-      ? openNotificationStream(liveToken, {
+    let stopStream: (() => void) | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    // Luồng đứt hoặc bị đóng: quay về hỏi mỗi 15 giây ngay, không chờ hết lượt hỏi thưa.
+    const goPolling = () => { if (live) { live = false; schedule(POLL_MS); } };
+    const startStream = () => {
+      if (!liveToken || stopStream) return;
+      stopStream = openNotificationStream(liveToken, {
         // Vừa thông (hoặc nối lại): tải một lần để bắt kịp thay đổi lúc đứt.
         onReady: () => { live = true; refresh(); },
         onChanged: refresh,
-        // Đứt: quay về hỏi mỗi 15 giây ngay, không chờ hết lượt hỏi thưa.
-        onDown: () => { if (live) { live = false; schedule(POLL_MS); } },
-      })
-      : undefined;
-    const onVis = () => refresh();
+        onDown: goPolling,
+      }, liveUrl ? { url: liveUrl } : {});
+    };
+    const closeStream = () => { stopStream?.(); stopStream = undefined; goPolling(); };
+    if (visible()) startStream();
+    const onVis = () => {
+      if (visible()) { clearTimeout(hideTimer); startStream(); refresh(); }
+      else { clearTimeout(hideTimer); hideTimer = setTimeout(closeStream, HIDDEN_CLOSE_MS); }
+    };
     document.addEventListener("visibilitychange", onVis);
-    return () => { stopped = true; clearTimeout(timer); stopStream?.(); document.removeEventListener("visibilitychange", onVis); };
-  }, [load, liveToken]);
+    return () => { stopped = true; clearTimeout(timer); clearTimeout(hideTimer); stopStream?.(); document.removeEventListener("visibilitychange", onVis); };
+  }, [load, liveToken, liveUrl]);
 
   const unread = data ? countUnread(data.items, lastSeen) : 0;
   // Admin: tổng việc đang chờ; CTV: số mới.

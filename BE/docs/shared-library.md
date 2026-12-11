@@ -52,6 +52,8 @@ Ném lỗi nghiệp vụ bằng `AppException`: `throw AppException.businessRule
 
 `createHealthController('tên-service')` tạo `GET /health` cho healthcheck.
 
+**Luồng báo "có thay đổi" (SSE)**: `ChangeHub` gom tín hiệu trong 0,5 giây, nghe chung hoặc theo nhóm (`subscribe(fn, key)`, `ping(key)`; vd id tài khoản khách để mỗi người chỉ nhận tín hiệu của mình). `openChangeStream(req, res, hub, { maxStreams, key })` mở luồng `text/event-stream`: đệm 2 KB đầu luồng (proxy như LiteSpeed mới chịu gửi ngay), `event: ready`, `event: changed` khi có tín hiệu, `: ping` mỗi 15 giây, đóng thì dọn; quá `maxStreams` trả 503. Luồng không kèm dữ liệu: trình duyệt tự tải lại qua API thường. Dùng ở affiliate (`/notifications/stream`) và ordering (`/my-orders/stream`).
+
 **Validate body**: service chạy bằng `tsx` không phát metadata kiểu tham số, nên ValidationPipe toàn cục không biết DTO. Dùng `@ValidBody(Dto)` thay cho `@Body()`:
 ```ts
 create(@ValidBody(CreateUserDto) dto: CreateUserDto) { ... }
@@ -167,7 +169,7 @@ filterableFields: { role: { codec: UserRoleCodec } }   // CRUD: client lọc b�
 ```
 Mã số không bao giờ đổi hay dùng lại (có test khóa cứng). Bảng mã đầy đủ ở `database.md`.
 
-**Sự kiện hiện có** (`contracts/events.ts`): `user.user.created`, `ordering.order.placed`, `ordering.order.status_changed`, `affiliate.affiliate.status_changed`, `commission.commission.status_changed`. Thêm sự kiện: khai báo ở `EventTypes` và `EventPayloads`, kiểu payload tự được kiểm tra khi gọi `outbox.add`. Đổi tên hoặc đổi nghĩa payload là thay đổi phá vỡ, phải tăng `version`.
+**Sự kiện hiện có** (`contracts/events.ts`): `user.user.created`, `ordering.order.placed`, `ordering.order.status_changed`, `affiliate.affiliate.status_changed`, `commission.commission.status_changed`, `commission.payout.paid` (đã chuyển tiền cho CTV / team), `commission.adjustment.created` (phát sinh khoản trừ). Thêm sự kiện: khai báo ở `EventTypes` và `EventPayloads`, kiểu payload tự được kiểm tra khi gọi `outbox.add`. Đổi tên hoặc đổi nghĩa payload là thay đổi phá vỡ, phải tăng `version`.
 
 ### Dọn outbox và inbox (tự động)
 

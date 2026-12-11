@@ -1,6 +1,6 @@
 # Phúc Vị Foods
 
-Web bán thực phẩm có chương trình cộng tác viên (CTV/affiliate). Bản DEMO, 1 người làm cùng AI.
+Web bán thực phẩm có chương trình cộng tác viên (CTV/affiliate), 1 người làm cùng AI. Đang chạy thật ở https://phucvi.hwingroup.com (hosting cPanel, database Neon): khách, CTV, admin dùng thật, dữ liệu thật; mọi thay đổi phải tính tới độ tin cậy, bảo mật và dữ liệu đang có.
 
 ## Quy ước
 - Trả lời tiếng Việt, ngắn gọn, có cấu trúc.

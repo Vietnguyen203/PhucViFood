@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatVnd } from "../lib/money";
 import type { AdminAdjustment, AdminCommission, AdminPayout } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
 import { useAffiliateNames } from "./AffiliatesPage";
 import { IconButton } from "./icons";
 import { ExportButton } from "./ExportButton";
@@ -89,7 +90,7 @@ export default function PayoutsPage() {
             <tbody>
               {list.data.items.map((p) => (
                 <tr key={p.id}>
-                  <td>{fmtDateTime(p.paidAt)}</td><td>{names.nameOf(p.affiliateId)}</td>
+                  <td>{fmtDateTime(p.paidAt)}</td><td><AffiliateName a={names.map.get(p.affiliateId)} fallback={names.nameOf(p.affiliateId)} /></td>
                   <td className="num"><b>{formatVnd(p.totalAmount)}</b></td>
                   <td className="num">{p.adjustmentAmount > 0 ? <Badge tone="red">−{formatVnd(p.adjustmentAmount)}</Badge> : "—"}</td>
                   <td>{p.paymentReference ?? "—"}</td>

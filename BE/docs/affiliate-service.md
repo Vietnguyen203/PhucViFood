@@ -90,7 +90,7 @@ Trả về `affiliateId`, `linkId`, `channelCode`, `referralCodeUsed`, `attribut
 | `ordering.order.status_changed` → COMPLETED | ESTIMATED → CONFIRMED (`confirmedBy` theo `receivedBy`) |
 | `ordering.order.status_changed` → CANCELLED, RETURNED | ESTIMATED hoặc CONFIRMED → CANCELLED |
 
-Xử lý **idempotent** (inbox + `order_id` UNIQUE) nên sự kiện gửi lặp không tạo trùng. Consumer chạy **tuần tự** (prefetch 1) để `COMPLETED` không vượt mặt `placed` của cùng đơn. Mỗi thay đổi hoa hồng phát `commission.commission.status_changed` qua outbox.
+Xử lý **idempotent** (inbox + `order_id` UNIQUE) nên sự kiện gửi lặp không tạo trùng. Consumer chạy **tuần tự** (prefetch 1) để `COMPLETED` không vượt mặt `placed` của cùng đơn. Mỗi thay đổi hoa hồng phát `commission.commission.status_changed` qua outbox. Chi trả (đợt chi của CTV, hoặc admin đánh dấu đã chi một kỳ team) phát `commission.payout.paid`; đơn hủy / hoàn sau khi hoa hồng đã chi tạo khoản trừ và phát `commission.adjustment.created`. Cả hai mang `userId` để service user gửi thư báo cho CTV.
 
 ## 4. Cấu hình
 
@@ -121,7 +121,5 @@ Test tích hợp tạo dữ liệu riêng (CTV `IT-*`, đơn `IT-*`) rồi dọn
 - Mỗi lượt bấm và sự kiện mới của một mã chưa được nhớ tạm sẽ gọi `POST /internal/referrals/context` từ tracking (tracking nhớ kết quả 60 giây, mã sai 10 giây).
 - Khóa nội bộ dùng chung một giá trị; chưa xoay vòng.
 - Nếu xử lý một sự kiện lỗi và phải thử lại, thứ tự giữa các sự kiện của cùng đơn không còn được bảo đảm (retry đưa tin về cuối queue).
-- Chưa có thông báo cho CTV khi được duyệt hoặc được chi trả.
 - Khoản trừ chỉ trừ vào đợt chi kế tiếp, không thu hồi tiền mặt; CTV ngừng hoạt động sau khi bị hoàn đơn thì khoản trừ nằm chờ (admin có thể miễn trừ).
-- Chưa thông báo cho CTV khi phát sinh khoản trừ.
 - Luồng thông báo SSE giữ trong bộ nhớ của một tiến trình affiliate: chạy nhiều bản affiliate thì mỗi bản chỉ báo thay đổi do chính nó xử lý (chuông vẫn hỏi lại mỗi 60 giây để phòng sót). Luồng đứt hoặc hosting giữ phản hồi lại thì chuông quay về hỏi mỗi 15 giây.

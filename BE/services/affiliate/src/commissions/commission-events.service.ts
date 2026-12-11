@@ -4,10 +4,11 @@ import {
   type UserRoleChangedPayload,
 } from '@phucvi/shared-library/contracts';
 import { InboxService } from '@phucvi/shared-library/messaging';
-import { calculateCommission, uuidv7 } from '@phucvi/shared-library/utils';
+import { calculateCommission, toSafeNumber, uuidv7 } from '@phucvi/shared-library/utils';
 import type { Prisma } from '../../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionNotifier } from './commission-notifier';
+import { MoneyNotifier } from './money-notifier';
 
 const CONSUMER = 'commission-order-events';
 
@@ -27,6 +28,7 @@ export class CommissionEventsService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(InboxService) private readonly inbox: InboxService,
     @Inject(CommissionNotifier) private readonly notifier: CommissionNotifier,
+    @Inject(MoneyNotifier) private readonly money: MoneyNotifier,
   ) {}
 
   async handle(event: EventEnvelope): Promise<void> {
@@ -91,15 +93,26 @@ export class CommissionEventsService {
       } else if (from === 'PAID') {
         // Đã chi trả rồi mới hoàn: giữ nguyên PAID (tiền đã chuyển, lịch sử phải đúng) và ghi một khoản trừ chờ,
         // tự trừ vào đợt chi kế tiếp. UNIQUE commission_id nên sự kiện gửi lặp không tạo hai khoản trừ.
+        const adjustmentId = uuidv7();
+        const reason = p.toStatus === 'RETURNED' ? 'Đơn bị hoàn sau khi đã chi trả hoa hồng' : 'Đơn bị hủy sau khi đã chi trả hoa hồng';
         const created = await tx.adjustment.createMany({
           data: [{
-            id: uuidv7(), commissionId: commission.id, orderId: commission.orderId, orderCode: commission.orderCode,
-            affiliateId: commission.affiliateId, amount: commission.amount,
-            reason: p.toStatus === 'RETURNED' ? 'Đơn bị hoàn sau khi đã chi trả hoa hồng' : 'Đơn bị hủy sau khi đã chi trả hoa hồng',
+            id: adjustmentId, commissionId: commission.id, orderId: commission.orderId, orderCode: commission.orderCode,
+            affiliateId: commission.affiliateId, amount: commission.amount, reason,
           }],
           skipDuplicates: true,
         });
-        if (created.count === 1) this.logger.warn(`Đơn ${p.code} bị ${p.toStatus} sau khi hoa hồng ${commission.id} đã PAID: tạo khoản trừ ${commission.amount} chờ trừ vào đợt chi sau`);
+        if (created.count === 1) {
+          this.logger.warn(`Đơn ${p.code} bị ${p.toStatus} sau khi hoa hồng ${commission.id} đã PAID: tạo khoản trừ ${commission.amount} chờ trừ vào đợt chi sau`);
+          // Thư báo cho CTV (user service gửi sau khi transaction ghi xong).
+          const affiliate = await tx.affiliate.findUnique({ where: { id: commission.affiliateId }, select: { userId: true } });
+          if (affiliate) {
+            await this.money.adjustmentCreated(tx, {
+              adjustmentId, affiliateId: commission.affiliateId, userId: affiliate.userId, orderCode: commission.orderCode,
+              amount: toSafeNumber(commission.amount), reason,
+            });
+          }
+        }
       }
     }
   }

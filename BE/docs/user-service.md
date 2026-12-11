@@ -61,6 +61,7 @@ Gọi API: `Authorization: Bearer <accessToken>`. Định dạng lỗi và phân
 - Không bao giờ trả băm mật khẩu hay trạng thái khóa nội bộ ra API.
 - Không thể vô hiệu hóa hoặc hạ quyền quản trị viên đang hoạt động cuối cùng.
 - Đăng ký, tạo người dùng ghi sự kiện `user.user.created` vào outbox cùng transaction (service affiliate sẽ dùng để tạo hồ sơ CTV chờ duyệt).
+- Thư báo cho CTV (service này giữ email): nghe `affiliate.affiliate.status_changed` (được duyệt / bị từ chối), `commission.payout.paid` (đã chuyển hoa hồng: đợt chi của CTV hoặc kỳ của team, kèm số tiền, khoản đã trừ, mã giao dịch; lần chi 0₫ không gửi) và `commission.adjustment.created` (phát sinh khoản trừ: mã đơn, lý do, số tiền, trừ vào lần chi sau). Mỗi sự kiện gửi một lần (inbox); gửi sau khi ghi xong, lỗi thư chỉ ghi log.
 
 ## 4. Cấu hình (biến môi trường)
 

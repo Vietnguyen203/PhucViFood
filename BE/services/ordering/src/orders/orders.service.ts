@@ -99,6 +99,7 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
     });
     // Báo khách qua thư (sau khi đã lưu). Khách tự hủy hoặc tự xác nhận nhận hàng thì không cần báo lại.
     if (actor.type !== 'CUSTOMER') this.notifier.notify(order, { kind: 'status', status: to, reason: extra.reason ?? null });
+    else this.notifier.changed(order); // các tab khác của khách
     return updated;
   }
 
@@ -142,6 +143,7 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
       return tx.order.findUniqueOrThrow({ where: { id }, include: FULL });
     }));
     if (dto.status === 'PAID') this.notifier.notify(order, { kind: 'paid' });
+    else this.notifier.changed(order);
     return view;
   }
 

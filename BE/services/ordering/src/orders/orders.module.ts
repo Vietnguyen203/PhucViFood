@@ -13,6 +13,7 @@ import { SepayService } from '../payments/sepay.service';
 import { VnpayService } from '../payments/vnpay.service';
 import { AffiliateCustomersService } from '../stats/affiliate-customers.service';
 import { AdminOrdersController, AffiliateCustomersController, AffiliateOrdersController, MyOrdersController, PublicOrdersController } from './orders.controller';
+import { CustomerOrderHub } from './customer-order-hub';
 import { OrderExpiryService } from './order-expiry.service';
 import { OrderNotifier } from './order-notifier.service';
 import { OrderPlacementService } from './order-placement.service';
@@ -23,7 +24,7 @@ import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders
   providers: [
     AffiliateCustomersService,
     AdminStatsService, VnpayService, SepayService,
-    OrderPlacementService, OrderNotifier, OrdersService, AffiliateOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
+    OrderPlacementService, CustomerOrderHub, OrderNotifier, OrdersService, AffiliateOrdersService, MyOrdersService, SettingsService, OrderStatsService, OrderExpiryService,
     CatalogClient, AffiliateClient, CustomerClient, InternalKeyGuard,
     { provide: MAILER, useFactory: (config: AppConfig) => createMailer(config.mail), inject: [APP_CONFIG] },
     { provide: INTERNAL_API_KEY, useFactory: (config: AppConfig) => config.internalApiKey, inject: [APP_CONFIG] },

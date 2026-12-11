@@ -5,6 +5,7 @@ import { useAsync } from "../lib/useAsync";
 import { overviewByTeam, type TeamPeriod } from "../lib/teamPeriods";
 import type { AdminAffiliate } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
 import { useAffiliateMap } from "./useAffiliateMap";
 import { IconButton } from "./icons";
 import { TeamPeriodsModal } from "./TeamPeriodsModal";
@@ -50,7 +51,7 @@ export default function TeamCommissionPage() {
                 const o = byTeam.get(t.id)!;
                 return (
                   <tr key={t.id}>
-                    <td><b>{t.fullName}</b><div className="ad-muted">Mã {t.referralCode}{t.status === "SUSPENDED" ? " · Tạm ngưng" : ""}</div></td>
+                    <td><AffiliateName a={t} fallback={t.fullName} bold /><div className="ad-muted">Mã {t.referralCode}{t.status === "SUSPENDED" ? " · Tạm ngưng" : ""}</div></td>
                     <td>{o.running ? <>{o.running.label} · {fmtBps(o.running.rateBps)}</> : <span className="ad-muted">{o.hasCurrentOrUpcoming ? "Chưa tới kỳ" : "Chưa đặt kỳ"}</span>}</td>
                     <td>{o.due.length > 0 ? <Badge tone="amber">{o.due.map((p) => p.label).join(", ")}</Badge> : <span className="ad-muted">—</span>}</td>
                     <td className="num">{o.unpaid.count > 0 ? <b>{formatVnd(o.unpaid.amount)}</b> : <span className="ad-muted">—</span>}</td>

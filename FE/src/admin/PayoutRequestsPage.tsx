@@ -2,6 +2,8 @@ import { useState } from "react";
 import { formatVnd } from "../lib/money";
 import { PAYOUT_REQUEST_STATUS_LABEL, bankLine, payoutRequestTone, type PayoutRequest } from "../lib/payoutRequest";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
+import { useAffiliateNames } from "./AffiliatesPage";
 import { ExportButton } from "./ExportButton";
 import { payoutRequestColumns } from "../lib/admin/exportColumns";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Pager, fmtDateTime, useList, useListFilters } from "./ui";
@@ -34,6 +36,7 @@ function ApproveModal({ request, onClose, onDone }: { request: PayoutRequest; on
 /** Admin xử lý yêu cầu rút hoa hồng của CTV: duyệt (chi trả) hoặc từ chối kèm lý do. Mức tối thiểu cài ở Cấu hình bán hàng. */
 export default function PayoutRequestsPage() {
   const fl = useListFilters({ status: "PENDING" });
+  const names = useAffiliateNames();
   const query = { sort: "-createdAt", filters: { status: fl.applied.status } };
   const list = useList<PayoutRequest>("/payout-requests", { ...query, page: fl.page, pageSize: fl.pageSize });
   const { adm } = useAdmin();
@@ -61,7 +64,7 @@ export default function PayoutRequestsPage() {
             <tbody>
               {items.map((r) => (
                 <tr key={r.id}>
-                  <td><b>{r.affiliate?.fullName ?? "—"}</b>{r.affiliate && <div className="ad-muted">{r.affiliate.referralCode} · {r.affiliate.phone}</div>}</td>
+                  <td><AffiliateName a={names.map.get(r.affiliateId)} fallback={r.affiliate?.fullName ?? "—"} bold />{r.affiliate && <div className="ad-muted">{r.affiliate.referralCode} · {r.affiliate.phone}</div>}</td>
                   <td className="num"><b>{formatVnd(r.amount)}</b></td>
                   <td>{bankLine(r.bank)}{r.note && <div className="ad-muted">“{r.note}”</div>}</td>
                   <td>{fmtDateTime(r.createdAt)}</td>

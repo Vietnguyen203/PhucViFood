@@ -1,6 +1,6 @@
 import { AffiliateCustomersService } from '../stats/affiliate-customers.service';
 import { Controller, Get, Headers, HttpCode, Inject, Logger, Param, Post, Query, Req, Res } from '@nestjs/common';
-import { AppException, ParamTypes, ValidBody } from '@phucvi/shared-library/api';
+import { AppException, openChangeStream, ParamTypes, ValidBody } from '@phucvi/shared-library/api';
 import { CurrentUser, Public, Roles, type AuthUser } from '@phucvi/shared-library/auth';
 import { MAILER, sendSafely, type Mailer } from '@phucvi/shared-library/mail';
 import type { Request, Response } from 'express';
@@ -12,6 +12,7 @@ import { SettingsService } from '../settings/settings.service';
 import { AdminStatsService } from '../stats/admin-stats.service';
 import { AdminReasonDto, CareNoteDto, CustomerCancelDto, PaymentDto, PhoneDto, PlaceOrderDto } from './dto';
 import { OrderPlacementService } from './order-placement.service';
+import { CustomerOrderHub, MAX_CUSTOMER_STREAMS } from './customer-order-hub';
 import { buildOrderConfirmation } from './order-email';
 import { customerUserIdFrom } from './optional-auth';
 import { AffiliateOrdersService, MyOrdersService, OrdersService } from './orders.service';
@@ -91,11 +92,20 @@ export class PublicOrdersController {
 @Roles('CUSTOMER')
 @Controller('my-orders')
 export class MyOrdersController {
-  constructor(@Inject(MyOrdersService) private readonly orders: MyOrdersService) {}
+  constructor(
+    @Inject(MyOrdersService) private readonly orders: MyOrdersService,
+    @Inject(CustomerOrderHub) private readonly hub: CustomerOrderHub,
+  ) {}
 
   @Get() @ParamTypes(Object, Object)
   list(@CurrentUser() user: AuthUser, @Query() query: Record<string, unknown>) {
     return this.orders.list(query, { userId: user.id });
+  }
+
+  /** Luồng SSE báo chuông của khách tải lại khi đơn của chính khách đổi (khai báo trước `:code`). */
+  @Get('stream') @ParamTypes(Object, Object, Object)
+  stream(@CurrentUser() user: AuthUser, @Req() req: Request, @Res() res: Response): void {
+    openChangeStream(req, res, this.hub, { maxStreams: MAX_CUSTOMER_STREAMS, key: user.id });
   }
 
   @Get(':code') @ParamTypes(Object, String)

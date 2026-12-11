@@ -10,6 +10,7 @@ import { buildXlsx, exportFileName, saveBlob } from "../lib/admin/xlsx";
 import { ExportButton } from "./ExportButton";
 import { orderColumns } from "../lib/admin/exportColumns";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Modal, Pager, SelectBox, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 import { DateField } from "./DateField";
 import { useAffiliateMap } from "./useAffiliateMap";
@@ -98,7 +99,7 @@ export default function OrdersPage() {
       <td>{PAYMENT_METHOD_LABEL[o.paymentMethod]}<div><Badge tone={paymentTone(o.paymentStatus)}>{PAYMENT_STATUS_LABEL[o.paymentStatus]}</Badge></div></td>
       <td>
         {o.attribution.affiliateId
-          ? <>{affiliates.data?.get(o.attribution.affiliateId)?.fullName ?? o.attribution.referralCodeUsed ?? "Có"}<div className="ad-muted">{o.attribution.source === "CODE" ? "Nhập mã" : sourceChannelLabel({ affiliateId: o.attribution.affiliateId, channelCode: o.attribution.channelCode })}</div></>
+          ? <><AffiliateName a={affiliates.data?.get(o.attribution.affiliateId)} fallback={o.attribution.referralCodeUsed ?? "Có"} /><div className="ad-muted">{o.attribution.source === "CODE" ? "Nhập mã" : sourceChannelLabel({ affiliateId: o.attribution.affiliateId, channelCode: o.attribution.channelCode })}</div></>
           : "—"}
         {o.attribution.isSelfPurchase && <div><Badge tone="amber">Tự mua</Badge></div>}
       </td>

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AFFILIATE_STATUS_LABEL, type AdminAffiliate } from "../lib/admin/types";
 import { IdCardImage } from "./IdCardImage";
 import { Badge, Modal, fmtBps, fmtDate } from "./ui";
@@ -7,6 +8,21 @@ import { Badge, Modal, fmtBps, fmtDate } from "./ui";
  * Phiếu thông tin một CTV / team: loại tài khoản, trạng thái, hoa hồng, liên hệ, ngân hàng, CCCD.
  * Dùng ở trang Cộng tác viên và trang Nguồn đơn hàng; `children` (nếu có) hiện ngay dưới phần đầu, vd số liệu trong kỳ.
  */
+/**
+ * Tên CTV bấm được, mở phiếu thông tin (dùng ở các bảng có cột CTV). Chưa có hồ sơ (chưa tải xong, CTV đã xóa) thì chỉ hiện chữ.
+ * Phiếu gắn vào body để không chịu kiểu chữ của ô bảng (bảng thành thẻ trên điện thoại).
+ */
+export function AffiliateName({ a, fallback, bold }: { a?: AdminAffiliate; fallback: string; bold?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!a) return bold ? <b>{fallback}</b> : <>{fallback}</>;
+  return (
+    <>
+      <button type="button" className={`ad-link ad-aff-name${bold ? " is-bold" : ""}`} aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{a.fullName}</button>
+      {open && createPortal(<AffiliateDetailModal a={a} onClose={() => setOpen(false)} />, document.body)}
+    </>
+  );
+}
+
 export function AffiliateDetailModal({ a, onClose, children }: { a: AdminAffiliate; onClose: () => void; children?: ReactNode }) {
   return (
     <Modal title={a.fullName} onClose={onClose}>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatVnd } from "../lib/money";
 import { ADJUSTMENT_STATUS_LABEL, type AdminAdjustment } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
+import { AffiliateName } from "./AffiliateDetailModal";
 import { useAffiliateNames } from "./AffiliatesPage";
 import { IconButton } from "./icons";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, Loading, Pager, fmtDateTime, useList, useListFilters } from "./ui";
@@ -43,7 +44,7 @@ export default function AdjustmentsPage() {
             <tbody>
               {list.data.items.map((a) => (
                 <tr key={a.id}>
-                  <td><b>{a.orderCode}</b></td><td>{names.nameOf(a.affiliateId)}</td><td className="num">{formatVnd(a.amount)}</td><td>{a.reason}</td>
+                  <td><b>{a.orderCode}</b></td><td><AffiliateName a={names.map.get(a.affiliateId)} fallback={names.nameOf(a.affiliateId)} /></td><td className="num">{formatVnd(a.amount)}</td><td>{a.reason}</td>
                   <td><Badge tone={tone(a.status)}>{ADJUSTMENT_STATUS_LABEL[a.status]}</Badge>{a.waiveReason && <div className="ad-muted">{a.waiveReason}</div>}</td>
                   <td>{fmtDateTime(a.createdAt)}</td>
                   <td className="actions">{a.status === "PENDING" && <div className="ad-row-actions"><IconButton icon="ban" label="Miễn trừ" onClick={() => setWaive(a)} /></div>}</td>
