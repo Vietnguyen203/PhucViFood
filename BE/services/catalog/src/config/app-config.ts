@@ -31,6 +31,8 @@ export interface AppConfig {
   publicBaseUrl: string;
   /** Cho Google lập chỉ mục (SEO_INDEX=true). Mặc định false: robots.txt chặn hết, khớp với giao diện build có noindex. */
   seoIndex: boolean;
+  /** Mã đo lường công khai cho cửa hàng (gửi xuống trình duyệt): GA4 (G-XXXX) và Meta Pixel ID; null = không gắn. */
+  analytics: { ga4Id: string | null; metaPixelId: string | null };
 }
 
 type Env = Record<string, string | undefined>;
@@ -66,6 +68,11 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const publicBaseUrl = (env.PUBLIC_BASE_URL ?? 'http://localhost:8443').replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s]+$/.test(publicBaseUrl)) problems.push('PUBLIC_BASE_URL phải là địa chỉ http(s)');
 
+  const ga4Id = (env.GA4_MEASUREMENT_ID ?? '').trim() || null;
+  if (ga4Id && !/^G-[A-Z0-9]{4,20}$/.test(ga4Id)) problems.push('GA4_MEASUREMENT_ID phải có dạng G-XXXXXXX');
+  const metaPixelId = (env.META_PIXEL_ID ?? '').trim() || null;
+  if (metaPixelId && !/^\d{5,20}$/.test(metaPixelId)) problems.push('META_PIXEL_ID phải là dãy số (Pixel ID trong Events Manager)');
+
   // Chỉ kiểm tra token nên chỉ cần khóa công khai (khóa riêng nằm ở user service).
   const jwt = readJwtConfig(env, 'verify', ttl, problems);
 
@@ -84,5 +91,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     uploadDir: env.UPLOAD_DIR?.trim() || './uploads',
     publicBaseUrl,
     seoIndex: env.SEO_INDEX === 'true',
+    analytics: { ga4Id, metaPixelId },
   };
 }

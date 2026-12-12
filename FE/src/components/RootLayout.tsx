@@ -6,6 +6,7 @@ import { useRobotsMeta } from "../lib/seo";
 import { safeStorage } from "../lib/storage";
 import { noteVisit } from "../lib/visit";
 import { CartDrawer } from "./CartDrawer";
+import { CookieConsent } from "./CookieConsent";
 import { MobileTabBar } from "./MobileTabBar";
 import "../shop.css";
 
@@ -62,6 +63,7 @@ export default function RootLayout() {
         <Outlet />
         <MobileTabBar />
         <CartDrawer />
+        <CookieConsent />
       </WishlistProvider>
     </CartProvider>
   );

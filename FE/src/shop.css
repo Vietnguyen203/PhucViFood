@@ -739,3 +739,21 @@ main:focus { outline: none; }
   .shop-buy-box .shop-buy .shop-qty { grid-column: 1 / -1; width: auto; justify-content: space-between; }
   .shop-buy-box .shop-buy .shop-qty input { flex: 1; }
 }
+
+/* ───────── Khung đồng ý cookie đo lường (components/CookieConsent.tsx) ───────── */
+/* Nằm dưới lớp phủ ngăn giỏ (90), trên thanh dưới cùng của điện thoại (55) cho tới khi khách chọn. */
+.cookie-consent {
+  position: fixed; z-index: 80; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 16px; max-width: 760px; margin: 0 auto; padding: 14px 16px;
+  background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 14px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-primary-dark) 16%, transparent);
+  font: 400 13px/1.55 "Be Vietnam Pro", sans-serif;
+}
+.cookie-consent-text { margin: 0; flex: 1; }
+.cookie-consent-text a { color: var(--color-primary); font-weight: 600; }
+.cookie-consent-actions { display: flex; gap: 8px; flex: none; }
+.cookie-consent-text a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 599px) {
+  .cookie-consent { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); flex-direction: column; align-items: stretch; gap: 10px; }
+  .cookie-consent-actions .shop-btn { flex: 1; }
+}

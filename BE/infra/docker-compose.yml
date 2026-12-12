@@ -31,6 +31,9 @@ x-app-env: &app-env
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
   # Cho Google lập chỉ mục: false = robots.txt chặn hết (khớp bản giao diện build mặc định có noindex). Đặt true khi chạy thật.
   SEO_INDEX: ${SEO_INDEX:-false}
+  # Mã đo lường công khai cho cửa hàng (tùy chọn): Google Analytics 4 và Meta Pixel.
+  GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
+  META_PIXEL_ID: ${META_PIXEL_ID:-}
 
 x-depends-infra: &depends-infra
   postgres:
@@ -194,6 +197,8 @@ services:
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
       # SePay (tùy chọn): khóa API của webhook xác nhận chuyển khoản tự động; bỏ trống = admin đối soát tay.
       SEPAY_WEBHOOK_KEY: ${SEPAY_WEBHOOK_KEY:-}
+      META_CAPI_TOKEN: ${META_CAPI_TOKEN:-}
+      META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
     depends_on: *depends-infra
     healthcheck: *healthcheck
 

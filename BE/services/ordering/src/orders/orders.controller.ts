@@ -14,6 +14,7 @@ import { AdminReasonDto, CareNoteDto, CustomerCancelDto, PaymentDto, PhoneDto, P
 import { OrderPlacementService } from './order-placement.service';
 import { CustomerOrderHub, MAX_CUSTOMER_STREAMS } from './customer-order-hub';
 import { buildOrderConfirmation } from './order-email';
+import { firstForwardedIp, sendPurchase } from './meta-capi';
 import { customerUserIdFrom } from './optional-auth';
 import { AffiliateOrdersService, MyOrdersService, OrdersService, TeamOrdersService } from './orders.service';
 import { toPublicView } from './views';
@@ -59,6 +60,13 @@ export class PublicOrdersController {
     // Thư xác nhận chỉ cho đơn mới (không gửi lại khi bấm đúp/thử lại) và khi khách có nhập email. Gửi nền: lỗi thư không làm hỏng đơn.
     if (!replayed && dto.customer.email) {
       void sendSafely(this.mailer, buildOrderConfirmation(view, dto.customer.email, this.config.mail.publicBaseUrl), (e) => this.logger.warn(`Không gửi được thư xác nhận đơn ${order.code}: ${e instanceof Error ? e.message : e}`));
+    }
+    // Báo đơn mới cho quảng cáo Facebook (chỉ khi đã cấu hình và khách đồng ý cookie quảng cáo). Gửi nền.
+    if (!replayed) {
+      void sendPurchase(this.config.metaCapi, {
+        code: order.code, totalAmount: order.totalAmount, placedAt: order.placedAt, phone: order.shipPhone, email: dto.customer.email,
+        items: (order.items ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.unitPrice })),
+      }, { cookieHeader: req.headers.cookie, clientIp: firstForwardedIp(req.headers['x-forwarded-for']), userAgent: req.headers['user-agent'], sourceUrl: req.headers.referer });
     }
     // Đơn VNPay: kèm link sang cổng thanh toán để giao diện chuyển khách đi ngay.
     const paymentUrl = view.onlinePayment ? this.vnpay.paymentUrl(order, req.ip ?? '') : undefined;

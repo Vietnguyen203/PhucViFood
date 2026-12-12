@@ -38,6 +38,12 @@ class SeoController {
     res.send(buildSitemap(this.config.publicBaseUrl, entries));
   }
 
+  /** Mã GA4 và Meta Pixel để giao diện gắn công cụ đo lường (chỉ chạy sau khi khách đồng ý cookie). Đổi ở biến môi trường, không cần build lại giao diện. */
+  @Get('analytics') @ParamTypes()
+  analytics() {
+    return this.config.analytics;
+  }
+
   @Get('robots.txt') @ParamTypes(Object)
   robots(@Res() res: Response) {
     res.type('text/plain; charset=utf-8').setHeader('Cache-Control', 'public, max-age=3600');

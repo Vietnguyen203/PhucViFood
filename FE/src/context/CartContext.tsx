@@ -5,6 +5,7 @@ import {
   addToCart, cartCount, cartSubtotal, EMPTY_CART, mergeCarts, parseCart, removeFromCart, setQuantity, subtractLines, type Addable, type CartLine, type CartState, type ChosenVariant,
 } from "../lib/cart";
 import { authStorage, safeStorage } from "../lib/storage";
+import { trackAddToCart } from "../lib/analytics";
 import { trackEvent } from "../lib/tracking";
 
 /**
@@ -108,6 +109,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const add = useCallback<CartApi["add"]>((product, quantity = 1, variant = null) => {
     dispatch({ type: "add", product, quantity, variant });
     trackEvent(store, "ADD_TO_CART", product.id);
+    trackAddToCart({ id: product.id, name: product.name, price: variant?.price ?? product.price, quantity, variant: variant?.name });
     setOpen(true);
     return true;
   }, []);

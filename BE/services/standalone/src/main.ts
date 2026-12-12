@@ -93,8 +93,11 @@ async function bootstrap(): Promise<void> {
   const gateway = await NestFactory.create(GatewayModule.forRoot(config), { bodyParser: false });
   setupApp(gateway, { globalPrefix: 'api' });
   // Passenger gắn app ở một đường dẫn con (vd /api) có thể bỏ tiền tố đó khỏi URL: thêm lại để định tuyến như cũ.
+  // /robots.txt và /sitemap.xml: .htaccess chuyển vào Node nhưng Passenger vẫn giữ đường dẫn gốc, nên đổi sang route SEO của catalog.
   gateway.use((req: { url: string }, _res: unknown, next: () => void) => {
-    if (req.url !== '/api' && !req.url.startsWith('/api/') && !req.url.startsWith('/api?')) req.url = `/api${req.url === '/' ? '' : req.url}`;
+    const seo = /^\/(robots\.txt|sitemap\.xml)(\?|$)/.exec(req.url);
+    if (seo) req.url = `/api/public/seo/${seo[1]}`;
+    else if (req.url !== '/api' && !req.url.startsWith('/api/') && !req.url.startsWith('/api?')) req.url = `/api${req.url === '/' ? '' : req.url}`;
     next();
   });
   configureGateway(gateway, config);

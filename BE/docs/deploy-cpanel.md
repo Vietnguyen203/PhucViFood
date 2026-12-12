@@ -29,6 +29,15 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
 - Migration mới: `pnpm hosting:migrate` (áp migration còn thiếu lên 6 database Neon theo `.env.hosting`), trước khi tải backend mới và restart.
 - Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
 
+## Đo lường và Google
+
+Đặt trong `.env` của `phucvi-api` rồi *Restart* (không cần build lại giao diện):
+- `SEO_INDEX=true`: robots.txt cho Google vào, kèm sitemap. Để `false` thì robots.txt chặn hết.
+- `GA4_MEASUREMENT_ID=G-...`: Google Analytics 4.
+- `META_PIXEL_ID=...` và `META_CAPI_TOKEN=...`: Facebook Pixel trên trình duyệt và Conversions API báo đơn mới từ máy chủ (cùng mã đơn nên Facebook không đếm đôi). Thử bằng `META_TEST_EVENT_CODE` rồi xóa khi chạy thật.
+
+GA4 và Pixel chỉ tải sau khi khách bấm "Đồng ý" ở khung cookie; Conversions API chỉ gửi đơn của khách đã đồng ý (có cookie `_fbp`). Search Console: thêm tài sản kiểu *Tên miền*, xác minh bằng bản ghi TXT ở nơi giữ DNS, rồi nộp `https://<tên miền>/sitemap.xml`.
+
 ## Thư
 
 Gửi qua hộp thư của hosting (SMTP cổng 465, `MAIL_TRANSPORT=smtp` và các dòng `SMTP_*` trong `.env`). Tên miền gửi thư phải có bản ghi TXT SPF, DKIM, DMARC ở nơi giữ DNS (lấy giá trị ở cPanel > Email Deliverability). Nếu DNS không nằm trên hosting thì nút Repair của cPanel không có tác dụng, phải thêm ở nhà cung cấp DNS. Thiếu SPF/DKIM thì Gmail từ chối thư.

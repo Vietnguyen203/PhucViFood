@@ -712,10 +712,16 @@
   padding: 0 0 16px;
 }
 .home-footer-links > a,
+.home-footer-links > button,
 .home-footer-column p {
   color: #bba3a2;
   font-size: 13px;
 }
+/* Nút trông như link (vd "Cài đặt cookie") */
+.home-footer-links > button {
+  padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer;
+}
+.home-footer-links > button:hover { text-decoration: underline; }
 .home-footer-column p {
   display: flex;
   align-items: flex-start;
@@ -1717,7 +1723,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-product-info h3 .shop-card-link { display: block; padding: 6px 0; margin: -6px 0; }
   .home-footer-brand > div a { width: 42px; height: 42px; }
   .home-footer-links { gap: 0; }
-  .home-footer-links > a { display: flex; align-items: center; min-height: 40px; }
+  .home-footer-links > a, .home-footer-links > button { display: flex; align-items: center; min-height: 40px; }
   .home-story-all { display: inline-flex; align-items: center; min-height: 40px; }
 }
 

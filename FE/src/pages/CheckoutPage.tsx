@@ -23,6 +23,7 @@ import { loadReferral } from "../lib/referral";
 import { currentSource } from "../lib/visit";
 import { authStorage, safeStorage } from "../lib/storage";
 import type { PublicOrder } from "../lib/types";
+import { toTrackItem, trackBeginCheckout, trackPurchase } from "../lib/analytics";
 import { trackEvent } from "../lib/tracking";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
@@ -108,6 +109,7 @@ export default function CheckoutPage() {
     if (tracked.current || cart.lines.length === 0) return;
     tracked.current = true;
     trackEvent(store, "CHECKOUT_START");
+    trackBeginCheckout(cart.lines.map(toTrackItem), subtotal);
   }, [cart.lines.length]);
 
   const shipping = estimateShipping(subtotal);
@@ -175,6 +177,7 @@ export default function CheckoutPage() {
     try {
       const order = await placeOrder(buildOrderPayload(form, lines, referral, voucher?.code, currentSource(store)), idempotencyKey.current);
       try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: form.phone.trim() })); } catch { /* không lưu được thì khách tự nhập SĐT */ }
+      trackPurchase(order.code, lines.lines.map(toTrackItem), order.totalAmount, order.shippingFee);
       removeOrdered(lines.lines);
       saveDraft(null);
       // Đơn VNPay: chuyển khách sang cổng thanh toán ngay (rời trang; thanh toán xong cổng đưa về /checkout/vnpay). Link lạ thì ở lại trang đơn để thanh toán lại.

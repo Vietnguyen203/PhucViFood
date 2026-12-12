@@ -12,6 +12,7 @@ export const INFO_PAGES = [
   { slug: 'shipping', label: 'Chính sách giao hàng' },
   { slug: 'returns', label: 'Chính sách đổi trả' },
   { slug: 'payment', label: 'Hướng dẫn thanh toán' },
+  { slug: 'privacy', label: 'Chính sách bảo mật' },
 ] as const;
 export type InfoSlug = (typeof INFO_PAGES)[number]['slug'];
 export const isInfoSlug = (s: string): s is InfoSlug => INFO_PAGES.some((p) => p.slug === s);
@@ -66,6 +67,24 @@ Sau khi đặt hàng, bạn nhận mã đơn. Dùng mã đơn và số điện t
 Đơn được duyệt hoàn trả sẽ được hoàn tiền theo hình thức bạn đã thanh toán. Với thực phẩm, chúng tôi không nhận đổi trả khi sản phẩm đã mở và sử dụng mà không có lỗi từ phía cửa hàng.
 
 Liên hệ hỗ trợ tại trang [Liên hệ](/info/contact).`,
+  },
+  privacy: {
+    title: 'Chính sách bảo mật',
+    body: `## Thông tin chúng tôi thu thập
+- Khi bạn đặt hàng: họ tên, số điện thoại, địa chỉ nhận hàng, email (nếu có) và ghi chú đơn.
+- Khi bạn tạo tài khoản: thông tin đăng nhập và lịch sử đơn hàng.
+
+## Mục đích sử dụng
+- Xử lý, giao đơn và hỗ trợ bạn khi cần.
+- Gửi thông báo về đơn hàng.
+
+## Cookie và công cụ đo lường
+Khi bạn bấm **Đồng ý** ở khung cookie, website dùng Google Analytics và Facebook Pixel để đo lượt truy cập và hiệu quả quảng cáo. Với đơn hàng đặt sau khi bạn đồng ý, số điện thoại và email được mã hóa một chiều (SHA-256) trước khi gửi cho Facebook để đo hiệu quả quảng cáo. Nếu bạn bấm **Từ chối**, các công cụ này không được tải.
+
+Bạn đổi lựa chọn bất cứ lúc nào bằng nút **Cài đặt cookie** ở cuối trang.
+
+## Liên hệ
+Muốn xem, sửa hoặc xóa thông tin của mình, vui lòng [liên hệ với chúng tôi](/info/contact).`,
   },
   payment: {
     title: 'Hướng dẫn thanh toán',

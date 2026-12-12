@@ -3,7 +3,7 @@
 export interface SitemapEntry { path: string; lastmod?: Date | null }
 
 /** Trang tĩnh luôn có trong sitemap (đúng đường dẫn của giao diện). */
-export const STATIC_PATHS = ['/', '/news', '/affiliate', '/info/about', '/info/contact', '/info/shipping', '/info/returns', '/info/payment'];
+export const STATIC_PATHS = ['/', '/news', '/affiliate', '/info/about', '/info/contact', '/info/shipping', '/info/returns', '/info/payment', '/info/privacy'];
 
 /** Khu vực không cho công cụ tìm kiếm lập chỉ mục: quản trị, tài khoản, giỏ hàng, thanh toán, tra cứu đơn, đăng nhập, tìm kiếm. */
 export const DISALLOWED_PATHS = [

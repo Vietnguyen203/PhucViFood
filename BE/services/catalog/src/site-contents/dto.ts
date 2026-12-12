@@ -85,7 +85,7 @@ export interface SideRail {
 export interface SideRails { left: SideRail; right: SideRail }
 
 /** Các trang thông tin admin sửa được (/info/{slug}). Thêm trang mới thì thêm slug ở đây và nội dung mặc định ở giao diện. */
-export const INFO_PAGE_SLUGS = ['about', 'contact', 'shipping', 'returns', 'payment'] as const;
+export const INFO_PAGE_SLUGS = ['about', 'contact', 'shipping', 'returns', 'payment', 'privacy'] as const;
 export type InfoPageSlug = (typeof INFO_PAGE_SLUGS)[number];
 export const isInfoPageSlug = (s: string): s is InfoPageSlug => (INFO_PAGE_SLUGS as readonly string[]).includes(s);
 

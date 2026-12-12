@@ -1,6 +1,7 @@
 import { readJwtConfig, type JwtConfig } from '@phucvi/shared-library/auth';
 import { readResilienceEnv, type ResilienceConfig } from '@phucvi/shared-library/http';
 import { readMailConfig, type MailConfig } from '@phucvi/shared-library/mail';
+import type { MetaCapiConfig } from '../orders/meta-capi';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
@@ -29,6 +30,8 @@ export interface AppConfig {
   vnpay: VnpayConfig | null;
   /** Khóa API SePay gửi kèm webhook (header "Authorization: Apikey ..."); null = chưa bật xác nhận chuyển khoản tự động. */
   sepayWebhookKey: string | null;
+  /** Meta Conversions API (báo đơn mới cho quảng cáo Facebook); null = chưa cấu hình. */
+  metaCapi: MetaCapiConfig | null;
 }
 
 export interface VnpayConfig {
@@ -96,6 +99,16 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const sepayWebhookKey = (env.SEPAY_WEBHOOK_KEY ?? '').trim() || null;
   if (sepayWebhookKey && sepayWebhookKey.length < 16) problems.push('SEPAY_WEBHOOK_KEY phải dài ít nhất 16 ký tự');
 
+  // Meta Conversions API: cần cả Pixel ID và mã truy cập; không đặt cả hai = tắt.
+  const metaPixelId = (env.META_PIXEL_ID ?? '').trim();
+  const metaToken = (env.META_CAPI_TOKEN ?? '').trim();
+  let metaCapi: MetaCapiConfig | null = null;
+  if (metaPixelId || metaToken) {
+    if (!/^\d{5,20}$/.test(metaPixelId)) problems.push('META_PIXEL_ID phải là dãy số (Pixel ID trong Events Manager)');
+    if (!metaToken) problems.push('Thiếu META_CAPI_TOKEN (đã có META_PIXEL_ID)');
+    if (metaToken && /^\d{5,20}$/.test(metaPixelId)) metaCapi = { pixelId: metaPixelId, accessToken: metaToken, testEventCode: (env.META_TEST_EVENT_CODE ?? '').trim() || null };
+  }
+
   if (problems.length) throw new Error(`Cấu hình không hợp lệ:\n - ${problems.join('\n - ')}`);
 
   return {
@@ -113,5 +126,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     mail,
     vnpay,
     sepayWebhookKey,
+    metaCapi,
   };
 }

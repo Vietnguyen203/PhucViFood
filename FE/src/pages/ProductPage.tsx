@@ -27,6 +27,7 @@ import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
 import { safeStorage } from "../lib/storage";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
+import { trackViewItem } from "../lib/analytics";
 import { trackEvent } from "../lib/tracking";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { findVariant, hasOptions, initialSelection, missingGroups, optionImages, priceRange, selectionImage, variantLabel, type Selection } from "../lib/variants";
@@ -148,6 +149,7 @@ export default function ProductPage() {
     if (!p || viewed.current === p.id) return;
     viewed.current = p.id;
     trackEvent(store, "PRODUCT_VIEW", p.id);
+    trackViewItem({ id: p.id, name: p.name, price: p.price, quantity: 1 });
   }, [p]);
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
