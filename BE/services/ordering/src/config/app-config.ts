@@ -99,13 +99,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const sepayWebhookKey = (env.SEPAY_WEBHOOK_KEY ?? '').trim() || null;
   if (sepayWebhookKey && sepayWebhookKey.length < 16) problems.push('SEPAY_WEBHOOK_KEY phải dài ít nhất 16 ký tự');
 
-  // Meta Conversions API: cần cả Pixel ID và mã truy cập; không đặt cả hai = tắt.
+  // Meta Conversions API: cần cả Pixel ID và mã truy cập. Chỉ có Pixel ID (chưa tạo mã) thì Pixel trên trình duyệt vẫn chạy,
+  // phần gửi từ máy chủ tắt. Có mã mà thiếu Pixel ID là cấu hình sai.
   const metaPixelId = (env.META_PIXEL_ID ?? '').trim();
   const metaToken = (env.META_CAPI_TOKEN ?? '').trim();
   let metaCapi: MetaCapiConfig | null = null;
   if (metaPixelId || metaToken) {
     if (!/^\d{5,20}$/.test(metaPixelId)) problems.push('META_PIXEL_ID phải là dãy số (Pixel ID trong Events Manager)');
-    if (!metaToken) problems.push('Thiếu META_CAPI_TOKEN (đã có META_PIXEL_ID)');
     if (metaToken && /^\d{5,20}$/.test(metaPixelId)) metaCapi = { pixelId: metaPixelId, accessToken: metaToken, testEventCode: (env.META_TEST_EVENT_CODE ?? '').trim() || null };
   }
 

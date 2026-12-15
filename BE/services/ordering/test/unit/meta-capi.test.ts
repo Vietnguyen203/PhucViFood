@@ -51,12 +51,15 @@ describe('Meta Conversions API', () => {
     expect(unused).not.toHaveBeenCalled();
   });
 
-  it('cấu hình: thiếu một trong hai biến thì báo lỗi, không đặt thì tắt', () => {
+  it('cấu hình: chỉ có Pixel ID thì tắt CAPI (không lỗi), có mã mà thiếu Pixel ID thì báo lỗi', () => {
     const base = { ORDERING_DATABASE_URL: 'postgres://x', RABBITMQ_URL: 'memory://', INTERNAL_API_KEY: 'k'.repeat(24), JWT_PUBLIC_KEY: process.env.JWT_PUBLIC_KEY };
     const ok = (env: Record<string, string | undefined>) => { try { return loadConfig({ ...process.env, ...base, ...env }); } catch (e) { return (e as Error).message; } };
     const off = ok({ META_PIXEL_ID: '', META_CAPI_TOKEN: '' });
     if (typeof off !== 'string') expect(off.metaCapi).toBeNull();
-    expect(String(ok({ META_PIXEL_ID: '123456', META_CAPI_TOKEN: '' }))).toContain('META_CAPI_TOKEN');
+    const pixelOnly = ok({ META_PIXEL_ID: '123456', META_CAPI_TOKEN: '' });
+    if (typeof pixelOnly !== 'string') expect(pixelOnly.metaCapi).toBeNull();
+    else expect(pixelOnly).not.toContain('META_');
+    expect(String(ok({ META_PIXEL_ID: '', META_CAPI_TOKEN: 'tok' }))).toContain('META_PIXEL_ID');
     expect(String(ok({ META_PIXEL_ID: 'abc', META_CAPI_TOKEN: 't' }))).toContain('META_PIXEL_ID');
   });
 });

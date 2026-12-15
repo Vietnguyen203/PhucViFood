@@ -57,7 +57,7 @@ export function HomeFooter() {
         <FooterSection title="Hỗ trợ khách hàng" wide={wide}>
           <Link to="/info/shipping">Chính sách giao hàng</Link>
           <Link to="/info/returns">Chính sách đổi trả</Link>
-          <Link to="/info/checkout">Hướng dẫn thanh toán</Link>
+          <Link to="/info/payment">Hướng dẫn thanh toán</Link>
           <Link to="/info/contact">Liên hệ</Link>
           <Link to="/info/about">Về Phúc Vị</Link>
           <Link to="/affiliate">Chương trình CTV</Link>

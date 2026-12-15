@@ -34,7 +34,7 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
 Đặt trong `.env` của `phucvi-api` rồi *Restart* (không cần build lại giao diện):
 - `SEO_INDEX=true`: robots.txt cho Google vào, kèm sitemap. Để `false` thì robots.txt chặn hết.
 - `GA4_MEASUREMENT_ID=G-...`: Google Analytics 4.
-- `META_PIXEL_ID=...` và `META_CAPI_TOKEN=...`: Facebook Pixel trên trình duyệt và Conversions API báo đơn mới từ máy chủ (cùng mã đơn nên Facebook không đếm đôi). Thử bằng `META_TEST_EVENT_CODE` rồi xóa khi chạy thật.
+- `META_PIXEL_ID=...` (một mình là đủ cho Pixel) và `META_CAPI_TOKEN=...`: Facebook Pixel trên trình duyệt và Conversions API báo đơn mới từ máy chủ (cùng mã đơn nên Facebook không đếm đôi). Thử bằng `META_TEST_EVENT_CODE` rồi xóa khi chạy thật.
 
 GA4 và Pixel chỉ tải sau khi khách bấm "Đồng ý" ở khung cookie; Conversions API chỉ gửi đơn của khách đã đồng ý (có cookie `_fbp`). Search Console: thêm tài sản kiểu *Tên miền*, xác minh bằng bản ghi TXT ở nơi giữ DNS, rồi nộp `https://<tên miền>/sitemap.xml`.
 
