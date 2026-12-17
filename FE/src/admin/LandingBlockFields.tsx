@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCategories, fetchProducts } from "../lib/catalog";
+import { isoToVnLocal, vnLocalToIso } from "../lib/countdown";
 import { moveItem, type LandingBlock } from "../lib/landing";
 import type { Category, Product } from "../lib/types";
 import { WithFormatGuide } from "./FormatGuide";
@@ -279,6 +280,29 @@ function TestimonialsFields({ block: b, onChange }: Props<"testimonials">) {
   );
 }
 
+function CountdownFields({ block: b, onChange }: Props<"countdown">) {
+  const endsAtError = useError("endsAt");
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Nhãn nhỏ" path="eyebrow" value={b.eyebrow} max={60} onChange={(v) => onChange({ ...b, eyebrow: v })} placeholder="Vd Tết Đinh Mùi 2027" />
+        <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Còn bao lâu nữa là Tết?" />
+      </div>
+      <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
+      <div className="ad-grid2">
+        <Field label="Đếm tới lúc (giờ Việt Nam) *" error={endsAtError}>
+          <input type="datetime-local" value={isoToVnLocal(b.endsAt)} aria-invalid={endsAtError ? true : undefined} onChange={(e) => onChange({ ...b, endsAt: vnLocalToIso(e.target.value) })} />
+        </Field>
+        <Text label="Chữ khi hết giờ" path="endedText" value={b.endedText} max={300} onChange={(v) => onChange({ ...b, endedText: v })} placeholder="Để trống thì ẩn khối khi hết giờ" />
+      </div>
+      <div className="ad-grid2">
+        <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Đặt quà ngay" />
+        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+      </div>
+    </>
+  );
+}
+
 function CtaFields({ block: b, onChange }: Props<"cta">) {
   return (
     <>
@@ -307,6 +331,7 @@ function BlockFieldsByType({ block, onChange }: { block: LandingBlock; onChange:
     case "links": return <LinksFields block={block} onChange={onChange} />;
     case "features": return <FeaturesFields block={block} onChange={onChange} />;
     case "testimonials": return <TestimonialsFields block={block} onChange={onChange} />;
+    case "countdown": return <CountdownFields block={block} onChange={onChange} />;
     case "cta": return <CtaFields block={block} onChange={onChange} />;
   }
 }

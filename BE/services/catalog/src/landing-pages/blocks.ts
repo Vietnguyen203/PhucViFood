@@ -24,11 +24,14 @@ export type LandingBlock =
   | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
   /** Tặng ai: danh sách người nhận (ông bà, đồng nghiệp...), kèm ảnh và một nút. */
   | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  /** Đếm ngược tới một thời điểm admin đặt (vd hạn đặt quà kịp giao trước Tết). endsAt: ISO 8601 có múi giờ.
+   *  Hết giờ thì trang khách hiện endedText (không có thì ẩn khối). */
+  | { type: 'countdown'; eyebrow?: string; title: string; text?: string; endsAt: string; endedText?: string; ctaLabel?: string; ctaUrl?: string }
   /** Lời kêu gọi cuối trang (vd đặt quà doanh nghiệp: gọi hotline, nhắn Zalo). */
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
 export type LandingBlockType = LandingBlock['type'];
-export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'products', 'links', 'features', 'testimonials', 'cta'];
+export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'products', 'links', 'features', 'testimonials', 'countdown', 'cta'];
 export const MAX_BLOCKS = 30;
 export const MAX_PRODUCTS = 24;
 
@@ -36,6 +39,20 @@ export const MAX_PRODUCTS = 24;
 const TEL_RE = /^tel:\+?[0-9]{6,15}$/;
 const isLink = (v: string) => v.length <= 300 && (BANNER_LINK_RE.test(v) || TEL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
 const isImage = (v: string) => v.length <= 500 && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
+
+/** Ngày giờ ISO 8601 có múi giờ (vd 2027-02-06T00:00:00+07:00 hoặc ...Z). */
+const ISO_WITH_ZONE_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|([+-])(\d{2}):(\d{2}))$/;
+/** Đúng dạng và là ngày có thật (không nhận 31/02, 25 giờ...). */
+export function isIsoDateTimeWithZone(v: string): boolean {
+  const m = ISO_WITH_ZONE_RE.exec(v);
+  if (!m) return false;
+  const [y, mo, d, h, mi, sec = '0'] = m.slice(1, 7).map((x) => x ?? '0');
+  const offsetMin = m[7] === 'Z' ? 0 : (m[8] === '-' ? -1 : 1) * (Number(m[9]) * 60 + Number(m[10]));
+  if (Math.abs(offsetMin) > 14 * 60) return false;
+  // Dựng lại giờ địa phương từ thời điểm đã đọc: lệch nghĩa là ngày giờ không có thật.
+  const local = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +sec));
+  return local.getUTCFullYear() === +y && local.getUTCMonth() === +mo - 1 && local.getUTCDate() === +d && local.getUTCHours() === +h && local.getUTCMinutes() === +mi && local.getUTCSeconds() === +sec;
+}
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -183,6 +200,18 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
         }),
       });
       break;
+    case 'countdown': {
+      const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
+      const ctaUrl = r.link(raw, 'ctaUrl', path, false);
+      if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
+      const endsAt = r.str(raw, 'endsAt', path, 40, true);
+      if (endsAt !== undefined && !isIsoDateTimeWithZone(endsAt)) errors.push(`${path}.endsAt: phải là ngày giờ hợp lệ có múi giờ (vd 2027-02-06T00:00:00+07:00)`);
+      block = clean({
+        type: 'countdown' as const, eyebrow: r.str(raw, 'eyebrow', path, 60, false), title: r.str(raw, 'title', path, 150, true) ?? '',
+        text: r.str(raw, 'text', path, 600, false), endsAt: endsAt ?? '', endedText: r.str(raw, 'endedText', path, 300, false), ctaLabel, ctaUrl,
+      });
+      break;
+    }
     case 'cta':
       block = clean({
         type: 'cta' as const, title: r.str(raw, 'title', path, 150, true) ?? '', text: r.str(raw, 'text', path, 600, false),

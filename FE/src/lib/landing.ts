@@ -14,6 +14,7 @@ export type LandingBlock =
   | { type: 'links'; title?: string; text?: string; items: LandingLinkItem[] }
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
+  | { type: 'countdown'; eyebrow?: string; title: string; text?: string; /** ISO 8601 có múi giờ, vd 2027-02-06T00:00:00+07:00. */ endsAt: string; /** Hiện khi đã hết giờ; để trống thì ẩn khối. */ endedText?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
 export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string }
@@ -71,6 +72,7 @@ export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string 
   links: { label: 'Ô dẫn đường', hint: 'Vd chọn theo khoảng giá, theo người nhận.' },
   features: { label: 'Cam kết', hint: 'Chỉ ghi điều đúng với chính sách thật của cửa hàng.' },
   testimonials: { label: 'Cảm nhận khách hàng', hint: 'Chỉ nhập cảm nhận có thật, có sự đồng ý của khách.' },
+  countdown: { label: 'Đếm ngược', hint: 'Đếm tới ngày giờ đặt sẵn, vd hạn đặt quà kịp giao trước Tết.' },
   cta: { label: 'Kêu gọi liên hệ', hint: 'Vd đặt quà doanh nghiệp: gọi hotline, nhắn Zalo.' },
 };
 export const BLOCK_TYPES = Object.keys(BLOCK_INFO) as LandingBlockType[];
@@ -86,6 +88,7 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
     case 'links': return { type, items: [{ label: '', linkUrl: '' }] };
     case 'features': return { type, items: [{ title: '' }] };
     case 'testimonials': return { type, items: [{ name: '', text: '' }] };
+    case 'countdown': return { type, title: '', endsAt: '' };
     case 'cta': return { type, title: '', ctaLabel: '', ctaUrl: '' };
   }
 }
@@ -103,7 +106,7 @@ export function moveItem<T>(list: readonly T[], i: number, dir: -1 | 1): T[] {
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',
   productSlugs: 'Sản phẩm', categorySlug: 'Danh mục', limit: 'Số sản phẩm', items: 'Danh sách', label: 'Tên ô', linkUrl: 'Đích bấm', name: 'Tên khách', role: 'Mô tả khách', type: 'Loại khối',
-  layout: 'Kiểu đầu trang', greeting: 'Lời chào', signature: 'Chữ ký',
+  layout: 'Kiểu đầu trang', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ',
 };
 
 /** "items[1].label: bắt buộc" thành "Mục 2 · Tên ô: bắt buộc". */
@@ -145,6 +148,7 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
       case 'links': b.items.forEach((it, j) => { need(i, `items[${j}].label`, it.label); need(i, `items[${j}].linkUrl`, it.linkUrl); }); break;
       case 'features': b.items.forEach((it, j) => need(i, `items[${j}].title`, it.title)); break;
       case 'testimonials': b.items.forEach((it, j) => { need(i, `items[${j}].name`, it.name); need(i, `items[${j}].text`, it.text); }); break;
+      case 'countdown': need(i, 'title', b.title); need(i, 'endsAt', b.endsAt); pair(i, b.ctaLabel, b.ctaUrl); break;
       case 'cta': need(i, 'title', b.title); need(i, 'ctaLabel', b.ctaLabel); need(i, 'ctaUrl', b.ctaUrl); break;
     }
   });

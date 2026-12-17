@@ -46,10 +46,12 @@ const CALL_CTA = (title: string, text: string): LandingBlock => ({ type: 'cta', 
 
 export const LANDING_TEMPLATES: LandingTemplate[] = [
   {
-    key: 'tet', label: 'Quà Tết', description: 'Ảnh tràn đầu trang, thư ngỏ, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu đỏ vàng.',
+    key: 'tet', label: 'Quà Tết', description: 'Ảnh tràn đầu trang, đếm ngược, thư ngỏ, tặng ai, sản phẩm, chọn theo ngân sách, cam kết, gọi đặt quà. Màu đỏ vàng, hoa mai, con giáp.',
     title: 'Quà Tết', theme: 'TET', seoDescription: 'Quà Tết từ Phúc Vị Foods: đặc sản Việt tuyển chọn, giao tận nơi.',
     blocks: [
       { type: 'hero', layout: 'cover', eyebrow: 'Quà Tết', title: 'Quà Tết đậm vị Việt, trao trọn yêu thương', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về bộ quà Tết năm nay.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
+      // Ngày giờ để trống: admin tự đặt (vd hạn đặt quà kịp giao trước Tết), lưu sẽ nhắc nếu chưa chọn.
+      { type: 'countdown', eyebrow: 'Đếm ngược', title: 'Còn bao lâu nữa là Tết?', text: `${PLACEHOLDER_MARK} hạn đặt quà để kịp giao trước Tết.`, endsAt: '', ctaLabel: 'Đặt quà ngay', ctaUrl: '/search' },
       LETTER('Thư ngỏ', 'Gửi lời chúc xuân an khang'),
       { type: 'audience', title: 'Quà Tết dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Họ hàng, bạn bè' }, { label: 'Thầy cô' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà Tết', productSlugs: [] },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_BLOCKS, parseLandingBlocks } from '../../src/landing-pages/blocks';
+import { isIsoDateTimeWithZone, MAX_BLOCKS, parseLandingBlocks } from '../../src/landing-pages/blocks';
 
 const ok = (input: unknown) => {
   const r = parseLandingBlocks(input);
@@ -74,5 +74,22 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(ok([{ type: 'hero', title: 'A', layout: 'split' }])[0]).not.toHaveProperty('layout');
     expect(errs([{ type: 'hero', title: 'A', layout: 'cover' }])).toEqual(['blocks[0]: kiểu ảnh tràn cần có ảnh']);
     expect(errs([{ type: 'hero', title: 'A', layout: 'full' }])).toEqual(['blocks[0].layout: chỉ nhận split hoặc cover']);
+  });
+
+  it('khối đếm ngược: cần tiêu đề và ngày giờ có múi giờ, nút đủ cặp', () => {
+    const [b] = ok([{ type: 'countdown', title: ' Còn bao lâu nữa là Tết ', endsAt: '2027-02-06T00:00:00+07:00', endedText: 'Chúc mừng năm mới!', extra: 1 }]);
+    expect(b).toEqual({ type: 'countdown', title: 'Còn bao lâu nữa là Tết', endsAt: '2027-02-06T00:00:00+07:00', endedText: 'Chúc mừng năm mới!' });
+    expect(errs([{ type: 'countdown', title: 'A' }])).toContain('blocks[0].endsAt: bắt buộc');
+    expect(errs([{ type: 'countdown', title: 'A', endsAt: '2027-02-06' }]).some((m) => m.startsWith('blocks[0].endsAt'))).toBe(true);
+    expect(errs([{ type: 'countdown', title: 'A', endsAt: '2027-02-06T00:00:00+07:00', ctaLabel: 'Đặt quà' }])).toContain('blocks[0]: nút cần đủ cả chữ trên nút và đích bấm');
+  });
+
+  it('ngày giờ ISO có múi giờ: chỉ nhận ngày có thật', () => {
+    expect(isIsoDateTimeWithZone('2027-02-06T00:00:00+07:00')).toBe(true);
+    expect(isIsoDateTimeWithZone('2027-02-06T17:30Z')).toBe(true);
+    expect(isIsoDateTimeWithZone('2027-02-29T00:00:00+07:00')).toBe(false);
+    expect(isIsoDateTimeWithZone('2027-02-06T24:00:00+07:00')).toBe(false);
+    expect(isIsoDateTimeWithZone('2027-02-06T00:00:00')).toBe(false);
+    expect(isIsoDateTimeWithZone('2027-02-06T00:00:00+15:00')).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
 import { landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
@@ -29,6 +30,44 @@ function Heading({ title, text }: { title?: string; text?: string }) {
       {title && <h2>{title}</h2>}
       {text && <p>{text}</p>}
     </div>
+  );
+}
+
+type CountdownBlock = Extract<ResolvedBlock, { type: "countdown" }>;
+
+/**
+ * Đếm ngược tới block.endsAt: số chạy mỗi giây (tắt chuyển động thì bỏ ô giây, cập nhật mỗi phút).
+ * Hết giờ: hiện endedText, không có thì ẩn khối. Số to để aria-hidden, trình đọc màn hình đọc câu tóm tắt.
+ */
+function LandingCountdown({ block }: { block: CountdownBlock }) {
+  const [reduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [now, setNow] = useState(() => Date.now());
+  const parts = countdownParts(block.endsAt, now);
+  const ended = !parts || parts.ended;
+  useEffect(() => {
+    if (ended) return;
+    const t = window.setInterval(() => setNow(Date.now()), reduce ? 30_000 : 1000);
+    return () => window.clearInterval(t);
+  }, [ended, reduce]);
+  if (ended && !block.endedText) return null;
+  const units: Array<[number, string]> = parts && !ended
+    ? [[parts.days, "Ngày"], [parts.hours, "Giờ"], [parts.minutes, "Phút"], ...(reduce ? [] : [[parts.seconds, "Giây"] as [number, string]])]
+    : [];
+  return (
+    <section className="lp-section lp-countdown">
+      {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
+      <h2>{block.title}</h2>
+      {ended ? <p className="lp-countdown-ended">{block.endedText}</p> : (
+        <>
+          <p className="sr-only">{parts && describeCountdown(parts)}</p>
+          <ol className="lp-countdown-units" aria-hidden="true">
+            {units.map(([n, label]) => <li key={label}><b>{String(n).padStart(2, "0")}</b><span>{label}</span></li>)}
+          </ol>
+          <Paragraphs text={block.text} />
+        </>
+      )}
+      {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
+    </section>
   );
 }
 
@@ -150,6 +189,8 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
           </ul>
         </section>
       );
+    case "countdown":
+      return <LandingCountdown block={block} />;
     case "cta":
       return (
         <section className="lp-section lp-cta">
