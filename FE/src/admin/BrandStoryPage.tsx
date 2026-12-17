@@ -5,11 +5,11 @@ import { useAsync } from "../lib/useAsync";
 import { useAdmin } from "./AdminContext";
 import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
+import { LinkField } from "./LinkField";
 import { ErrorBox, Field, Loading, fieldErrors, fmtDateTime } from "./ui";
 import "../home.css";
 
 /** Gợi ý đích cho nút của khối. */
-const LINK_EXAMPLES: Array<[string, string]> = [["Trang Giới thiệu", "/info/about"], ["Khu sản phẩm", "/#best-sellers"], ["Tin tức", "/news"], ["Chương trình CTV", "/affiliate"]];
 const BODY_MAX = 1500;
 
 type Saved = { value: BrandStory; updatedAt: string } | null;
@@ -90,13 +90,8 @@ export default function BrandStoryPage() {
           <Field label="Chữ trên nút" error={err.ctaLabel} hint="Vd: Tìm hiểu về Phúc Vị. Bỏ trống cả hai ô thì không có nút.">
             <input value={f.ctaLabel} onChange={(e) => set("ctaLabel", e.target.value)} maxLength={40} />
           </Field>
-          <Field label="Nút dẫn tới" error={err.ctaUrl}>
-            <input value={f.ctaUrl} onChange={(e) => set("ctaUrl", e.target.value)} maxLength={300} placeholder="/info/about hoặc https://..." />
-          </Field>
+          <LinkField label="Nút dẫn tới" error={err.ctaUrl} value={f.ctaUrl} onChange={(v) => set("ctaUrl", v)} allowTel={false} />
         </div>
-        <p className="ad-muted" style={{ marginTop: 0 }}>
-          Gợi ý: {LINK_EXAMPLES.map(([label, link], i) => <span key={link}>{i > 0 && " · "}<button type="button" className="ad-link" onClick={() => set("ctaUrl", link)}>{label}</button></span>)}
-        </p>
         <ErrorBox error={problem} />
         <div className="ad-row-actions">
           <button type="submit" className="ad-btn primary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>

@@ -6,6 +6,7 @@ import type { Category, Product } from "../lib/types";
 import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
 import { IconButton } from "./icons";
+import { LinkField } from "./LinkField";
 import { Field } from "./ui";
 
 type Of<T extends LandingBlock["type"]> = Extract<LandingBlock, { type: T }>;
@@ -35,7 +36,10 @@ function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { p
   return <ImageField {...rest} error={useError(path)} />;
 }
 
-const LINK_HINT = "Trang trong cửa hàng (vd /search?gia=100-200, /categories/kho-ca), link http(s) như Zalo, hoặc tel:0972658293.";
+/** Ô đích bấm: chọn trang có sẵn hoặc dán link (http(s), tel:). */
+function LinkInput({ label, path, value, onChange }: { label: string; path: string; value?: string; onChange: (v: string) => void }) {
+  return <LinkField label={label} value={value ?? ""} onChange={onChange} error={useError(path)} />;
+}
 
 function HeroFields({ block: b, onChange }: Props<"hero">) {
   return (
@@ -55,7 +59,7 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
       </Field>
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
-        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
     </>
   );
@@ -110,7 +114,7 @@ function AudienceFields({ block: b, onChange }: Props<"audience">) {
       <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1200} aspect="3:4" hint="Không bắt buộc. Ảnh dọc 3:4." />
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
-        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
     </>
   );
@@ -236,13 +240,12 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
           <>
             <div className="ad-grid2">
               <Text label="Tên ô *" path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Dưới 100.000₫" />
-              <Text label="Đích bấm *" path="linkUrl" value={it.linkUrl} max={300} onChange={(v) => set({ ...it, linkUrl: v })} placeholder="/search?gia=duoi-100" />
+              <LinkInput label="Đích bấm *" path="linkUrl" value={it.linkUrl} onChange={(v) => set({ ...it, linkUrl: v })} />
             </div>
             <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
             <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />
           </>
         )} />
-      <p className="ad-muted">{LINK_HINT}</p>
     </>
   );
 }
@@ -297,7 +300,7 @@ function CountdownFields({ block: b, onChange }: Props<"countdown">) {
       </div>
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Đặt quà ngay" />
-        <Text label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
     </>
   );
@@ -310,7 +313,7 @@ function CtaFields({ block: b, onChange }: Props<"cta">) {
       <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
       <div className="ad-grid2">
         <Text label="Chữ trên nút *" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
-        <Text label="Đích bấm của nút *" path="ctaUrl" value={b.ctaUrl} max={300} onChange={(v) => onChange({ ...b, ctaUrl: v })} hint={LINK_HINT} />
+        <LinkInput label="Đích bấm của nút *" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
     </>
   );

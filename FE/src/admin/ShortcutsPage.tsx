@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AdminShortcut, ShortcutDevice } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
+import { LinkField } from "./LinkField";
 import { IconButton } from "./icons";
 import { Badge, ConfirmModal, ErrorBox, Field, FormModal, Loading, Pager, useAction, useList } from "./ui";
 
@@ -26,9 +27,7 @@ function ShortcutForm({ shortcut, device, onClose, onSaved }: { shortcut?: Admin
             <Field label="Tên hiển thị *" error={err.title}><input value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={40} autoFocus placeholder="Ngắn gọn, vd Công thức, Mẹo vặt" /></Field>
             <Field label="Thứ tự (nhỏ hiện trước)" error={err.sortOrder}><input value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} inputMode="numeric" /></Field>
           </div>
-          <Field label="Bấm vào đi đâu" error={err.linkUrl} hint="Đường dẫn trang trong cửa hàng (vd /news, /categories/kho-ca) hoặc link http(s) tới bài viết. Bỏ trống thì ô chỉ để xem.">
-            <input value={f.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} maxLength={300} placeholder="/news/ten-bai-viet" />
-          </Field>
+          <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} placeholder="Chọn trang hoặc dán link; để trống nếu chỉ để xem" />
           <ImageField label="Ảnh biểu tượng *" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={400} aspect="1:1" hint="Hiện trong vòng tròn; dùng ảnh vuông, biểu tượng ở giữa." />
           <Field label="Hiện trên" error={err.device}>
             <select value={f.device} onChange={(e) => set("device", e.target.value as ShortcutDevice)}>

@@ -753,3 +753,15 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-aff-name.is-bold { font-weight: 700; }
 .ad-aff-name:hover { text-decoration: underline; }
 .ad-aff-name:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+
+/* Ô đích bấm (LinkField): gõ để lọc trang có sẵn hoặc dán link; danh sách xổ xuống theo nhóm. */
+.ad-link-field > label { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.ad-link-box { position: relative; }
+.ad-link-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; max-height: 300px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--color-line); border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(60, 20, 10, 0.14); }
+.ad-link-list [role="option"] { display: grid; gap: 1px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+.ad-link-list [role="option"] span { color: var(--color-text); font-size: 14px; }
+.ad-link-list [role="option"] small { overflow: hidden; color: var(--color-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ad-link-list [role="option"].is-active { background: color-mix(in srgb, var(--color-primary) 8%, #fff); }
+.ad-link-list [role="option"][aria-selected="true"] span { color: var(--color-primary); font-weight: 600; }
+.ad-link-group { padding: 8px 10px 3px; color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.ad-link-empty { padding: 10px; color: var(--color-muted); font-size: 13px; }

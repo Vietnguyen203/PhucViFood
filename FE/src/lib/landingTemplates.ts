@@ -50,8 +50,9 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     title: 'Quà Tết', theme: 'TET', seoDescription: 'Quà Tết từ Phúc Vị Foods: đặc sản Việt tuyển chọn, giao tận nơi.',
     blocks: [
       { type: 'hero', layout: 'cover', eyebrow: 'Quà Tết', title: 'Quà Tết đậm vị Việt, trao trọn yêu thương', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về bộ quà Tết năm nay.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
-      // Ngày giờ để trống: admin tự đặt (vd hạn đặt quà kịp giao trước Tết), lưu sẽ nhắc nếu chưa chọn.
-      { type: 'countdown', eyebrow: 'Đếm ngược', title: 'Còn bao lâu nữa là Tết?', text: `${PLACEHOLDER_MARK} hạn đặt quà để kịp giao trước Tết.`, endsAt: '', ctaLabel: 'Đặt quà ngay', ctaUrl: '/search' },
+      // Ngày giờ để trống: admin tự đặt (vd giao thừa hoặc hạn đặt quà kịp giao trước Tết), lưu sẽ nhắc nếu chưa chọn.
+      // Có sẵn lời chúc khi hết giờ để khối không tự ẩn sau giao thừa.
+      { type: 'countdown', eyebrow: 'Đếm ngược', title: 'Còn bao lâu nữa là Tết?', text: `${PLACEHOLDER_MARK} hạn đặt quà để kịp giao trước Tết.`, endsAt: '', endedText: 'Chúc mừng năm mới! Phúc Vị kính chúc Quý khách một năm an khang, thịnh vượng.', ctaLabel: 'Đặt quà ngay', ctaUrl: '/search' },
       LETTER('Thư ngỏ', 'Gửi lời chúc xuân an khang'),
       { type: 'audience', title: 'Quà Tết dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Họ hàng, bạn bè' }, { label: 'Thầy cô' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
       { type: 'products', title: 'Gợi ý quà Tết', productSlugs: [] },

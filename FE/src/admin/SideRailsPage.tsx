@@ -4,6 +4,7 @@ import { DEFAULT_SIDE_RAILS, MAX_RAIL_LINKS, type SideRail, type SideRails } fro
 import { useAsync } from "../lib/useAsync";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
+import { LinkField } from "./LinkField";
 import { ErrorBox, Field, Loading, fieldErrors, fmtDateTime } from "./ui";
 import "../home.css";
 
@@ -13,7 +14,6 @@ type RailForm = { isVisible: boolean; title: string; body: string; imageUrl: str
 type Form = Record<Side, RailForm>;
 
 const SIDES: Array<[Side, string]> = [["left", "Dải bên trái"], ["right", "Dải bên phải"]];
-const LINK_HINT = "Trang trong cửa hàng (vd /orders, /affiliate), link http(s) như Zalo, hoặc tel:0972658293 để gọi.";
 
 const toRailForm = (r: SideRail): RailForm => ({
   isVisible: r.isVisible, title: r.title, body: r.body ?? "", imageUrl: r.imageUrl ?? "", ctaLabel: r.ctaLabel ?? "", ctaUrl: r.ctaUrl ?? "",
@@ -40,7 +40,7 @@ function RailFields({ side, f, err, onChange }: { side: Side; f: RailForm; err: 
       </Field>
       <div className="ad-grid2 ad-form-balanced">
         <Field label="Chữ trên nút" error={e("ctaLabel")} hint="Bỏ trống cả hai ô thì không có nút."><input value={f.ctaLabel} onChange={(ev) => set("ctaLabel", ev.target.value)} maxLength={40} /></Field>
-        <Field label="Nút dẫn tới" error={e("ctaUrl")}><input value={f.ctaUrl} onChange={(ev) => set("ctaUrl", ev.target.value)} maxLength={300} placeholder="/affiliate hoặc tel:..." /></Field>
+        <LinkField label="Nút dẫn tới" error={e("ctaUrl")} value={f.ctaUrl} onChange={(v) => set("ctaUrl", v)} />
       </div>
       <fieldset className="ad-rail-links">
         <legend>Danh sách link (tối đa {MAX_RAIL_LINKS})</legend>
@@ -48,12 +48,11 @@ function RailFields({ side, f, err, onChange }: { side: Side; f: RailForm; err: 
         {f.links.map((l, i) => (
           <div className="ad-rail-link-row" key={i}>
             <Field label={`Chữ link ${i + 1}`} error={e(`links.${i}.label`)}><input value={l.label} onChange={(ev) => setLink(i, "label", ev.target.value)} maxLength={40} /></Field>
-            <Field label={`Đích link ${i + 1}`} error={e(`links.${i}.url`)}><input value={l.url} onChange={(ev) => setLink(i, "url", ev.target.value)} maxLength={300} placeholder="/orders" /></Field>
+            <LinkField label={`Đích link ${i + 1}`} error={e(`links.${i}.url`)} value={l.url} onChange={(v) => setLink(i, "url", v)} />
             <button type="button" className="ad-btn" onClick={() => set("links", f.links.filter((_, j) => j !== i))} aria-label={`Xóa link ${i + 1}`}>Xóa</button>
           </div>
         ))}
         {f.links.length < MAX_RAIL_LINKS && <button type="button" className="ad-btn" onClick={() => set("links", [...f.links, { label: "", url: "" }])}>+ Thêm link</button>}
-        <p className="ad-muted" style={{ margin: 0 }}>{LINK_HINT}</p>
       </fieldset>
       <ImageField label="Ảnh thay cho khối chữ (không bắt buộc)" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={e("imageUrl")} maxSide={1400} aspect="original"
         hint="Có ảnh thì cả dải là ảnh, bấm vào ra đích của nút. Nên dùng ảnh dọc khoảng 1:2 (vd 440×880). Hai dải luôn cao bằng nhau nên ảnh có thể bị cắt bớt mép." />
