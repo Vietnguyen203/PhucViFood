@@ -22,6 +22,13 @@ RewriteRule ^ index.html [L]
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Trình duyệt nhớ 1 năm: chỉ vào web này bằng HTTPS (không gồm tên miền con, không đăng ký preload).
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Chống trang khác nhúng web vào iframe để lừa bấm (clickjacking). Admin vẫn xem trước landing trong iframe cùng tên miền.
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  # Web không dùng camera, micro, vị trí, USB: tắt hẳn kể cả với iframe nhúng.
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=()"
   # Tệp trong /assets có mã băm ở tên: cache lâu. index.html và app-config.js luôn lấy mới.
   <FilesMatch "\.(js|css|png|jpg|jpeg|webp|svg|woff2?)$">
     Header set Cache-Control "public, max-age=31536000, immutable"

@@ -9,3 +9,17 @@ onlyBuiltDependencies:
   - "@prisma/engines"
   - prisma
   - esbuild
+
+# Ép phiên bản đã vá lỗ hổng cho thư viện phụ thuộc gián tiếp (pnpm audit). Gỡ dòng khi gói cha tự nâng.
+# - exceljs 4.4.0 (bản mới nhất) còn kéo unzipper 0.10 (Zip Slip) và uuid 8. Web chỉ dùng xlsx.load (JSZip) và
+#   xlsx.writeBuffer, không dùng bộ đọc stream của unzipper; nâng để gói không còn lỗ hổng.
+# - prisma 6 (@prisma/config) kéo effect và deepmerge-ts bản lỗi; chỉ dùng khi chạy lệnh prisma (generate, migrate).
+# - Chưa ép glob 7 (archiver của exceljs): bản vá là glob 14, đổi API sẽ làm hỏng xuất Excel; lỗi chỉ ở tùy chọn
+#   ignore của glob mà exceljs không dùng (mức trung bình). CI chặn từ mức cao trở lên.
+overrides:
+  "exceljs>unzipper": "^0.12.5"
+  "exceljs>uuid": "^11.1.1"
+  "@prisma/config>effect": "^3.22.1"
+  "@prisma/config>deepmerge-ts": "^8.0.2"
+  # Chỉ dùng khi dev/test (cross-env chạy lệnh test trên Windows); bản vá cùng major 7.
+  "cross-env>cross-spawn": "^7.1.1"

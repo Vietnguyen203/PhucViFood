@@ -36,6 +36,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Thư viện chạy thật (không tính devDependencies) có lỗ hổng mức cao trở lên thì CI báo đỏ.
+      # Sửa bằng cách nâng gói, hoặc thêm overrides trong pnpm-workspace.yaml nếu gói cha chưa nâng.
+      - name: Kiểm tra lỗ hổng thư viện
+        run: pnpm audit --prod --audit-level high
+
       # Prisma client nằm trong thư mục generated/ (không commit), phải sinh trước typecheck và test.
       - name: Sinh Prisma client
         run: pnpm db:generate
