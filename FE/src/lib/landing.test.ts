@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, emptyBlock, landingTarget, moveItem, parseBlockIssues, type LandingBlock } from './landing';
+import { BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, dropIndex, emptyBlock, landingTarget, moveItem, moveTo, parseBlockIssues, type LandingBlock } from './landing';
 
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
@@ -123,5 +123,20 @@ describe('đoạn mẫu chưa sửa', () => {
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
     expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 2, 3]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
+  });
+});
+
+describe('kéo thả khối', () => {
+  it('đưa khối tới vị trí mới; chỉ số sai thì giữ nguyên', () => {
+    expect(moveTo(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveTo(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(moveTo(['a', 'b'], 0, 5)).toEqual(['a', 'b']);
+  });
+  it('thả nửa trên hay nửa dưới khối khác ra đúng vị trí', () => {
+    expect(dropIndex(0, 2, false)).toBe(1); // a lên trên c: b, a, c
+    expect(dropIndex(0, 2, true)).toBe(2); // a xuống dưới c: b, c, a
+    expect(dropIndex(3, 0, false)).toBe(0);
+    expect(dropIndex(3, 1, true)).toBe(2);
+    expect(dropIndex(1, 1, true)).toBe(1); // thả lên chính nó: không đổi
   });
 });

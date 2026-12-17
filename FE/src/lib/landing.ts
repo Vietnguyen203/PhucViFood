@@ -102,6 +102,21 @@ export function moveItem<T>(list: readonly T[], i: number, dir: -1 | 1): T[] {
   return next;
 }
 
+/** Kéo thả: đưa phần tử ở from tới vị trí to (chỉ số trong danh sách sau khi đổi). Chỉ số sai thì giữ nguyên. */
+export function moveTo<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from < 0 || from >= list.length || to < 0 || to >= list.length || from === to) return [...list];
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+/** Thả lên nửa trên (after=false) hay nửa dưới (after=true) của khối over: vị trí mới của khối đang kéo from. */
+export function dropIndex(from: number, over: number, after: boolean): number {
+  const insert = over + (after ? 1 : 0);
+  return insert > from ? insert - 1 : insert;
+}
+
 /** Tên trường dễ đọc cho admin. */
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',

@@ -372,6 +372,17 @@
 .ad-lp-template span { line-height: 1.5; }
 .ad-lp-template small { color: var(--color-muted); line-height: 1.5; }
 .ad-lp-section.is-active { border-color: var(--color-primary); }
+/* Kéo thả khối: tay nắm cạnh tên khối; khối đang kéo mờ đi; vạch đỏ báo chỗ thả (trên hoặc dưới khối). */
+.ad-lp-block-title { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.ad-lp-block-title > small { grid-column: 2; }
+.ad-lp-grip { display: inline-flex; grid-row: span 2; align-self: start; padding: 2px; border-radius: 6px; color: var(--color-muted); cursor: grab; }
+.ad-lp-grip:hover { background: var(--color-bg); color: var(--color-text); }
+.ad-lp-section.is-dragging { opacity: 0.45; }
+.ad-lp-section.is-compact { margin-bottom: 8px; }
+.ad-lp-section.is-compact .ad-lp-block-head { margin-bottom: 0; }
+.ad-lp-section.is-compact .ad-lp-block-body, .ad-lp-section.is-compact .ad-lp-errors { display: none; }
+.ad-lp-section.drop-before { box-shadow: 0 -4px 0 var(--color-primary); }
+.ad-lp-section.drop-after { box-shadow: 0 4px 0 var(--color-primary); }
 @media (prefers-reduced-motion: reduce) { .ad-lp-template { transition: none; } }
 
 /* Mỗi khối: ô nhập bên trái, xem trước khối đó bên phải (màn hẹp: xem trước nằm dưới). */

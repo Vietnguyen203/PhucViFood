@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
+import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { LandingBlockPreview } from "./LandingBlockPreview";
@@ -84,6 +84,33 @@ export default function LandingPageEditor() {
   const [copying, setCopying] = useState(false);
   // Khóa ổn định cho từng khối (đổi chỗ khối không làm lẫn trạng thái ô nhập giữa các khối).
   const [keys, setKeys] = useState<number[]>([]);
+  // Kéo thả khối: grab = khối vừa nhấn tay nắm (chỉ kéo được từ tay nắm, không kéo nhầm khi bôi chữ trong ô);
+  // dragFrom = khối đang kéo; dropAt = chỗ sẽ thả (trên hay dưới khối nào).
+  const [grab, setGrab] = useState<number | null>(null);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dropAt, setDropAt] = useState<{ index: number; after: boolean } | null>(null);
+  useEffect(() => {
+    if (grab === null) return;
+    const release = () => { if (dragFrom === null) setGrab(null); };
+    window.addEventListener("pointerup", release);
+    return () => window.removeEventListener("pointerup", release);
+  }, [grab, dragFrom]);
+  // Lúc kéo, mọi khối thu gọn còn dòng tên: đưa khối đang kéo vào giữa màn hình để thấy được chỗ thả.
+  useEffect(() => {
+    if (dragFrom !== null) document.querySelector(`[data-block="${dragFrom}"]`)?.scrollIntoView({ block: "center" });
+  }, [dragFrom]);
+  const endDrag = () => { setGrab(null); setDragFrom(null); setDropAt(null); };
+  const dropBlock = () => {
+    if (dragFrom !== null && dropAt) {
+      const to = dropIndex(dragFrom, dropAt.index, dropAt.after);
+      if (to !== dragFrom) {
+        set("blocks", moveTo(form.blocks, dragFrom, to));
+        setKeys((k) => moveTo(k, dragFrom, to));
+        setActiveBlock(to);
+      }
+    }
+    endDrag();
+  };
   const nextKey = useRef(0);
   const freshKeys = (n: number) => Array.from({ length: n }, () => nextKey.current++);
   useEffect(() => { setKeys((k) => (k.length === form.blocks.length ? k : freshKeys(form.blocks.length))); }, [form.blocks.length]);
@@ -227,10 +254,32 @@ export default function LandingPageEditor() {
         const errs = mine.length ? mine.map(describeIssue) : undefined;
         const errorAt = (path: string) => mine.find((x) => x.path === path)?.message;
         return (
-          <section key={keys[i] ?? `i${i}`} className={`ad-card ad-lp-section${errs ? " invalid" : ""}${activeBlock === i ? " is-active" : ""}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}
-            onFocusCapture={() => setActiveBlock(i)} onMouseDown={() => setActiveBlock(i)}>
+          <section key={keys[i] ?? `i${i}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}
+            className={`ad-card ad-lp-section${errs ? " invalid" : ""}${activeBlock === i ? " is-active" : ""}${dragFrom !== null ? " is-compact" : ""}${dragFrom === i ? " is-dragging" : ""}${dropAt?.index === i && dragFrom !== null && dragFrom !== i ? (dropAt.after ? " drop-after" : " drop-before") : ""}`}
+            onFocusCapture={() => setActiveBlock(i)} onMouseDown={() => setActiveBlock(i)}
+            draggable={grab === i}
+            data-block={i}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(i));
+              // Ảnh kéo chỉ là dòng tên khối; thu gọn các khối ngay sau đó (đổi DOM ngay trong dragstart dễ làm hủy lượt kéo).
+              const head = e.currentTarget.querySelector(".ad-lp-block-head");
+              if (head) e.dataTransfer.setDragImage(head, 24, 16);
+              setTimeout(() => setDragFrom(i), 0);
+            }}
+            onDragOver={(e) => {
+              if (dragFrom === null) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              const r = e.currentTarget.getBoundingClientRect();
+              const after = e.clientY > r.top + r.height / 2;
+              if (dropAt?.index !== i || dropAt.after !== after) setDropAt({ index: i, after });
+            }}
+            onDrop={(e) => { e.preventDefault(); dropBlock(); }}
+            onDragEnd={endDrag}>
             <div className="ad-lp-block-head">
-              <div>
+              <div className="ad-lp-block-title">
+                <span className="ad-lp-grip" title="Kéo để đổi chỗ khối" aria-hidden="true" onPointerDown={() => setGrab(i)}><AdIcon name="grip" size={18} /></span>
                 <h3>{i + 1}. {BLOCK_INFO[b.type].label}</h3>
                 <small className="ad-muted">{BLOCK_INFO[b.type].hint}</small>
               </div>
