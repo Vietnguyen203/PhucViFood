@@ -76,6 +76,8 @@ const prismaClientPlugin = {
 const OPTIONAL = [
   '@nestjs/microservices', '@nestjs/microservices/microservices-module', '@nestjs/websockets', '@nestjs/websockets/socket-module',
   '@fastify/static', '@fastify/view', 'class-transformer/storage', 'cache-manager', '@nestjs/platform-socket.io',
+  // unzipper (qua exceljs) chỉ require khi mở file zip từ S3 (Open.s3_v3); web không dùng.
+  '@aws-sdk/client-s3',
 ];
 
 // Trỏ mọi Prisma client tới engine dùng chung (nếu môi trường chưa đặt sẵn).
