@@ -12,15 +12,19 @@ const PRODUCT_DELAY_MS = 400;
  */
 export function LandingBlockPreview({ block, isFirstHero, theme, source }: { block: LandingBlock; isFirstHero: boolean; theme: LandingTheme; source: ProductSource }) {
   const [resolved, setResolved] = useState<ResolvedBlock | null>(null);
-  const isProducts = block.type === "products";
+  // Khối sản phẩm, danh mục cần tải dữ liệu cửa hàng (sản phẩm đang bán, tên và ảnh danh mục).
+  const needsData = block.type === "products" || block.type === "categories";
   useEffect(() => {
-    if (!isProducts) return;
+    if (!needsData) return;
     let live = true;
     const t = window.setTimeout(() => { void resolveBlocks([block], source).then(([b]) => { if (live) setResolved(b); }); }, PRODUCT_DELAY_MS);
     return () => { live = false; window.clearTimeout(t); };
-  }, [block, isProducts, source]);
-  // Khối không phải sản phẩm: hiển thị thẳng. Khối sản phẩm: dùng bản đã gắn sản phẩm (lần đầu hiện tạm danh sách trống).
-  const view: ResolvedBlock = block.type !== "products" ? block : resolved?.type === "products" ? { ...block, products: resolved.products } : { ...block, products: [] };
+  }, [block, needsData, source]);
+  // Khối thường: hiển thị thẳng. Khối sản phẩm, danh mục: dùng bản đã gắn dữ liệu (lần đầu hiện tạm danh sách trống).
+  const view: ResolvedBlock =
+    block.type === "products" ? (resolved?.type === "products" ? { ...block, products: resolved.products } : { ...block, products: [] })
+    : block.type === "categories" ? (resolved?.type === "categories" ? { ...block, items: resolved.items } : { ...block, items: [] })
+    : block;
   return (
     <div className="ad-lp-block-preview">
       <span className="ad-lp-block-preview-label" aria-hidden="true">Xem trước</span>

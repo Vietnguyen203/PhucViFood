@@ -101,8 +101,24 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
   }
 
   private async resolved(p: LandingPage) {
-    const blocks = await Promise.all(blocksOf(p).map(async (b) => (b.type === 'products' ? { ...b, products: await this.productsFor(b) } : b)));
+    const blocks = await Promise.all(blocksOf(p).map(async (b) => {
+      if (b.type === 'products') return { ...b, products: await this.productsFor(b) };
+      if (b.type === 'categories') return { ...b, items: await this.categoriesFor(b) };
+      return b;
+    }));
     return { slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl, theme: LandingThemeCodec.toName(p.theme), publishedAt: p.publishedAt, updatedAt: p.updatedAt, blocks };
+  }
+
+  /** Thẻ danh mục kèm tên, ảnh của danh mục, giữ thứ tự admin xếp; bỏ danh mục đã ẩn hoặc đã xóa. Ảnh admin đặt riêng được ưu tiên. */
+  private async categoriesFor(b: Extract<LandingBlock, { type: 'categories' }>) {
+    const rows = await this.prisma.category.findMany({
+      where: { slug: { in: b.items.map((i) => i.categorySlug) }, isActive: true, deletedAt: null }, select: { slug: true, name: true, imageUrl: true },
+    });
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    return b.items.flatMap((it) => {
+      const c = bySlug.get(it.categorySlug);
+      return c ? [{ ...it, name: c.name, imageUrl: it.imageUrl ?? c.imageUrl ?? undefined }] : [];
+    });
   }
 
   /** Sản phẩm chọn tay giữ thứ tự admin xếp (bỏ sản phẩm đã ẩn, xóa); không có thì lấy mới nhất trong danh mục. */

@@ -83,6 +83,7 @@ describe('xem trước: gắn sản phẩm', () => {
     ], {
       bySlug: async (s) => (s === 'an' ? null : p(s)),
       byCategory: async (_c, limit) => { asked = limit; return [p('c')]; },
+      categories: async () => [],
     });
     expect(out[0].type === 'products' && out[0].products.map((x) => x.slug)).toEqual(['b', 'a']);
     expect(asked).toBe(DEFAULT_CATEGORY_LIMIT);
@@ -121,7 +122,7 @@ describe('đoạn mẫu chưa sửa', () => {
   it('tìm đúng khối còn chữ mẫu', async () => {
     const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
-    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 2, 3]);
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 4, 5, 7]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
   });
 });
@@ -138,5 +139,36 @@ describe('kéo thả khối', () => {
     expect(dropIndex(3, 0, false)).toBe(0);
     expect(dropIndex(3, 1, true)).toBe(2);
     expect(dropIndex(1, 1, true)).toBe(1); // thả lên chính nó: không đổi
+  });
+});
+
+describe('khung 4 khối chính', () => {
+  it('đưa banner, giới thiệu, danh mục, sản phẩm lên đầu (giữ nội dung đang có), thiếu thì thêm khối trống, còn lại giữ thứ tự', async () => {
+    const { withCoreBlocks } = await import('./landing');
+    const out = withCoreBlocks([
+      { type: 'letter', text: 'Thư' },
+      { type: 'products', productSlugs: ['a'] },
+      { type: 'hero', title: 'A' },
+      { type: 'text', text: 'Hai' },
+      { type: 'text', text: 'Ba' },
+    ]);
+    expect(out).toEqual([
+      { type: 'hero', title: 'A' },
+      { type: 'text', text: 'Hai' },
+      { type: 'categories', items: [{ categorySlug: '' }] },
+      { type: 'products', productSlugs: ['a'] },
+      { type: 'letter', text: 'Thư' },
+      { type: 'text', text: 'Ba' },
+    ]);
+    expect(withCoreBlocks(out)).toEqual(out);
+  });
+
+  it('xem trước khối danh mục: gắn tên, ảnh danh mục; ảnh riêng được ưu tiên; danh mục không còn thì bỏ', async () => {
+    const { resolveBlocks } = await import('./landing');
+    const [b] = await resolveBlocks([{ type: 'categories', items: [{ categorySlug: 'kho' }, { categorySlug: 'mat' }, { categorySlug: 'banh', imageUrl: '/x.webp' }] }], {
+      bySlug: async () => null, byCategory: async () => [],
+      categories: async () => [{ id: '1', name: 'Khô', slug: 'kho', imageUrl: '/kho.webp' }, { id: '2', name: 'Bánh', slug: 'banh', imageUrl: null }],
+    });
+    expect(b).toEqual({ type: 'categories', items: [{ categorySlug: 'kho', name: 'Khô', imageUrl: '/kho.webp' }, { categorySlug: 'banh', name: 'Bánh', imageUrl: '/x.webp' }] });
   });
 });

@@ -78,23 +78,28 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
       const Title = isFirstHero ? "h1" : "h2";
       // Ảnh tràn: ảnh làm nền, chữ đè lên (lớp phủ tối để chữ sáng đọc được). Thiếu ảnh thì về kiểu thường.
       const cover = block.layout === "cover" && !!block.imageUrl;
+      // Kiểu khung (panel): chữ trên nền màu chủ đề một bên, ảnh một bên.
+      const panel = block.layout === "panel";
       return (
-        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}${cover ? " is-cover" : ""}`}>
+        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}${cover ? " is-cover" : ""}${panel ? " is-panel" : ""}`}>
           <div className="lp-hero-text">
             {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
             <Title>{block.title}</Title>
             <Paragraphs text={block.text} />
             {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
+            {block.note && <p className="lp-hero-note">{block.note}</p>}
           </div>
           {block.imageUrl && <img className="lp-hero-image" src={block.imageUrl} alt="" />}
         </section>
       );
     }
     case "text":
+      // Không ảnh: tiêu đề mục căn giữa như các khối khác; có ảnh: tiêu đề nằm cùng cột chữ, cạnh ảnh.
       return (
         <section className={`lp-section lp-text${block.imageUrl ? ` has-image is-${block.imageSide ?? "right"}` : ""}`}>
+          {!block.imageUrl && <Heading title={block.title} />}
           <div className="lp-text-body">
-            {block.title && <h2>{block.title}</h2>}
+            {block.imageUrl && block.title && <h2>{block.title}</h2>}
             <Paragraphs text={block.text} />
           </div>
           {block.imageUrl && <img className="lp-text-image" src={block.imageUrl} alt="" loading="lazy" />}
@@ -115,8 +120,9 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
     case "audience":
       return (
         <section className={`lp-section lp-audience${block.imageUrl ? " has-image" : ""}`}>
+          {!block.imageUrl && <Heading title={block.title} />}
           <div className="lp-audience-body">
-            {block.title && <h2>{block.title}</h2>}
+            {block.imageUrl && block.title && <h2>{block.title}</h2>}
             <Paragraphs text={block.text} />
             <ul className="lp-audience-list">
               {block.items.map((it, i) => (
@@ -131,6 +137,30 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
           {block.imageUrl && <img className="lp-audience-image" src={block.imageUrl} alt="" loading="lazy" />}
         </section>
       );
+    case "categories":
+      // Danh mục đã ẩn, đã xóa bị bỏ khi lấy dữ liệu; không còn thẻ nào thì không hiện khối.
+      if (block.items.length === 0) return null;
+      return (
+        <section className="lp-section">
+          <Heading title={block.title} text={block.text} />
+          <ul className="lp-cards">
+            {block.items.map((it) => (
+              <li key={it.categorySlug}>
+                <Link className="lp-card" to={`/categories/${it.categorySlug}`}>
+                  <span className="lp-card-media">
+                    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span className="lp-card-noimg" aria-hidden="true"><HomeIcon name="leaf" size={34} /></span>}
+                  </span>
+                  <span className="lp-card-body">
+                    <b>{it.name}</b>
+                    {it.text && <small>{it.text}</small>}
+                    <span className="lp-card-btn" aria-hidden="true">Xem ngay <HomeIcon name="arrow" size={15} /></span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
     case "products":
       return (
         <section className="lp-section">
@@ -143,6 +173,29 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
         </section>
       );
     case "links":
+      // Kiểu thẻ: ảnh lớn ở trên, nhãn góc, nút "Xem ngay" (cả thẻ là một link, nút chỉ để nhìn).
+      if (block.layout === "cards") return (
+        <section className="lp-section">
+          <Heading title={block.title} text={block.text} />
+          <ul className="lp-cards">
+            {block.items.map((it, i) => (
+              <li key={i}>
+                <LandingLink className="lp-card" url={it.linkUrl}>
+                  <span className="lp-card-media">
+                    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span className="lp-card-noimg" aria-hidden="true"><HomeIcon name="heart" size={34} /></span>}
+                    {it.badge && <span className="lp-card-badge">{it.badge}</span>}
+                  </span>
+                  <span className="lp-card-body">
+                    <b>{it.label}</b>
+                    {it.text && <small>{it.text}</small>}
+                    <span className="lp-card-btn" aria-hidden="true">Xem ngay <HomeIcon name="arrow" size={15} /></span>
+                  </span>
+                </LandingLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
       return (
         <section className="lp-section">
           <Heading title={block.title} text={block.text} />

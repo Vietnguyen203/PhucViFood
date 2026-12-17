@@ -377,6 +377,8 @@
 .ad-lp-block-title > small { grid-column: 2; }
 .ad-lp-grip { display: inline-flex; grid-row: span 2; align-self: start; padding: 2px; border-radius: 6px; color: var(--color-muted); cursor: grab; }
 .ad-lp-grip:hover { background: var(--color-bg); color: var(--color-text); }
+.ad-lp-grip.is-locked { padding: 3px; cursor: default; }
+.ad-lp-grip.is-locked:hover { background: none; color: var(--color-muted); }
 .ad-lp-section.is-dragging { opacity: 0.45; }
 .ad-lp-section.is-compact { margin-bottom: 8px; }
 .ad-lp-section.is-compact .ad-lp-block-head { margin-bottom: 0; }

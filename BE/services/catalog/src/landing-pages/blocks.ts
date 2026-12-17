@@ -8,14 +8,19 @@ import { BANNER_LINK_RE } from '../common/validators';
  * Lưu trong cột JSON nên kiểm tra kỹ ở đây: chỉ giữ trường đã biết, cắt khoảng trắng, giới hạn độ dài.
  */
 export type LandingBlock =
-  /** Đầu trang: tiêu đề lớn, ảnh và một nút. layout 'cover' = ảnh tràn cả khối, chữ đè lên (cần có ảnh); mặc định ảnh cạnh chữ. */
-  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; layout?: 'split' | 'cover' }
+  /** Đầu trang: tiêu đề lớn, ảnh và một nút. layout 'cover' = ảnh tràn cả khối, chữ đè lên (cần có ảnh); mặc định ảnh cạnh chữ.
+   *  layout 'panel' = chữ trên nền màu chủ đề một bên, ảnh một bên (khung chung của landing page).
+   *  note: dòng nhỏ dưới nút (vd "Bộ quà từ 150.000₫"). */
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; note?: string; layout?: 'split' | 'cover' | 'panel' }
   /** Đoạn kể chuyện, có thể kèm ảnh bên trái hoặc phải. */
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
+  /** Danh mục: admin chọn danh mục có sẵn (theo slug, giữ thứ tự); tên, ảnh, link lấy từ danh mục khi hiển thị.
+   *  Mỗi thẻ ghi thêm mô tả ngắn và có thể thay ảnh danh mục bằng ảnh khác (ảnh dọc đẹp hơn ảnh tròn ở trang chủ). */
+  | { type: 'categories'; title?: string; text?: string; items: Array<{ categorySlug: string; text?: string; imageUrl?: string }> }
   /** Lưới sản phẩm: chọn từng sản phẩm (theo slug, giữ thứ tự) hoặc lấy theo danh mục. */
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
-  /** Các ô dẫn đường (vd theo khoảng giá, theo người nhận). */
-  | { type: 'links'; title?: string; text?: string; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string }> }
+  /** Các ô dẫn đường (vd theo khoảng giá, theo người nhận). layout 'cards' = thẻ lớn ảnh ở trên, nhãn góc (badge), nút "Xem ngay"; mặc định ô ngang gọn. */
+  | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string }> }
   /** Cam kết, lý do chọn (chỉ ghi điều đúng với chính sách thật). */
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). */
@@ -31,7 +36,7 @@ export type LandingBlock =
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
 export type LandingBlockType = LandingBlock['type'];
-export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'products', 'links', 'features', 'testimonials', 'countdown', 'cta'];
+export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'categories', 'products', 'links', 'features', 'testimonials', 'countdown', 'cta'];
 export const MAX_BLOCKS = 30;
 export const MAX_PRODUCTS = 24;
 
@@ -107,14 +112,14 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
   switch (raw.type) {
     case 'hero': {
       const layout = raw.layout;
-      if (layout !== undefined && layout !== 'split' && layout !== 'cover') errors.push(`${path}.layout: chỉ nhận split hoặc cover`);
+      if (layout !== undefined && layout !== 'split' && layout !== 'cover' && layout !== 'panel') errors.push(`${path}.layout: chỉ nhận split, cover hoặc panel`);
       const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
       const ctaUrl = r.link(raw, 'ctaUrl', path, false);
       if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
       block = clean({
         type: 'hero' as const, eyebrow: r.str(raw, 'eyebrow', path, 60, false), title: r.str(raw, 'title', path, 150, true) ?? '',
-        text: r.str(raw, 'text', path, 600, false), imageUrl: r.image(raw, 'imageUrl', path), ctaLabel, ctaUrl,
-        layout: layout === 'cover' ? 'cover' as const : undefined,
+        text: r.str(raw, 'text', path, 600, false), imageUrl: r.image(raw, 'imageUrl', path), ctaLabel, ctaUrl, note: r.str(raw, 'note', path, 100, false),
+        layout: layout === 'cover' ? 'cover' as const : layout === 'panel' ? 'panel' as const : undefined,
       });
       if (layout === 'cover' && !block.imageUrl) errors.push(`${path}: kiểu ảnh tràn cần có ảnh`);
       break;
@@ -148,6 +153,21 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       });
       break;
     }
+    case 'categories': {
+      const seen = new Set<string>();
+      block = clean({
+        type: 'categories' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
+          const p = `${path}.items[${i}]`;
+          let categorySlug = r.str(it, 'categorySlug', p, 100, true)?.toLowerCase();
+          if (categorySlug !== undefined && !SLUG_REGEX.test(categorySlug)) { errors.push(`${p}.categorySlug: slug danh mục không hợp lệ`); categorySlug = undefined; }
+          else if (categorySlug !== undefined && seen.has(categorySlug)) errors.push(`${p}.categorySlug: danh mục bị chọn trùng`);
+          if (categorySlug) seen.add(categorySlug);
+          return clean({ categorySlug: categorySlug ?? '', text: r.str(it, 'text', p, 200, false), imageUrl: r.image(it, 'imageUrl', p) });
+        }),
+      });
+      break;
+    }
     case 'products': {
       const beforeSlugs = errors.length;
       let productSlugs: string[] | undefined;
@@ -173,15 +193,22 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       });
       break;
     }
-    case 'links':
+    case 'links': {
+      const layout = raw.layout;
+      if (layout !== undefined && layout !== 'list' && layout !== 'cards') errors.push(`${path}.layout: chỉ nhận list hoặc cards`);
       block = clean({
         type: 'links' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        layout: layout === 'cards' ? 'cards' as const : undefined,
         items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
           const p = `${path}.items[${i}]`;
-          return clean({ label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false), linkUrl: r.link(it, 'linkUrl', p, true) ?? '', imageUrl: r.image(it, 'imageUrl', p) });
+          return clean({
+            label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false), linkUrl: r.link(it, 'linkUrl', p, true) ?? '',
+            imageUrl: r.image(it, 'imageUrl', p), badge: r.str(it, 'badge', p, 24, false),
+          });
         }),
       });
       break;
+    }
     case 'features':
       block = clean({
         type: 'features' as const, title: r.str(raw, 'title', path, 150, false),

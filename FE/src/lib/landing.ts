@@ -1,27 +1,34 @@
 import { api } from './api';
-import type { Product } from './types';
+import type { Category, Product } from './types';
 
 /**
  * Landing page (trang chiến dịch: Tết, Noel, quà doanh nghiệp...) admin ghép từ các khối, hiện ở /landing/<slug>.
  * Khuôn khối giống backend (catalog/src/landing-pages/blocks.ts); backend kiểm tra lại khi lưu.
  */
 export type LandingBlock =
-  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; /** cover: ảnh tràn, chữ đè lên ảnh (cần ảnh); mặc định chữ một bên, ảnh một bên. */ layout?: 'split' | 'cover' }
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; /** Dòng nhỏ dưới nút, vd "Bộ quà từ 150.000₫". */ note?: string; /** cover: ảnh tràn, chữ đè lên ảnh (cần ảnh); panel: chữ trên nền màu chủ đề, ảnh một bên; mặc định chữ một bên, ảnh một bên. */ layout?: 'split' | 'cover' | 'panel' }
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
   | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
   | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  | { type: 'categories'; title?: string; text?: string; items: LandingCategoryItem[] }
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
-  | { type: 'links'; title?: string; text?: string; items: LandingLinkItem[] }
+  | { type: 'links'; title?: string; text?: string; /** cards: thẻ lớn ảnh ở trên, nhãn góc, nút "Xem ngay"; mặc định ô ngang gọn. */ layout?: 'list' | 'cards'; items: LandingLinkItem[] }
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
   | { type: 'countdown'; eyebrow?: string; title: string; text?: string; /** ISO 8601 có múi giờ, vd 2027-02-06T00:00:00+07:00. */ endsAt: string; /** Hiện khi đã hết giờ; để trống thì ẩn khối. */ endedText?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
-export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string }
+export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string }
+/** Thẻ danh mục: chọn danh mục có sẵn; mô tả và ảnh riêng không bắt buộc (không có ảnh riêng thì dùng ảnh danh mục). */
+export interface LandingCategoryItem { categorySlug: string; text?: string; imageUrl?: string }
 export type LandingBlockType = LandingBlock['type'];
 
 /** Khối như khách nhận: khối sản phẩm kèm sẵn sản phẩm đang bán (backend lọc). */
-export type ResolvedBlock = Exclude<LandingBlock, { type: 'products' }> | (Extract<LandingBlock, { type: 'products' }> & { products: Product[] });
+export type ResolvedBlock =
+  | Exclude<LandingBlock, { type: 'products' | 'categories' }>
+  | (Extract<LandingBlock, { type: 'products' }> & { products: Product[] })
+  /** Khối danh mục kèm tên, ảnh lấy từ danh mục; danh mục đã ẩn, đã xóa bị bỏ. */
+  | (Omit<Extract<LandingBlock, { type: 'categories' }>, 'items'> & { items: Array<LandingCategoryItem & { name: string }> });
 
 /** Chủ đề màu theo sự kiện (giống LandingTheme ở backend); DEFAULT là màu thương hiệu. */
 export type LandingTheme = 'DEFAULT' | 'TET' | 'MID_AUTUMN' | 'NOEL' | 'VALENTINE';
@@ -67,6 +74,7 @@ export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string 
   hero: { label: 'Đầu trang', hint: 'Tiêu đề lớn, ảnh và một nút chính.' },
   text: { label: 'Đoạn giới thiệu', hint: 'Câu chuyện, ý nghĩa bộ quà; có thể kèm ảnh.' },
   letter: { label: 'Thư ngỏ', hint: 'Lời ngỏ gửi khách theo dịp: lời chào, nội dung, chữ ký.' },
+  categories: { label: 'Danh mục', hint: 'Thẻ ảnh lớn theo danh mục có sẵn; tên, ảnh, link lấy theo danh mục.' },
   audience: { label: 'Tặng ai', hint: 'Gợi ý người nhận phù hợp (ông bà, đối tác...), có thể kèm ảnh và nút.' },
   products: { label: 'Sản phẩm', hint: 'Chọn từng sản phẩm hoặc lấy theo danh mục.' },
   links: { label: 'Ô dẫn đường', hint: 'Vd chọn theo khoảng giá, theo người nhận.' },
@@ -84,6 +92,7 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
     case 'text': return { type, text: '', imageSide: 'right' };
     case 'letter': return { type, text: '' };
     case 'audience': return { type, items: [{ label: '' }] };
+    case 'categories': return { type, items: [{ categorySlug: '' }] };
     case 'products': return { type, productSlugs: [] };
     case 'links': return { type, items: [{ label: '', linkUrl: '' }] };
     case 'features': return { type, items: [{ title: '' }] };
@@ -91,6 +100,25 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
     case 'countdown': return { type, title: '', endsAt: '' };
     case 'cta': return { type, title: '', ctaLabel: '', ctaUrl: '' };
   }
+}
+
+/** 4 khối chính luôn ở đầu mọi landing page, đúng thứ tự này: không xóa, không đổi chỗ được. */
+export const CORE_BLOCKS: readonly LandingBlockType[] = ['hero', 'text', 'categories', 'products'];
+export const CORE_LABELS: Record<string, string> = { hero: 'Banner', text: 'Giới thiệu', categories: 'Danh mục', products: 'Sản phẩm' };
+
+/**
+ * Đưa 4 khối chính lên đầu: lấy khối cùng loại đầu tiên đang có (giữ nội dung), thiếu thì thêm khối trống;
+ * các khối còn lại giữ thứ tự cũ, nằm sau. Dùng khi mở trang cũ hoặc chọn mẫu.
+ */
+export function withCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] {
+  const used = new Set<number>();
+  const core = CORE_BLOCKS.map((t) => {
+    const i = blocks.findIndex((b, j) => b.type === t && !used.has(j));
+    if (i === -1) return emptyBlock(t);
+    used.add(i);
+    return blocks[i];
+  });
+  return [...core, ...blocks.filter((_, j) => !used.has(j))];
 }
 
 /** Đổi chỗ phần tử i lên (-1) hoặc xuống (+1); ra ngoài danh sách thì giữ nguyên. */
@@ -121,7 +149,7 @@ export function dropIndex(from: number, over: number, after: boolean): number {
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',
   productSlugs: 'Sản phẩm', categorySlug: 'Danh mục', limit: 'Số sản phẩm', items: 'Danh sách', label: 'Tên ô', linkUrl: 'Đích bấm', name: 'Tên khách', role: 'Mô tả khách', type: 'Loại khối',
-  layout: 'Kiểu đầu trang', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ',
+  layout: 'Kiểu hiển thị', note: 'Dòng ghi chú', badge: 'Nhãn góc', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ',
 };
 
 /** "items[1].label: bắt buộc" thành "Mục 2 · Tên ô: bắt buộc". */
@@ -158,6 +186,7 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
         break;
       case 'text': case 'letter': need(i, 'text', b.text); break;
       case 'audience': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
+      case 'categories': b.items.forEach((it, j) => need(i, `items[${j}].categorySlug`, it.categorySlug)); break;
       case 'products':
         if (!b.productSlugs?.length && blank(b.categorySlug)) out.push({ block: i, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' });
         break;
@@ -225,6 +254,8 @@ export interface ProductSource {
   bySlug: (slug: string) => Promise<Product | null>;
   /** Sản phẩm mới nhất của danh mục (theo slug danh mục). */
   byCategory: (categorySlug: string, limit: number) => Promise<Product[]>;
+  /** Danh mục đang hiện (cho khối danh mục). */
+  categories: () => Promise<Category[]>;
 }
 
 /**
@@ -233,6 +264,10 @@ export interface ProductSource {
  */
 export async function resolveBlocks(blocks: readonly LandingBlock[], src: ProductSource): Promise<ResolvedBlock[]> {
   return Promise.all(blocks.map(async (b): Promise<ResolvedBlock> => {
+    if (b.type === 'categories') {
+      const bySlug = new Map((await src.categories().catch(() => [] as Category[])).map((c) => [c.slug, c]));
+      return { ...b, items: b.items.flatMap((it) => { const c = bySlug.get(it.categorySlug); return c ? [{ ...it, name: c.name, imageUrl: it.imageUrl || c.imageUrl || undefined }] : []; }) };
+    }
     if (b.type !== 'products') return b;
     if (b.productSlugs?.length) {
       const found = await Promise.all(b.productSlugs.map((s) => src.bySlug(s).catch(() => null)));

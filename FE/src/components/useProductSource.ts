@@ -24,5 +24,6 @@ export function useProductSource(): ProductSource {
       }
       return byCategory.current.get(key)!;
     },
+    categories: () => (categories.current ??= fetchCategories().catch(() => [])),
   }), []);
 }

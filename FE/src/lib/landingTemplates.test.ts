@@ -22,13 +22,19 @@ describe('LANDING_TEMPLATES', () => {
     expect(LANDING_TEMPLATES.map((t) => t.key)).toEqual(expect.arrayContaining(['tet', 'valentine', 'women-day', 'mid-autumn', 'vn-women-day', 'teachers-day', 'noel', 'sale']));
   });
 
-  it('mỗi mẫu có chủ đề màu hợp lệ; Tết, Trung thu, Noel dùng màu riêng, ảnh tràn, thư ngỏ và tặng ai', () => {
+  it('mọi mẫu mở đầu bằng 4 khối chính: banner kiểu khung, giới thiệu, danh mục (chưa chọn), sản phẩm', () => {
+    for (const t of LANDING_TEMPLATES) {
+      expect(t.blocks.slice(0, 4).map((b) => b.type), t.key).toEqual(['hero', 'text', 'categories', 'products']);
+      if (t.key !== 'blank') expect(t.blocks[0], t.key).toMatchObject({ layout: 'panel' });
+    }
+  });
+
+  it('mỗi mẫu có chủ đề màu hợp lệ; Tết, Trung thu, Noel dùng màu riêng, thư ngỏ và tặng ai', () => {
     for (const t of LANDING_TEMPLATES) expect(isLandingTheme(t.theme), t.key).toBe(true);
     const themeOf = (k: string) => LANDING_TEMPLATES.find((t) => t.key === k);
     expect([themeOf('tet')?.theme, themeOf('mid-autumn')?.theme, themeOf('noel')?.theme, themeOf('valentine')?.theme]).toEqual(['TET', 'MID_AUTUMN', 'NOEL', 'VALENTINE']);
     for (const k of ['tet', 'mid-autumn', 'noel']) {
       const b = themeOf(k)!.blocks;
-      expect(b[0], k).toMatchObject({ type: 'hero', layout: 'cover' });
       expect(b.some((x) => x.type === 'letter'), k).toBe(true);
       expect(b.some((x) => x.type === 'audience'), k).toBe(true);
     }

@@ -52,15 +52,17 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
       <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
         hint={b.layout === "cover" ? "Ảnh ngang 16:9, chủ thể nên ở giữa hoặc bên phải (chữ nằm góc dưới bên trái)." : "Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà."} />
       <Field label="Kiểu đầu trang" hint={b.layout === "cover" && !b.imageUrl ? "Ảnh tràn cần có ảnh." : undefined}>
-        <select value={b.layout ?? "split"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cover" ? "cover" : undefined })}>
+        <select value={b.layout ?? "split"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cover" || e.target.value === "panel" ? e.target.value : undefined })}>
           <option value="split">Chữ một bên, ảnh một bên</option>
           <option value="cover">Ảnh tràn, chữ đè lên ảnh</option>
+          <option value="panel">Khung màu chủ đề, ảnh một bên</option>
         </select>
       </Field>
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
         <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
+      <Text label="Dòng ghi chú dưới nút" path="note" value={b.note} max={100} onChange={(v) => onChange({ ...b, note: v })} placeholder="Vd Bộ quà từ 150.000₫" />
     </>
   );
 }
@@ -121,6 +123,49 @@ function AudienceFields({ block: b, onChange }: Props<"audience">) {
 }
 
 /** Chọn sản phẩm bằng ô tìm kiếm (lưu slug, giữ thứ tự) hoặc lấy theo danh mục. */
+function CategoriesFields({ block: b, onChange }: Props<"categories">) {
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetchCategories(ctl.signal).then(setCategories).catch(() => setCategories([]));
+    return () => ctl.abort();
+  }, []);
+  const chosen = new Set(b.items.map((it) => it.categorySlug));
+  return (
+    <>
+      <div className="ad-grid2">
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn món quà vừa vặn" />
+        <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
+      </div>
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm danh mục" make={() => ({ categorySlug: "" })} onChange={(items) => onChange({ ...b, items })}
+        render={(it, set) => (
+          <>
+            <div className="ad-grid2">
+              <CategoryPick value={it.categorySlug} categories={categories} taken={chosen} onChange={(v) => set({ ...it, categorySlug: v })} />
+              <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} placeholder="Vd Giòn rụm, đậm vị" />
+            </div>
+            <ImageField label="Ảnh riêng cho thẻ" hint="Để trống: dùng ảnh của danh mục." value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={900} aspect="3:4" />
+          </>
+        )} />
+    </>
+  );
+}
+
+/** Chọn một danh mục có sẵn; danh mục đã chọn ở thẻ khác thì khóa (không chọn trùng). */
+function CategoryPick({ value, categories, taken, onChange }: { value: string; categories: Category[] | null; taken: Set<string>; onChange: (v: string) => void }) {
+  const error = useError("categorySlug");
+  const missing = !!value && categories !== null && !categories.some((c) => c.slug === value);
+  return (
+    <Field label="Danh mục *" error={error} hint={missing ? "Danh mục này đang ẩn hoặc đã xóa, khách sẽ không thấy thẻ này." : undefined}>
+      <select value={value} aria-invalid={error ? true : undefined} disabled={categories === null} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{categories === null ? "Đang tải danh mục..." : "Chọn danh mục"}</option>
+        {missing && <option value={value}>{value}</option>}
+        {(categories ?? []).map((c) => <option key={c.id} value={c.slug} disabled={c.slug !== value && taken.has(c.slug)}>{c.name}</option>)}
+      </select>
+    </Field>
+  );
+}
+
 function ProductsFields({ block: b, onChange }: Props<"products">) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [q, setQ] = useState("");
@@ -235,6 +280,12 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
         <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn quà theo ngân sách" />
         <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
+      <Field label="Kiểu hiển thị">
+        <select value={b.layout ?? "list"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cards" ? "cards" : undefined })}>
+          <option value="list">Ô ngang gọn</option>
+          <option value="cards">Thẻ lớn có ảnh, nhãn góc và nút Xem ngay</option>
+        </select>
+      </Field>
       <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm ô" make={() => ({ label: "", linkUrl: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <>
@@ -242,8 +293,13 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
               <Text label="Tên ô *" path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Dưới 100.000₫" />
               <LinkInput label="Đích bấm *" path="linkUrl" value={it.linkUrl} onChange={(v) => set({ ...it, linkUrl: v })} />
             </div>
-            <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
-            <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />
+            <div className="ad-grid2">
+              <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
+              {b.layout === "cards" && <Text label="Nhãn góc" path="badge" value={it.badge} max={24} onChange={(v) => set({ ...it, badge: v })} placeholder="Vd Bán chạy" />}
+            </div>
+            {b.layout === "cards"
+              ? <ImageField label="Ảnh thẻ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={900} aspect="3:4" />
+              : <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />}
           </>
         )} />
     </>
@@ -330,6 +386,7 @@ function BlockFieldsByType({ block, onChange }: { block: LandingBlock; onChange:
     case "text": return <TextFields block={block} onChange={onChange} />;
     case "letter": return <LetterFields block={block} onChange={onChange} />;
     case "audience": return <AudienceFields block={block} onChange={onChange} />;
+    case "categories": return <CategoriesFields block={block} onChange={onChange} />;
     case "products": return <ProductsFields block={block} onChange={onChange} />;
     case "links": return <LinksFields block={block} onChange={onChange} />;
     case "features": return <FeaturesFields block={block} onChange={onChange} />;

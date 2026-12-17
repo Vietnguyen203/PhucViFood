@@ -73,7 +73,29 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(ok([{ type: 'hero', title: 'A', imageUrl: img, layout: 'cover' }])[0]).toMatchObject({ layout: 'cover' });
     expect(ok([{ type: 'hero', title: 'A', layout: 'split' }])[0]).not.toHaveProperty('layout');
     expect(errs([{ type: 'hero', title: 'A', layout: 'cover' }])).toEqual(['blocks[0]: kiểu ảnh tràn cần có ảnh']);
-    expect(errs([{ type: 'hero', title: 'A', layout: 'full' }])).toEqual(['blocks[0].layout: chỉ nhận split hoặc cover']);
+    expect(errs([{ type: 'hero', title: 'A', layout: 'full' }])).toEqual(['blocks[0].layout: chỉ nhận split, cover hoặc panel']);
+    expect(ok([{ type: 'hero', title: 'A', layout: 'panel' }])[0]).toMatchObject({ layout: 'panel' });
+  });
+
+  it('đầu trang có dòng ghi chú dưới nút; tối đa 100 ký tự', () => {
+    expect(ok([{ type: 'hero', title: 'A', note: '  Bộ quà từ 150.000₫ ' }])[0]).toMatchObject({ note: 'Bộ quà từ 150.000₫' });
+    expect(errs([{ type: 'hero', title: 'A', note: 'x'.repeat(101) }])).toHaveLength(1);
+  });
+
+  it('ô dẫn đường kiểu thẻ: nhận cards và nhãn góc; list là mặc định nên không lưu', () => {
+    const [cards] = ok([{ type: 'links', layout: 'cards', items: [{ label: 'Set 150k', linkUrl: '/search?gia=duoi-200', imageUrl: img, badge: ' Bán chạy ' }] }]);
+    expect(cards).toMatchObject({ layout: 'cards', items: [{ badge: 'Bán chạy', imageUrl: img }] });
+    expect(ok([{ type: 'links', layout: 'list', items: [{ label: 'A', linkUrl: '/' }] }])[0]).not.toHaveProperty('layout');
+    expect(errs([{ type: 'links', layout: 'grid', items: [{ label: 'A', linkUrl: '/' }] }])).toEqual(['blocks[0].layout: chỉ nhận list hoặc cards']);
+    expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', badge: 'x'.repeat(25) }] }])).toHaveLength(1);
+  });
+
+  it('khối danh mục: 1-8 danh mục theo slug, không trùng; mô tả và ảnh riêng không bắt buộc', () => {
+    const [b] = ok([{ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: ' Kho-Ca ' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] }]);
+    expect(b).toEqual({ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: 'kho-ca' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] });
+    expect(errs([{ type: 'categories', items: [] }])).toEqual(['blocks[0].items: cần từ 1 đến 8 mục']);
+    expect(errs([{ type: 'categories', items: [{ categorySlug: 'a' }, { categorySlug: 'A' }] }])).toEqual(['blocks[0].items[1].categorySlug: danh mục bị chọn trùng']);
+    expect(errs([{ type: 'categories', items: [{ categorySlug: 'a b' }] }])).toEqual(['blocks[0].items[0].categorySlug: slug danh mục không hợp lệ']);
   });
 
   it('khối đếm ngược: cần tiêu đề và ngày giờ có múi giờ, nút đủ cặp', () => {

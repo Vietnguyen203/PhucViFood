@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
+import { BLOCK_INFO, BLOCK_TYPES, CORE_BLOCKS, CORE_LABELS, checkRequired, describeIssue, dropEmptyButtons, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { LandingBlockPreview } from "./LandingBlockPreview";
@@ -23,7 +23,8 @@ interface Form { title: string; theme: LandingTheme; seoDescription: string; cov
 
 const toForm = (p?: AdminLandingPage): Form => ({
   title: p?.title ?? "", theme: p?.theme ?? "DEFAULT", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
-  isPublished: p?.isPublished ?? false, blocks: p?.blocks ?? [emptyBlock("hero")],
+  // 4 khối chính (Banner, Giới thiệu, Danh mục, Sản phẩm) luôn ở đầu; trang cũ thiếu khối nào thì thêm khối trống để admin điền.
+  isPublished: p?.isPublished ?? false, blocks: withCoreBlocks(p?.blocks ?? []),
 });
 
 /** Tên ô trang để báo lỗi. */
@@ -133,7 +134,7 @@ export default function LandingPageEditor() {
   const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
   function pickTemplate(t: LandingTemplate) {
-    setForm({ ...toForm(), title: t.title, theme: t.theme, seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) });
+    setForm({ ...toForm(), title: t.title, theme: t.theme, seoDescription: t.seoDescription, blocks: withCoreBlocks(structuredClone(t.blocks)) });
     setPicked(true);
   }
 
@@ -253,6 +254,8 @@ export default function LandingPageEditor() {
         const mine = blockErrors.issues.filter((x) => x.block === i);
         const errs = mine.length ? mine.map(describeIssue) : undefined;
         const errorAt = (path: string) => mine.find((x) => x.path === path)?.message;
+        // 4 khối đầu là khối chính: không xóa, không kéo, không đổi chỗ.
+        const core = i < CORE_BLOCKS.length;
         return (
           <section key={keys[i] ?? `i${i}`} aria-label={`Khối ${i + 1}: ${BLOCK_INFO[b.type].label}`}
             className={`ad-card ad-lp-section${errs ? " invalid" : ""}${activeBlock === i ? " is-active" : ""}${dragFrom !== null ? " is-compact" : ""}${dragFrom === i ? " is-dragging" : ""}${dropAt?.index === i && dragFrom !== null && dragFrom !== i ? (dropAt.after ? " drop-after" : " drop-before") : ""}`}
@@ -269,25 +272,31 @@ export default function LandingPageEditor() {
             }}
             onDragOver={(e) => {
               if (dragFrom === null) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
               const r = e.currentTarget.getBoundingClientRect();
               const after = e.clientY > r.top + r.height / 2;
+              // Không thả chen vào giữa 4 khối chính: chỉ thả được từ ngay dưới khối chính cuối cùng trở xuống.
+              if (i < CORE_BLOCKS.length - 1 || (i === CORE_BLOCKS.length - 1 && !after)) { if (dropAt) setDropAt(null); return; }
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
               if (dropAt?.index !== i || dropAt.after !== after) setDropAt({ index: i, after });
             }}
             onDrop={(e) => { e.preventDefault(); dropBlock(); }}
             onDragEnd={endDrag}>
             <div className="ad-lp-block-head">
               <div className="ad-lp-block-title">
-                <span className="ad-lp-grip" title="Kéo để đổi chỗ khối" aria-hidden="true" onPointerDown={() => setGrab(i)}><AdIcon name="grip" size={18} /></span>
-                <h3>{i + 1}. {BLOCK_INFO[b.type].label}</h3>
+                {core
+                  ? <span className="ad-lp-grip is-locked" title="Khối chính, cố định vị trí" aria-hidden="true"><AdIcon name="lock" size={16} /></span>
+                  : <span className="ad-lp-grip" title="Kéo để đổi chỗ khối" aria-hidden="true" onPointerDown={() => setGrab(i)}><AdIcon name="grip" size={18} /></span>}
+                <h3>{i + 1}. {core ? CORE_LABELS[b.type] : BLOCK_INFO[b.type].label}</h3>
                 <small className="ad-muted">{BLOCK_INFO[b.type].hint}</small>
               </div>
-              <div className="ad-row-actions">
-                <IconButton icon="up" label={`Đưa khối ${i + 1} lên`} disabled={i === 0} onClick={() => { set("blocks", moveItem(form.blocks, i, -1)); setKeys((k) => moveItem(k, i, -1)); }} />
-                <IconButton icon="down" label={`Đưa khối ${i + 1} xuống`} disabled={i === form.blocks.length - 1} onClick={() => { set("blocks", moveItem(form.blocks, i, 1)); setKeys((k) => moveItem(k, i, 1)); }} />
-                <IconButton icon="trash" label={`Xóa khối ${i + 1}`} tone="danger" onClick={() => setRemoving(i)} />
-              </div>
+              {!core && (
+                <div className="ad-row-actions">
+                  <IconButton icon="up" label={`Đưa khối ${i + 1} lên`} disabled={i <= CORE_BLOCKS.length} onClick={() => { set("blocks", moveItem(form.blocks, i, -1)); setKeys((k) => moveItem(k, i, -1)); }} />
+                  <IconButton icon="down" label={`Đưa khối ${i + 1} xuống`} disabled={i === form.blocks.length - 1} onClick={() => { set("blocks", moveItem(form.blocks, i, 1)); setKeys((k) => moveItem(k, i, 1)); }} />
+                  <IconButton icon="trash" label={`Xóa khối ${i + 1}`} tone="danger" onClick={() => setRemoving(i)} />
+                </div>
+              )}
             </div>
             {errs && <ul className="ad-error ad-lp-errors" role="alert">{errs.map((m, j) => <li key={j}>{m}</li>)}</ul>}
             <div className="ad-lp-block-body"><div className="ad-lp-block-grid">
