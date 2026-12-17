@@ -29,9 +29,10 @@ export class CatalogSettingsService {
    * Trang khách thấy ở mục "Sự kiện" trên menu: landing page đang bật hiển thị có ngày đăng (lần bật đầu tiên) mới nhất.
    * Không có trang nào đang hiện thì null, menu ẩn mục này.
    */
+  /** Mục Sự kiện trên menu: trang đang hiện được lưu gần nhất (admin lưu hay bật hiển thị trang nào thì trang đó lên menu). */
   async publicEventPage(): Promise<{ slug: string; title: string } | null> {
     return this.prisma.landingPage.findFirst({
-      where: { isPublished: true }, orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }], select: { slug: true, title: true },
+      where: { isPublished: true }, orderBy: [{ updatedAt: 'desc' }], select: { slug: true, title: true },
     });
   }
 

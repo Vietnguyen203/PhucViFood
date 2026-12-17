@@ -139,8 +139,9 @@ export default function LandingPageEditor() {
     try {
       const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });
       setSaved(r.data); setForm(toForm(r.data));
-      notify("Đã lưu");
-      if (isNew) navigate(`/admin/landing-pages/${r.data.id}`, { replace: true });
+      // Lưu xong về danh sách. Trang đang hiện vừa lưu tự lên mục Sự kiện của menu.
+      notify(r.data.isPublished ? "Đã lưu, trang đang hiện trên menu Sự kiện" : "Đã lưu bản nháp");
+      navigate("/admin/landing-pages");
     } catch (e) {
       const pageErrors = fieldErrors(e);
       delete pageErrors.blocks;

@@ -17,7 +17,7 @@ export default function LandingPagesPage() {
   const navigate = useNavigate();
   const [copying, setCopying] = useState<AdminLandingPage | null>(null);
   const items = list.data?.items ?? [];
-  // Trang menu "Sự kiện" đang mở (máy chủ tự chọn trang đang hiện có ngày đăng mới nhất); undefined: đang tải hoặc lỗi.
+  // Trang menu "Sự kiện" đang mở (máy chủ tự chọn trang đang hiện vừa lưu gần nhất); undefined: đang tải hoặc lỗi.
   const [eventPage, setEventPage] = useState<StoreSettings["eventPage"] | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -33,9 +33,8 @@ export default function LandingPagesPage() {
         <Link className="ad-btn primary" to="/admin/landing-pages/new">+ Tạo trang</Link>
       </div>
       <p className="ad-muted" role="status">
-        Mục <b>Sự kiện</b> trên menu cửa hàng tự mở trang đang hiện có ngày đăng mới nhất
+        Mục <b>Sự kiện</b> trên menu cửa hàng mở trang đang hiện vừa lưu gần nhất
         {eventPage === undefined ? "." : eventPage ? <>: hiện là <b>{eventPage.title}</b>.</> : ". Chưa có trang nào đang hiện nên menu ẩn mục này."}
-        {" "}Muốn đổi trang trên menu, ẩn trang đang lên menu hoặc bật hiển thị trang mới.
       </p>
       <ErrorBox error={list.error} onRetry={list.reload} />
       <Loading loading={list.loading && !list.data} empty={!list.loading && !list.error && items.length === 0} />

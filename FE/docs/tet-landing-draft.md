@@ -1,6 +1,6 @@
 # Nội dung landing page Quà Tết 2027 (bản nháp để dán vào admin)
 
-Cách dùng: Admin → Landing page → **Tạo mới** → chọn mẫu **Quà Tết** → thay các ô theo bảng dưới → lưu ở dạng **nháp**. Chỉ bật "Hiện trang" khi đã đủ ảnh và đã duyệt chữ. Trang đang hiện có ngày đăng mới nhất sẽ tự lên mục "Sự kiện" trên menu (thay trang Quà Noel).
+Cách dùng: Admin → Landing page → **Tạo mới** → chọn mẫu **Quà Tết** → thay các ô theo bảng dưới → lưu ở dạng **nháp**. Chỉ bật "Hiện trang" khi đã đủ ảnh và đã duyệt chữ. Trang đang hiện vừa lưu gần nhất sẽ tự lên mục "Sự kiện" trên menu (thay trang Quà Noel).
 
 Tết Nguyên đán 2027 (Đinh Mùi) rơi vào **thứ Bảy 6/2/2027**.
 

@@ -476,22 +476,23 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('Landing page', () => {
     const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
 
-    it('mục Sự kiện trên menu: tự lấy trang đang hiện có ngày đăng mới nhất; bản nháp không tính', async () => {
+    it('mục Sự kiện trên menu: lấy trang đang hiện vừa lưu gần nhất; bản nháp không tính', async () => {
       await cleanup();
       const t = admin();
       const pub = async () => (await api('GET', '/public/catalog-settings')).body.data.eventPage;
-      // Trang đang hiện sẵn trong DB dùng chung (nếu có) không được làm lệch kết quả: đặt ngày đăng của trang thử ở tương lai.
-      const later = (days: number) => new Date(Date.now() + days * 86_400_000);
       try {
         const a = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, isPublished: true, blocks: [{ type: 'hero', title: 'A' }] } })).body.data;
         const b = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, isPublished: true, blocks: [{ type: 'hero', title: 'B' }] } })).body.data;
-        const draft = (await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'C' }] } })).body.data;
-        await prisma.landingPage.update({ where: { id: a.id }, data: { publishedAt: later(300) } });
-        await prisma.landingPage.update({ where: { id: b.id }, data: { publishedAt: later(301) } });
-        await prisma.landingPage.update({ where: { id: draft.id }, data: { publishedAt: later(302) } });
         expect(await pub()).toEqual({ slug: b.slug, title: b.title });
-        await api('PATCH', `/landing-pages/${b.id}`, { token: t, body: { isPublished: false } });
+        // Bản nháp lưu sau cùng vẫn không lên menu.
+        await api('POST', '/landing-pages', { token: t, body: { title: `IT trang ${rand(5)}`, blocks: [{ type: 'hero', title: 'C' }] } });
+        expect(await pub()).toEqual({ slug: b.slug, title: b.title });
+        // Lưu lại trang cũ hơn (đang hiện) thì trang đó lên menu.
+        await api('PATCH', `/landing-pages/${a.id}`, { token: t, body: { title: a.title } });
         expect(await pub()).toEqual({ slug: a.slug, title: a.title });
+        // Ẩn trang đang trên menu thì menu về trang đang hiện lưu gần nhất còn lại.
+        await api('PATCH', `/landing-pages/${a.id}`, { token: t, body: { isPublished: false } });
+        expect(await pub()).toEqual({ slug: b.slug, title: b.title });
       } finally {
         await cleanup();
       }
