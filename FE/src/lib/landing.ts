@@ -130,8 +130,9 @@ const blank = (v: string | undefined) => !v || !v.trim();
 export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
   const out: BlockIssue[] = [];
   const need = (block: number, path: string, v: string | undefined) => { if (blank(v)) out.push({ block, path, message: REQUIRED }); };
+  // Để trống chữ trên nút là không có nút (đích bấm bỏ qua, xem dropEmptyButtons); có chữ thì phải có đích bấm.
   const pair = (block: number, label: string | undefined, url: string | undefined) => {
-    if (blank(label) !== blank(url)) out.push({ block, path: blank(label) ? 'ctaLabel' : 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' });
+    if (!blank(label) && blank(url)) out.push({ block, path: 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' });
   };
   blocks.forEach((b, i) => {
     switch (b.type) {
@@ -153,6 +154,17 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
     }
   });
   return out;
+}
+
+/** Khối có nút không bắt buộc (đầu trang, tặng ai, đếm ngược): chữ trên nút trống thì bỏ luôn đích bấm trước khi lưu, coi như không có nút. */
+export function dropEmptyButtons(blocks: readonly LandingBlock[]): LandingBlock[] {
+  return blocks.map((b) => {
+    if ((b.type === 'hero' || b.type === 'audience' || b.type === 'countdown') && blank(b.ctaLabel)) {
+      const { ctaLabel: _label, ctaUrl: _url, ...rest } = b;
+      return rest as LandingBlock;
+    }
+    return b;
+  });
 }
 
 /** Lỗi cả khối mà backend trả: gắn về ô liên quan để còn đánh dấu và nhảy tới. */

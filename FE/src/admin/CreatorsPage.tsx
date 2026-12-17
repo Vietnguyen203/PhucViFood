@@ -36,7 +36,7 @@ function CreatorForm({ creator, onClose, onSaved }: { creator?: AdminCreator; on
             </Field>
             <Field label="Câu giới thiệu / cảm nhận" error={err.headline}><input value={f.headline} onChange={(e) => set("headline", e.target.value)} maxLength={160} placeholder="Ngắn gọn, tối đa 160 ký tự" /></Field>
             <Field label="Thứ tự (nhỏ hiện trước)" error={err.sortOrder}><input value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} inputMode="numeric" /></Field>
-            <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} placeholder="Chọn trang hoặc dán link video, trang cá nhân" />
+            <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} allowExternal />
           </div>
           <ImageField label="Ảnh chân dung *" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={1200} aspect="3:4" hint="Nên dùng ảnh dọc tỷ lệ 3:4 (vd 600×800), gương mặt ở giữa. Ảnh khác tỷ lệ sẽ bị cắt cho vừa thẻ." />
           <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (hiện ở trang chủ)</label>

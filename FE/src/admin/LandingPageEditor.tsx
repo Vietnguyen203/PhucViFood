@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
+import { BLOCK_INFO, BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { LandingBlockPreview } from "./LandingBlockPreview";
@@ -134,7 +134,7 @@ export default function LandingPageEditor() {
     }
     setBusy(true);
     const body = {
-      title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: form.blocks,
+      title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: dropEmptyButtons(form.blocks),
     };
     try {
       const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });

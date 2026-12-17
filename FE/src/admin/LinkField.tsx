@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { fetchCategories, fetchProducts } from "../lib/catalog";
-import { buildLinkOptions, describeLink, filterLinkOptions, STATIC_LINKS, type LinkOption } from "../lib/admin/linkOptions";
+import { buildLinkOptions, filterLinkOptions, linkLabel, STATIC_LINKS, type LinkOption } from "../lib/admin/linkOptions";
 import type { AdminLandingPage } from "../lib/admin/types";
 import { fetchArticles } from "../lib/news";
 import { useAdmin } from "./AdminContext";
@@ -34,28 +34,35 @@ function useLinkOptions(): LinkOption[] {
   return options;
 }
 
+/** Link dán tay được nhận ở ô cho phép link ngoài. */
+const EXTERNAL_RE = /^(https?:\/\/|tel:)/i;
+
 /**
- * Ô đích bấm dạng combobox: gõ để lọc trang có sẵn (không dấu cũng được) rồi chọn, hoặc gõ/dán thẳng link http(s), tel:.
- * Bàn phím: ↓ ↑ đi trong danh sách, Enter chọn, Esc đóng. Dưới ô ghi đích đang chọn là trang nào.
+ * Ô đích bấm dạng combobox: chỉ chọn trang có sẵn (gõ để lọc, không dấu cũng được). Ô hiện tên trang, không hiện đường dẫn.
+ * Xóa hết chữ là bỏ đích bấm. allowExternal: nhận thêm link http(s) dán tay (link video, trang cá nhân của KOL).
+ * Bàn phím: ↓ ↑ đi trong danh sách, Enter chọn, Esc đóng.
  */
-export function LinkField({ label, value, onChange, error, placeholder = "Chọn trang hoặc dán link", allowTel = true }: {
+export function LinkField({ label, value, onChange, error, placeholder = "Chọn trang", allowTel = true, allowExternal = false }: {
   label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string;
   /** Ô nhận được tel:số (nút gọi hotline); banner, lối tắt thì không. */
   allowTel?: boolean;
+  allowExternal?: boolean;
 }) {
   const all = useLinkOptions();
   const options = useMemo(() => (allowTel ? all : all.filter((o) => !o.value.startsWith("tel:"))), [all, allowTel]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  // Chữ đang gõ để lọc; null: không gõ, ô hiện tên trang đang chọn.
+  const [query, setQuery] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
-  const shown = useMemo(() => filterLinkOptions(options, value), [options, value]);
-  const note = describeLink(value, options);
+  const shown = useMemo(() => filterLinkOptions(options, query ?? ""), [options, query]);
+  const close = () => { setOpen(false); setActive(-1); setQuery(null); };
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent | TouchEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: MouseEvent | TouchEvent) => { if (box.current && !box.current.contains(e.target as Node)) close(); };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown, { passive: true });
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("touchstart", onDown); };
@@ -63,7 +70,12 @@ export function LinkField({ label, value, onChange, error, placeholder = "Chọn
   // Giữ mục đang chọn bằng phím trong tầm nhìn của danh sách.
   useEffect(() => { if (open && active >= 0) list.current?.querySelector(`#${CSS.escape(`${id}-${active}`)}`)?.scrollIntoView({ block: "nearest" }); }, [open, active, id]);
 
-  const pick = (o: LinkOption) => { onChange(o.value); setOpen(false); setActive(-1); };
+  const pick = (o: LinkOption) => { onChange(o.value); close(); };
+  const type = (text: string) => {
+    setQuery(text); setOpen(true); setActive(-1);
+    if (!text.trim()) onChange("");
+    else if (allowExternal && EXTERNAL_RE.test(text.trim())) onChange(text.trim());
+  };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -74,8 +86,8 @@ export function LinkField({ label, value, onChange, error, placeholder = "Chọn
       e.preventDefault(); // Enter trong ô không gửi cả form
       if (open && shown[active]) pick(shown[active]);
     } else if (e.key === "Escape" && open) {
-      e.preventDefault(); setOpen(false);
-    } else if (e.key === "Tab") setOpen(false);
+      e.preventDefault(); close();
+    } else if (e.key === "Tab") close();
   };
 
   let lastGroup = "";
@@ -85,12 +97,12 @@ export function LinkField({ label, value, onChange, error, placeholder = "Chọn
       <div className="ad-link-box">
         <input id={`${id}-input`} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
           aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined} aria-invalid={error ? true : undefined}
-          aria-describedby={`${id}-note`} autoComplete="off" spellCheck={false} maxLength={300} value={value} placeholder={placeholder}
-          onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }}
-          onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={onKey} />
+          autoComplete="off" spellCheck={false} maxLength={300} value={query ?? linkLabel(value, options)}
+          placeholder={allowExternal ? "Chọn trang hoặc dán link" : placeholder}
+          onChange={(e) => type(e.target.value)} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={() => setQuery(null)} onKeyDown={onKey} />
         {open && (
           <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="ad-link-list">
-            {shown.length === 0 && <li className="ad-link-empty" role="presentation">Không có trang nào khớp. Vẫn dùng được link bạn gõ.</li>}
+            {shown.length === 0 && <li className="ad-link-empty" role="presentation">{allowExternal ? "Không có trang nào khớp. Link http(s) dán vào vẫn dùng được." : "Không có trang nào khớp."}</li>}
             {shown.map((o, i) => {
               const head = o.group !== lastGroup;
               lastGroup = o.group;
@@ -99,8 +111,7 @@ export function LinkField({ label, value, onChange, error, placeholder = "Chọn
                   {head && <li className="ad-link-group" role="presentation">{o.group}</li>}
                   <li id={`${id}-${i}`} role="option" aria-selected={o.value === value} className={i === active ? "is-active" : undefined}
                     onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
-                    <span>{o.label}</span>
-                    <small>{o.value}</small>
+                    {o.label}
                   </li>
                 </Fragment>
               );
@@ -108,7 +119,6 @@ export function LinkField({ label, value, onChange, error, placeholder = "Chọn
           </ul>
         )}
       </div>
-      <small id={`${id}-note`}>{error ? null : note}</small>
       {error && <em role="alert">{error}</em>}
     </div>
   );

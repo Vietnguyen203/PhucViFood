@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_TYPES, checkRequired, describeIssue, emptyBlock, landingTarget, moveItem, parseBlockIssues, type LandingBlock } from './landing';
+import { BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, emptyBlock, landingTarget, moveItem, parseBlockIssues, type LandingBlock } from './landing';
 
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
@@ -47,6 +47,11 @@ describe('landing page', () => {
       { block: 1, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' },
       { block: 2, path: 'items[0].linkUrl', message: 'bắt buộc' },
     ]);
+    // Chữ trên nút trống thì không có nút: không báo lỗi dù còn đích bấm, và đích bấm bị bỏ khi lưu.
+    const noButton: LandingBlock[] = [{ type: 'audience', items: [{ label: 'Ông bà' }], ctaUrl: '/search' }, { type: 'hero', title: 'A', ctaLabel: ' ', ctaUrl: '/' }];
+    expect(checkRequired(noButton)).toEqual([]);
+    expect(dropEmptyButtons(noButton)).toEqual([{ type: 'audience', items: [{ label: 'Ông bà' }] }, { type: 'hero', title: 'A' }]);
+    expect(dropEmptyButtons(blocks)).toEqual(blocks);
     expect(checkRequired([{ type: 'products', categorySlug: 'kho-ca' }, ...BLOCK_TYPES.filter((t) => t === 'products').map(() => ({ type: 'products' as const, productSlugs: ['a'] }))])).toEqual([]);
   });
 

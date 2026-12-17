@@ -60,14 +60,8 @@ export function filterLinkOptions(options: readonly LinkOption[], query: string)
   return sorted.filter((o) => { const hay = `${foldText(o.label)} ${o.value.toLowerCase()}`; return words.every((w) => hay.includes(w)); });
 }
 
-/** Mô tả ngắn đích đang nhập, hiện dưới ô: tên trang có sẵn, link ngoài, gọi điện, hoặc trang chưa có trong danh sách. */
-export function describeLink(value: string, options: readonly LinkOption[]): string | null {
+/** Chữ hiện trong ô cho đích đang chọn: tên trang; đích không có trong danh sách (link ngoài, trang đã xóa) thì hiện nguyên văn. */
+export function linkLabel(value: string, options: readonly LinkOption[]): string {
   const v = value.trim();
-  if (!v) return null;
-  const hit = options.find((o) => o.value === v);
-  if (hit) return `${hit.group}: ${hit.label}`;
-  if (/^https?:\/\//i.test(v)) return 'Link ngoài, mở tab mới';
-  if (/^tel:/i.test(v)) return 'Gọi điện';
-  if (v.startsWith('/')) return 'Trang trong cửa hàng (không có trong danh sách)';
-  return null;
+  return options.find((o) => o.value === v)?.label ?? v;
 }

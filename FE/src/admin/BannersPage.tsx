@@ -41,7 +41,7 @@ function BannerForm({ banner, onClose, onSaved }: { banner?: AdminBanner; onClos
                 {(Object.keys(BANNER_SLOT_LABEL) as BannerSlot[]).map((k) => <option key={k} value={k}>{BANNER_SLOT_LABEL[k]}</option>)}
               </select>
             </Field>
-            <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} placeholder="Chọn trang hoặc dán link; để trống nếu chỉ là ảnh" />
+            <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} placeholder="Chọn trang; để trống nếu chỉ là ảnh" />
             <Field label="Thứ tự (nhỏ hiện trước)" error={err.sortOrder}><input value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} inputMode="numeric" /></Field>
             <Field label="Bắt đầu hiển thị" error={err.startsAt}><input type="datetime-local" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
             <Field label="Ngừng hiển thị" error={err.endsAt}><input type="datetime-local" value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>

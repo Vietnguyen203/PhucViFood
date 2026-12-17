@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLinkOptions, describeLink, filterLinkOptions, foldText, STATIC_LINKS } from './linkOptions';
+import { buildLinkOptions, linkLabel, filterLinkOptions, foldText, STATIC_LINKS } from './linkOptions';
 
 const options = buildLinkOptions({
   categories: [{ name: 'Fast Food', slug: 'fast-food' }],
@@ -34,11 +34,9 @@ describe('đích bấm có sẵn', () => {
     expect(all[all.length - 1].group).toBe('Liên hệ');
   });
 
-  it('mô tả đích đang nhập', () => {
-    expect(describeLink('/categories/fast-food', options)).toBe('Danh mục: Fast Food');
-    expect(describeLink('https://zalo.me/0972658293', options)).toBe('Link ngoài, mở tab mới');
-    expect(describeLink('tel:0912345678', options)).toBe('Gọi điện');
-    expect(describeLink('/abc', options)).toBe('Trang trong cửa hàng (không có trong danh sách)');
-    expect(describeLink('  ', options)).toBeNull();
+  it('ô hiện tên trang đang chọn; đích không có trong danh sách thì hiện nguyên văn', () => {
+    expect(linkLabel('/categories/fast-food', options)).toBe('Fast Food');
+    expect(linkLabel('https://zalo.me/0972658293', options)).toBe('https://zalo.me/0972658293');
+    expect(linkLabel('  ', options)).toBe('');
   });
 });
