@@ -77,6 +77,16 @@ export function cardButtonLabel(url: string | undefined, label?: string): string
   return /^https?:\/\/(www\.)?zalo\.me\//i.test((url ?? '').trim()) ? 'Nhắn Zalo tư vấn' : 'Xem ngay';
 }
 
+/** Khối không có gì để khách xem (giới thiệu không chữ không ảnh, sản phẩm/danh mục trống): trang khách bỏ qua, khối sau đẩy lên. */
+export function isEmptyBlock(b: ResolvedBlock): boolean {
+  switch (b.type) {
+    case 'text': return blank(b.text) && blank(b.imageUrl);
+    case 'products': return b.products.length === 0;
+    case 'categories': return b.items.length === 0;
+    default: return false;
+  }
+}
+
 /** Tên hiển thị và mô tả của từng loại khối (cho trang admin). */
 export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string }> = {
   hero: { label: 'Đầu trang', hint: 'Tiêu đề lớn, ảnh và một nút chính.' },
@@ -115,21 +125,25 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
 type PanelBlock = Extract<ResolvedBlock, { type: 'audience' | 'business' }>;
 export type BlockGroup =
   | { kind: 'one'; index: number; block: ResolvedBlock }
-  | { kind: 'pair'; index: number; a: PanelBlock; b: PanelBlock }
-  | { kind: 'band'; index: number; features: Extract<ResolvedBlock, { type: 'features' }>; cta: Extract<ResolvedBlock, { type: 'cta' }> };
+  | { kind: 'pair'; index: number; a: PanelBlock; bIndex: number; b: PanelBlock }
+  | { kind: 'band'; index: number; features: Extract<ResolvedBlock, { type: 'features' }>; bIndex: number; cta: Extract<ResolvedBlock, { type: 'cta' }> };
 
 /**
- * Ghép khối để bày trí trang khách (index = vị trí khối đầu của nhóm):
- * Tặng ai + Quà doanh nghiệp liền nhau thành hai khung cạnh nhau; Cam kết + Kêu gọi liên hệ liền nhau thành dải cuối trang.
+ * Ghép khối để bày trí trang khách (index, bIndex = vị trí gốc của khối trong trang):
+ * khối trống bị bỏ qua (khối sau đẩy lên, xem isEmptyBlock); Tặng ai + Quà doanh nghiệp liền nhau thành hai khung cạnh nhau;
+ * Cam kết + Kêu gọi liên hệ liền nhau thành dải cuối trang.
  */
 export function groupBlocks(blocks: readonly ResolvedBlock[]): BlockGroup[] {
   const panel = (x: ResolvedBlock | undefined): x is PanelBlock => x?.type === 'audience' || x?.type === 'business';
+  const shown = blocks.map((block, index) => ({ block, index })).filter((x) => !isEmptyBlock(x.block));
   const out: BlockGroup[] = [];
-  for (let i = 0; i < blocks.length; i++) {
-    const a = blocks[i], b = blocks[i + 1];
-    if (panel(a) && panel(b) && a.type !== b.type) { out.push({ kind: 'pair', index: i, a, b }); i++; continue; }
-    if (a.type === 'features' && b?.type === 'cta') { out.push({ kind: 'band', index: i, features: a, cta: b }); i++; continue; }
-    out.push({ kind: 'one', index: i, block: a });
+  for (let k = 0; k < shown.length; k++) {
+    const { block: a, index } = shown[k];
+    const next = shown[k + 1];
+    const b = next?.block;
+    if (panel(a) && panel(b) && a.type !== b.type) { out.push({ kind: 'pair', index, a, bIndex: next.index, b }); k++; continue; }
+    if (a.type === 'features' && b?.type === 'cta') { out.push({ kind: 'band', index, features: a, bIndex: next.index, cta: b }); k++; continue; }
+    out.push({ kind: 'one', index, block: a });
   }
   return out;
 }
@@ -232,12 +246,10 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
         need(i, 'title', b.title);
         pair(i, b.ctaLabel, b.ctaUrl);
         break;
-      case 'text': case 'letter': need(i, 'text', b.text); break;
+      // Giới thiệu, Sản phẩm để trống được: trang khách bỏ qua khối trống (xem isEmptyBlock).
+      case 'letter': need(i, 'text', b.text); break;
       case 'audience': case 'business': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
       // Danh mục không bắt buộc: thẻ chưa chọn danh mục bị bỏ khi lưu (blocksForSave).
-      case 'products':
-        if (!b.productSlugs?.length && blank(b.categorySlug)) out.push({ block: i, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' });
-        break;
       case 'links': b.items.forEach((it, j) => { need(i, `items[${j}].label`, it.label); need(i, `items[${j}].linkUrl`, it.linkUrl); }); break;
       case 'features': b.items.forEach((it, j) => need(i, `items[${j}].title`, it.title)); break;
       case 'testimonials': b.items.forEach((it, j) => { need(i, `items[${j}].name`, it.name); need(i, `items[${j}].text`, it.text); }); break;

@@ -36,12 +36,12 @@ describe('khối landing page', () => {
     expect(e.some((m) => m.startsWith('blocks[1].items[0].linkUrl'))).toBe(true);
   });
 
-  it('từ chối loại lạ, link nguy hiểm, nút thiếu nửa, khối sản phẩm trống', () => {
+  it('từ chối loại lạ, link nguy hiểm, nút thiếu nửa; khối sản phẩm trống thì nhận', () => {
     expect(errs([{ type: 'video' }])).toHaveLength(1);
     expect(errs([{ type: 'cta', title: 'x', ctaLabel: 'x', ctaUrl: '//evil.com' }])).toHaveLength(1);
     expect(errs([{ type: 'hero', title: 'x', imageUrl: 'javascript:1' }])).toHaveLength(1);
     expect(errs([{ type: 'hero', title: 'x', ctaLabel: 'Mua' }])).toHaveLength(1);
-    expect(errs([{ type: 'products' }])).toHaveLength(1);
+    expect(errs([{ type: 'products' }])).toHaveLength(0);
     expect(errs([{ type: 'products', categorySlug: 'Có Dấu' }]).length).toBeGreaterThan(0);
     expect(errs([{ type: 'products', productSlugs: Array.from({ length: 25 }, (_, i) => `sp-${i}`) }])).toHaveLength(1);
     expect(errs([{ type: 'features', items: [] }])).toHaveLength(1);
@@ -96,6 +96,11 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'categories', items: Array.from({ length: 9 }, (_, i) => ({ categorySlug: `c${i}` })) }])).toEqual(['blocks[0].items: cần từ 0 đến 8 mục']);
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a' }, { categorySlug: 'A' }] }])).toEqual(['blocks[0].items[1].categorySlug: danh mục bị chọn trùng']);
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a b' }] }])).toEqual(['blocks[0].items[0].categorySlug: slug danh mục không hợp lệ']);
+  });
+
+  it('giới thiệu và sản phẩm để trống vẫn lưu được (trang khách bỏ qua khối trống)', () => {
+    expect(ok([{ type: 'text', title: 'Giới thiệu' }])[0]).toEqual({ type: 'text', title: 'Giới thiệu', text: '' });
+    expect(ok([{ type: 'products', productSlugs: [] }])[0]).toEqual({ type: 'products' });
   });
 
   it('khối danh mục để trống được (không có thẻ nào)', () => {

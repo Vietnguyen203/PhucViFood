@@ -3,14 +3,16 @@ import { dropIndex } from "../lib/landing";
 import { AdIcon, IconButton } from "./icons";
 
 /**
- * Danh sách tên khối để sắp xếp trong "Xem cả trang": kéo thả cả dòng (hoặc nút lên/xuống cho bàn phím, điện thoại),
+ * Danh sách tên khối để sắp xếp trong "Xem cả trang": kéo thả cả dòng (hoặc nút lên/xuống cho bàn phím, điện thoại), xóa khối phụ,
  * khung xem trước bên cạnh cập nhật theo. Bấm tên khối thì xem trước cuộn tới khối đó.
  */
-export function LandingBlockOrder({ names, active, onPick, onMove }: {
+export function LandingBlockOrder({ names, active, onPick, onMove, canRemove, onRemove }: {
   /** Tên hiển thị từng khối, theo thứ tự trang. */ names: string[];
   active: number | null;
   onPick: (index: number) => void;
   /** Đưa khối từ vị trí from tới vị trí to. */ onMove: (from: number, to: number) => void;
+  /** Khối xóa được (khối chính thì không). */ canRemove: (index: number) => boolean;
+  /** Xin xóa khối (trang sửa hỏi xác nhận trước). */ onRemove: (index: number) => void;
 }) {
   const [from, setFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<{ index: number; after: boolean } | null>(null);
@@ -43,6 +45,7 @@ export function LandingBlockOrder({ names, active, onPick, onMove }: {
           <span className="ad-row-actions">
             <IconButton icon="up" label={`Đưa ${name} lên`} disabled={i === 0} onClick={() => move(i, i - 1)} />
             <IconButton icon="down" label={`Đưa ${name} xuống`} disabled={i === names.length - 1} onClick={() => move(i, i + 1)} />
+            {canRemove(i) && <IconButton icon="trash" label={`Xóa ${name}`} tone="danger" onClick={() => onRemove(i)} />}
           </span>
         </li>
       ))}

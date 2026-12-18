@@ -114,7 +114,7 @@ type FeaturesBlock = Extract<ResolvedBlock, { type: "features" }>;
 type CtaBlock = Extract<ResolvedBlock, { type: "cta" }>;
 
 /** Dải cuối trang: cam kết và lời kêu gọi gộp chung một nền tối (khi khối Cam kết đứng ngay trước khối Kêu gọi liên hệ). */
-function ClosingBand({ features, cta, index }: { features: FeaturesBlock; cta: CtaBlock; index: number }) {
+function ClosingBand({ features, cta, index, ctaIndex }: { features: FeaturesBlock; cta: CtaBlock; index: number; ctaIndex: number }) {
   return (
     <section className="lp-section lp-band">
       <div data-block={index}>
@@ -128,7 +128,7 @@ function ClosingBand({ features, cta, index }: { features: FeaturesBlock; cta: C
           ))}
         </ul>
       </div>
-      <div data-block={index + 1} className="lp-band-cta">
+      <div data-block={ctaIndex} className="lp-band-cta">
         <h2>{cta.title}</h2>
         <Paragraphs text={cta.text} />
         <LandingLink className="shop-btn primary lp-cta-btn" url={cta.ctaUrl}>{cta.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>
@@ -327,24 +327,25 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
 /** Hiển thị các khối của landing page theo thứ tự admin xếp. Không có khối đầu trang thì dùng tên trang làm tiêu đề. */
 export function LandingBlocks({ title, theme, blocks }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[] }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
+  const groups = groupBlocks(blocks);
   return (
     <div className="lp-root" data-theme={theme}>
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
-      {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. */}
-      {groupBlocks(blocks).map((g) => {
+      {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. Khối trống không hiện. */}
+      {groups.map((g) => {
         if (g.kind === "pair") return (
           <section key={g.index} className="lp-section">
             <div className="lp-pair">
               <div data-block={g.index}><PanelCard block={g.a} /></div>
-              <div data-block={g.index + 1}><PanelCard block={g.b} /></div>
+              <div data-block={g.bIndex}><PanelCard block={g.b} /></div>
             </div>
           </section>
         );
-        if (g.kind === "band") return <ClosingBand key={g.index} features={g.features} cta={g.cta} index={g.index} />;
+        if (g.kind === "band") return <ClosingBand key={g.index} features={g.features} cta={g.cta} index={g.index} ctaIndex={g.bIndex} />;
         return <div key={g.index} data-block={g.index}><LandingBlockView block={g.block} isFirstHero={g.index === firstHero} /></div>;
       })}
-      {blocks.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
+      {groups.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
     </div>
     </div>
   );

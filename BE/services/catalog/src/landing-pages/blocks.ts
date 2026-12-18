@@ -152,7 +152,7 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       const side = raw.imageSide;
       if (side !== undefined && side !== 'left' && side !== 'right') errors.push(`${path}.imageSide: chỉ nhận left hoặc right`);
       block = clean({
-        type: 'text' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 3000, true) ?? '',
+        type: 'text' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 3000, false) ?? '',
         imageUrl: r.image(raw, 'imageUrl', path), imageSide: side === 'left' ? 'left' as const : side === 'right' ? 'right' as const : undefined,
       });
       break;
@@ -174,7 +174,6 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       break;
     }
     case 'products': {
-      const beforeSlugs = errors.length;
       let productSlugs: string[] | undefined;
       if (raw.productSlugs !== undefined) {
         const v = raw.productSlugs;
@@ -186,7 +185,7 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       }
       let categorySlug = r.str(raw, 'categorySlug', path, 100, false)?.toLowerCase();
       if (categorySlug !== undefined && !SLUG_REGEX.test(categorySlug)) { errors.push(`${path}.categorySlug: slug danh mục không hợp lệ`); categorySlug = undefined; }
-      if (!productSlugs?.length && !categorySlug && errors.length === beforeSlugs) errors.push(`${path}: chọn ít nhất một sản phẩm hoặc một danh mục`);
+      // Không chọn sản phẩm hay danh mục nào cũng lưu được: trang khách không hiện khối (khối trống coi như không có).
       let limit: number | undefined;
       if (raw.limit !== undefined) {
         if (!Number.isInteger(raw.limit) || (raw.limit as number) < 1 || (raw.limit as number) > MAX_PRODUCTS) errors.push(`${path}.limit: từ 1 đến ${MAX_PRODUCTS}`);

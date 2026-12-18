@@ -4,8 +4,8 @@
    ô xem trước từng khối trong admin thì khung = cột xem trước, nên hiển thị đúng như khách thấy ở bề rộng đó. */
 /* Quy ước chung mọi khối: cùng bề rộng nội dung (.lp-page), cùng khoảng cách giữa các khối (--lp-gap),
    tiêu đề mục căn giữa (Heading); chỉ khối có ảnh cạnh chữ mới để tiêu đề lệch trái trong cột chữ. */
-.lp-root { --lp-gap: 56px; container: lp / inline-size; }
-@container lp (min-width: 900px) { .lp-page { --lp-gap: 76px; } }
+.lp-root { --lp-gap: 28px; container: lp / inline-size; }
+@container lp (min-width: 900px) { .lp-page { --lp-gap: 40px; } }
 .lp-page { max-width: 1180px; margin: 0 auto; padding: 0 18px 70px; }
 .lp-title { margin-top: 36px; text-align: center; }
 .lp-section { padding: var(--lp-gap) 0 0; }
@@ -369,7 +369,7 @@
 /* Thẻ bên trong khung trắng: nền kem nhạt để vẫn tách khỏi khung. */
 .lp-section:has(> .lp-heading) .lp-cards.is-links .lp-card, .lp-section:has(> .lp-heading) .lp-quotes figure { background: color-mix(in srgb, var(--color-accent) 7%, #fff); }
 /* Giới thiệu không ảnh: hẹp hơn, chữ lớn căn giữa. */
-.lp-section.lp-text:not(.has-image) { max-width: 920px; margin-inline: auto; text-align: center; }
+.lp-section.lp-text:not(.has-image) { text-align: center; }
 .lp-section.lp-text:not(.has-image) .lp-text-body p { color: var(--color-text); font-size: 16.5px; line-height: 1.85; }
 @container lp (min-width: 900px) {
   .lp-root .lp-heading h2 { font-size: 44px; }
@@ -378,3 +378,28 @@
   .lp-section.lp-text:not(.has-image) { padding: 48px 64px 40px; }
   .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 18px; }
 }
+
+/* Liền mạch: các khung trắng đứng liền nhau gộp thành một tấm (bỏ khoảng trống, bo góc chỉ ở đầu và cuối tấm),
+   ngăn bằng đường kẻ đứt có họa tiết ở giữa, để trang đọc thành một mạch thay vì nhiều hộp rời. */
+[data-block]:has(> .lp-section > .lp-heading) + [data-block] > .lp-section:has(> .lp-heading) {
+  margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--color-primary-dark) 30%, transparent); }
+[data-block]:has(> .lp-section > .lp-heading):has(+ [data-block] > .lp-section > .lp-heading) > .lp-section {
+  border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+[data-block]:has(> .lp-section > .lp-heading) + [data-block] > .lp-section:has(> .lp-heading) > .lp-heading::before {
+  content: ""; display: block; height: 22px; margin: -10px auto 26px; max-width: 520px;
+  background: var(--color-accent); opacity: 0.55;
+  -webkit-mask: var(--lp-motif) center / 22px 22px no-repeat, linear-gradient(90deg, transparent, #000 15%, #000 42%, transparent 42%, transparent 58%, #000 58%, #000 85%, transparent) center / 100% 1px no-repeat;
+  mask: var(--lp-motif) center / 22px 22px no-repeat, linear-gradient(90deg, transparent, #000 15%, #000 42%, transparent 42%, transparent 58%, #000 58%, #000 85%, transparent) center / 100% 1px no-repeat; }
+/* Họa tiết góc chỉ ở đầu và cuối tấm, không lặp ở mỗi mục giữa. */
+[data-block]:has(> .lp-section > .lp-heading) + [data-block] > .lp-section:has(> .lp-heading)::before,
+[data-block]:has(> .lp-section > .lp-heading):has(+ [data-block] > .lp-section > .lp-heading) > .lp-section::after { display: none; }
+
+/* Đồng nhất kích thước: mọi khung (khung trắng, đếm ngược, thư ngỏ, Tặng ai/Quà doanh nghiệp, dải cuối) cùng bề rộng
+   trang, cùng bo góc, cùng lề trong; nội dung chữ dài (thư ngỏ, giới thiệu) tự giữ cột hẹp bên trong cho dễ đọc. */
+.lp-root { --lp-box-radius: 22px; --lp-box-pad: 32px 18px 28px; }
+@container lp (min-width: 900px) { .lp-page { --lp-box-pad: 44px 40px 40px; } }
+.lp-root .lp-section:has(> .lp-heading), .lp-root .lp-section.lp-text:not(.has-image), .lp-root .lp-countdown, .lp-root .lp-section.lp-band, .lp-root .lp-letter { padding: var(--lp-box-pad); }
+.lp-root .lp-countdown, .lp-root .lp-section.lp-band, .lp-root .lp-letter, .lp-root .lp-pcard { border-radius: var(--lp-box-radius); }
+.lp-root .lp-letter { max-width: none; }
+.lp-root .lp-letter > * { max-width: 680px; margin-left: auto; margin-right: auto; }
+.lp-root[data-theme="TET"] .lp-letter { padding-top: 48px; }

@@ -346,7 +346,8 @@ export default function LandingPageEditor() {
         const cores = coreBlockIndexes(form.blocks);
         // Xem cả trang kiêm chỗ sắp xếp: kéo thả danh sách khối bên trái, trang bên phải đổi theo.
         const order = <LandingBlockOrder names={form.blocks.map((b, i) => (cores.has(i) ? CORE_LABELS[b.type] : BLOCK_INFO[b.type].label))} active={activeBlock}
-          onPick={setActiveBlock} onMove={(from, to) => { set("blocks", moveTo(form.blocks, from, to)); setKeys((k) => moveTo(k, from, to)); }} />;
+          onPick={setActiveBlock} onMove={(from, to) => { set("blocks", moveTo(form.blocks, from, to)); setKeys((k) => moveTo(k, from, to)); }}
+          canRemove={(i) => !cores.has(i)} onRemove={setRemoving} />;
         return <LandingLivePreview title={form.title} theme={form.theme} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} sidebar={order} />;
       })()}
     </div>

@@ -43,7 +43,6 @@ describe('landing page', () => {
     expect(checkRequired(blocks)).toEqual([
       { block: 0, path: 'title', message: 'bắt buộc' },
       { block: 0, path: 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' },
-      { block: 1, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' },
       { block: 2, path: 'items[0].linkUrl', message: 'bắt buộc' },
     ]);
     // Chữ trên nút trống thì không có nút: không báo lỗi dù còn đích bấm, và đích bấm bị bỏ khi lưu.
@@ -60,9 +59,9 @@ describe('landing page', () => {
     expect(checkRequired([{ type: 'products', categorySlug: 'kho-ca' }, ...BLOCK_TYPES.filter((t) => t === 'products').map(() => ({ type: 'products' as const, productSlugs: ['a'] }))])).toEqual([]);
   });
 
-  it('khối vừa thêm (còn trống) đều bị báo thiếu trường bắt buộc, trừ Danh mục (không bắt buộc)', () => {
+  it('khối vừa thêm (còn trống) đều bị báo thiếu trường bắt buộc, trừ Giới thiệu, Danh mục, Sản phẩm (để trống thì khách không thấy)', () => {
     for (const t of BLOCK_TYPES) {
-      if (t === 'categories') expect(checkRequired([emptyBlock(t)]), t).toEqual([]);
+      if (t === 'categories' || t === 'text' || t === 'products') expect(checkRequired([emptyBlock(t)]), t).toEqual([]);
       else expect(checkRequired([emptyBlock(t)]).length, t).toBeGreaterThan(0);
     }
   });
@@ -193,6 +192,15 @@ describe('bày trí trang khách', () => {
       { type: 'features', items: [{ title: 'H' }] },
     ]);
     expect(g.map((x) => `${x.kind}@${x.index}`)).toEqual(['one@0', 'pair@1', 'one@3', 'band@4', 'one@6']);
+    // Khối trống bị bỏ qua, khối sau đẩy lên (vẫn ghép cặp qua khối trống); vị trí gốc giữ nguyên.
+    const g2 = groupBlocks([
+      { type: 'audience', items: [{ label: 'A' }] },
+      { type: 'text', text: ' ' },
+      { type: 'products', products: [] },
+      { type: 'business', items: [{ label: 'B' }] },
+      { type: 'text', text: 'Có chữ' },
+    ]);
+    expect(g2).toMatchObject([{ kind: 'pair', index: 0, bIndex: 3 }, { kind: 'one', index: 4 }]);
   });
 });
 
