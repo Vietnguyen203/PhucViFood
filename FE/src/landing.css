@@ -355,19 +355,26 @@
 .lp-heading .lp-motif { width: 20px; height: 20px; }
 .lp-heading > p { max-width: 640px; margin-inline: auto; color: var(--color-text); font-size: 15px; }
 
-/* Giới thiệu không ảnh: khung nổi giữa trang, chữ lớn, họa tiết mờ ở hai góc. */
-.lp-section.lp-text:not(.has-image) { position: relative; max-width: 920px; margin: var(--lp-gap) auto 0; padding: 34px 22px 26px; overflow: hidden; text-align: center;
+/* Khối có tiêu đề mục (giới thiệu không ảnh, sản phẩm, set quà, danh mục, cảm nhận, cam kết...): khung trắng nổi
+   bọc cả tiêu đề lẫn nội dung, bóng đổ và viền mảnh màu nhấn, họa tiết mờ ở hai góc. */
+.lp-section:has(> .lp-heading) { position: relative; margin: var(--lp-gap) 0 0; padding: 32px 16px 26px; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--color-accent) 50%, var(--color-line)); border-radius: 22px; background: #fff;
   box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary-dark) 8%, transparent), 0 18px 40px -14px color-mix(in srgb, var(--color-primary-dark) 30%, transparent); }
-.lp-section.lp-text:not(.has-image)::before, .lp-section.lp-text:not(.has-image)::after { content: ""; position: absolute; width: 96px; height: 96px; background: var(--color-primary); opacity: 0.1; pointer-events: none;
+.lp-section:has(> .lp-heading)::before, .lp-section:has(> .lp-heading)::after { content: ""; position: absolute; width: 96px; height: 96px; background: var(--color-primary); opacity: 0.1; pointer-events: none;
   -webkit-mask: var(--lp-motif) center / contain no-repeat; mask: var(--lp-motif) center / contain no-repeat; }
-.lp-section.lp-text:not(.has-image)::before { top: -22px; left: -22px; transform: rotate(-18deg); }
-.lp-section.lp-text:not(.has-image)::after { right: -22px; bottom: -22px; transform: rotate(160deg); }
-.lp-section.lp-text:not(.has-image) .lp-heading { margin-bottom: 18px; }
+.lp-section:has(> .lp-heading)::before { top: -22px; left: -22px; transform: rotate(-18deg); }
+.lp-section:has(> .lp-heading)::after { right: -22px; bottom: -22px; transform: rotate(160deg); }
+.lp-section:has(> .lp-heading) > * { position: relative; z-index: 1; }
+.lp-section:has(> .lp-heading) .lp-heading { margin-bottom: 22px; }
+/* Thẻ bên trong khung trắng: nền kem nhạt để vẫn tách khỏi khung. */
+.lp-section:has(> .lp-heading) .lp-cards.is-links .lp-card, .lp-section:has(> .lp-heading) .lp-quotes figure { background: color-mix(in srgb, var(--color-accent) 7%, #fff); }
+/* Giới thiệu không ảnh: hẹp hơn, chữ lớn căn giữa. */
+.lp-section.lp-text:not(.has-image) { max-width: 920px; margin-inline: auto; text-align: center; }
 .lp-section.lp-text:not(.has-image) .lp-text-body p { color: var(--color-text); font-size: 16.5px; line-height: 1.85; }
 @container lp (min-width: 900px) {
   .lp-root .lp-heading h2 { font-size: 44px; }
   .lp-heading .lp-motif { width: 26px; height: 26px; margin: 0 14px; }
+  .lp-section:has(> .lp-heading) { padding: 44px 40px 38px; }
   .lp-section.lp-text:not(.has-image) { padding: 48px 64px 40px; }
   .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 18px; }
 }
