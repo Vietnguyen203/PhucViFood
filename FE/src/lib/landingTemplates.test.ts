@@ -22,10 +22,10 @@ describe('LANDING_TEMPLATES', () => {
     expect(LANDING_TEMPLATES.map((t) => t.key)).toEqual(expect.arrayContaining(['tet', 'valentine', 'women-day', 'mid-autumn', 'vn-women-day', 'teachers-day', 'noel', 'sale']));
   });
 
-  it('mọi mẫu mở đầu bằng 4 khối chính: banner kiểu khung, giới thiệu, danh mục (chưa chọn), sản phẩm', () => {
+  it('mọi mẫu mở đầu bằng 4 khối chính: banner, giới thiệu, danh mục (chưa chọn), sản phẩm; không còn kiểu banner riêng', () => {
     for (const t of LANDING_TEMPLATES) {
       expect(t.blocks.slice(0, 4).map((b) => b.type), t.key).toEqual(['hero', 'text', 'categories', 'products']);
-      if (t.key !== 'blank') expect(t.blocks[0], t.key).toMatchObject({ layout: 'panel' });
+      expect(t.blocks[0], t.key).not.toHaveProperty('layout');
     }
   });
 

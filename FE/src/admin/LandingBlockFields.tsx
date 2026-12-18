@@ -30,7 +30,7 @@ function Area({ label, value, onChange, max, hint, rows = 3, path, guide = false
   const field = <Field label={label} hint={hint} error={error}><textarea rows={rows} value={value ?? ""} maxLength={max} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)} /></Field>;
   return guide ? <WithFormatGuide>{field}</WithFormatGuide> : field;
 }
-/** Ảnh của khối, có hiện lỗi (vd ảnh tràn mà chưa có ảnh). */
+/** Ảnh của khối, có hiện lỗi máy chủ trả về cho ô ảnh. */
 function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { path: string }) {
   const { path, ...rest } = props;
   return <ImageField {...rest} error={useError(path)} />;
@@ -49,15 +49,8 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
         <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
       <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
-      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1600} aspect={b.layout === "cover" ? "16:9" : "4:3"}
-        hint={b.layout === "cover" ? "Ảnh ngang 16:9, chủ thể nên ở giữa hoặc bên phải (chữ nằm góc dưới bên trái)." : "Ảnh ngang 4:3, ảnh thật của sản phẩm/bộ quà."} />
-      <Field label="Kiểu đầu trang" hint={b.layout === "cover" && !b.imageUrl ? "Ảnh tràn cần có ảnh." : undefined}>
-        <select value={b.layout ?? "split"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cover" || e.target.value === "panel" ? e.target.value : undefined })}>
-          <option value="split">Chữ một bên, ảnh một bên</option>
-          <option value="cover">Ảnh tràn, chữ đè lên ảnh</option>
-          <option value="panel">Khung màu chủ đề, ảnh một bên</option>
-        </select>
-      </Field>
+      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1920} aspect="16:9"
+        hint="Ảnh ngang 16:9 tràn hết bề ngang, bên trái phủ màu chủ đề để đặt chữ: chủ thể nên lệch phải, ảnh không nên có sẵn chữ." />
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
         <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
@@ -285,7 +278,7 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
       <Field label="Kiểu hiển thị">
         <select value={b.layout ?? "list"} onChange={(e) => onChange({ ...b, layout: e.target.value === "cards" ? "cards" : undefined })}>
           <option value="list">Ô ngang gọn</option>
-          <option value="cards">Thẻ lớn có ảnh, nhãn góc và nút Xem ngay</option>
+          <option value="cards">Thẻ lớn có ảnh, nhãn góc và nút</option>
         </select>
       </Field>
       <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm ô" make={() => ({ label: "", linkUrl: "" })} onChange={(items) => onChange({ ...b, items })}
@@ -299,11 +292,21 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
               <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
               {b.layout === "cards" && <Text label="Nhãn góc" path="badge" value={it.badge} max={24} onChange={(v) => set({ ...it, badge: v })} placeholder="Vd Bán chạy" />}
             </div>
+            {b.layout === "cards" && (
+              <Text label="Chữ trên nút" path="ctaLabel" value={it.ctaLabel} max={24} onChange={(v) => set({ ...it, ctaLabel: v })}
+                placeholder={/zalo\.me/i.test(it.linkUrl) ? "Để trống: Nhắn Zalo tư vấn" : "Để trống: Xem ngay"} />
+            )}
             {b.layout === "cards"
-              ? <ImageField label="Ảnh thẻ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={900} aspect="3:4" />
+              ? <ImageField label="Ảnh thẻ" hint="Ảnh vuông 1:1, vd ảnh set quà có sẵn tên và giá." value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1200} aspect="1:1" />
               : <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />}
           </>
         )} />
+      {b.layout === "cards" && (
+        <div className="ad-grid2">
+          <LinkInput label="Ô Xem thêm cuối hàng: đích bấm" path="moreUrl" value={b.moreUrl} onChange={(v) => onChange({ ...b, moreUrl: v || undefined })} />
+          <Text label="Chữ ô Xem thêm" path="moreLabel" value={b.moreLabel} max={60} onChange={(v) => onChange({ ...b, moreLabel: v })} placeholder="Để trống: Xem thêm lựa chọn khác" />
+        </div>
+      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { INFO_PAGES } from '../infoPages';
 import { PRICE_RANGES } from '../priceRange';
-import { HOTLINE } from '../siteLinks';
+import { HOTLINE, ZALO } from '../siteLinks';
 
 /**
  * Danh sách trang có sẵn để admin chọn làm đích bấm (nút landing, banner, lối tắt...). Ô vẫn cho gõ tay link ngoài
@@ -26,6 +26,7 @@ export const STATIC_LINKS: LinkOption[] = [
   ...INFO_PAGES.map((p) => ({ value: `/info/${p.slug}`, label: p.label, group: 'Trang' as const })),
   ...PRICE_RANGES.map((r) => ({ value: `/search?gia=${r.key}`, label: r.label, group: 'Chọn theo giá' as const })),
   { value: HOTLINE.tel, label: `Gọi hotline ${HOTLINE.display}`, group: 'Liên hệ' },
+  { value: ZALO.href, label: `Nhắn Zalo tư vấn ${ZALO.display}`, group: 'Liên hệ' },
 ];
 
 export interface LinkSources {

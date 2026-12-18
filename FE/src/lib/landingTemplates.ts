@@ -179,14 +179,14 @@ const INTRO: LandingBlock = { type: 'text', title: 'Câu chuyện món quà', te
 const CATEGORIES: LandingBlock = { type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: '' }] };
 
 /**
- * Khung chung mọi landing page: Banner (kiểu khung màu chủ đề) → Giới thiệu → Danh mục → Sản phẩm, rồi các khối riêng của dịp.
+ * Khung chung mọi landing page: Banner → Giới thiệu → Danh mục → Sản phẩm, rồi các khối riêng của dịp.
  * Mô tả mẫu liệt kê các khối thêm sau 4 khối chính.
  */
 function toCommonLayout(t: LandingTemplate): LandingTemplate {
   if (t.key === 'blank') return { ...t, blocks: withCoreBlocks(t.blocks), description: 'Chỉ có 4 khối chính (banner, giới thiệu, danh mục, sản phẩm), tự thêm các khối khác.' };
   const hasIntro = t.blocks.some((b) => b.type === 'text');
   const blocks = withCoreBlocks([
-    ...t.blocks.map((b) => (b.type === 'hero' ? { ...b, layout: 'panel' as const } : b)),
+    ...t.blocks.map((b) => { if (b.type !== 'hero') return b; const { layout: _layout, ...rest } = b; return rest; }),
     ...(hasIntro ? [] : [INTRO]),
     CATEGORIES,
   ]);

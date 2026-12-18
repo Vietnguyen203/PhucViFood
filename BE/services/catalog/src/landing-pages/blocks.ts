@@ -20,7 +20,8 @@ export type LandingBlock =
   /** Lưới sản phẩm: chọn từng sản phẩm (theo slug, giữ thứ tự) hoặc lấy theo danh mục. */
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
   /** Các ô dẫn đường (vd theo khoảng giá, theo người nhận). layout 'cards' = thẻ lớn ảnh ở trên, nhãn góc (badge), nút "Xem ngay"; mặc định ô ngang gọn. */
-  | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string }> }
+  /** Ô dẫn đường. Kiểu thẻ (cards): ctaLabel là chữ trên nút từng thẻ; moreUrl thêm ô "Xem thêm" cuối hàng (chữ moreLabel). */
+  | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string; ctaLabel?: string }>; moreLabel?: string; moreUrl?: string }
   /** Cam kết, lý do chọn (chỉ ghi điều đúng với chính sách thật). */
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). rating: số sao khách chấm (1-5, không có thì không hiện sao); product: món khách đã mua. */
@@ -206,9 +207,10 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
           const p = `${path}.items[${i}]`;
           return clean({
             label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false), linkUrl: r.link(it, 'linkUrl', p, true) ?? '',
-            imageUrl: r.image(it, 'imageUrl', p), badge: r.str(it, 'badge', p, 24, false),
+            imageUrl: r.image(it, 'imageUrl', p), badge: r.str(it, 'badge', p, 24, false), ctaLabel: r.str(it, 'ctaLabel', p, 24, false),
           });
         }),
+        moreLabel: r.str(raw, 'moreLabel', path, 60, false), moreUrl: r.link(raw, 'moreUrl', path, false),
       });
       break;
     }

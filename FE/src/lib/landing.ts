@@ -6,7 +6,7 @@ import type { Category, Product } from './types';
  * Khuôn khối giống backend (catalog/src/landing-pages/blocks.ts); backend kiểm tra lại khi lưu.
  */
 export type LandingBlock =
-  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; /** Dòng nhỏ dưới nút, vd "Bộ quà từ 150.000₫". */ note?: string; /** cover: ảnh tràn, chữ đè lên ảnh (cần ảnh); panel: chữ trên nền màu chủ đề, ảnh một bên; mặc định chữ một bên, ảnh một bên. */ layout?: 'split' | 'cover' | 'panel' }
+  | { type: 'hero'; eyebrow?: string; title: string; text?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string; /** Dòng nhỏ dưới nút, vd "Bộ quà từ 150.000₫". */ note?: string; /** Kiểu banner cũ (cover, split, panel): còn trong dữ liệu trang cũ, không còn đổi giao diện, bỏ khi lưu. */ layout?: 'split' | 'cover' | 'panel' }
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
   | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
   | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
@@ -14,13 +14,13 @@ export type LandingBlock =
   | { type: 'business'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'categories'; title?: string; text?: string; items: LandingCategoryItem[] }
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
-  | { type: 'links'; title?: string; text?: string; /** cards: thẻ lớn ảnh ở trên, nhãn góc, nút "Xem ngay"; mặc định ô ngang gọn. */ layout?: 'list' | 'cards'; items: LandingLinkItem[] }
+  | { type: 'links'; title?: string; text?: string; /** cards: thẻ lớn ảnh ở trên, nhãn góc, nút "Xem ngay"; mặc định ô ngang gọn. */ layout?: 'list' | 'cards'; items: LandingLinkItem[]; /** Kiểu thẻ: ô "Xem thêm" cuối hàng dẫn tới đây (vd trang tìm kiếm), chữ là moreLabel. */ moreLabel?: string; moreUrl?: string }
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string; /** Số sao khách chấm (1-5); không có thì không hiện sao. */ rating?: number; /** Món khách đã mua. */ product?: string }> }
   | { type: 'countdown'; eyebrow?: string; title: string; text?: string; /** ISO 8601 có múi giờ, vd 2027-02-06T00:00:00+07:00. */ endsAt: string; /** Hiện khi đã hết giờ; để trống thì ẩn khối. */ endedText?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
-export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string }
+export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string; /** Chữ trên nút của thẻ; trống thì "Xem ngay" (đích Zalo: "Nhắn Zalo tư vấn"). */ ctaLabel?: string }
 /** Thẻ danh mục: chọn danh mục có sẵn; mô tả và ảnh riêng không bắt buộc (không có ảnh riêng thì dùng ảnh danh mục). */
 export interface LandingCategoryItem { categorySlug: string; text?: string; imageUrl?: string }
 export type LandingBlockType = LandingBlock['type'];
@@ -69,6 +69,12 @@ export function landingTarget(url: string | null | undefined): LandingTarget {
   if (/^https?:\/\/[^\s]+$/i.test(v)) return { kind: 'external', href: v };
   if (/^tel:\+?[0-9]{6,15}$/.test(v)) return { kind: 'tel', href: v };
   return { kind: 'none' };
+}
+
+/** Chữ trên nút của thẻ lớn: admin ghi thì dùng; không thì đích là Zalo thì mời nhắn tư vấn, còn lại "Xem ngay". */
+export function cardButtonLabel(url: string | undefined, label?: string): string {
+  if (label?.trim()) return label.trim();
+  return /^https?:\/\/(www\.)?zalo\.me\//i.test((url ?? '').trim()) ? 'Nhắn Zalo tư vấn' : 'Xem ngay';
 }
 
 /** Tên hiển thị và mô tả của từng loại khối (cho trang admin). */
@@ -175,7 +181,7 @@ export function dropIndex(from: number, over: number, after: boolean): number {
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',
   productSlugs: 'Sản phẩm', categorySlug: 'Danh mục', limit: 'Số sản phẩm', items: 'Danh sách', label: 'Tên ô', linkUrl: 'Đích bấm', name: 'Tên khách', role: 'Mô tả khách', type: 'Loại khối',
-  layout: 'Kiểu hiển thị', note: 'Dòng ghi chú', badge: 'Nhãn góc', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ', rating: 'Số sao', product: 'Món đã mua',
+  layout: 'Kiểu hiển thị', note: 'Dòng ghi chú', badge: 'Nhãn góc', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ', rating: 'Số sao', product: 'Món đã mua', moreLabel: 'Chữ ô Xem thêm', moreUrl: 'Đích ô Xem thêm',
 };
 
 /** "items[1].label: bắt buộc" thành "Mục 2 · Tên ô: bắt buộc". */
@@ -207,7 +213,6 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
     switch (b.type) {
       case 'hero':
         need(i, 'title', b.title);
-        if (b.layout === 'cover' && blank(b.imageUrl)) out.push({ block: i, path: 'imageUrl', message: 'kiểu ảnh tràn cần có ảnh' });
         pair(i, b.ctaLabel, b.ctaUrl);
         break;
       case 'text': case 'letter': need(i, 'text', b.text); break;
@@ -224,6 +229,18 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
     }
   });
   return out;
+}
+
+/**
+ * Chuẩn hóa trước khi lưu: bỏ nút không có chữ (xem dropEmptyButtons) và bỏ kiểu banner cũ (mọi banner giờ cùng một bày trí,
+ * giữ trường layout cũ có thể làm backend đòi ảnh cho kiểu ảnh tràn).
+ */
+export function blocksForSave(blocks: readonly LandingBlock[]): LandingBlock[] {
+  return dropEmptyButtons(blocks).map((b) => {
+    if (b.type !== 'hero' || b.layout === undefined) return b;
+    const { layout: _layout, ...rest } = b;
+    return rest;
+  });
 }
 
 /** Khối có nút không bắt buộc (đầu trang, tặng ai, đếm ngược): chữ trên nút trống thì bỏ luôn đích bấm trước khi lưu, coi như không có nút. */

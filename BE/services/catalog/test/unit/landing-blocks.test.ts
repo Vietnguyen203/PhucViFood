@@ -98,6 +98,12 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a b' }] }])).toEqual(['blocks[0].items[0].categorySlug: slug danh mục không hợp lệ']);
   });
 
+  it('thẻ lớn: chữ nút từng thẻ và ô Xem thêm cuối hàng không bắt buộc', () => {
+    const [b] = ok([{ type: 'links', layout: 'cards', items: [{ label: 'Set 1', linkUrl: 'https://zalo.me/0868506166', ctaLabel: 'Mua ngay' }], moreLabel: 'Xem thêm các set quà khác', moreUrl: '/search' }]);
+    expect(b).toEqual({ type: 'links', layout: 'cards', items: [{ label: 'Set 1', linkUrl: 'https://zalo.me/0868506166', ctaLabel: 'Mua ngay' }], moreLabel: 'Xem thêm các set quà khác', moreUrl: '/search' });
+    expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/' }], moreUrl: 'javascript:alert(1)' }])[0]).toMatch(/^blocks\[0\]\.moreUrl: /);
+  });
+
   it('quà doanh nghiệp: cùng khuôn với tặng ai (1-8 điểm mạnh, nút đủ cặp)', () => {
     expect(ok([{ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }])[0])
       .toEqual({ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' });

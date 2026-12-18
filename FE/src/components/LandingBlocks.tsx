@@ -1,12 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
-import { groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
+import { cardButtonLabel, groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
+import { Marquee } from "./Marquee";
 import { ProductCard } from "./ProductCard";
 import { RichText } from "./RichText";
 import "../landing.css";
+
+/** Khối sản phẩm có nhiều hơn chừng này món (một hàng ở máy tính) thì chạy băng chuyền. */
+const MARQUEE_FROM = 4;
 
 /** Nút hoặc link theo đích admin đặt: trang trong cửa hàng, link ngoài (tab mới), gọi điện; đích lạ thì không hiện nút. */
 function LandingLink({ url, className, children }: { url: string | undefined; className?: string; children: ReactNode }) {
@@ -137,12 +141,10 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
   switch (block.type) {
     case "hero": {
       const Title = isFirstHero ? "h1" : "h2";
-      // Ảnh tràn: ảnh làm nền, chữ đè lên (lớp phủ tối để chữ sáng đọc được). Thiếu ảnh thì về kiểu thường.
-      const cover = block.layout === "cover" && !!block.imageUrl;
-      // Kiểu khung (panel): chữ trên nền màu chủ đề một bên, ảnh một bên.
-      const panel = block.layout === "panel";
+      // Mọi banner theo bày trí chung (trang mẫu): tràn hết bề ngang, ảnh làm nền, màu chủ đề đậm dần từ trái, chữ bên trái.
+      // Trường layout cũ (cover/split/panel) vẫn giữ trong dữ liệu nhưng không còn đổi giao diện.
       return (
-        <section className={`lp-hero${block.imageUrl ? " has-image" : ""}${cover ? " is-cover" : ""}${panel ? " is-panel" : ""}`}>
+        <section className={`lp-hero is-panel${block.imageUrl ? " has-image" : ""}`}>
           <div className="lp-hero-text">
             {block.eyebrow && <span className="lp-eyebrow">{block.eyebrow}</span>}
             <Title>{block.title}</Title>
@@ -210,7 +212,17 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
         <section className="lp-section">
           <Heading title={block.title} text={block.text} />
           {block.products.length > 0 ? (
-            <div className="home-product-grid">{block.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+            <div className="lp-products-row">
+              {block.products.length > MARQUEE_FROM
+                // Nhiều hơn một hàng: băng chuyền chạy liên tục như trang chủ (rê chuột/chạm thì dừng, giảm chuyển động thì cuộn tay).
+                ? <Marquee className="lp-marquee" items={block.products} getKey={(p) => p.id} render={(p) => <ProductCard product={p} />} label={block.title ?? "Sản phẩm"} />
+                : <div className="home-product-grid">{block.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
+              {/* Ô cố định cuối hàng: sang trang tất cả sản phẩm. */}
+              <Link className="lp-card-more lp-products-more" to="/products">
+                <span>Xem tất cả sản phẩm</span>
+                <span className="lp-card-more-arrow" aria-hidden="true"><HomeIcon name="arrow" size={18} /></span>
+              </Link>
+            </div>
           ) : (
             <p className="lp-empty">Sản phẩm đang được cập nhật. <Link to="/search">Xem tất cả sản phẩm</Link></p>
           )}
@@ -218,10 +230,13 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
       );
     case "links":
       // Kiểu thẻ: ảnh lớn ở trên, nhãn góc, nút "Xem ngay" (cả thẻ là một link, nút chỉ để nhìn).
-      if (block.layout === "cards") return (
+      if (block.layout === "cards") {
+        // Ô "Xem thêm" cuối hàng (như trang mẫu): chỉ hiện khi có đích hợp lệ.
+        const hasMore = !!block.moreUrl && landingTarget(block.moreUrl).kind !== "none";
+        return (
         <section className="lp-section">
           <Heading title={block.title} text={block.text} />
-          <ul className="lp-cards">
+          <ul className={`lp-cards is-links${hasMore ? " has-more" : ""}`} style={{ "--lp-card-cols": Math.min(block.items.length, 4) } as CSSProperties}>
             {block.items.map((it, i) => (
               <li key={i}>
                 <LandingLink className="lp-card" url={it.linkUrl}>
@@ -232,14 +247,23 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
                   <span className="lp-card-body">
                     <b>{it.label}</b>
                     {it.text && <small>{it.text}</small>}
-                    <span className="lp-card-btn" aria-hidden="true">Xem ngay <HomeIcon name="arrow" size={15} /></span>
+                    <span className="lp-card-btn" aria-hidden="true">{cardButtonLabel(it.linkUrl, it.ctaLabel)} <HomeIcon name="arrow" size={15} /></span>
                   </span>
                 </LandingLink>
               </li>
             ))}
+            {hasMore && (
+              <li className="lp-card-more-item">
+                <LandingLink className="lp-card-more" url={block.moreUrl}>
+                  <span>{block.moreLabel?.trim() || "Xem thêm lựa chọn khác"}</span>
+                  <span className="lp-card-more-arrow" aria-hidden="true"><HomeIcon name="arrow" size={18} /></span>
+                </LandingLink>
+              </li>
+            )}
           </ul>
         </section>
-      );
+        );
+      }
       return (
         <section className="lp-section">
           <Heading title={block.title} text={block.text} />

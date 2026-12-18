@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_TYPES, checkRequired, describeIssue, dropEmptyButtons, dropIndex, emptyBlock, landingTarget, moveItem, moveTo, parseBlockIssues, type LandingBlock } from './landing';
+import { BLOCK_TYPES, blocksForSave, checkRequired, describeIssue, dropEmptyButtons, dropIndex, emptyBlock, landingTarget, moveItem, moveTo, parseBlockIssues, type LandingBlock } from './landing';
 
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
@@ -42,7 +42,6 @@ describe('landing page', () => {
     ];
     expect(checkRequired(blocks)).toEqual([
       { block: 0, path: 'title', message: 'bắt buộc' },
-      { block: 0, path: 'imageUrl', message: 'kiểu ảnh tràn cần có ảnh' },
       { block: 0, path: 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' },
       { block: 1, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' },
       { block: 2, path: 'items[0].linkUrl', message: 'bắt buộc' },
@@ -52,6 +51,8 @@ describe('landing page', () => {
     expect(checkRequired(noButton)).toEqual([]);
     expect(dropEmptyButtons(noButton)).toEqual([{ type: 'audience', items: [{ label: 'Ông bà' }] }, { type: 'hero', title: 'A' }]);
     expect(dropEmptyButtons(blocks)).toEqual(blocks);
+    // Bỏ kiểu banner cũ khi lưu: ảnh tràn không còn đòi ảnh.
+    expect(blocksForSave([{ type: 'hero', title: 'A', layout: 'cover' }])).toEqual([{ type: 'hero', title: 'A' }]);
     expect(checkRequired([{ type: 'products', categorySlug: 'kho-ca' }, ...BLOCK_TYPES.filter((t) => t === 'products').map(() => ({ type: 'products' as const, productSlugs: ['a'] }))])).toEqual([]);
   });
 
@@ -186,5 +187,15 @@ describe('bày trí trang khách', () => {
       { type: 'features', items: [{ title: 'H' }] },
     ]);
     expect(g.map((x) => `${x.kind}@${x.index}`)).toEqual(['one@0', 'pair@1', 'one@3', 'band@4', 'one@6']);
+  });
+});
+
+describe('nút thẻ lớn', () => {
+  it('đích Zalo thì ghi Nhắn Zalo tư vấn, còn lại Xem ngay', async () => {
+    const { cardButtonLabel } = await import('./landing');
+    expect(cardButtonLabel('https://zalo.me/0868506166')).toBe('Nhắn Zalo tư vấn');
+    expect(cardButtonLabel('/search?gia=duoi-100k')).toBe('Xem ngay');
+    expect(cardButtonLabel(undefined)).toBe('Xem ngay');
+    expect(cardButtonLabel('https://zalo.me/0868506166', ' Mua ngay ')).toBe('Mua ngay');
   });
 });
