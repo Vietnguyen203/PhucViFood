@@ -36,7 +36,7 @@ export function HomeFooter() {
       <div className="home-footer-main">
         <div className="home-footer-brand">
           <Link className="home-footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">
-            <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+            <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
           </Link>
           <p>Gìn giữ hương vị Việt, trao gửi niềm vui trong từng sản phẩm.</p>
           <div>

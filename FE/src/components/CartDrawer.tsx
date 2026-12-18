@@ -5,7 +5,7 @@ import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey } from "../l
 import { formatVnd } from "../lib/money";
 import { HomeIcon } from "./Icon";
 
-export const PRODUCT_PLACEHOLDER = "/images/phuc-vi-symbol.jpg";
+export const PRODUCT_PLACEHOLDER = "/images/phuc-vi-placeholder.jpg";
 
 /** Ngăn kéo giỏ hàng bên phải: xem, đổi số lượng, xóa, rồi sang trang thanh toán. */
 export function CartDrawer() {

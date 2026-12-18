@@ -204,7 +204,7 @@ function Header() {
   return (
     <header className="site-header">
       <Link to="/" className="logo-link" aria-label="Phúc Vị Foods, về trang chủ">
-        <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+        <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
       </Link>
       <nav className={open ? "open" : ""}>
         <button className="nav-close" onClick={() => setOpen(false)} aria-label="Đóng menu">
@@ -271,7 +271,7 @@ function PhoneMockup() {
       <div className="phone">
         <div className="phone-notch" />
         <div className="phone-head">
-          <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
+          <img src="/images/phuc-vi-logo.png" alt="" />
           <span>Xin chào, Linh</span>
           <div className="mini-avatar">LN</div>
         </div>
@@ -720,7 +720,7 @@ function FinalCTA() {
     <section className="final-cta" id="signup">
       <div className="cta-orb orb-one" />
       <div className="cta-orb orb-two" />
-      <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
+      <img src="/images/phuc-vi-logo.png" alt="" />
       <div>
         <span>Bắt đầu hoàn toàn miễn phí</span>
         <h2>Sẵn sàng kiếm tiền cùng Phúc Vị?</h2>
@@ -741,7 +741,7 @@ function Footer() {
       <div className="footer-main">
         <div className="footer-brand">
           <Link className="footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">
-            <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+            <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
           </Link>
           <p>Chia sẻ món ngon Việt, tạo thêm thu nhập theo cách của bạn.</p>
           <div className="footer-socials">

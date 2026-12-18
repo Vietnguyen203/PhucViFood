@@ -43,7 +43,7 @@ export function HomeHeader() {
       </div>
       <header className={`home-header${scrolled ? " is-scrolled" : ""}`}>
         <Link className="home-logo" to="/">
-          <img src="/images/phuc-vi-logo-official-transparent.png" alt="Phúc Vị Foods" />
+          <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
         </Link>
         <nav className={open ? "open" : ""}>
           <button className="home-nav-close" onClick={() => setOpen(false)} aria-label="Đóng menu">
@@ -51,7 +51,7 @@ export function HomeHeader() {
           </button>
           {/* Chỉ trong menu điện thoại (ẩn ở màn rộng): logo đầu menu. */}
           <Link className="home-nav-extra home-nav-logo" to="/" onClick={() => setOpen(false)} aria-label="Phúc Vị Foods, về trang chủ">
-            <img src="/images/phuc-vi-logo-official-transparent.png" alt="" />
+            <img src="/images/phuc-vi-logo.png" alt="" />
           </Link>
           <NavCategories onNavigate={() => setOpen(false)} prefetch={menuUsed} />
           <Link to="/products" onClick={() => setOpen(false)}>
