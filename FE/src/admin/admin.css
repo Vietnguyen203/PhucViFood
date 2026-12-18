@@ -52,9 +52,10 @@
 .ad-row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 .ad-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; margin-bottom: 14px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
-/* Ô lọc dồn sang phải (mọi trang), không giãn hết hàng; ô tìm kiếm rộng hơn. Điện thoại: chia đôi hàng như cũ. */
+/* Ô lọc dồn sang phải (mọi trang); ô tìm kiếm giãn lấp phần còn lại. Điện thoại: chia đôi hàng như cũ. */
 .ad-filters .ad-field { flex: 0 1 190px; min-width: 150px; margin-bottom: 0; }
-@media (min-width: 601px) { .ad-filters .ad-field:first-child:has(input) { flex-basis: 260px; } }
+/* Ô tìm kiếm (ô nhập đứng đầu) giãn lấp chỗ trống bên trái, các ô chọn và nút giữ cỡ. */
+@media (min-width: 601px) { .ad-filters .ad-field:first-child:has(input) { flex: 1 1 260px; } }
 .ad-filters .ad-field input, .ad-filters .ad-field select { height: 40px; }
 .ad-filter-actions { display: flex; gap: 8px; align-items: center; }
 .ad-filter-actions .ad-btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; }
