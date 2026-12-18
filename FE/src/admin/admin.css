@@ -360,8 +360,22 @@
 .ad-lp-live-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
 .ad-lp-live-bar > b { margin-right: auto; }
 .ad-lp-live-devices { display: flex; gap: 6px; }
-.ad-lp-live-note { margin: 0; padding: 6px 14px; font-size: 12.5px; }
-.ad-lp-live-stage { position: relative; flex: 1; overflow: hidden; }
+.ad-lp-live-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.ad-lp-live-side { flex: none; max-height: 38vh; overflow-y: auto; padding: 10px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
+@media (min-width: 900px) {
+  .ad-lp-live-body { flex-direction: row; }
+  .ad-lp-live-side { width: 320px; max-height: none; border-right: 1px solid var(--color-line); border-bottom: 0; }
+}
+.ad-lp-live-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+/* Danh sách sắp xếp khối (LandingBlockOrder): kéo cả dòng, vạch đỏ báo chỗ thả. */
+.ad-lp-order { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ad-lp-order-item { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 4px; border: 1px solid var(--color-line); border-radius: 10px; background: #fff; cursor: grab; }
+.ad-lp-order-item.is-active { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
+.ad-lp-order-item.is-dragging { opacity: 0.45; }
+.ad-lp-order-item.drop-before { box-shadow: 0 -3px 0 var(--color-primary); }
+.ad-lp-order-item.drop-after { box-shadow: 0 3px 0 var(--color-primary); }
+.ad-lp-order-name { flex: 1; min-width: 0; padding: 6px 4px; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-lp-order-name:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
 .ad-lp-live-stage iframe { display: block; border: 0; background: var(--color-bg); transform-origin: 0 0; }
 
 /* Chọn mẫu khi tạo landing page; khối đang sửa được đánh dấu (khung xem trước cuộn tới khối này). */

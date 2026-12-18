@@ -175,24 +175,21 @@ const RAW_TEMPLATES: LandingTemplate[] = [
 
 /** Giới thiệu mặc định khi mẫu chưa có đoạn giới thiệu riêng: ảnh một bên, câu chuyện một bên. */
 const INTRO: LandingBlock = { type: 'text', title: 'Câu chuyện món quà', text: `${PLACEHOLDER_MARK} câu chuyện, ý nghĩa món quà dịp này.`, imageSide: 'left' };
-/** Danh mục để trống: admin chọn danh mục có sẵn (lưu sẽ nhắc nếu chưa chọn). */
-const CATEGORIES: LandingBlock = { type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: '' }] };
 
 /**
- * Khung chung mọi landing page: Banner → Giới thiệu → Danh mục → Sản phẩm, rồi các khối riêng của dịp.
- * Mô tả mẫu liệt kê các khối thêm sau 4 khối chính.
+ * Khung chung mọi landing page: Banner → Giới thiệu → Sản phẩm, rồi các khối riêng của dịp (Danh mục thêm tùy ý).
+ * Mô tả mẫu liệt kê các khối thêm sau các khối chính.
  */
 function toCommonLayout(t: LandingTemplate): LandingTemplate {
-  if (t.key === 'blank') return { ...t, blocks: withCoreBlocks(t.blocks), description: 'Chỉ có 4 khối chính (banner, giới thiệu, danh mục, sản phẩm), tự thêm các khối khác.' };
+  if (t.key === 'blank') return { ...t, blocks: withCoreBlocks(t.blocks), description: 'Chỉ có các khối chính (banner, giới thiệu, sản phẩm), tự thêm các khối khác.' };
   const hasIntro = t.blocks.some((b) => b.type === 'text');
   const blocks = withCoreBlocks([
     ...t.blocks.map((b) => { if (b.type !== 'hero') return b; const { layout: _layout, ...rest } = b; return rest; }),
     ...(hasIntro ? [] : [INTRO]),
-    CATEGORIES,
   ]);
   const extras = blocks.slice(CORE_BLOCKS.length).map((b) => BLOCK_INFO[b.type].label.toLowerCase());
   const colors = /Màu [^.]*\./.exec(t.description)?.[0];
-  return { ...t, blocks, description: `Banner, giới thiệu, danh mục, sản phẩm; thêm ${extras.join(', ')}.${colors ? ` ${colors}` : ''}` };
+  return { ...t, blocks, description: `Banner, giới thiệu, sản phẩm; thêm ${extras.join(', ')}.${colors ? ` ${colors}` : ''}` };
 }
 
 export const LANDING_TEMPLATES: LandingTemplate[] = RAW_TEMPLATES.map(toCommonLayout);

@@ -4,6 +4,7 @@ import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
 import { BLOCK_INFO, BLOCK_TYPES, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
+import { LandingBlockOrder } from "./LandingBlockOrder";
 import { LandingDragPreview } from "./LandingDragPreview";
 import { LandingLivePreview } from "./LandingLivePreview";
 import { LandingBlockPreview } from "./LandingBlockPreview";
@@ -74,7 +75,7 @@ export default function LandingPageEditor() {
   const [message, setMessage] = useState<string | null>(null);
   const [addType, setAddType] = useState<LandingBlockType>("text");
   const [removing, setRemoving] = useState<number | null>(null);
-  // Xem cả trang: mở toàn màn hình khi bấm (mỗi khối đã có xem trước riêng bên cạnh).
+  // Xem cả trang: mở toàn màn hình, kéo thả danh sách khối bên trái để sắp xếp, trang bên phải đổi theo.
   const [showPreview, setShowPreview] = useState(false);
   const productSource = useProductSource();
   // Khối đang sửa: khung xem trước cuộn tới khối này.
@@ -341,7 +342,13 @@ export default function LandingPageEditor() {
         const to = dropAt ? dropIndex(dragFrom, dropAt.index, dropAt.after) : dragFrom;
         return <LandingDragPreview title={form.title} theme={form.theme} blocks={moveTo(form.blocks, dragFrom, to)} highlight={to} source={productSource} />;
       })()}
-      {showPreview && <LandingLivePreview title={form.title} theme={form.theme} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} />}
+      {showPreview && (() => {
+        const cores = coreBlockIndexes(form.blocks);
+        // Xem cả trang kiêm chỗ sắp xếp: kéo thả danh sách khối bên trái, trang bên phải đổi theo.
+        const order = <LandingBlockOrder names={form.blocks.map((b, i) => (cores.has(i) ? CORE_LABELS[b.type] : BLOCK_INFO[b.type].label))} active={activeBlock}
+          onPick={setActiveBlock} onMove={(from, to) => { set("blocks", moveTo(form.blocks, from, to)); setKeys((k) => moveTo(k, from, to)); }} />;
+        return <LandingLivePreview title={form.title} theme={form.theme} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} sidebar={order} />;
+      })()}
     </div>
     </WishlistProvider></CartProvider>
   );

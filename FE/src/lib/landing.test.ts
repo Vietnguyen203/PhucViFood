@@ -130,7 +130,7 @@ describe('đoạn mẫu chưa sửa', () => {
   it('tìm đúng khối còn chữ mẫu', async () => {
     const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
-    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 4, 5, 7, 8]);
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 3, 4, 6, 7]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
   });
 });
@@ -163,7 +163,6 @@ describe('khung 4 khối chính', () => {
     expect(out).toEqual([
       { type: 'hero', title: 'A' },
       { type: 'text', text: 'Hai' },
-      { type: 'categories', items: [{ categorySlug: '' }] },
       { type: 'products', productSlugs: ['a'] },
       { type: 'letter', text: 'Thư' },
       { type: 'text', text: 'Ba' },
@@ -216,9 +215,9 @@ describe('mở trang để sửa', () => {
       { type: 'products', productSlugs: ['a'] },
       { type: 'text', text: 'Gt' },
     ]);
-    expect(out.map((b) => b.type)).toEqual(['categories', 'links', 'hero', 'products', 'text']);
+    expect(out.map((b) => b.type)).toEqual(['links', 'hero', 'products', 'text']);
     expect(ensureCoreBlocks(out)).toEqual(out);
-    expect([...coreBlockIndexes(out)].sort()).toEqual([0, 2, 3, 4]);
-    expect(ensureCoreBlocks([]).map((b) => b.type)).toEqual(['hero', 'text', 'categories', 'products']);
+    expect([...coreBlockIndexes(out)].sort()).toEqual([1, 2, 3]);
+    expect(ensureCoreBlocks([]).map((b) => b.type)).toEqual(['hero', 'text', 'products']);
   });
 });

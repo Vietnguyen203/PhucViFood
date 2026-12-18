@@ -134,12 +134,12 @@ export function groupBlocks(blocks: readonly ResolvedBlock[]): BlockGroup[] {
   return out;
 }
 
-/** 4 khối chính luôn ở đầu mọi landing page, đúng thứ tự này: không xóa, không đổi chỗ được. */
-export const CORE_BLOCKS: readonly LandingBlockType[] = ['hero', 'text', 'categories', 'products'];
-export const CORE_LABELS: Record<string, string> = { hero: 'Banner', text: 'Giới thiệu', categories: 'Danh mục', products: 'Sản phẩm' };
+/** Khối chính mọi landing page đều có (Banner, Giới thiệu, Sản phẩm): kéo đổi chỗ được, không xóa được. Danh mục là khối thêm tùy ý. */
+export const CORE_BLOCKS: readonly LandingBlockType[] = ['hero', 'text', 'products'];
+export const CORE_LABELS: Record<string, string> = { hero: 'Banner', text: 'Giới thiệu', products: 'Sản phẩm' };
 
 /**
- * Đưa 4 khối chính lên đầu: lấy khối cùng loại đầu tiên đang có (giữ nội dung), thiếu thì thêm khối trống;
+ * Đưa các khối chính lên đầu: lấy khối cùng loại đầu tiên đang có (giữ nội dung), thiếu thì thêm khối trống;
  * các khối còn lại giữ thứ tự cũ, nằm sau. Dùng khi mở trang cũ hoặc chọn mẫu.
  */
 export function withCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] {
@@ -154,7 +154,7 @@ export function withCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] 
 }
 
 /**
- * Mở trang để sửa: giữ nguyên thứ tự admin đã kéo; thiếu khối chính nào (Banner, Giới thiệu, Danh mục, Sản phẩm)
+ * Mở trang để sửa: giữ nguyên thứ tự admin đã kéo; thiếu khối chính nào (Banner, Giới thiệu, Sản phẩm)
  * thì thêm khối trống lên đầu để admin thấy mà điền. Trang mới (chưa có khối) dùng thứ tự chuẩn của withCoreBlocks.
  */
 export function ensureCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] {
