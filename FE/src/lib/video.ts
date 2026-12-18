@@ -35,8 +35,9 @@ export function resolveVideo(raw: string | null | undefined): VideoSource | null
     if (m) return { kind: 'iframe', provider: 'vimeo', portrait: false, src: `https://player.vimeo.com/video/${m[1]}?autoplay=1${m[2] ? `&h=${m[2]}` : ''}` };
   }
   if (host === 'tiktok.com') {
-    const m = /^\/(?:@[\w.-]+\/video|embed\/v2)\/(\d{10,25})\/?$/.exec(u.pathname);
-    if (m) return { kind: 'iframe', provider: 'tiktok', portrait: true, src: `https://www.tiktok.com/embed/v2/${m[1]}` };
+    const m = /^\/(?:@[\w.-]+\/video|embed\/v2|player\/v1)\/(\d{10,25})\/?$/.exec(u.pathname);
+    // Khung phát player/v1 tự giãn vừa khung 9:16 (embed/v2 cũ cao cố định, để lại vùng trắng bên dưới video).
+    if (m) return { kind: 'iframe', provider: 'tiktok', portrait: true, src: `https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&rel=0&music_info=0&description=0` };
   }
   // Link chia sẻ rút gọn (facebook.com/share/r/..., /share/v/...) khung nhúng của Facebook không đọc được ("Video không khả dụng"):
   // coi như link thường (mở tab mới); admin được nhắc dán link đầy đủ facebook.com/reel/<số>.

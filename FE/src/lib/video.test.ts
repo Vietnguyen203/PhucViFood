@@ -28,7 +28,8 @@ describe('cách phát link video', () => {
     expect((resolveVideo('https://vimeo.com/channels/staffpicks/123456789') as any).provider).toBe('vimeo');
   });
   it('TikTok: khung dọc', () => {
-    expect(resolveVideo('https://www.tiktok.com/@phucvi.foods/video/7301234567890123456')).toMatchObject({ kind: 'iframe', provider: 'tiktok', portrait: true, src: 'https://www.tiktok.com/embed/v2/7301234567890123456' });
+    expect(resolveVideo('https://www.tiktok.com/@phucvi.foods/video/7301234567890123456')).toMatchObject({ kind: 'iframe', provider: 'tiktok', portrait: true, src: 'https://www.tiktok.com/player/v1/7301234567890123456?autoplay=1&rel=0&music_info=0&description=0' });
+    expect(resolveVideo('https://www.tiktok.com/embed/v2/7301234567890123456')).toMatchObject({ src: 'https://www.tiktok.com/player/v1/7301234567890123456?autoplay=1&rel=0&music_info=0&description=0' });
     expect(resolveVideo('https://vm.tiktok.com/ZMabc123/')).toEqual({ kind: 'link', href: 'https://vm.tiktok.com/ZMabc123/' }); // link rút gọn không nhúng được
   });
   it('Facebook: khung plugin, href được mã hóa', () => {
@@ -80,7 +81,7 @@ describe('khung xem trước cho thẻ video', () => {
     expect(previewEmbed('https://vimeo.com/123456789')).toContain('autoplay=0');
   });
   it('TikTok dùng khung nhúng (không tự phát sẵn)', () => {
-    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/embed/v2/7234567890123456789');
+    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/player/v1/7234567890123456789?autoplay=0&rel=0&music_info=0&description=0');
   });
   it('YouTube (đã có ảnh bìa), tệp video, link lạ, rỗng: không cần khung xem trước', () => {
     for (const v of ['https://youtu.be/dQw4w9WgXcQ', 'https://cdn.x.vn/a.mp4', 'https://example.com/x', '', null]) expect(previewEmbed(v), String(v)).toBeNull();
