@@ -99,17 +99,19 @@ function LetterFields({ block: b, onChange }: Props<"letter">) {
   );
 }
 
-function AudienceFields({ block: b, onChange }: Props<"audience">) {
+/** Tặng ai và Quà doanh nghiệp cùng khuôn: tiêu đề, danh sách, ảnh, nút. */
+function PanelFields({ block: b, onChange }: Props<"audience" | "business">) {
+  const business = b.type === "business";
   return (
     <>
       <div className="ad-grid2">
-        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Món quà dành tặng ai" />
+        <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder={business ? "Vd Quà tặng doanh nghiệp" : "Vd Món quà dành tặng ai"} />
         <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
-      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm người nhận" make={() => ({ label: "" })} onChange={(items) => onChange({ ...b, items })}
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel={business ? "Thêm điểm mạnh" : "Thêm người nhận"} make={() => ({ label: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <div className="ad-grid2">
-            <Text label="Người nhận *" path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder="Vd Ông bà, bố mẹ" />
+            <Text label={business ? "Điểm mạnh *" : "Người nhận *"} path="label" value={it.label} max={60} onChange={(v) => set({ ...it, label: v })} placeholder={business ? "Vd Tư vấn theo ngân sách" : "Vd Ông bà, bố mẹ"} />
             <Text label="Mô tả ngắn" path="text" value={it.text} max={200} onChange={(v) => set({ ...it, text: v })} />
           </div>
         )} />
@@ -122,7 +124,6 @@ function AudienceFields({ block: b, onChange }: Props<"audience">) {
   );
 }
 
-/** Chọn sản phẩm bằng ô tìm kiếm (lưu slug, giữ thứ tự) hoặc lấy theo danh mục. */
 function CategoriesFields({ block: b, onChange }: Props<"categories">) {
   const [categories, setCategories] = useState<Category[] | null>(null);
   useEffect(() => {
@@ -166,6 +167,7 @@ function CategoryPick({ value, categories, taken, onChange }: { value: string; c
   );
 }
 
+/** Chọn sản phẩm bằng ô tìm kiếm (lưu slug, giữ thứ tự) hoặc lấy theo danh mục. */
 function ProductsFields({ block: b, onChange }: Props<"products">) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [q, setQ] = useState("");
@@ -333,6 +335,15 @@ function TestimonialsFields({ block: b, onChange }: Props<"testimonials">) {
               <Text label="Mô tả khách" path="role" value={it.role} max={80} onChange={(v) => set({ ...it, role: v })} placeholder="Vd Khách ở Hà Nội" />
             </div>
             <Area label="Cảm nhận *" path="text" value={it.text} max={600} onChange={(v) => set({ ...it, text: v })} />
+            <div className="ad-grid2">
+              <Field label="Số sao khách chấm">
+                <select value={it.rating ?? ""} onChange={(e) => set({ ...it, rating: e.target.value ? Number(e.target.value) : undefined })}>
+                  <option value="">Không hiện sao</option>
+                  {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} sao</option>)}
+                </select>
+              </Field>
+              <Text label="Món đã mua" path="product" value={it.product} max={80} onChange={(v) => set({ ...it, product: v })} placeholder="Vd Set quà Tết An Khang" />
+            </div>
           </>
         )} />
     </>
@@ -385,7 +396,8 @@ function BlockFieldsByType({ block, onChange }: { block: LandingBlock; onChange:
     case "hero": return <HeroFields block={block} onChange={onChange} />;
     case "text": return <TextFields block={block} onChange={onChange} />;
     case "letter": return <LetterFields block={block} onChange={onChange} />;
-    case "audience": return <AudienceFields block={block} onChange={onChange} />;
+    case "audience": return <PanelFields block={block} onChange={onChange} />;
+    case "business": return <PanelFields block={block} onChange={onChange} />;
     case "categories": return <CategoriesFields block={block} onChange={onChange} />;
     case "products": return <ProductsFields block={block} onChange={onChange} />;
     case "links": return <LinksFields block={block} onChange={onChange} />;

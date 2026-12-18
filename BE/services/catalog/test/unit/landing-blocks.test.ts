@@ -98,6 +98,19 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a b' }] }])).toEqual(['blocks[0].items[0].categorySlug: slug danh mục không hợp lệ']);
   });
 
+  it('quà doanh nghiệp: cùng khuôn với tặng ai (1-8 điểm mạnh, nút đủ cặp)', () => {
+    expect(ok([{ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }])[0])
+      .toEqual({ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' });
+    expect(errs([{ type: 'business', items: [{ label: 'A' }], ctaLabel: 'Gọi' }])).toEqual(['blocks[0]: nút cần đủ cả chữ trên nút và đích bấm']);
+  });
+
+  it('cảm nhận: số sao 1-5 và món đã mua không bắt buộc', () => {
+    const [b] = ok([{ type: 'testimonials', items: [{ name: 'Chị Lan', text: 'Ngon', rating: 5, product: ' Set quà Tết ' }, { name: 'Anh Nam', text: 'Ổn' }] }]);
+    expect(b).toEqual({ type: 'testimonials', items: [{ name: 'Chị Lan', text: 'Ngon', rating: 5, product: 'Set quà Tết' }, { name: 'Anh Nam', text: 'Ổn' }] });
+    expect(errs([{ type: 'testimonials', items: [{ name: 'A', text: 'B', rating: 6 }] }])).toEqual(['blocks[0].items[0].rating: từ 1 đến 5 sao']);
+    expect(errs([{ type: 'testimonials', items: [{ name: 'A', text: 'B', rating: 4.5 }] }])).toEqual(['blocks[0].items[0].rating: từ 1 đến 5 sao']);
+  });
+
   it('khối đếm ngược: cần tiêu đề và ngày giờ có múi giờ, nút đủ cặp', () => {
     const [b] = ok([{ type: 'countdown', title: ' Còn bao lâu nữa là Tết ', endsAt: '2027-02-06T00:00:00+07:00', endedText: 'Chúc mừng năm mới!', extra: 1 }]);
     expect(b).toEqual({ type: 'countdown', title: 'Còn bao lâu nữa là Tết', endsAt: '2027-02-06T00:00:00+07:00', endedText: 'Chúc mừng năm mới!' });

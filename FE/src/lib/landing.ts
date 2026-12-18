@@ -10,11 +10,13 @@ export type LandingBlock =
   | { type: 'text'; title?: string; text: string; imageUrl?: string; imageSide?: 'left' | 'right' }
   | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
   | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
+  /** Quà doanh nghiệp: điểm mạnh khi đặt số lượng lớn (chỉ ghi điều có thật); đứng cạnh khối Tặng ai thì hai khung nằm cạnh nhau. */
+  | { type: 'business'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'categories'; title?: string; text?: string; items: LandingCategoryItem[] }
   | { type: 'products'; title?: string; text?: string; productSlugs?: string[]; categorySlug?: string; limit?: number }
   | { type: 'links'; title?: string; text?: string; /** cards: thẻ lớn ảnh ở trên, nhãn góc, nút "Xem ngay"; mặc định ô ngang gọn. */ layout?: 'list' | 'cards'; items: LandingLinkItem[] }
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
-  | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
+  | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string; /** Số sao khách chấm (1-5); không có thì không hiện sao. */ rating?: number; /** Món khách đã mua. */ product?: string }> }
   | { type: 'countdown'; eyebrow?: string; title: string; text?: string; /** ISO 8601 có múi giờ, vd 2027-02-06T00:00:00+07:00. */ endsAt: string; /** Hiện khi đã hết giờ; để trống thì ẩn khối. */ endedText?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
@@ -75,6 +77,7 @@ export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string 
   text: { label: 'Đoạn giới thiệu', hint: 'Câu chuyện, ý nghĩa bộ quà; có thể kèm ảnh.' },
   letter: { label: 'Thư ngỏ', hint: 'Lời ngỏ gửi khách theo dịp: lời chào, nội dung, chữ ký.' },
   categories: { label: 'Danh mục', hint: 'Thẻ ảnh lớn theo danh mục có sẵn; tên, ảnh, link lấy theo danh mục.' },
+  business: { label: 'Quà doanh nghiệp', hint: 'Điểm mạnh khi đặt số lượng lớn, chỉ ghi điều có thật. Đặt ngay sau khối Tặng ai thì hai khung nằm cạnh nhau.' },
   audience: { label: 'Tặng ai', hint: 'Gợi ý người nhận phù hợp (ông bà, đối tác...), có thể kèm ảnh và nút.' },
   products: { label: 'Sản phẩm', hint: 'Chọn từng sản phẩm hoặc lấy theo danh mục.' },
   links: { label: 'Ô dẫn đường', hint: 'Vd chọn theo khoảng giá, theo người nhận.' },
@@ -92,6 +95,7 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
     case 'text': return { type, text: '', imageSide: 'right' };
     case 'letter': return { type, text: '' };
     case 'audience': return { type, items: [{ label: '' }] };
+    case 'business': return { type, items: [{ label: '' }] };
     case 'categories': return { type, items: [{ categorySlug: '' }] };
     case 'products': return { type, productSlugs: [] };
     case 'links': return { type, items: [{ label: '', linkUrl: '' }] };
@@ -100,6 +104,28 @@ export function emptyBlock(type: LandingBlockType): LandingBlock {
     case 'countdown': return { type, title: '', endsAt: '' };
     case 'cta': return { type, title: '', ctaLabel: '', ctaUrl: '' };
   }
+}
+
+type PanelBlock = Extract<ResolvedBlock, { type: 'audience' | 'business' }>;
+export type BlockGroup =
+  | { kind: 'one'; index: number; block: ResolvedBlock }
+  | { kind: 'pair'; index: number; a: PanelBlock; b: PanelBlock }
+  | { kind: 'band'; index: number; features: Extract<ResolvedBlock, { type: 'features' }>; cta: Extract<ResolvedBlock, { type: 'cta' }> };
+
+/**
+ * Ghép khối để bày trí trang khách (index = vị trí khối đầu của nhóm):
+ * Tặng ai + Quà doanh nghiệp liền nhau thành hai khung cạnh nhau; Cam kết + Kêu gọi liên hệ liền nhau thành dải cuối trang.
+ */
+export function groupBlocks(blocks: readonly ResolvedBlock[]): BlockGroup[] {
+  const panel = (x: ResolvedBlock | undefined): x is PanelBlock => x?.type === 'audience' || x?.type === 'business';
+  const out: BlockGroup[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const a = blocks[i], b = blocks[i + 1];
+    if (panel(a) && panel(b) && a.type !== b.type) { out.push({ kind: 'pair', index: i, a, b }); i++; continue; }
+    if (a.type === 'features' && b?.type === 'cta') { out.push({ kind: 'band', index: i, features: a, cta: b }); i++; continue; }
+    out.push({ kind: 'one', index: i, block: a });
+  }
+  return out;
 }
 
 /** 4 khối chính luôn ở đầu mọi landing page, đúng thứ tự này: không xóa, không đổi chỗ được. */
@@ -149,7 +175,7 @@ export function dropIndex(from: number, over: number, after: boolean): number {
 const FIELD_LABELS: Record<string, string> = {
   eyebrow: 'Nhãn nhỏ', title: 'Tiêu đề', text: 'Nội dung', imageUrl: 'Ảnh', imageSide: 'Vị trí ảnh', ctaLabel: 'Chữ trên nút', ctaUrl: 'Đích bấm của nút',
   productSlugs: 'Sản phẩm', categorySlug: 'Danh mục', limit: 'Số sản phẩm', items: 'Danh sách', label: 'Tên ô', linkUrl: 'Đích bấm', name: 'Tên khách', role: 'Mô tả khách', type: 'Loại khối',
-  layout: 'Kiểu hiển thị', note: 'Dòng ghi chú', badge: 'Nhãn góc', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ',
+  layout: 'Kiểu hiển thị', note: 'Dòng ghi chú', badge: 'Nhãn góc', greeting: 'Lời chào', signature: 'Chữ ký', endsAt: 'Đếm tới lúc', endedText: 'Chữ khi hết giờ', rating: 'Số sao', product: 'Món đã mua',
 };
 
 /** "items[1].label: bắt buộc" thành "Mục 2 · Tên ô: bắt buộc". */
@@ -185,7 +211,7 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
         pair(i, b.ctaLabel, b.ctaUrl);
         break;
       case 'text': case 'letter': need(i, 'text', b.text); break;
-      case 'audience': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
+      case 'audience': case 'business': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
       case 'categories': b.items.forEach((it, j) => need(i, `items[${j}].categorySlug`, it.categorySlug)); break;
       case 'products':
         if (!b.productSlugs?.length && blank(b.categorySlug)) out.push({ block: i, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' });
@@ -203,7 +229,7 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
 /** Khối có nút không bắt buộc (đầu trang, tặng ai, đếm ngược): chữ trên nút trống thì bỏ luôn đích bấm trước khi lưu, coi như không có nút. */
 export function dropEmptyButtons(blocks: readonly LandingBlock[]): LandingBlock[] {
   return blocks.map((b) => {
-    if ((b.type === 'hero' || b.type === 'audience' || b.type === 'countdown') && blank(b.ctaLabel)) {
+    if ((b.type === 'hero' || b.type === 'audience' || b.type === 'business' || b.type === 'countdown') && blank(b.ctaLabel)) {
       const { ctaLabel: _label, ctaUrl: _url, ...rest } = b;
       return rest as LandingBlock;
     }

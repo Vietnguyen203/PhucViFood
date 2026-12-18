@@ -122,7 +122,7 @@ describe('đoạn mẫu chưa sửa', () => {
   it('tìm đúng khối còn chữ mẫu', async () => {
     const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
-    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 4, 5, 7]);
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 4, 5, 7, 8]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
   });
 });
@@ -170,5 +170,21 @@ describe('khung 4 khối chính', () => {
       categories: async () => [{ id: '1', name: 'Khô', slug: 'kho', imageUrl: '/kho.webp' }, { id: '2', name: 'Bánh', slug: 'banh', imageUrl: null }],
     });
     expect(b).toEqual({ type: 'categories', items: [{ categorySlug: 'kho', name: 'Khô', imageUrl: '/kho.webp' }, { categorySlug: 'banh', name: 'Bánh', imageUrl: '/x.webp' }] });
+  });
+});
+
+describe('bày trí trang khách', () => {
+  it('Tặng ai + Quà doanh nghiệp liền nhau thành cặp; Cam kết + Kêu gọi thành dải cuối; còn lại đứng riêng', async () => {
+    const { groupBlocks } = await import('./landing');
+    const g = groupBlocks([
+      { type: 'hero', title: 'A' },
+      { type: 'business', items: [{ label: 'B' }] },
+      { type: 'audience', items: [{ label: 'C' }] },
+      { type: 'audience', items: [{ label: 'D' }] },
+      { type: 'features', items: [{ title: 'E' }] },
+      { type: 'cta', title: 'F', ctaLabel: 'G', ctaUrl: '/' },
+      { type: 'features', items: [{ title: 'H' }] },
+    ]);
+    expect(g.map((x) => `${x.kind}@${x.index}`)).toEqual(['one@0', 'pair@1', 'one@3', 'band@4', 'one@6']);
   });
 });

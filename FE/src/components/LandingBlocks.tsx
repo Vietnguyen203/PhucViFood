@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
-import { landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
+import { groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
 import { RichText } from "./RichText";
@@ -27,7 +27,8 @@ function Heading({ title, text }: { title?: string; text?: string }) {
   if (!title && !text) return null;
   return (
     <div className="home-section-heading lp-heading">
-      {title && <h2>{title}</h2>}
+      {/* Họa tiết hai bên tiêu đề đổi theo chủ đề (CSS --lp-motif), chỉ để trang trí. */}
+      {title && <h2><span className="lp-motif" aria-hidden="true" /><span className="lp-heading-text">{title}</span><span className="lp-motif" aria-hidden="true" /></h2>}
       {text && <p>{text}</p>}
     </div>
   );
@@ -72,6 +73,66 @@ function LandingCountdown({ block }: { block: CountdownBlock }) {
 }
 
 /** Một khối như khách thấy (dùng ở trang khách và ô xem trước từng khối trong admin). */
+type PanelBlock = Extract<ResolvedBlock, { type: "audience" | "business" }>;
+
+/** Khung chữ + ảnh cho Tặng ai (icon tim) và Quà doanh nghiệp (icon dấu tích); hai khung liền nhau thì nằm cạnh nhau. */
+function PanelCard({ block }: { block: PanelBlock }) {
+  return (
+    <div className={`lp-pcard is-${block.type}${block.imageUrl ? " has-image" : ""}`}>
+      <div className="lp-pcard-body">
+        {block.title && <h2>{block.title}</h2>}
+        <Paragraphs text={block.text} />
+        <ul className="lp-pcard-list">
+          {block.items.map((it, i) => (
+            <li key={i}>
+              <span className="lp-pcard-icon" aria-hidden="true"><HomeIcon name={block.type === "business" ? "check" : "heart"} size={15} /></span>
+              <span><b>{it.label}</b>{it.text && <small>{it.text}</small>}</span>
+            </li>
+          ))}
+        </ul>
+        {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
+      </div>
+      {block.imageUrl && <img className="lp-pcard-image" src={block.imageUrl} alt="" loading="lazy" />}
+    </div>
+  );
+}
+
+/** Số sao khách chấm: đọc thành câu cho trình đọc màn hình, các ngôi sao chỉ để nhìn. */
+function Stars({ value }: { value: number }) {
+  return (
+    <span className="lp-stars" role="img" aria-label={`${value} trên 5 sao`}>
+      {[1, 2, 3, 4, 5].map((n) => <span key={n} aria-hidden="true" className={n <= value ? "is-on" : undefined}>★</span>)}
+    </span>
+  );
+}
+
+type FeaturesBlock = Extract<ResolvedBlock, { type: "features" }>;
+type CtaBlock = Extract<ResolvedBlock, { type: "cta" }>;
+
+/** Dải cuối trang: cam kết và lời kêu gọi gộp chung một nền tối (khi khối Cam kết đứng ngay trước khối Kêu gọi liên hệ). */
+function ClosingBand({ features, cta, index }: { features: FeaturesBlock; cta: CtaBlock; index: number }) {
+  return (
+    <section className="lp-section lp-band">
+      <div data-block={index}>
+        {features.title && <p className="lp-band-eyebrow">{features.title}</p>}
+        <ul className="lp-band-features">
+          {features.items.map((it, i) => (
+            <li key={i}>
+              <span className="lp-band-icon" aria-hidden="true"><HomeIcon name="check" size={16} /></span>
+              <span><b>{it.title}</b>{it.text && <small>{it.text}</small>}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div data-block={index + 1} className="lp-band-cta">
+        <h2>{cta.title}</h2>
+        <Paragraphs text={cta.text} />
+        <LandingLink className="shop-btn primary lp-cta-btn" url={cta.ctaUrl}>{cta.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>
+      </div>
+    </section>
+  );
+}
+
 export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock; isFirstHero: boolean }) {
   switch (block.type) {
     case "hero": {
@@ -118,25 +179,8 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
         </section>
       );
     case "audience":
-      return (
-        <section className={`lp-section lp-audience${block.imageUrl ? " has-image" : ""}`}>
-          {!block.imageUrl && <Heading title={block.title} />}
-          <div className="lp-audience-body">
-            {block.imageUrl && block.title && <h2>{block.title}</h2>}
-            <Paragraphs text={block.text} />
-            <ul className="lp-audience-list">
-              {block.items.map((it, i) => (
-                <li key={i}>
-                  <span className="lp-audience-icon" aria-hidden="true"><HomeIcon name="heart" size={16} /></span>
-                  <span><b>{it.label}</b>{it.text && <small>{it.text}</small>}</span>
-                </li>
-              ))}
-            </ul>
-            {block.ctaLabel && <LandingLink className="shop-btn primary lp-cta-btn" url={block.ctaUrl}>{block.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>}
-          </div>
-          {block.imageUrl && <img className="lp-audience-image" src={block.imageUrl} alt="" loading="lazy" />}
-        </section>
-      );
+    case "business":
+      return <section className="lp-section"><div className="lp-pair is-single"><PanelCard block={block} /></div></section>;
     case "categories":
       // Danh mục đã ẩn, đã xóa bị bỏ khi lấy dữ liệu; không còn thẻ nào thì không hiện khối.
       if (block.items.length === 0) return null;
@@ -234,8 +278,9 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
             {block.items.map((it, i) => (
               <li key={i}>
                 <figure>
-                  <blockquote><p>{it.text}</p></blockquote>
-                  <figcaption><b>{it.name}</b>{it.role && <span>{it.role}</span>}</figcaption>
+                  {it.rating && <Stars value={it.rating} />}
+                  <blockquote><p>“{it.text}”</p></blockquote>
+                  <figcaption><b>{it.name}</b>{it.role && <span>{it.role}</span>}{it.product && <small>{it.product}</small>}</figcaption>
                 </figure>
               </li>
             ))}
@@ -263,7 +308,18 @@ export function LandingBlocks({ title, theme, blocks }: { title: string; theme: 
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. */}
-      {blocks.map((b, i) => <div key={i} data-block={i}><LandingBlockView block={b} isFirstHero={i === firstHero} /></div>)}
+      {groupBlocks(blocks).map((g) => {
+        if (g.kind === "pair") return (
+          <section key={g.index} className="lp-section">
+            <div className="lp-pair">
+              <div data-block={g.index}><PanelCard block={g.a} /></div>
+              <div data-block={g.index + 1}><PanelCard block={g.b} /></div>
+            </div>
+          </section>
+        );
+        if (g.kind === "band") return <ClosingBand key={g.index} features={g.features} cta={g.cta} index={g.index} />;
+        return <div key={g.index} data-block={g.index}><LandingBlockView block={g.block} isFirstHero={g.index === firstHero} /></div>;
+      })}
       {blocks.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
     </div>
     </div>

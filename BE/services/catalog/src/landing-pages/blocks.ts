@@ -23,10 +23,13 @@ export type LandingBlock =
   | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string }> }
   /** Cam kết, lý do chọn (chỉ ghi điều đúng với chính sách thật). */
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
-  /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). */
-  | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string }> }
+  /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). rating: số sao khách chấm (1-5, không có thì không hiện sao); product: món khách đã mua. */
+  | { type: 'testimonials'; title?: string; items: Array<{ name: string; role?: string; text: string; rating?: number; product?: string }> }
   /** Thư ngỏ: lời chào gửi khách, có tiêu đề nhỏ, lời chào đầu thư và tên ký cuối thư. */
   | { type: 'letter'; eyebrow?: string; title?: string; greeting?: string; text: string; signature?: string }
+  /** Quà doanh nghiệp: điểm mạnh khi đặt quà số lượng lớn (chỉ ghi điều có thật), kèm ảnh và nút liên hệ.
+   *  Đứng ngay cạnh khối Tặng ai thì trang khách xếp hai khung cạnh nhau. */
+  | { type: 'business'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   /** Tặng ai: danh sách người nhận (ông bà, đồng nghiệp...), kèm ảnh và một nút. */
   | { type: 'audience'; title?: string; text?: string; items: Array<{ label: string; text?: string }>; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }
   /** Đếm ngược tới một thời điểm admin đặt (vd hạn đặt quà kịp giao trước Tết). endsAt: ISO 8601 có múi giờ.
@@ -36,7 +39,7 @@ export type LandingBlock =
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
 export type LandingBlockType = LandingBlock['type'];
-export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'categories', 'products', 'links', 'features', 'testimonials', 'countdown', 'cta'];
+export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text', 'letter', 'audience', 'business', 'categories', 'products', 'links', 'features', 'testimonials', 'countdown', 'cta'];
 export const MAX_BLOCKS = 30;
 export const MAX_PRODUCTS = 24;
 
@@ -130,12 +133,12 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
         greeting: r.str(raw, 'greeting', path, 120, false), text: r.str(raw, 'text', path, 3000, true) ?? '', signature: r.str(raw, 'signature', path, 120, false),
       });
       break;
-    case 'audience': {
+    case 'audience': case 'business': {
       const ctaLabel = r.str(raw, 'ctaLabel', path, 40, false);
       const ctaUrl = r.link(raw, 'ctaUrl', path, false);
       if (!!ctaLabel !== !!ctaUrl) errors.push(`${path}: nút cần đủ cả chữ trên nút và đích bấm`);
       block = clean({
-        type: 'audience' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
+        type: raw.type === 'business' ? 'business' as const : 'audience' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
         items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
           const p = `${path}.items[${i}]`;
           return clean({ label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false) });
@@ -223,7 +226,12 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
         type: 'testimonials' as const, title: r.str(raw, 'title', path, 150, false),
         items: r.list(raw, 'items', path, 1, 12).map((it, i) => {
           const p = `${path}.items[${i}]`;
-          return clean({ name: r.str(it, 'name', p, 60, true) ?? '', role: r.str(it, 'role', p, 80, false), text: r.str(it, 'text', p, 600, true) ?? '' });
+          let rating: number | undefined;
+          if (it.rating !== undefined && it.rating !== null) {
+            if (!Number.isInteger(it.rating) || (it.rating as number) < 1 || (it.rating as number) > 5) errors.push(`${p}.rating: từ 1 đến 5 sao`);
+            else rating = it.rating as number;
+          }
+          return clean({ name: r.str(it, 'name', p, 60, true) ?? '', role: r.str(it, 'role', p, 80, false), text: r.str(it, 'text', p, 600, true) ?? '', rating, product: r.str(it, 'product', p, 80, false) });
         }),
       });
       break;

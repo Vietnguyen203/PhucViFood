@@ -42,6 +42,12 @@ const LETTER = (eyebrow: string, title: string): LandingBlock => ({
   text: `${PLACEHOLDER_MARK} lời ngỏ của Phúc Vị gửi khách dịp này: ý nghĩa của mùa lễ, tâm huyết khi chọn quà.`, signature: 'Phúc Vị Foods',
 });
 
+/** Quà doanh nghiệp: đặt ngay sau Tặng ai để hai khung nằm cạnh nhau; điểm mạnh để admin tự ghi (chỉ điều có thật). */
+const BUSINESS: LandingBlock = {
+  type: 'business', title: 'Quà tặng doanh nghiệp', text: `${PLACEHOLDER_MARK} cách đặt quà số lượng lớn cho đối tác, nhân viên.`,
+  items: [{ label: `${PLACEHOLDER_MARK} vd Tư vấn theo ngân sách` }], ctaLabel: `Gọi ${HOTLINE.display}`, ctaUrl: HOTLINE.tel,
+};
+
 const CALL_CTA = (title: string, text: string): LandingBlock => ({ type: 'cta', title, text, ctaLabel: `Gọi ${HOTLINE.display}`, ctaUrl: HOTLINE.tel });
 
 /** Mẫu gốc theo dịp; LANDING_TEMPLATES đưa về khung chung (4 khối chính ở đầu) trước khi dùng. */
@@ -58,6 +64,7 @@ const RAW_TEMPLATES: LandingTemplate[] = [
       { type: 'products', title: 'Gợi ý quà Tết', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       { type: 'audience', title: 'Quà Tết dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Họ hàng, bạn bè' }, { label: 'Thầy cô' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Tết', ctaUrl: '/search' },
+      BUSINESS,
       POLICY_FEATURES,
       CALL_CTA('Cần đặt nhiều phần quà?', 'Gọi hotline để được tư vấn chọn quà và báo giá.'),
     ],
@@ -81,6 +88,7 @@ const RAW_TEMPLATES: LandingTemplate[] = [
       { type: 'hero', eyebrow: 'Quốc tế Phụ nữ 8/3', title: 'Quà ngon tặng một nửa thế giới', text: `${PLACEHOLDER_MARK} giới thiệu ngắn về quà 8/3.`, ctaLabel: 'Xem quà 8/3', ctaUrl: '/search' },
       { type: 'text', title: 'Lời tri ân gửi phái đẹp', text: `${PLACEHOLDER_MARK} ý nghĩa món quà, lời chúc gửi phái đẹp.`, imageSide: 'right' },
       { type: 'audience', title: 'Quà 8/3 dành tặng ai', items: [{ label: 'Mẹ' }, { label: 'Vợ, người yêu' }, { label: 'Đồng nghiệp nữ' }], ctaLabel: 'Xem quà 8/3', ctaUrl: '/search' },
+      BUSINESS,
       { type: 'products', title: 'Gợi ý quà 8/3', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       POLICY_FEATURES,
@@ -96,6 +104,7 @@ const RAW_TEMPLATES: LandingTemplate[] = [
       { type: 'products', title: 'Gợi ý quà Trung thu', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       { type: 'audience', title: 'Quà Trung thu dành tặng ai', items: [{ label: 'Ông bà, bố mẹ' }, { label: 'Gia đình, người thân' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem quà Trung thu', ctaUrl: '/search' },
+      BUSINESS,
       POLICY_FEATURES,
       CALL_CTA('Cần đặt nhiều phần quà?', 'Gọi hotline để được tư vấn chọn quà và báo giá.'),
     ],
@@ -133,6 +142,7 @@ const RAW_TEMPLATES: LandingTemplate[] = [
       { type: 'products', title: 'Gợi ý quà tặng', productSlugs: [] },
       PRICE_LINKS('Chọn quà theo ngân sách'),
       { type: 'audience', title: 'Quà Noel dành tặng ai', items: [{ label: 'Gia đình, người thân' }, { label: 'Bạn bè, đồng nghiệp' }, { label: 'Đối tác, khách hàng' }], text: `${PLACEHOLDER_MARK} gợi ý chọn quà cho từng người nhận.`, ctaLabel: 'Xem gợi ý quà', ctaUrl: '/search' },
+      BUSINESS,
       POLICY_FEATURES,
       CALL_CTA('Cần tư vấn chọn quà?', 'Gọi hotline để được tư vấn.'),
     ],
