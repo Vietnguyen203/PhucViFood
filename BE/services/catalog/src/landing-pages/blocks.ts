@@ -46,7 +46,9 @@ export const MAX_PRODUCTS = 24;
 
 /** Số điện thoại để gọi (tel:0972658293). */
 const TEL_RE = /^tel:\+?[0-9]{6,15}$/;
-const isLink = (v: string) => v.length <= 300 && (BANNER_LINK_RE.test(v) || TEL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
+/** Nút dẫn tới một khối trên chính trang (#neo theo tiêu đề khối, xem blockAnchors ở FE). */
+const ANCHOR_RE = /^#[a-z0-9-]{1,80}$/;
+const isLink = (v: string) => v.length <= 300 && (ANCHOR_RE.test(v) || BANNER_LINK_RE.test(v) || TEL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
 const isImage = (v: string) => v.length <= 500 && (UPLOAD_URL_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] }));
 
 /** Ngày giờ ISO 8601 có múi giờ (vd 2027-02-06T00:00:00+07:00 hoặc ...Z). */
@@ -85,7 +87,7 @@ class Reader {
 
   link(o: Obj, key: string, path: string, required: boolean): string | undefined {
     const s = this.str(o, key, path, 300, required);
-    if (s !== undefined && !isLink(s)) { this.errors.push(`${path}.${key}: phải là trang trong cửa hàng (bắt đầu bằng /), link http(s) hoặc tel:số`); return undefined; }
+    if (s !== undefined && !isLink(s)) { this.errors.push(`${path}.${key}: phải là trang trong cửa hàng (bắt đầu bằng /), khối trên trang (#...), link http(s) hoặc tel:số`); return undefined; }
     return s;
   }
 

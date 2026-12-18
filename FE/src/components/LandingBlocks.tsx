@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
-import { type LandingBackground, cardButtonLabel, groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
+import { type LandingBackground, blockAnchors, cardButtonLabel, groupBlocks, landingTarget, opensDetail, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
 import { Marquee } from "./Marquee";
 import { ProductCard } from "./ProductCard";
@@ -15,6 +16,15 @@ const MARQUEE_FROM = 4;
 /** Nút hoặc link theo đích admin đặt: trang trong cửa hàng, link ngoài (tab mới), gọi điện; đích lạ thì không hiện nút. */
 function LandingLink({ url, className, children }: { url: string | undefined; className?: string; children: ReactNode }) {
   const t = landingTarget(url);
+  if (t.kind === "anchor") return (
+    <a className={className} href={`#${t.id}`} onClick={(e) => {
+      const el = document.getElementById(t.id);
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      history.replaceState(null, "", `#${t.id}`);
+    }}>{children}</a>
+  );
   if (t.kind === "internal") return <Link className={className} to={t.to}>{children}</Link>;
   if (t.kind === "external") return <a className={className} href={t.href} target="_blank" rel="noopener noreferrer">{children}</a>;
   if (t.kind === "tel") return <a className={className} href={t.href}>{children}</a>;
@@ -35,6 +45,89 @@ function Heading({ title, text }: { title?: string; text?: string }) {
       {title && <h2><span className="lp-motif" aria-hidden="true" /><span className="lp-heading-text">{title}</span><span className="lp-motif" aria-hidden="true" /></h2>}
       {text && <p>{text}</p>}
     </div>
+  );
+}
+
+type LinkItem = Extract<ResolvedBlock, { type: "links" }>["items"][number];
+
+/** Cửa sổ xem set quà: ảnh lớn, tên, mô tả, nút nhắn Zalo. Esc, bấm nền tối hoặc nút đóng để tắt; trả tiêu điểm về thẻ đã mở. */
+function SetDetailModal({ item, theme, onClose }: { item: LinkItem; theme: string | undefined; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      // Giữ tiêu điểm trong cửa sổ khi bấm Tab.
+      if (e.key !== "Tab" || !boxRef.current) return;
+      const els = [...boxRef.current.querySelectorAll<HTMLElement>("a[href], button")];
+      const first = els[0], last = els[els.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; opener?.focus?.(); };
+  }, [onClose]);
+  // Gắn vào body (khung trang có container query nên position: fixed bên trong không phủ cả màn hình); giữ màu chủ đề của trang.
+  return createPortal(
+    <div className="lp-root lp-portal" data-theme={theme}>
+    <div className="lp-modal" role="dialog" aria-modal="true" aria-label={item.label} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="lp-modal-box" ref={boxRef}>
+        <button ref={closeRef} type="button" className="lp-modal-close" onClick={onClose} aria-label="Đóng"><HomeIcon name="close" size={20} /></button>
+        <div className="lp-modal-media">
+          <img src={item.imageUrl} alt={item.label} />
+          {item.badge && <span className="lp-card-badge">{item.badge}</span>}
+        </div>
+        <div className="lp-modal-body">
+          <h3>{item.label}</h3>
+          {item.text && <p>{item.text}</p>}
+          <LandingLink className="lp-modal-cta" url={item.linkUrl}>{cardButtonLabel(item.linkUrl, item.ctaLabel)} <HomeIcon name="arrow" size={16} /></LandingLink>
+        </div>
+      </div>
+    </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Thẻ set quà kiểu thẻ: ảnh, nhãn góc, tên, nút. Set quà dẫn sang Zalo thì bấm mở cửa sổ xem chi tiết, còn lại là link. */
+function LinkCard({ item, onOpen }: { item: LinkItem; onOpen: () => void }) {
+  const detail = opensDetail(item);
+  const inner = (
+    <>
+      <span className="lp-card-media">
+        {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="lp-card-noimg" aria-hidden="true"><HomeIcon name="heart" size={34} /></span>}
+        {item.badge && <span className="lp-card-badge">{item.badge}</span>}
+      </span>
+      <span className="lp-card-body">
+        <b>{item.label}</b>
+        {item.text && <small>{item.text}</small>}
+        <span className="lp-card-btn" aria-hidden="true">{detail ? "Xem chi tiết" : cardButtonLabel(item.linkUrl, item.ctaLabel)} <HomeIcon name="arrow" size={15} /></span>
+      </span>
+    </>
+  );
+  if (detail) return <button type="button" className="lp-card" onClick={onOpen} aria-haspopup="dialog" aria-label={`Xem chi tiết ${item.label}`}>{inner}</button>;
+  return <LandingLink className="lp-card" url={item.linkUrl}>{inner}</LandingLink>;
+}
+
+/** Lưới thẻ của Ô dẫn đường kiểu thẻ (set quà); cửa sổ chi tiết nằm ngoài danh sách. `more`: ô "Xem thêm" cuối hàng. */
+function LinkCards({ items, more }: { items: LinkItem[]; more?: ReactNode }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [theme, setTheme] = useState<string>();
+  const list = useRef<HTMLUListElement>(null);
+  const item = open === null ? undefined : items[open];
+  const show = (i: number) => { setTheme(list.current?.closest(".lp-root")?.getAttribute("data-theme") ?? undefined); setOpen(i); };
+  return (
+    <>
+      <ul ref={list} className={`lp-cards is-links${more ? " has-more" : ""}`} style={{ "--lp-card-cols": Math.min(items.length, 4) } as CSSProperties}>
+        {items.map((it, i) => <li key={i}><LinkCard item={it} onOpen={() => show(i)} /></li>)}
+        {more}
+      </ul>
+      {item && <SetDetailModal item={item} theme={theme} onClose={() => setOpen(null)} />}
+    </>
   );
 }
 
@@ -114,10 +207,10 @@ type FeaturesBlock = Extract<ResolvedBlock, { type: "features" }>;
 type CtaBlock = Extract<ResolvedBlock, { type: "cta" }>;
 
 /** Dải cuối trang: cam kết và lời kêu gọi gộp chung một nền tối (khi khối Cam kết đứng ngay trước khối Kêu gọi liên hệ). */
-function ClosingBand({ features, cta, index, ctaIndex }: { features: FeaturesBlock; cta: CtaBlock; index: number; ctaIndex: number }) {
+function ClosingBand({ features, cta, index, ctaIndex, ids }: { features: FeaturesBlock; cta: CtaBlock; index: number; ctaIndex: number; /** Neo của mọi khối, theo vị trí. */ ids: string[] }) {
   return (
     <section className="lp-section lp-band">
-      <div data-block={index}>
+      <div data-block={index} id={ids[index]}>
         {features.title && <p className="lp-band-eyebrow">{features.title}</p>}
         <ul className="lp-band-features">
           {features.items.map((it, i) => (
@@ -128,7 +221,7 @@ function ClosingBand({ features, cta, index, ctaIndex }: { features: FeaturesBlo
           ))}
         </ul>
       </div>
-      <div data-block={ctaIndex} className="lp-band-cta">
+      <div data-block={ctaIndex} id={ids[ctaIndex]} className="lp-band-cta">
         <h2>{cta.title}</h2>
         <Paragraphs text={cta.text} />
         <LandingLink className="shop-btn primary lp-cta-btn" url={cta.ctaUrl}>{cta.ctaLabel} <HomeIcon name="arrow" size={16} /></LandingLink>
@@ -236,31 +329,14 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
         return (
         <section className="lp-section">
           <Heading title={block.title} text={block.text} />
-          <ul className={`lp-cards is-links${hasMore ? " has-more" : ""}`} style={{ "--lp-card-cols": Math.min(block.items.length, 4) } as CSSProperties}>
-            {block.items.map((it, i) => (
-              <li key={i}>
-                <LandingLink className="lp-card" url={it.linkUrl}>
-                  <span className="lp-card-media">
-                    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span className="lp-card-noimg" aria-hidden="true"><HomeIcon name="heart" size={34} /></span>}
-                    {it.badge && <span className="lp-card-badge">{it.badge}</span>}
-                  </span>
-                  <span className="lp-card-body">
-                    <b>{it.label}</b>
-                    {it.text && <small>{it.text}</small>}
-                    <span className="lp-card-btn" aria-hidden="true">{cardButtonLabel(it.linkUrl, it.ctaLabel)} <HomeIcon name="arrow" size={15} /></span>
-                  </span>
-                </LandingLink>
-              </li>
-            ))}
-            {hasMore && (
-              <li className="lp-card-more-item">
-                <LandingLink className="lp-card-more" url={block.moreUrl}>
-                  <span>{block.moreLabel?.trim() || "Xem thêm lựa chọn khác"}</span>
-                  <span className="lp-card-more-arrow" aria-hidden="true"><HomeIcon name="arrow" size={18} /></span>
-                </LandingLink>
-              </li>
-            )}
-          </ul>
+          <LinkCards items={block.items} more={hasMore && (
+            <li className="lp-card-more-item">
+              <LandingLink className="lp-card-more" url={block.moreUrl}>
+                <span>{block.moreLabel?.trim() || "Xem thêm lựa chọn khác"}</span>
+                <span className="lp-card-more-arrow" aria-hidden="true"><HomeIcon name="arrow" size={18} /></span>
+              </LandingLink>
+            </li>
+          )} />
         </section>
         );
       }
@@ -328,9 +404,11 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
 export function LandingBlocks({ title, theme, blocks, background }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[]; /** Nền chìm (ảnh mờ phủ cả trang). */ background?: LandingBackground | null }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
   const groups = groupBlocks(blocks);
+  // id của khối: nút "#neo" (chọn ở mục Khối trên trang này) cuộn tới.
+  const ids = blockAnchors(blocks);
   return (
     <div className="lp-root" data-theme={theme} data-bg={background ? "" : undefined}>
-    {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})`, opacity: background.opacity / 100 }} />}
+    {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})` }} />}
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. Khối trống không hiện. */}
@@ -338,13 +416,13 @@ export function LandingBlocks({ title, theme, blocks, background }: { title: str
         if (g.kind === "pair") return (
           <section key={g.index} className="lp-section">
             <div className="lp-pair">
-              <div data-block={g.index}><PanelCard block={g.a} /></div>
-              <div data-block={g.bIndex}><PanelCard block={g.b} /></div>
+              <div data-block={g.index} id={ids[g.index]}><PanelCard block={g.a} /></div>
+              <div data-block={g.bIndex} id={ids[g.bIndex]}><PanelCard block={g.b} /></div>
             </div>
           </section>
         );
-        if (g.kind === "band") return <ClosingBand key={g.index} features={g.features} cta={g.cta} index={g.index} ctaIndex={g.bIndex} />;
-        return <div key={g.index} data-block={g.index}><LandingBlockView block={g.block} isFirstHero={g.index === firstHero} /></div>;
+        if (g.kind === "band") return <ClosingBand key={g.index} features={g.features} cta={g.cta} index={g.index} ctaIndex={g.bIndex} ids={ids} />;
+        return <div key={g.index} data-block={g.index} id={ids[g.index]}><LandingBlockView block={g.block} isFirstHero={g.index === firstHero} /></div>;
       })}
       {groups.length === 0 && <p className="lp-empty">Trang đang được cập nhật nội dung.</p>}
     </div>

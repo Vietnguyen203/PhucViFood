@@ -42,14 +42,19 @@ const EXTERNAL_RE = /^(https?:\/\/|tel:)/i;
  * Xóa hết chữ là bỏ đích bấm. allowExternal: nhận thêm link http(s) dán tay (link video, trang cá nhân của KOL).
  * Bàn phím: ↓ ↑ đi trong danh sách, Enter chọn, Esc đóng.
  */
-export function LinkField({ label, value, onChange, error, placeholder = "Chọn trang", allowTel = true, allowExternal = false }: {
+export function LinkField({ label, value, onChange, error, placeholder = "Chọn trang", allowTel = true, allowExternal = false, pageBlocks }: {
   label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string;
+  /** Ô trong landing page: chỉ hiện nhóm Trang, Liên hệ và các khối của chính trang đó (#neo), không có danh mục, giá, sản phẩm... */
+  pageBlocks?: LinkOption[];
   /** Ô nhận được tel:số (nút gọi hotline); banner, lối tắt thì không. */
   allowTel?: boolean;
   allowExternal?: boolean;
 }) {
   const all = useLinkOptions();
-  const options = useMemo(() => (allowTel ? all : all.filter((o) => !o.value.startsWith("tel:"))), [all, allowTel]);
+  const options = useMemo(() => {
+    const base = pageBlocks ? [...STATIC_LINKS.filter((o) => o.group === "Trang" || o.group === "Liên hệ"), ...pageBlocks] : all;
+    return allowTel ? base : base.filter((o) => !o.value.startsWith("tel:"));
+  }, [all, allowTel, pageBlocks]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   // Chữ đang gõ để lọc; null: không gõ, ô hiện tên trang đang chọn.

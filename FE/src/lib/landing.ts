@@ -1,4 +1,5 @@
 import { api } from './api';
+import { slugify } from './slug';
 import type { Category, Product } from './types';
 
 /**
@@ -62,11 +63,12 @@ export async function fetchLandingPage(slug: string, signal?: AbortSignal): Prom
   return (await api<PublicLandingPage>(`/public/landing-pages/${encodeURIComponent(slug)}`, { signal })).data;
 }
 
-export type LandingTarget = { kind: 'internal'; to: string } | { kind: 'external'; href: string } | { kind: 'tel'; href: string } | { kind: 'none' };
+export type LandingTarget = { kind: 'anchor'; id: string } | { kind: 'internal'; to: string } | { kind: 'external'; href: string } | { kind: 'tel'; href: string } | { kind: 'none' };
 
-/** Đích bấm: trang trong cửa hàng (một dấu / đầu), link ngoài http(s) (mở tab mới), số điện thoại (tel:), còn lại coi như không bấm được. */
+/** Đích bấm: khối trên chính trang (#neo), trang trong cửa hàng (một dấu / đầu), link ngoài http(s) (mở tab mới), số điện thoại (tel:), còn lại coi như không bấm được. */
 export function landingTarget(url: string | null | undefined): LandingTarget {
   const v = (url ?? '').trim();
+  if (ANCHOR_RE.test(v)) return { kind: 'anchor', id: v.slice(1) };
   if (/^\/(?!\/)/.test(v)) return { kind: 'internal', to: v };
   if (/^https?:\/\/[^\s]+$/i.test(v)) return { kind: 'external', href: v };
   if (/^tel:\+?[0-9]{6,15}$/.test(v)) return { kind: 'tel', href: v };
@@ -76,7 +78,34 @@ export function landingTarget(url: string | null | undefined): LandingTarget {
 /** Chữ trên nút của thẻ lớn: admin ghi thì dùng; không thì đích là Zalo thì mời nhắn tư vấn, còn lại "Xem ngay". */
 export function cardButtonLabel(url: string | undefined, label?: string): string {
   if (label?.trim()) return label.trim();
-  return /^https?:\/\/(www\.)?zalo\.me\//i.test((url ?? '').trim()) ? 'Nhắn Zalo tư vấn' : 'Xem ngay';
+  return isZaloUrl(url) ? 'Nhắn Zalo tư vấn' : 'Xem ngay';
+}
+
+/** Đích bấm là một khối trên chính trang này (#set-qua): bấm thì cuộn tới khối. */
+export const ANCHOR_RE = /^#[a-z0-9-]{1,80}$/;
+
+/**
+ * Neo của từng khối trên trang khách (id để link #neo cuộn tới): theo tiêu đề khối, không có tiêu đề thì theo tên loại khối;
+ * trùng thì thêm -2, -3. Đổi tiêu đề là đổi neo (checkRequired báo nút còn trỏ tới neo cũ).
+ */
+export function blockAnchors(blocks: readonly { type: LandingBlockType }[]): string[] {
+  const used = new Map<string, number>();
+  return blocks.map((b) => {
+    const title = (b as { title?: string }).title?.trim();
+    const base = slugify(title || BLOCK_INFO[b.type].label, 60) || b.type;
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  });
+}
+
+export function isZaloUrl(url: string | undefined): boolean {
+  return /^https?:\/\/(www\.)?zalo\.me\//i.test((url ?? '').trim());
+}
+
+/** Thẻ set quà dẫn sang Zalo và có ảnh: bấm mở cửa sổ xem ảnh lớn (nút ngoài thẻ "Xem chi tiết"), nút Zalo nằm trong cửa sổ. */
+export function opensDetail(it: { linkUrl?: string; imageUrl?: string }): boolean {
+  return isZaloUrl(it.linkUrl) && !!it.imageUrl?.trim();
 }
 
 /** Khối không có gì để khách xem (giới thiệu không chữ không ảnh, sản phẩm/danh mục trống): trang khách bỏ qua, khối sau đẩy lên. */
@@ -242,7 +271,17 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
   const pair = (block: number, label: string | undefined, url: string | undefined) => {
     if (!blank(label) && blank(url)) out.push({ block, path: 'ctaUrl', message: 'nút cần đủ cả chữ trên nút và đích bấm' });
   };
+  // Nút dẫn tới một khối trên trang (#neo) mà khối đó đã đổi tiêu đề hoặc bị xóa.
+  const anchors = new Set(blockAnchors(blocks));
+  const anchor = (block: number, path: string, url: string | undefined) => {
+    const v = url?.trim() ?? '';
+    if (ANCHOR_RE.test(v) && !anchors.has(v.slice(1))) out.push({ block, path, message: 'khối được dẫn tới không còn (đã đổi tiêu đề hoặc đã xóa), chọn lại' });
+  };
   blocks.forEach((b, i) => {
+    switch (b.type) {
+      case 'hero': case 'audience': case 'business': case 'countdown': case 'cta': anchor(i, 'ctaUrl', b.ctaUrl); break;
+      case 'links': b.items.forEach((it, j) => anchor(i, `items[${j}].linkUrl`, it.linkUrl)); anchor(i, 'moreUrl', b.moreUrl); break;
+    }
     switch (b.type) {
       case 'hero':
         need(i, 'title', b.title);
@@ -358,14 +397,9 @@ export async function resolveBlocks(blocks: readonly LandingBlock[], src: Produc
 export const PREVIEW_MESSAGE = 'pv-landing-preview';
 export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; theme: LandingTheme; blocks: LandingBlock[]; background?: LandingBackground | null }
 
-/** Nền chìm: ảnh mờ phủ cả trang sau các khối; độ đậm theo phần trăm (backend nhận 5..60). */
+/** Nền trang: ảnh phủ cả trang sau các khối, hiện rõ (không làm mờ). Độ đậm (backend nhận 5..60) còn lưu nhưng không dùng. */
 export interface LandingBackground { imageUrl: string; opacity: number }
 export const DEFAULT_BACKGROUND_OPACITY = 20;
-export const BACKGROUND_OPACITIES = [
-  { value: 10, label: 'Nhạt' },
-  { value: 20, label: 'Vừa' },
-  { value: 35, label: 'Đậm' },
-] as const;
 /** Nền chìm từ dữ liệu trang (hoặc tin nhắn xem trước); không có ảnh thì không có nền. Độ đậm ép về 5..60. */
 export function toBackground(imageUrl: unknown, opacity: unknown): LandingBackground | null {
   if (typeof imageUrl !== 'string' || !imageUrl.trim()) return null;

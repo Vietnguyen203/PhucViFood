@@ -240,4 +240,22 @@ describe('mở trang để sửa', () => {
     expect(toBackground('/bg.jpg', 1)?.opacity).toBe(5);
     expect(toBackground('/bg.jpg', 'x')?.opacity).toBe(DEFAULT_BACKGROUND_OPACITY);
   });
+  it('thẻ set quà dẫn sang Zalo và có ảnh thì mở cửa sổ chi tiết', async () => {
+    const { opensDetail } = await import('./landing');
+    expect(opensDetail({ linkUrl: 'https://zalo.me/0868506166', imageUrl: '/a.webp' })).toBe(true);
+    expect(opensDetail({ linkUrl: 'https://zalo.me/0868506166' })).toBe(false);
+    expect(opensDetail({ linkUrl: '/products', imageUrl: '/a.webp' })).toBe(false);
+  });
+  it('neo khối theo tiêu đề (trùng thì thêm số), link #neo cuộn tới khối, nút trỏ tới khối không còn thì báo', async () => {
+    const { blockAnchors, landingTarget, checkRequired } = await import('./landing');
+    expect(blockAnchors([
+      { type: 'hero', title: 'Quà Tết đậm vị' }, { type: 'links', title: 'Set quà', items: [] }, { type: 'countdown', endsAt: '', title: '' }, { type: 'links', title: 'Set quà', items: [] },
+    ] as never)).toEqual(['qua-tet-dam-vi', 'set-qua', 'dem-nguoc', 'set-qua-2']);
+    expect(landingTarget('#set-qua')).toEqual({ kind: 'anchor', id: 'set-qua' });
+    expect(landingTarget('#Có Dấu').kind).toBe('none');
+    const ok = checkRequired([{ type: 'hero', title: 'A', ctaLabel: 'Xem', ctaUrl: '#set-qua' }, { type: 'links', title: 'Set quà', items: [{ label: 'x', linkUrl: '/products' }] }] as never);
+    expect(ok).toEqual([]);
+    const bad = checkRequired([{ type: 'hero', title: 'A', ctaLabel: 'Xem', ctaUrl: '#khong-con' }] as never);
+    expect(bad).toMatchObject([{ block: 0, path: 'ctaUrl' }]);
+  });
 });

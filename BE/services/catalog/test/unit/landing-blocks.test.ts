@@ -142,4 +142,8 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(isIsoDateTimeWithZone('2027-02-06T00:00:00')).toBe(false);
     expect(isIsoDateTimeWithZone('2027-02-06T00:00:00+15:00')).toBe(false);
   });
+  it('nút dẫn tới khối trên trang (#neo) được nhận, neo sai dạng thì báo', () => {
+    expect(errs([{ type: 'cta', title: 'Gọi', ctaLabel: 'Xem', ctaUrl: '#set-qua' }])).toHaveLength(0);
+    expect(errs([{ type: 'cta', title: 'Gọi', ctaLabel: 'Xem', ctaUrl: '#Có Dấu' }]).length).toBeGreaterThan(0);
+  });
 });

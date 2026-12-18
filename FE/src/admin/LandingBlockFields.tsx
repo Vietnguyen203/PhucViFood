@@ -6,6 +6,7 @@ import type { Category, Product } from "../lib/types";
 import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
 import { IconButton } from "./icons";
+import type { LinkOption } from "../lib/admin/linkOptions";
 import { LinkField } from "./LinkField";
 import { Field } from "./ui";
 
@@ -36,9 +37,12 @@ function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { p
   return <ImageField {...rest} error={useError(path)} />;
 }
 
-/** Ô đích bấm: chọn trang có sẵn hoặc dán link (http(s), tel:). */
+/** Các khối của landing page đang sửa, để ô đích bấm chọn "cuộn tới khối" (#neo). */
+export const PageBlocksCtx = createContext<LinkOption[]>([]);
+
+/** Ô đích bấm: chọn trang có sẵn, liên hệ, hoặc một khối của chính trang này. */
 function LinkInput({ label, path, value, onChange }: { label: string; path: string; value?: string; onChange: (v: string) => void }) {
-  return <LinkField label={label} value={value ?? ""} onChange={onChange} error={useError(path)} />;
+  return <LinkField label={label} value={value ?? ""} onChange={onChange} error={useError(path)} pageBlocks={useContext(PageBlocksCtx)} />;
 }
 
 function HeroFields({ block: b, onChange }: Props<"hero">) {
