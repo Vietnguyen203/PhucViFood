@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, blockAnchors, DEFAULT_BACKGROUND_OPACITY, toBackground, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
+import { BACKGROUND_OPACITIES, BLOCK_INFO, BLOCK_TYPES, blockAnchors, DEFAULT_BACKGROUND_OPACITY, toBackground, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingBlockOrder } from "./LandingBlockOrder";
 import { LandingDragPreview } from "./LandingDragPreview";
@@ -256,6 +256,14 @@ export default function LandingPageEditor() {
         </Field>
         <ImageField label="Ảnh khi chia sẻ" value={form.coverImageUrl} onChange={(v) => set("coverImageUrl", v)} error={errors.coverImageUrl} maxSide={1200} aspect="16:9" hint="Không bắt buộc. Ảnh ngang 16:9." />
         <ImageField label="Ảnh nền trang" value={form.backgroundImageUrl} onChange={(v) => set("backgroundImageUrl", v)} error={errors.backgroundImageUrl} maxSide={1920} aspect="16:9" />
+        {form.backgroundImageUrl.trim() && (
+          <Field label="Độ đậm nền" error={errors.backgroundOpacity}>
+            <select value={form.backgroundOpacity} onChange={(e) => set("backgroundOpacity", Number(e.target.value))}>
+              {!BACKGROUND_OPACITIES.some((o) => o.value === form.backgroundOpacity) && <option value={form.backgroundOpacity}>{form.backgroundOpacity}%</option>}
+              {BACKGROUND_OPACITIES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </Field>
+        )}
         <label className="ad-check"><input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang hiện (khách mở được link)</label>
       </section>
 

@@ -401,14 +401,14 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
 }
 
 /** Hiển thị các khối của landing page theo thứ tự admin xếp. Không có khối đầu trang thì dùng tên trang làm tiêu đề. */
-export function LandingBlocks({ title, theme, blocks, background }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[]; /** Nền chìm (ảnh mờ phủ cả trang). */ background?: LandingBackground | null }) {
+export function LandingBlocks({ title, theme, blocks, background }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[]; /** Ảnh nền phủ cả trang, kèm độ đậm. */ background?: LandingBackground | null }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
   const groups = groupBlocks(blocks);
   // id của khối: nút "#neo" (chọn ở mục Khối trên trang này) cuộn tới.
   const ids = blockAnchors(blocks);
   return (
     <div className="lp-root" data-theme={theme} data-bg={background ? "" : undefined}>
-    {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})` }} />}
+    {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})`, opacity: background.opacity / 100 }} />}
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. Khối trống không hiện. */}

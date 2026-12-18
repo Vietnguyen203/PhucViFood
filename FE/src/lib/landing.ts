@@ -397,14 +397,18 @@ export async function resolveBlocks(blocks: readonly LandingBlock[], src: Produc
 export const PREVIEW_MESSAGE = 'pv-landing-preview';
 export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; theme: LandingTheme; blocks: LandingBlock[]; background?: LandingBackground | null }
 
-/** Nền trang: ảnh phủ cả trang sau các khối, hiện rõ (không làm mờ). Độ đậm (backend nhận 5..60) còn lưu nhưng không dùng. */
+/** Nền trang: ảnh phủ cả trang sau các khối; opacity là độ đậm phần trăm (100 = rõ hẳn, thấp hơn thì nhạt dần vào màu nền chủ đề). */
 export interface LandingBackground { imageUrl: string; opacity: number }
-export const DEFAULT_BACKGROUND_OPACITY = 20;
-/** Nền chìm từ dữ liệu trang (hoặc tin nhắn xem trước); không có ảnh thì không có nền. Độ đậm ép về 5..60. */
+export const DEFAULT_BACKGROUND_OPACITY = 100;
+/** Các mức độ đậm admin chọn (backend nhận 5..100). */
+export const BACKGROUND_OPACITIES: { value: number; label: string }[] = [
+  { value: 25, label: "Nhạt" }, { value: 50, label: "Vừa" }, { value: 75, label: "Đậm" }, { value: 100, label: "Rõ hẳn" },
+];
+/** Nền từ dữ liệu trang (hoặc tin nhắn xem trước); không có ảnh thì không có nền. Độ đậm ép về 5..100. */
 export function toBackground(imageUrl: unknown, opacity: unknown): LandingBackground | null {
   if (typeof imageUrl !== 'string' || !imageUrl.trim()) return null;
   const n = typeof opacity === 'number' && Number.isFinite(opacity) ? opacity : DEFAULT_BACKGROUND_OPACITY;
-  return { imageUrl: imageUrl.trim(), opacity: Math.min(60, Math.max(5, Math.round(n))) };
+  return { imageUrl: imageUrl.trim(), opacity: Math.min(100, Math.max(5, Math.round(n))) };
 }
 /** Cuộn khung xem trước tới khối thứ `index` (khối admin đang sửa). */
 export const PREVIEW_FOCUS = 'pv-landing-preview-focus';

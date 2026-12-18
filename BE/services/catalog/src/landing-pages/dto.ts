@@ -24,8 +24,8 @@ export class CreateLandingPageDto {
   @IsOptional() @ValidateIf((_, v) => v !== '') @IsImageRef()
   backgroundImageUrl?: string;
 
-  /** Độ đậm nền chìm, phần trăm (5..60). */
-  @IsOptional() @IsInt() @Min(5) @Max(60)
+  /** Độ đậm ảnh nền, phần trăm (5..100; 100 = rõ hẳn). */
+  @IsOptional() @IsInt() @Min(5) @Max(100)
   backgroundOpacity?: number;
 
   @IsArray()
@@ -57,8 +57,8 @@ export class UpdateLandingPageDto {
   @IsOptional() @ValidateIf((_, v) => v !== '') @IsImageRef()
   backgroundImageUrl?: string;
 
-  /** Độ đậm nền chìm, phần trăm (5..60). */
-  @IsOptional() @IsInt() @Min(5) @Max(60)
+  /** Độ đậm ảnh nền, phần trăm (5..100; 100 = rõ hẳn). */
+  @IsOptional() @IsInt() @Min(5) @Max(100)
   backgroundOpacity?: number;
 
   @IsOptional() @IsArray()

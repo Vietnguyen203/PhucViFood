@@ -77,7 +77,7 @@ model LandingPage {
   seoDescription     String?   @map("seo_description")
   coverImageUrl      String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
   backgroundImageUrl String?   @map("background_image_url") // nền chìm: ảnh mờ phủ cả trang sau các khối
-  backgroundOpacity  Int       @default(20) @map("background_opacity") @db.SmallInt // độ đậm nền chìm, phần trăm (CHECK 5..60)
+  backgroundOpacity  Int       @default(100) @map("background_opacity") @db.SmallInt // độ đậm ảnh nền, phần trăm (CHECK 5..100; 100 = rõ hẳn)
   blocks             Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
   theme              Int       @default(1) @db.SmallInt // LandingThemeCode: chủ đề màu theo sự kiện
   isPublished        Boolean   @default(false) @map("is_published")

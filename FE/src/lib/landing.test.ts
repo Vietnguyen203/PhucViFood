@@ -236,7 +236,8 @@ describe('mở trang để sửa', () => {
     expect(toBackground('', 20)).toBeNull();
     expect(toBackground(null, 20)).toBeNull();
     expect(toBackground(' /bg.jpg ', 35)).toEqual({ imageUrl: '/bg.jpg', opacity: 35 });
-    expect(toBackground('/bg.jpg', 99)?.opacity).toBe(60);
+    expect(toBackground('/bg.jpg', 99)?.opacity).toBe(99);
+    expect(toBackground('/bg.jpg', 150)?.opacity).toBe(100);
     expect(toBackground('/bg.jpg', 1)?.opacity).toBe(5);
     expect(toBackground('/bg.jpg', 'x')?.opacity).toBe(DEFAULT_BACKGROUND_OPACITY);
   });
