@@ -301,8 +301,8 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
                 placeholder={/zalo\.me/i.test(it.linkUrl) ? "Để trống: Nhắn Zalo tư vấn" : "Để trống: Xem ngay"} />
             )}
             {b.layout === "cards"
-              ? <ImageField label="Ảnh thẻ" hint="Ảnh vuông 1:1, vd ảnh set quà có sẵn tên và giá." value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1200} aspect="1:1" />
-              : <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={400} aspect="1:1" />}
+              ? <ImageField label="Ảnh thẻ" hint="Ảnh vuông 1:1, vd ảnh set quà có sẵn tên và giá." value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1600} aspect="1:1" />
+              : <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1600} aspect="1:1" />}
           </>
         )} />
       {b.layout === "cards" && (
