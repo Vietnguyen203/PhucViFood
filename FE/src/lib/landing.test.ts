@@ -206,3 +206,19 @@ describe('nút thẻ lớn', () => {
     expect(cardButtonLabel('https://zalo.me/0868506166', ' Mua ngay ')).toBe('Mua ngay');
   });
 });
+
+describe('mở trang để sửa', () => {
+  it('giữ thứ tự đã kéo, thiếu khối chính thì thêm khối trống lên đầu; khối chính là khối đầu của mỗi loại', async () => {
+    const { ensureCoreBlocks, coreBlockIndexes } = await import('./landing');
+    const out = ensureCoreBlocks([
+      { type: 'links', items: [{ label: 'Set', linkUrl: '/' }] },
+      { type: 'hero', title: 'A' },
+      { type: 'products', productSlugs: ['a'] },
+      { type: 'text', text: 'Gt' },
+    ]);
+    expect(out.map((b) => b.type)).toEqual(['categories', 'links', 'hero', 'products', 'text']);
+    expect(ensureCoreBlocks(out)).toEqual(out);
+    expect([...coreBlockIndexes(out)].sort()).toEqual([0, 2, 3, 4]);
+    expect(ensureCoreBlocks([]).map((b) => b.type)).toEqual(['hero', 'text', 'categories', 'products']);
+  });
+});

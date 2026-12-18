@@ -377,8 +377,6 @@
 .ad-lp-block-title > small { grid-column: 2; }
 .ad-lp-grip { display: inline-flex; grid-row: span 2; align-self: start; padding: 2px; border-radius: 6px; color: var(--color-muted); cursor: grab; }
 .ad-lp-grip:hover { background: var(--color-bg); color: var(--color-text); }
-.ad-lp-grip.is-locked { padding: 3px; cursor: default; }
-.ad-lp-grip.is-locked:hover { background: none; color: var(--color-muted); }
 .ad-lp-section.is-dragging { opacity: 0.45; }
 .ad-lp-section.is-compact { margin-bottom: 8px; }
 .ad-lp-section.is-compact .ad-lp-block-head { margin-bottom: 0; }
@@ -776,3 +774,17 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-link-list [role="option"][aria-selected="true"] { color: var(--color-primary); font-weight: 600; }
 .ad-link-group { padding: 8px 10px 3px; color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
 .ad-link-empty { padding: 10px; color: var(--color-muted); font-size: 13px; }
+
+/* Xem trước cả trang lúc kéo thả khối (LandingDragPreview): panel cố định bên phải, chỉ ở màn rộng.
+   Danh sách khối chừa chỗ bên phải để không bị panel che. */
+.ad-lp-dragview { display: none; }
+@media (min-width: 1100px) {
+  .ad-lp-layout.is-drag-preview .ad-lp-editor { margin-right: min(44vw, 620px); }
+  .ad-lp-dragview { position: fixed; top: 0; right: 0; bottom: 0; z-index: 90; display: flex; flex-direction: column; width: min(42vw, 600px); border-left: 1px solid var(--color-line); background: var(--color-surface); box-shadow: -12px 0 30px color-mix(in srgb, #000 10%, transparent); }
+}
+.ad-lp-dragview-title { padding: 12px 16px; border-bottom: 1px solid var(--color-line); font-size: 14px; }
+.ad-lp-dragview-stage { flex: 1; overflow: hidden auto; padding: 0; }
+.ad-lp-dragview-stage > .ad-muted { padding: 16px; }
+.ad-lp-dragview-sizer { position: relative; overflow: hidden; }
+.ad-lp-dragview-page { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.ad-lp-drag-hit { position: relative; outline: 8px solid var(--color-primary); outline-offset: 6px; border-radius: 6px; }

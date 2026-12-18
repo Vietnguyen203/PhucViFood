@@ -306,7 +306,12 @@
 /* Thẻ chọn quà theo trang mẫu (Ô dẫn đường kiểu thẻ): ảnh vuông (ảnh set quà thường có sẵn tên, giá), nhãn sát góc,
    tên + mô tả căn giữa, nút cùng một hàng ở đáy thẻ; ô "Xem thêm" cuối hàng có họa tiết theo chủ đề. */
 .lp-cards.is-links .lp-card { border-radius: 14px; background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
-.lp-cards.is-links .lp-card:hover { transform: translateY(-4px); }
+/* Thẻ nổi lên khỏi nền: bóng đổ nhiều lớp theo màu chủ đề, viền nhấn mảnh; rê chuột thì nhấc cao hơn. */
+.lp-cards.is-links .lp-card { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); background: #fff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary-dark) 8%, transparent), 0 14px 32px -10px color-mix(in srgb, var(--color-primary-dark) 30%, transparent); }
+.lp-cards.is-links .lp-card:hover { transform: translateY(-6px); border-color: var(--color-accent);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary-dark) 10%, transparent), 0 24px 44px -12px color-mix(in srgb, var(--color-primary-dark) 40%, transparent); }
+.lp-cards.is-links .lp-card-body b { font-weight: 800; }
 .lp-cards.is-links .lp-card-media { aspect-ratio: 1; }
 /* Nhãn ở góc phải: ảnh set quà thường ghi tên ở góc trái trên, giá ở góc phải dưới. */
 .lp-cards.is-links .lp-card-badge { top: 0; right: 0; left: auto; max-width: 80%; padding: 6px 10px; border-radius: 0 0 0 10px; font-size: 10.5px; line-height: 1.25; }

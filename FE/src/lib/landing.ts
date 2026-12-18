@@ -153,6 +153,23 @@ export function withCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] 
   return [...core, ...blocks.filter((_, j) => !used.has(j))];
 }
 
+/**
+ * Mở trang để sửa: giữ nguyên thứ tự admin đã kéo; thiếu khối chính nào (Banner, Giới thiệu, Danh mục, Sản phẩm)
+ * thì thêm khối trống lên đầu để admin thấy mà điền. Trang mới (chưa có khối) dùng thứ tự chuẩn của withCoreBlocks.
+ */
+export function ensureCoreBlocks(blocks: readonly LandingBlock[]): LandingBlock[] {
+  if (blocks.length === 0) return withCoreBlocks([]);
+  const missing = CORE_BLOCKS.filter((t) => !blocks.some((b) => b.type === t)).map((t) => emptyBlock(t));
+  return [...missing, ...blocks];
+}
+
+/** Vị trí các khối chính trong danh sách: khối đầu tiên của mỗi loại chính (kéo đổi chỗ được, không xóa được). */
+export function coreBlockIndexes(blocks: readonly LandingBlock[]): Set<number> {
+  const out = new Set<number>();
+  for (const t of CORE_BLOCKS) { const i = blocks.findIndex((b) => b.type === t); if (i !== -1) out.add(i); }
+  return out;
+}
+
 /** Đổi chỗ phần tử i lên (-1) hoặc xuống (+1); ra ngoài danh sách thì giữ nguyên. */
 export function moveItem<T>(list: readonly T[], i: number, dir: -1 | 1): T[] {
   const j = i + dir;
