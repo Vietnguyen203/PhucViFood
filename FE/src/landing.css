@@ -408,3 +408,5 @@
 .lp-root[data-bg] { position: relative; isolation: isolate; }
 .lp-bg { position: absolute; inset: 0; z-index: -1; background: center / cover no-repeat fixed; pointer-events: none; }
 @media (hover: none) { .lp-bg { background-attachment: scroll; background-size: auto 100vh; background-repeat: repeat-y; } }
+/* Có nền chìm thì ảnh là nền: bỏ họa tiết lặp và dải màu của chủ đề (đứng sau cùng trong tệp nên thắng quy tắc chủ đề). */
+.lp-root[data-theme][data-bg] { background-image: none; }
