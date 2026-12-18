@@ -347,3 +347,27 @@
 .lp-products-row > .lp-products-more { min-height: 72px; }
 @container lp (min-width: 600px) { .lp-products-row { grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; align-items: stretch; } .lp-products-row > .lp-products-more { flex-direction: column; margin-bottom: 12px; } }
 @container lp (min-width: 900px) { .lp-products-row { grid-template-columns: minmax(0, 1fr) 180px; gap: 24px; } }
+
+/* ───────── Làm nổi bật: tiêu đề mục và đoạn giới thiệu không ảnh ───────── */
+/* Tiêu đề mục: chữ lớn hơn, nét bút nhấn màu chủ đề dưới chữ, họa tiết hai bên to hơn. */
+.lp-root .lp-heading h2 { color: var(--color-primary-dark); }
+.lp-heading-text { padding: 0 6px; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--color-accent) 38%, transparent) 62%, color-mix(in srgb, var(--color-accent) 38%, transparent) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lp-heading .lp-motif { width: 20px; height: 20px; }
+.lp-heading > p { max-width: 640px; margin-inline: auto; color: var(--color-text); font-size: 15px; }
+
+/* Giới thiệu không ảnh: khung nổi giữa trang, chữ lớn, họa tiết mờ ở hai góc. */
+.lp-section.lp-text:not(.has-image) { position: relative; max-width: 920px; margin: var(--lp-gap) auto 0; padding: 34px 22px 26px; overflow: hidden; text-align: center;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, var(--color-line)); border-radius: 22px; background: #fff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary-dark) 8%, transparent), 0 18px 40px -14px color-mix(in srgb, var(--color-primary-dark) 30%, transparent); }
+.lp-section.lp-text:not(.has-image)::before, .lp-section.lp-text:not(.has-image)::after { content: ""; position: absolute; width: 96px; height: 96px; background: var(--color-primary); opacity: 0.1; pointer-events: none;
+  -webkit-mask: var(--lp-motif) center / contain no-repeat; mask: var(--lp-motif) center / contain no-repeat; }
+.lp-section.lp-text:not(.has-image)::before { top: -22px; left: -22px; transform: rotate(-18deg); }
+.lp-section.lp-text:not(.has-image)::after { right: -22px; bottom: -22px; transform: rotate(160deg); }
+.lp-section.lp-text:not(.has-image) .lp-heading { margin-bottom: 18px; }
+.lp-section.lp-text:not(.has-image) .lp-text-body p { color: var(--color-text); font-size: 16.5px; line-height: 1.85; }
+@container lp (min-width: 900px) {
+  .lp-root .lp-heading h2 { font-size: 44px; }
+  .lp-heading .lp-motif { width: 26px; height: 26px; margin: 0 14px; }
+  .lp-section.lp-text:not(.has-image) { padding: 48px 64px 40px; }
+  .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 18px; }
+}
