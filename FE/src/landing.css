@@ -410,3 +410,24 @@
 @media (hover: none) { .lp-bg { background-attachment: scroll; background-size: auto 100vh; background-repeat: repeat-y; } }
 /* Có nền chìm thì ảnh là nền: bỏ họa tiết lặp và dải màu của chủ đề (đứng sau cùng trong tệp nên thắng quy tắc chủ đề). */
 .lp-root[data-theme][data-bg] { background-image: none; }
+
+/* Chữ to hơn: tiêu đề mục, đoạn giới thiệu, đếm ngược, thư ngỏ (điện thoại tăng nhẹ, máy tính tăng rõ). */
+.lp-root .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 17px; }
+.lp-root .lp-countdown h2, .lp-root .lp-letter h2 { font-size: 30px; }
+.lp-root .lp-countdown-units b { font-size: 36px; }
+.lp-root .lp-countdown-units span { font-size: 13px; }
+.lp-root .lp-letter p { font-size: 16px; }
+@container lp (min-width: 900px) {
+  .lp-root .lp-heading h2 { font-size: 52px; }
+  .lp-root .lp-section.lp-text:not(.has-image) .lp-text-body { max-width: 920px; }
+  .lp-root .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 21px; line-height: 1.8; }
+  .lp-root .lp-countdown h2, .lp-root .lp-letter h2 { font-size: 46px; }
+  .lp-root .lp-countdown .lp-eyebrow { padding: 8px 16px; font-size: 15px; }
+  .lp-root .lp-countdown p { font-size: 18px; }
+  .lp-root .lp-countdown-units { gap: 22px; margin: 26px 0 28px; }
+  .lp-root .lp-countdown-units li { min-width: 150px; padding: 24px 12px 18px; gap: 10px; }
+  .lp-root .lp-countdown-units b { font-size: 68px; }
+  .lp-root .lp-countdown-units span { font-size: 16px; }
+  .lp-root .lp-letter > * { max-width: 820px; }
+  .lp-root .lp-letter p { font-size: 19px; }
+}
