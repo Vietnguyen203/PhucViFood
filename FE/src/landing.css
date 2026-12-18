@@ -4,9 +4,9 @@
    ô xem trước từng khối trong admin thì khung = cột xem trước, nên hiển thị đúng như khách thấy ở bề rộng đó. */
 /* Quy ước chung mọi khối: cùng bề rộng nội dung (.lp-page), cùng khoảng cách giữa các khối (--lp-gap),
    tiêu đề mục căn giữa (Heading); chỉ khối có ảnh cạnh chữ mới để tiêu đề lệch trái trong cột chữ. */
-.lp-root { --lp-gap: 28px; container: lp / inline-size; }
+.lp-root { --lp-gap: 28px; --lp-max: 1440px; container: lp / inline-size; }
 @container lp (min-width: 900px) { .lp-page { --lp-gap: 40px; } }
-.lp-page { max-width: 1180px; margin: 0 auto; padding: 0 18px 70px; }
+.lp-page { max-width: var(--lp-max); margin: 0 auto; padding: 0 18px 70px; }
 .lp-title { margin-top: 36px; text-align: center; }
 .lp-section { padding: var(--lp-gap) 0 0; }
 .lp-heading { margin-bottom: 28px; }
@@ -233,7 +233,7 @@
 .lp-hero.is-panel p { color: color-mix(in srgb, #fff 86%, transparent); }
 .lp-hero.is-panel .lp-cta-btn { border-radius: 999px; background: var(--color-accent); border-color: var(--color-accent); color: var(--lp-on-accent, var(--color-primary-dark)); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .lp-hero.is-panel .lp-cta-btn:hover { background: #fff; border-color: #fff; color: var(--color-primary-dark); }
-.lp-root[data-theme="TET"] .lp-hero.is-panel::before { content: ""; position: absolute; top: 16px; right: max(16px, calc((100cqi - 1180px) / 2 + 16px)); z-index: 3; width: 52px; height: 52px; background: var(--lp-zodiac-badge) center / contain no-repeat; pointer-events: none; }
+.lp-root[data-theme="TET"] .lp-hero.is-panel::before { content: ""; position: absolute; top: 16px; right: max(16px, calc((100cqi - var(--lp-max)) / 2 + 16px)); z-index: 3; width: 52px; height: 52px; background: var(--lp-zodiac-badge) center / contain no-repeat; pointer-events: none; }
 .lp-hero.is-panel .lp-hero-note { color: color-mix(in srgb, #fff 78%, transparent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* Hai khung chữ + ảnh: Tặng ai (icon tim), Quà doanh nghiệp (icon dấu tích). */
@@ -292,7 +292,7 @@
   .lp-hero.is-panel .lp-hero-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; aspect-ratio: auto; }
   .lp-hero.is-panel.has-image::after { content: ""; position: absolute; inset: 0; z-index: 1;
     background: linear-gradient(90deg, color-mix(in srgb, var(--color-primary-dark) 92%, transparent) 0%, color-mix(in srgb, var(--color-primary-dark) 78%, transparent) 32%, color-mix(in srgb, var(--color-primary-dark) 30%, transparent) 58%, transparent 78%); }
-  .lp-hero.is-panel .lp-hero-text { max-width: calc(560px + max(30px, (100cqi - 1180px) / 2 + 30px)); padding: 64px 30px 64px max(30px, calc((100cqi - 1180px) / 2 + 30px)); }
+  .lp-hero.is-panel .lp-hero-text { max-width: calc(560px + max(30px, (100cqi - var(--lp-max)) / 2 + 30px)); padding: 64px 30px 64px max(30px, calc((100cqi - var(--lp-max)) / 2 + 30px)); }
   .lp-hero.is-panel h1, .lp-hero.is-panel h2 { font-size: 54px; }
   .lp-pair:not(.is-single) { grid-template-columns: 1fr 1fr; }
   .lp-pcard-body { padding: 36px 32px; }
@@ -403,3 +403,8 @@
 .lp-root .lp-letter { max-width: none; }
 .lp-root .lp-letter > * { max-width: 680px; margin-left: auto; margin-right: auto; }
 .lp-root[data-theme="TET"] .lp-letter { padding-top: 48px; }
+
+/* Nền chìm (admin đặt ảnh cho từng trang): ảnh phủ cả trang, đứng yên khi cuộn, mờ theo độ đậm đã chọn, nằm dưới mọi khối. */
+.lp-root[data-bg] { position: relative; isolation: isolate; }
+.lp-bg { position: absolute; inset: 0; z-index: -1; background: center / cover no-repeat fixed; pointer-events: none; }
+@media (hover: none) { .lp-bg { background-attachment: scroll; background-size: auto 100vh; background-repeat: repeat-y; } }

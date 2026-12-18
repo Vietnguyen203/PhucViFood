@@ -51,6 +51,8 @@ export interface PublicLandingPage {
   theme: LandingTheme;
   seoDescription: string | null;
   coverImageUrl: string | null;
+  backgroundImageUrl: string | null;
+  backgroundOpacity: number;
   publishedAt: string | null;
   updatedAt: string;
   blocks: ResolvedBlock[];
@@ -311,11 +313,12 @@ export function describeIssue(i: BlockIssue): string {
 }
 
 /** Dữ liệu tạo bản sao của một trang: cùng khối và ảnh chia sẻ, tên thêm "(bản sao)", đường dẫn tự sinh từ tên mới, luôn là bản nháp. */
-export function duplicateBody(p: { title: string; theme: LandingTheme; seoDescription: string | null; coverImageUrl: string | null; blocks: LandingBlock[] }) {
+export function duplicateBody(p: { title: string; theme: LandingTheme; seoDescription: string | null; coverImageUrl: string | null; backgroundImageUrl?: string | null; backgroundOpacity?: number; blocks: LandingBlock[] }) {
   const suffix = ' (bản sao)';
   return {
     title: `${p.title.slice(0, 200 - suffix.length)}${suffix}`, theme: p.theme,
     seoDescription: p.seoDescription ?? '', coverImageUrl: p.coverImageUrl ?? '', blocks: p.blocks, isPublished: false,
+    ...(p.backgroundImageUrl ? { backgroundImageUrl: p.backgroundImageUrl, backgroundOpacity: p.backgroundOpacity ?? DEFAULT_BACKGROUND_OPACITY } : {}),
   };
 }
 
@@ -353,7 +356,22 @@ export async function resolveBlocks(blocks: readonly LandingBlock[], src: Produc
 
 /** Tin nhắn trang admin gửi sang khung xem trước (cùng nguồn). */
 export const PREVIEW_MESSAGE = 'pv-landing-preview';
-export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; theme: LandingTheme; blocks: LandingBlock[] }
+export interface PreviewMessage { type: typeof PREVIEW_MESSAGE; title: string; theme: LandingTheme; blocks: LandingBlock[]; background?: LandingBackground | null }
+
+/** Nền chìm: ảnh mờ phủ cả trang sau các khối; độ đậm theo phần trăm (backend nhận 5..60). */
+export interface LandingBackground { imageUrl: string; opacity: number }
+export const DEFAULT_BACKGROUND_OPACITY = 20;
+export const BACKGROUND_OPACITIES = [
+  { value: 10, label: 'Nhạt' },
+  { value: 20, label: 'Vừa' },
+  { value: 35, label: 'Đậm' },
+] as const;
+/** Nền chìm từ dữ liệu trang (hoặc tin nhắn xem trước); không có ảnh thì không có nền. Độ đậm ép về 5..60. */
+export function toBackground(imageUrl: unknown, opacity: unknown): LandingBackground | null {
+  if (typeof imageUrl !== 'string' || !imageUrl.trim()) return null;
+  const n = typeof opacity === 'number' && Number.isFinite(opacity) ? opacity : DEFAULT_BACKGROUND_OPACITY;
+  return { imageUrl: imageUrl.trim(), opacity: Math.min(60, Math.max(5, Math.round(n))) };
+}
 /** Cuộn khung xem trước tới khối thứ `index` (khối admin đang sửa). */
 export const PREVIEW_FOCUS = 'pv-landing-preview-focus';
 export interface PreviewFocusMessage { type: typeof PREVIEW_FOCUS; index: number }

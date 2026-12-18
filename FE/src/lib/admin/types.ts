@@ -125,4 +125,4 @@ export type ShortcutDevice = "DESKTOP" | "MOBILE";
 export interface AdminShortcut { id: string; title: string; imageUrl: string; linkUrl: string | null; device: ShortcutDevice; sortOrder: number; isActive: boolean; createdAt: string }
 
 export interface AdminArticle { id: string; slug: string; title: string; category: string; excerpt: string; coverImageUrl: string; body: string; isPublished: boolean; publishedAt: string | null; createdAt: string }
-export interface AdminLandingPage { id: string; slug: string; title: string; theme: LandingTheme; seoDescription: string | null; coverImageUrl: string | null; blocks: LandingBlock[]; isPublished: boolean; publishedAt: string | null; createdAt: string; updatedAt: string }
+export interface AdminLandingPage { id: string; slug: string; title: string; theme: LandingTheme; seoDescription: string | null; coverImageUrl: string | null; backgroundImageUrl: string | null; backgroundOpacity: number; blocks: LandingBlock[]; isPublished: boolean; publishedAt: string | null; createdAt: string; updatedAt: string }

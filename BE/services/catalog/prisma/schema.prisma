@@ -71,17 +71,19 @@ model Article {
 
 /// Landing page (trang chiến dịch: Tết, Noel, quà doanh nghiệp...) admin tự ghép từ các khối, hiện ở /landing/<slug>.
 model LandingPage {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  slug           String    @unique
-  title          String
-  seoDescription String?   @map("seo_description")
-  coverImageUrl  String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
-  blocks         Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
-  theme          Int       @default(1) @db.SmallInt // LandingThemeCode: chủ đề màu theo sự kiện
-  isPublished    Boolean   @default(false) @map("is_published")
-  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  slug               String    @unique
+  title              String
+  seoDescription     String?   @map("seo_description")
+  coverImageUrl      String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
+  backgroundImageUrl String?   @map("background_image_url") // nền chìm: ảnh mờ phủ cả trang sau các khối
+  backgroundOpacity  Int       @default(20) @map("background_opacity") @db.SmallInt // độ đậm nền chìm, phần trăm (CHECK 5..60)
+  blocks             Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
+  theme              Int       @default(1) @db.SmallInt // LandingThemeCode: chủ đề màu theo sự kiện
+  isPublished        Boolean   @default(false) @map("is_published")
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("landing_pages")
   @@schema("catalog")
@@ -101,19 +103,19 @@ model SiteContent {
 
 /// Video hiển thị ở khung video trang chủ.
 model Video {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  title     String
-  videoUrl  String   @map("video_url") // link video bất kỳ (YouTube, Vimeo, TikTok, Facebook, tệp .mp4...)
+  id           String   @id @default(uuid(7)) @db.Uuid
+  title        String
+  videoUrl     String   @map("video_url") // link video bất kỳ (YouTube, Vimeo, TikTok, Facebook, tệp .mp4...)
   /// Ảnh bìa (tùy chọn); YouTube thì giao diện tự lấy ảnh bìa.
-  thumbnailUrl String? @map("thumbnail_url")
-  sortOrder Int      @default(0) @map("sort_order")
-  isActive  Boolean  @default(true) @map("is_active")
+  thumbnailUrl String?  @map("thumbnail_url")
+  sortOrder    Int      @default(0) @map("sort_order")
+  isActive     Boolean  @default(true) @map("is_active")
   /// Sản phẩm liên quan: video hiện ở trang chi tiết các sản phẩm này (tối đa 20, CHECK trong DB).
-  productIds String[] @default([]) @map("product_ids") @db.Uuid
+  productIds   String[] @default([]) @map("product_ids") @db.Uuid
   /// Hiện ở mục video trang chủ.
-  showOnHome Boolean  @default(true) @map("show_on_home")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  showOnHome   Boolean  @default(true) @map("show_on_home")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([isActive, sortOrder])
   @@index([productIds], map: "videos_product_ids_idx", type: Gin)
@@ -159,37 +161,37 @@ model Category {
 }
 
 model Product {
-  id            String    @id @default(uuid(7)) @db.Uuid
+  id            String             @id @default(uuid(7)) @db.Uuid
   /// Danh mục là tùy chọn: sản phẩm không có danh mục vẫn bán bình thường.
-  categoryId    String?   @map("category_id") @db.Uuid
+  categoryId    String?            @map("category_id") @db.Uuid
   name          String
-  slug          String    @unique
-  sku           String?   @unique
+  slug          String             @unique
+  sku           String?            @unique
   description   String?
   unit          String? // vd "hộp 500g"
   price         BigInt // VND
-  originalPrice BigInt?   @map("original_price") // giá gốc, >= price
-  imageUrl      String?   @map("image_url")
+  originalPrice BigInt?            @map("original_price") // giá gốc, >= price
+  imageUrl      String?            @map("image_url")
   /// Ảnh phụ (ngoài ảnh chính), theo thứ tự hiển thị; tối đa 8 (CHECK trong migration).
-  galleryUrls   String[]  @default([]) @map("gallery_urls")
+  galleryUrls   String[]           @default([]) @map("gallery_urls")
   /// Link video của sản phẩm (YouTube, TikTok, Facebook, .mp4...), tối đa 8 (CHECK trong DB).
-  videoUrls     String[]  @default([]) @map("video_urls")
-  stockQuantity Int       @default(0) @map("stock_quantity")
+  videoUrls     String[]           @default([]) @map("video_urls")
+  stockQuantity Int                @default(0) @map("stock_quantity")
   /// Tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường để tìm kiếm không phân biệt dấu. Do trigger trong database giữ, app không ghi.
-  searchText    String    @default("") @map("search_text")
-  isVisible     Boolean   @default(true) @map("is_visible")
+  searchText    String             @default("") @map("search_text")
+  isVisible     Boolean            @default(true) @map("is_visible")
   /// Admin tick để đưa vào khối "Sản phẩm nổi bật" ở trang chủ (khối chỉ hiện khi có ít nhất một sản phẩm nổi bật đang bán).
-  isFeatured    Boolean   @default(false) @map("is_featured")
+  isFeatured    Boolean            @default(false) @map("is_featured")
   /// Combo / set quà: một sản phẩm bán theo giá và tồn kho riêng, kèm danh sách món bên trong (combo_items) để khách biết set gồm gì.
-  isCombo       Boolean   @default(false) @map("is_combo")
+  isCombo       Boolean            @default(false) @map("is_combo")
   /// Nhóm lựa chọn do admin đặt, vd [{ "name": "Màu sắc", "values": [{ "name": "Tím", "imageUrl": "..." }] }].
   /// Rỗng = sản phẩm không có lựa chọn. Có lựa chọn thì giá bán theo từng tổ hợp (product_variants); price/original_price của
   /// sản phẩm là giá thấp nhất để hiện ở danh sách và lọc giá.
-  options       Json      @default("[]")
-  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  category      Category? @relation(fields: [categoryId], references: [id])
+  options       Json               @default("[]")
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category      Category?          @relation(fields: [categoryId], references: [id])
   movements     StockMovement[]
   comboItems    ProductComboItem[] @relation("ComboItems")
   inCombos      ProductComboItem[] @relation("ComboMember")

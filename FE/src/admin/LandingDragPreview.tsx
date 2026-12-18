@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LandingBlocks } from "../components/LandingBlocks";
-import { resolveBlocks, type LandingBlock, type LandingTheme, type ProductSource, type ResolvedBlock } from "../lib/landing";
+import { resolveBlocks, type LandingBackground, type LandingBlock, type LandingTheme, type ProductSource, type ResolvedBlock } from "../lib/landing";
 
 /** Bề rộng trang giả lập (màn máy tính cửa hàng thiết kế); khung thu nhỏ cho vừa bề rộng panel. */
 const PAGE_WIDTH = 1280;
@@ -9,8 +9,8 @@ const PAGE_WIDTH = 1280;
  * Xem trước cả trang lúc kéo thả khối: hiện thứ tự khối nếu thả ở chỗ đang trỏ, khối đang kéo được viền nổi bật.
  * Trang vẽ ở bề rộng máy tính rồi thu nhỏ theo panel, nên thấy đúng bố cục khách xem. Chỉ để nhìn, không bấm được.
  */
-export function LandingDragPreview({ title, theme, blocks, highlight, source }: {
-  title: string; theme: LandingTheme; blocks: LandingBlock[];
+export function LandingDragPreview({ title, theme, blocks, background, highlight, source }: {
+  title: string; theme: LandingTheme; blocks: LandingBlock[]; background: LandingBackground | null;
   /** Vị trí khối đang kéo trong thứ tự xem trước. */ highlight: number; source: ProductSource;
 }) {
   // Giữ bản đã lấy dữ liệu gần nhất để khung không nháy trống khi đổi chỗ thả (sản phẩm, danh mục đã có trong bộ nhớ tạm).
@@ -66,7 +66,7 @@ export function LandingDragPreview({ title, theme, blocks, highlight, source }: 
           ? (
             <div className="ad-lp-dragview-sizer" style={{ height: pageHeight * scale }}>
               <div className="ad-lp-dragview-page" ref={page} style={{ width: PAGE_WIDTH, transform: `scale(${scale})` }} inert>
-                <LandingBlocks title={title} theme={theme} blocks={resolved} />
+                <LandingBlocks title={title} theme={theme} blocks={resolved} background={background} />
               </div>
             </div>
           )

@@ -18,7 +18,8 @@ const DEFAULT_CATEGORY_LIMIT = 8;
 const blocksOf = (p: LandingPage): LandingBlock[] => (Array.isArray(p.blocks) ? (p.blocks as unknown as LandingBlock[]) : []);
 
 export const toLandingPageView = (p: LandingPage) => ({
-  id: p.id, slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl, theme: LandingThemeCodec.toName(p.theme), blocks: blocksOf(p),
+  id: p.id, slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl,
+  backgroundImageUrl: p.backgroundImageUrl, backgroundOpacity: p.backgroundOpacity, theme: LandingThemeCodec.toName(p.theme), blocks: blocksOf(p),
   isPublished: p.isPublished, publishedAt: p.publishedAt, createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
 
@@ -58,6 +59,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
       return toLandingPageView(await this.prisma.landingPage.create({
         data: {
           slug, title: dto.title, seoDescription: nullable(dto.seoDescription) ?? null, coverImageUrl: nullable(dto.coverImageUrl) ?? null,
+          backgroundImageUrl: nullable(dto.backgroundImageUrl) ?? null, backgroundOpacity: dto.backgroundOpacity,
           blocks: blocks as unknown as Prisma.InputJsonValue, isPublished, publishedAt: isPublished ? new Date() : null,
           theme: LandingThemeCodec.toCode(dto.theme ?? 'DEFAULT'),
         },
@@ -78,6 +80,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
         where: { id },
         data: {
           slug: dto.slug, title: dto.title, seoDescription: nullable(dto.seoDescription), coverImageUrl: nullable(dto.coverImageUrl),
+          backgroundImageUrl: nullable(dto.backgroundImageUrl), backgroundOpacity: dto.backgroundOpacity,
           blocks: blocks as unknown as Prisma.InputJsonValue | undefined, isPublished: dto.isPublished, publishedAt,
           theme: dto.theme === undefined ? undefined : LandingThemeCodec.toCode(dto.theme),
         },
@@ -106,7 +109,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
       if (b.type === 'categories') return { ...b, items: await this.categoriesFor(b) };
       return b;
     }));
-    return { slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl, theme: LandingThemeCodec.toName(p.theme), publishedAt: p.publishedAt, updatedAt: p.updatedAt, blocks };
+    return { slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl, backgroundImageUrl: p.backgroundImageUrl, backgroundOpacity: p.backgroundOpacity, theme: LandingThemeCodec.toName(p.theme), publishedAt: p.publishedAt, updatedAt: p.updatedAt, blocks };
   }
 
   /** Thẻ danh mục kèm tên, ảnh của danh mục, giữ thứ tự admin xếp; bỏ danh mục đã ẩn hoặc đã xóa. Ảnh admin đặt riêng được ưu tiên. */

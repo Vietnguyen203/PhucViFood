@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
-import { cardButtonLabel, groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
+import { type LandingBackground, cardButtonLabel, groupBlocks, landingTarget, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
 import { Marquee } from "./Marquee";
 import { ProductCard } from "./ProductCard";
@@ -325,11 +325,12 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
 }
 
 /** Hiển thị các khối của landing page theo thứ tự admin xếp. Không có khối đầu trang thì dùng tên trang làm tiêu đề. */
-export function LandingBlocks({ title, theme, blocks }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[] }) {
+export function LandingBlocks({ title, theme, blocks, background }: { title: string; theme: LandingTheme; blocks: ResolvedBlock[]; /** Nền chìm (ảnh mờ phủ cả trang). */ background?: LandingBackground | null }) {
   const firstHero = blocks.findIndex((b) => b.type === "hero");
   const groups = groupBlocks(blocks);
   return (
-    <div className="lp-root" data-theme={theme}>
+    <div className="lp-root" data-theme={theme} data-bg={background ? "" : undefined}>
+    {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})`, opacity: background.opacity / 100 }} />}
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. Khối trống không hiện. */}

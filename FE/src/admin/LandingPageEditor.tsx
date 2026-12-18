@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BLOCK_INFO, BLOCK_TYPES, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
+import { BACKGROUND_OPACITIES, BLOCK_INFO, BLOCK_TYPES, DEFAULT_BACKGROUND_OPACITY, toBackground, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingBlockOrder } from "./LandingBlockOrder";
 import { LandingDragPreview } from "./LandingDragPreview";
@@ -20,16 +20,17 @@ import { AdIcon, IconButton } from "./icons";
 import { BlockFields } from "./LandingBlockFields";
 import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
 
-interface Form { title: string; theme: LandingTheme; seoDescription: string; coverImageUrl: string; isPublished: boolean; blocks: LandingBlock[] }
+interface Form { title: string; theme: LandingTheme; seoDescription: string; coverImageUrl: string; backgroundImageUrl: string; backgroundOpacity: number; isPublished: boolean; blocks: LandingBlock[] }
 
 const toForm = (p?: AdminLandingPage): Form => ({
   title: p?.title ?? "", theme: p?.theme ?? "DEFAULT", seoDescription: p?.seoDescription ?? "", coverImageUrl: p?.coverImageUrl ?? "",
+  backgroundImageUrl: p?.backgroundImageUrl ?? "", backgroundOpacity: p?.backgroundOpacity ?? DEFAULT_BACKGROUND_OPACITY,
   // Trang thiếu khối chính nào (Banner, Giới thiệu, Danh mục, Sản phẩm) thì thêm khối trống lên đầu; thứ tự đã kéo được giữ.
   isPublished: p?.isPublished ?? false, blocks: ensureCoreBlocks(p?.blocks ?? []),
 });
 
 /** Tên ô trang để báo lỗi. */
-const PAGE_FIELD_LABEL: Record<string, string> = { title: "Tên trang", slug: "Đường dẫn", seoDescription: "Mô tả khi chia sẻ", coverImageUrl: "Ảnh khi chia sẻ", theme: "Chủ đề màu" };
+const PAGE_FIELD_LABEL: Record<string, string> = { title: "Tên trang", slug: "Đường dẫn", seoDescription: "Mô tả khi chia sẻ", coverImageUrl: "Ảnh khi chia sẻ", backgroundImageUrl: "Nền chìm", backgroundOpacity: "Độ đậm nền", theme: "Chủ đề màu" };
 /** Hiện tối đa chừng này chỗ trong câu báo, còn lại ghi "và N chỗ khác". */
 const SUMMARY_LIMIT = 3;
 
@@ -52,6 +53,8 @@ export default function LandingPageEditor() {
   const { adm, notify } = useAdmin();
   const [saved, setSaved] = useState<AdminLandingPage | null>(null);
   const [form, setForm] = useState<Form>(() => toForm());
+  // Nền chìm cho khung xem trước (giữ nguyên đối tượng khi không đổi để khung không gửi lại nội dung).
+  const background = useMemo(() => toBackground(form.backgroundImageUrl, form.backgroundOpacity), [form.backgroundImageUrl, form.backgroundOpacity]);
   const [loading, setLoading] = useState(!isNew);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -163,7 +166,8 @@ export default function LandingPageEditor() {
     }
     setBusy(true);
     const body = {
-      title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(), isPublished: form.isPublished, blocks: blocksForSave(form.blocks),
+      title: form.title.trim(), theme: form.theme, seoDescription: form.seoDescription.trim(), coverImageUrl: form.coverImageUrl.trim(),
+      backgroundImageUrl: form.backgroundImageUrl.trim(), backgroundOpacity: form.backgroundOpacity, isPublished: form.isPublished, blocks: blocksForSave(form.blocks),
     };
     try {
       const r = isNew ? await adm<AdminLandingPage>("/landing-pages", { method: "POST", body }) : await adm<AdminLandingPage>(`/landing-pages/${id}`, { method: "PATCH", body });
@@ -245,6 +249,15 @@ export default function LandingPageEditor() {
           <textarea rows={2} value={form.seoDescription} maxLength={300} onChange={(e) => set("seoDescription", e.target.value)} />
         </Field>
         <ImageField label="Ảnh khi chia sẻ" value={form.coverImageUrl} onChange={(v) => set("coverImageUrl", v)} error={errors.coverImageUrl} maxSide={1200} aspect="16:9" hint="Không bắt buộc. Ảnh ngang 16:9." />
+        <ImageField label="Nền chìm" value={form.backgroundImageUrl} onChange={(v) => set("backgroundImageUrl", v)} error={errors.backgroundImageUrl} maxSide={1920} aspect="16:9" />
+        {form.backgroundImageUrl.trim() && (
+          <Field label="Độ đậm nền" error={errors.backgroundOpacity}>
+            <select value={form.backgroundOpacity} onChange={(e) => set("backgroundOpacity", Number(e.target.value))}>
+              {BACKGROUND_OPACITIES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              {!BACKGROUND_OPACITIES.some((o) => o.value === form.backgroundOpacity) && <option value={form.backgroundOpacity}>{form.backgroundOpacity}%</option>}
+            </select>
+          </Field>
+        )}
         <label className="ad-check"><input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang hiện (khách mở được link)</label>
       </section>
 
@@ -340,7 +353,7 @@ export default function LandingPageEditor() {
       {dragFrom !== null && (() => {
         // Thứ tự nếu thả ở chỗ đang trỏ (chưa trỏ chỗ nào thì giữ thứ tự hiện tại).
         const to = dropAt ? dropIndex(dragFrom, dropAt.index, dropAt.after) : dragFrom;
-        return <LandingDragPreview title={form.title} theme={form.theme} blocks={moveTo(form.blocks, dragFrom, to)} highlight={to} source={productSource} />;
+        return <LandingDragPreview title={form.title} theme={form.theme} background={background} blocks={moveTo(form.blocks, dragFrom, to)} highlight={to} source={productSource} />;
       })()}
       {showPreview && (() => {
         const cores = coreBlockIndexes(form.blocks);
@@ -348,7 +361,7 @@ export default function LandingPageEditor() {
         const order = <LandingBlockOrder names={form.blocks.map((b, i) => (cores.has(i) ? CORE_LABELS[b.type] : BLOCK_INFO[b.type].label))} active={activeBlock}
           onPick={setActiveBlock} onMove={(from, to) => { set("blocks", moveTo(form.blocks, from, to)); setKeys((k) => moveTo(k, from, to)); }}
           canRemove={(i) => !cores.has(i)} onRemove={setRemoving} />;
-        return <LandingLivePreview title={form.title} theme={form.theme} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} sidebar={order} />;
+        return <LandingLivePreview title={form.title} theme={form.theme} background={background} blocks={form.blocks} focusIndex={activeBlock} onClose={() => setShowPreview(false)} sidebar={order} />;
       })()}
     </div>
     </WishlistProvider></CartProvider>

@@ -3,7 +3,7 @@ import { LandingBlocks } from "../components/LandingBlocks";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { ApiError } from "../lib/api";
-import { fetchLandingPage } from "../lib/landing";
+import { fetchLandingPage, toBackground } from "../lib/landing";
 import { usePageMeta } from "../lib/seo";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { NotFoundPage } from "./InfoPages";
@@ -21,7 +21,7 @@ export default function LandingPage() {
     <div className="home-page">
       <HomeHeader />
       <main>
-        {page ? <LandingBlocks title={page.title} theme={page.theme} blocks={page.blocks} />
+        {page ? <LandingBlocks title={page.title} theme={page.theme} blocks={page.blocks} background={toBackground(page.backgroundImageUrl, page.backgroundOpacity)} />
           : loading ? <div className="lp-page"><p className="lp-empty" role="status">Đang tải trang...</p></div>
           : (
             <div className="lp-page lp-empty" role="alert">

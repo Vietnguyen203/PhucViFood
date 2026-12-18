@@ -74,6 +74,9 @@ describe('nhân bản landing page', () => {
     const b = duplicateBody({ title: 'Quà Tết', theme: 'TET', seoDescription: null, coverImageUrl: '/a.png', blocks });
     expect(b).toEqual({ title: 'Quà Tết (bản sao)', theme: 'TET', seoDescription: '', coverImageUrl: '/a.png', blocks, isPublished: false });
     expect(duplicateBody({ title: 'x'.repeat(200), theme: 'DEFAULT', seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);
+    // Bản sao giữ nền chìm.
+    expect(duplicateBody({ title: 'a', theme: 'TET', seoDescription: null, coverImageUrl: null, backgroundImageUrl: '/bg.jpg', backgroundOpacity: 35, blocks: [] }))
+      .toMatchObject({ backgroundImageUrl: '/bg.jpg', backgroundOpacity: 35 });
   });
 });
 
@@ -227,5 +230,14 @@ describe('mở trang để sửa', () => {
     expect(ensureCoreBlocks(out)).toEqual(out);
     expect([...coreBlockIndexes(out)].sort()).toEqual([1, 2, 3]);
     expect(ensureCoreBlocks([]).map((b) => b.type)).toEqual(['hero', 'text', 'products']);
+  });
+  it('nền chìm: không có ảnh thì không có nền, độ đậm ép về 5..60', async () => {
+    const { toBackground, DEFAULT_BACKGROUND_OPACITY } = await import('./landing');
+    expect(toBackground('', 20)).toBeNull();
+    expect(toBackground(null, 20)).toBeNull();
+    expect(toBackground(' /bg.jpg ', 35)).toEqual({ imageUrl: '/bg.jpg', opacity: 35 });
+    expect(toBackground('/bg.jpg', 99)?.opacity).toBe(60);
+    expect(toBackground('/bg.jpg', 1)?.opacity).toBe(5);
+    expect(toBackground('/bg.jpg', 'x')?.opacity).toBe(DEFAULT_BACKGROUND_OPACITY);
   });
 });
