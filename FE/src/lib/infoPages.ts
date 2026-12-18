@@ -117,7 +117,8 @@ export type Inline =
   | { type: 'underline'; text: string }
   | { type: 'link'; text: string; href: string };
 export type RichBlock =
-  | { type: 'heading'; content: Inline[] }
+  /** sub: tiêu đề phụ ("### "), nhỏ hơn một cấp so với tiêu đề "## ". */
+  | { type: 'heading'; content: Inline[]; sub?: true }
   | { type: 'paragraph'; lines: Inline[][] }
   | { type: 'list'; ordered: boolean; items: Inline[][] }
   /** Ảnh xen giữa các đoạn (kiểu bài báo); caption rỗng thì không có chú thích. */
@@ -181,7 +182,7 @@ export function parseInline(line: string): Inline[] {
 }
 
 /**
- * Đọc thân trang: "![chú thích](link ảnh)" một dòng riêng là ảnh, "## " tiêu đề nhỏ, "- " (hoặc "* ") gạch đầu dòng, "1. " danh sách số, còn lại là đoạn văn
+ * Đọc thân trang: "![chú thích](link ảnh)" một dòng riêng là ảnh, "## " tiêu đề nhỏ, "### " tiêu đề phụ (nhỏ hơn một cấp), "- " (hoặc "* ") gạch đầu dòng, "1. " danh sách số, còn lại là đoạn văn
  * (các dòng liền nhau cùng một đoạn, xuống dòng giữ nguyên; dòng trống tách đoạn).
  */
 export function parseRichText(body: string): RichBlock[] {
@@ -199,10 +200,10 @@ export function parseRichText(body: string): RichBlock[] {
     const image = IMAGE_LINE.exec(line);
     const imageSrc = image ? safeImageSrc(image[2]) : null;
     if (image && imageSrc) { flush(); blocks.push({ type: 'image', src: imageSrc, caption: image[1].trim() }); continue; }
-    const heading = /^#{1,3}\s+(.*)$/.exec(line);
+    const heading = /^(#{1,3})\s+(.*)$/.exec(line);
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
-    if (heading) { flush(); blocks.push({ type: 'heading', content: parseInline(heading[1]) }); continue; }
+    if (heading) { flush(); blocks.push({ type: 'heading', content: parseInline(heading[2]), ...(heading[1].length === 3 ? { sub: true as const } : {}) }); continue; }
     if (bullet || numbered) {
       const ordered = !!numbered;
       if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [] }; }

@@ -670,6 +670,7 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-format-help td ul { list-style: disc; }
 .ad-format-help td ol { list-style: decimal; }
 .ad-format-help-heading { color: var(--color-primary-dark); font-size: 14px; }
+.ad-format-help-subheading { color: var(--color-primary-dark); font-size: 13px; }
 .ad-format-help-link { color: var(--color-primary); text-decoration: underline; }
 .ad-format-help-notes { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
 .ad-format-help-notes code { white-space: normal; }

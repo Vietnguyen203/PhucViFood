@@ -10,6 +10,12 @@ describe('định dạng thân trang thông tin', () => {
     expect(blocks[3]).toMatchObject({ ordered: true });
   });
 
+  it('"### " là tiêu đề phụ, "## " là tiêu đề thường', () => {
+    const [h2, h3] = parseRichText('## Cam kết\n### Giao hàng');
+    expect(h2).toEqual({ type: 'heading', content: [{ type: 'text', text: 'Cam kết' }] });
+    expect(h3).toEqual({ type: 'heading', content: [{ type: 'text', text: 'Giao hàng' }], sub: true });
+  });
+
   it('chữ đậm và link; link nguy hiểm chỉ giữ chữ', () => {
     expect(parseInline('**Email:** [gửi](mailto:a@b.vn) và [xem](/orders)')).toEqual([
       { type: 'bold', text: 'Email:' }, { type: 'text', text: ' ' }, { type: 'link', text: 'gửi', href: 'mailto:a@b.vn' },

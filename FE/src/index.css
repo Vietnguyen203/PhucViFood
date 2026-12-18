@@ -1666,6 +1666,7 @@ footer {
 /* Văn bản admin gõ (components/RichText): kiểu mặc định nhẹ, độ ưu tiên 0 (:where) để khung chứa (trang thông tin,
    bài viết, landing, câu chuyện thương hiệu) tự chỉnh lại được. Nằm ngoài @layer nên vẫn thắng reset danh sách của Tailwind. */
 :where(.rt-heading) { margin: 18px 0 8px; font-size: 1.15em; font-weight: 700; line-height: 1.35; }
+.rt-subheading { margin: 14px 0 6px; font-size: 1.05em; color: var(--color-primary); }
 :where(ul.rt-list) { list-style: disc; }
 :where(ol.rt-list) { list-style: decimal; }
 :where(.rt-list) { margin: 0 0 12px; padding-left: 22px; }

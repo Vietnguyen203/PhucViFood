@@ -19,16 +19,21 @@ function InlineText({ parts }: { parts: Inline[] }) {
 }
 
 /**
- * Hiển thị văn bản admin gõ đã đọc bằng parseRichText (tiêu đề nhỏ, đoạn văn, danh sách, chữ đậm, link).
+ * Hiển thị văn bản admin gõ đã đọc bằng parseRichText (tiêu đề nhỏ, tiêu đề phụ, đoạn văn, danh sách, chữ đậm, link).
  * Dùng chung cho trang thông tin, bài viết, câu chuyện thương hiệu, landing page. headingLevel: thẻ tiêu đề nhỏ
  * (h2 khi văn bản là thân trang; h3 khi nằm dưới một tiêu đề h2 của khối).
  */
 export function RichText({ blocks, headingLevel = 2 }: { blocks: RichBlock[]; headingLevel?: 2 | 3 }) {
   const H = headingLevel === 3 ? "h3" : "h2";
+  const Sub = headingLevel === 3 ? "h4" : "h3";
   return (
     <>
       {blocks.map((b, i) => {
-        if (b.type === "heading") return <H key={i} className="rt-heading"><InlineText parts={b.content} /></H>;
+        if (b.type === "heading") {
+          return b.sub
+            ? <Sub key={i} className="rt-heading rt-subheading"><InlineText parts={b.content} /></Sub>
+            : <H key={i} className="rt-heading"><InlineText parts={b.content} /></H>;
+        }
         if (b.type === "image") {
           return (
             <figure key={i} className="rt-figure">

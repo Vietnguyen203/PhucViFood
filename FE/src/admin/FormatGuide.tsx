@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
 /** Các kiểu gõ định dạng (khớp parseRichText ở lib/infoPages và descriptionBlocks ở lib/productDescription). */
-export type FormatKind = "heading" | "bullet" | "numbered" | "bold" | "italic" | "underline" | "link" | "image";
+export type FormatKind = "heading" | "subheading" | "bullet" | "numbered" | "bold" | "italic" | "underline" | "link" | "image";
 
 const ROWS: Record<FormatKind, { code: string; result: ReactNode }> = {
   heading: { code: "## Cam kết", result: <b className="ad-format-help-heading">Cam kết</b> },
+  subheading: { code: "### Giao hàng", result: <b className="ad-format-help-subheading">Giao hàng</b> },
   bullet: { code: "- Giao đúng hàng", result: <ul><li>Giao đúng hàng</li></ul> },
   numbered: { code: "1. Chọn sản phẩm", result: <ol><li>Chọn sản phẩm</li></ol> },
   bold: { code: "**097 265 82 93**", result: <b>097 265 82 93</b> },
@@ -15,10 +16,10 @@ const ROWS: Record<FormatKind, { code: string; result: ReactNode }> = {
 };
 
 /** Các kiểu của bài viết và trang thông tin: đủ các kiểu chữ cộng ảnh xen giữa đoạn. */
-export const ARTICLE_KINDS: FormatKind[] = ["heading", "bullet", "numbered", "bold", "italic", "underline", "link", "image"];
+export const ARTICLE_KINDS: FormatKind[] = ["heading", "subheading", "bullet", "numbered", "bold", "italic", "underline", "link", "image"];
 
-const ALL: FormatKind[] = ["heading", "bullet", "numbered", "bold", "italic", "underline", "link"];
-const MARKERS: Partial<Record<FormatKind, string>> = { heading: "##", bullet: "-", numbered: "1." };
+const ALL: FormatKind[] = ["heading", "subheading", "bullet", "numbered", "bold", "italic", "underline", "link"];
+const MARKERS: Partial<Record<FormatKind, string>> = { heading: "##", subheading: "###", bullet: "-", numbered: "1." };
 
 /**
  * Bảng "Cách gõ": gõ gì thì khách thấy gì. Chỉ liệt kê các kiểu mà trang khách của ô đó hiển thị được

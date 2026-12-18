@@ -417,10 +417,15 @@
 .lp-root .lp-countdown-units b { font-size: 36px; }
 .lp-root .lp-countdown-units span { font-size: 13px; }
 .lp-root .lp-letter p { font-size: 16px; }
+/* Tiêu đề "## " và tiêu đề phụ "### " trong khối văn bản: lớn hơn chữ đoạn (17px / 21px) để không bị chìm. */
+.lp-root .lp-text-body .rt-heading { font-size: 21px; }
+.lp-root .lp-text-body .rt-subheading { font-size: 19px; }
 @container lp (min-width: 900px) {
   .lp-root .lp-heading h2 { font-size: 52px; }
   .lp-root .lp-section.lp-text:not(.has-image) .lp-text-body { max-width: 920px; }
   .lp-root .lp-section.lp-text:not(.has-image) .lp-text-body p { font-size: 21px; line-height: 1.8; }
+  .lp-root .lp-text-body .rt-heading { font-size: 26px; }
+  .lp-root .lp-text-body .rt-subheading { font-size: 23px; }
   .lp-root .lp-countdown h2, .lp-root .lp-letter h2 { font-size: 46px; }
   .lp-root .lp-countdown .lp-eyebrow { padding: 8px 16px; font-size: 15px; }
   .lp-root .lp-countdown p { font-size: 18px; }
