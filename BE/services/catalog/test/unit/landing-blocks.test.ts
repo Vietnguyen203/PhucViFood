@@ -90,12 +90,16 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', badge: 'x'.repeat(25) }] }])).toHaveLength(1);
   });
 
-  it('khối danh mục: 1-8 danh mục theo slug, không trùng; mô tả và ảnh riêng không bắt buộc', () => {
+  it('khối danh mục: tối đa 8 danh mục theo slug, không trùng; mô tả và ảnh riêng không bắt buộc', () => {
     const [b] = ok([{ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: ' Kho-Ca ' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] }]);
     expect(b).toEqual({ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: 'kho-ca' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] });
-    expect(errs([{ type: 'categories', items: [] }])).toEqual(['blocks[0].items: cần từ 1 đến 8 mục']);
+    expect(errs([{ type: 'categories', items: Array.from({ length: 9 }, (_, i) => ({ categorySlug: `c${i}` })) }])).toEqual(['blocks[0].items: cần từ 0 đến 8 mục']);
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a' }, { categorySlug: 'A' }] }])).toEqual(['blocks[0].items[1].categorySlug: danh mục bị chọn trùng']);
     expect(errs([{ type: 'categories', items: [{ categorySlug: 'a b' }] }])).toEqual(['blocks[0].items[0].categorySlug: slug danh mục không hợp lệ']);
+  });
+
+  it('khối danh mục để trống được (không có thẻ nào)', () => {
+    expect(ok([{ type: 'categories', title: 'Danh mục', items: [] }])[0]).toEqual({ type: 'categories', title: 'Danh mục', items: [] });
   });
 
   it('thẻ lớn: chữ nút từng thẻ và ô Xem thêm cuối hàng không bắt buộc', () => {

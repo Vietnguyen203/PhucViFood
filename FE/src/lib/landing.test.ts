@@ -53,11 +53,18 @@ describe('landing page', () => {
     expect(dropEmptyButtons(blocks)).toEqual(blocks);
     // Bỏ kiểu banner cũ khi lưu: ảnh tràn không còn đòi ảnh.
     expect(blocksForSave([{ type: 'hero', title: 'A', layout: 'cover' }])).toEqual([{ type: 'hero', title: 'A' }]);
+    // Danh mục không bắt buộc: không báo lỗi, thẻ chưa chọn bị bỏ khi lưu.
+    const cats: LandingBlock[] = [{ type: 'categories', items: [{ categorySlug: '' }, { categorySlug: 'kho' }] }];
+    expect(checkRequired(cats)).toEqual([]);
+    expect(blocksForSave(cats)).toEqual([{ type: 'categories', items: [{ categorySlug: 'kho' }] }]);
     expect(checkRequired([{ type: 'products', categorySlug: 'kho-ca' }, ...BLOCK_TYPES.filter((t) => t === 'products').map(() => ({ type: 'products' as const, productSlugs: ['a'] }))])).toEqual([]);
   });
 
-  it('khối vừa thêm (còn trống) đều bị báo thiếu trường bắt buộc', () => {
-    for (const t of BLOCK_TYPES) expect(checkRequired([emptyBlock(t)]).length, t).toBeGreaterThan(0);
+  it('khối vừa thêm (còn trống) đều bị báo thiếu trường bắt buộc, trừ Danh mục (không bắt buộc)', () => {
+    for (const t of BLOCK_TYPES) {
+      if (t === 'categories') expect(checkRequired([emptyBlock(t)]), t).toEqual([]);
+      else expect(checkRequired([emptyBlock(t)]).length, t).toBeGreaterThan(0);
+    }
   });
 });
 

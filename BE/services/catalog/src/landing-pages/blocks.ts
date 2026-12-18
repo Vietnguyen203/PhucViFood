@@ -161,7 +161,8 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
       const seen = new Set<string>();
       block = clean({
         type: 'categories' as const, title: r.str(raw, 'title', path, 150, false), text: r.str(raw, 'text', path, 600, false),
-        items: r.list(raw, 'items', path, 1, 8).map((it, i) => {
+        // Khối danh mục không bắt buộc có thẻ: để trống thì trang khách không hiện khối.
+        items: r.list(raw, 'items', path, 0, 8).map((it, i) => {
           const p = `${path}.items[${i}]`;
           let categorySlug = r.str(it, 'categorySlug', p, 100, true)?.toLowerCase();
           if (categorySlug !== undefined && !SLUG_REGEX.test(categorySlug)) { errors.push(`${p}.categorySlug: slug danh mục không hợp lệ`); categorySlug = undefined; }

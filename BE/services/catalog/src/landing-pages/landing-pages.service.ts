@@ -111,6 +111,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
 
   /** Thẻ danh mục kèm tên, ảnh của danh mục, giữ thứ tự admin xếp; bỏ danh mục đã ẩn hoặc đã xóa. Ảnh admin đặt riêng được ưu tiên. */
   private async categoriesFor(b: Extract<LandingBlock, { type: 'categories' }>) {
+    if (b.items.length === 0) return [];
     const rows = await this.prisma.category.findMany({
       where: { slug: { in: b.items.map((i) => i.categorySlug) }, isActive: true, deletedAt: null }, select: { slug: true, name: true, imageUrl: true },
     });

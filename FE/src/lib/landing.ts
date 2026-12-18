@@ -82,7 +82,7 @@ export const BLOCK_INFO: Record<LandingBlockType, { label: string; hint: string 
   hero: { label: 'Đầu trang', hint: 'Tiêu đề lớn, ảnh và một nút chính.' },
   text: { label: 'Đoạn giới thiệu', hint: 'Câu chuyện, ý nghĩa bộ quà; có thể kèm ảnh.' },
   letter: { label: 'Thư ngỏ', hint: 'Lời ngỏ gửi khách theo dịp: lời chào, nội dung, chữ ký.' },
-  categories: { label: 'Danh mục', hint: 'Thẻ ảnh lớn theo danh mục có sẵn; tên, ảnh, link lấy theo danh mục.' },
+  categories: { label: 'Danh mục', hint: 'Thẻ ảnh lớn theo danh mục có sẵn; tên, ảnh, link lấy theo danh mục. Không bắt buộc: chưa chọn danh mục nào thì khách không thấy khối này.' },
   business: { label: 'Quà doanh nghiệp', hint: 'Điểm mạnh khi đặt số lượng lớn, chỉ ghi điều có thật. Đặt ngay sau khối Tặng ai thì hai khung nằm cạnh nhau.' },
   audience: { label: 'Tặng ai', hint: 'Gợi ý người nhận phù hợp (ông bà, đối tác...), có thể kèm ảnh và nút.' },
   products: { label: 'Sản phẩm', hint: 'Chọn từng sản phẩm hoặc lấy theo danh mục.' },
@@ -217,7 +217,7 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
         break;
       case 'text': case 'letter': need(i, 'text', b.text); break;
       case 'audience': case 'business': b.items.forEach((it, j) => need(i, `items[${j}].label`, it.label)); pair(i, b.ctaLabel, b.ctaUrl); break;
-      case 'categories': b.items.forEach((it, j) => need(i, `items[${j}].categorySlug`, it.categorySlug)); break;
+      // Danh mục không bắt buộc: thẻ chưa chọn danh mục bị bỏ khi lưu (blocksForSave).
       case 'products':
         if (!b.productSlugs?.length && blank(b.categorySlug)) out.push({ block: i, path: 'productSlugs', message: 'chọn ít nhất một sản phẩm hoặc một danh mục' });
         break;
@@ -232,11 +232,12 @@ export function checkRequired(blocks: readonly LandingBlock[]): BlockIssue[] {
 }
 
 /**
- * Chuẩn hóa trước khi lưu: bỏ nút không có chữ (xem dropEmptyButtons) và bỏ kiểu banner cũ (mọi banner giờ cùng một bày trí,
+ * Chuẩn hóa trước khi lưu: bỏ nút không có chữ (xem dropEmptyButtons), bỏ thẻ danh mục chưa chọn danh mục, và bỏ kiểu banner cũ (mọi banner giờ cùng một bày trí,
  * giữ trường layout cũ có thể làm backend đòi ảnh cho kiểu ảnh tràn).
  */
 export function blocksForSave(blocks: readonly LandingBlock[]): LandingBlock[] {
   return dropEmptyButtons(blocks).map((b) => {
+    if (b.type === 'categories') return { ...b, items: b.items.filter((it) => !blank(it.categorySlug)) };
     if (b.type !== 'hero' || b.layout === undefined) return b;
     const { layout: _layout, ...rest } = b;
     return rest;

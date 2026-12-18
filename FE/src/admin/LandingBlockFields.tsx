@@ -131,7 +131,7 @@ function CategoriesFields({ block: b, onChange }: Props<"categories">) {
         <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn món quà vừa vặn" />
         <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
       </div>
-      <ItemList<(typeof b.items)[number]> items={b.items} max={8} addLabel="Thêm danh mục" make={() => ({ categorySlug: "" })} onChange={(items) => onChange({ ...b, items })}
+      <ItemList<(typeof b.items)[number]> items={b.items} max={8} min={0} addLabel="Thêm danh mục" make={() => ({ categorySlug: "" })} onChange={(items) => onChange({ ...b, items })}
         render={(it, set) => (
           <>
             <div className="ad-grid2">
@@ -150,7 +150,7 @@ function CategoryPick({ value, categories, taken, onChange }: { value: string; c
   const error = useError("categorySlug");
   const missing = !!value && categories !== null && !categories.some((c) => c.slug === value);
   return (
-    <Field label="Danh mục *" error={error} hint={missing ? "Danh mục này đang ẩn hoặc đã xóa, khách sẽ không thấy thẻ này." : undefined}>
+    <Field label="Danh mục" error={error} hint={missing ? "Danh mục này đang ẩn hoặc đã xóa, khách sẽ không thấy thẻ này." : undefined}>
       <select value={value} aria-invalid={error ? true : undefined} disabled={categories === null} onChange={(e) => onChange(e.target.value)}>
         <option value="">{categories === null ? "Đang tải danh mục..." : "Chọn danh mục"}</option>
         {missing && <option value={value}>{value}</option>}
@@ -247,8 +247,8 @@ function ItemErrors({ index, children }: { index: number; children: ReactNode })
 }
 
 /** Danh sách mục (ô dẫn đường, cam kết, cảm nhận): thêm, bớt, đổi thứ tự. */
-function ItemList<T>({ items, max, onChange, make, render, addLabel }: {
-  items: T[]; max: number; onChange: (items: T[]) => void; make: () => T; render: (item: T, set: (v: T) => void) => ReactNode; addLabel: string;
+function ItemList<T>({ items, max, min = 1, onChange, make, render, addLabel }: {
+  items: T[]; max: number; /** Số mục ít nhất (không xóa được dưới mức này). */ min?: number; onChange: (items: T[]) => void; make: () => T; render: (item: T, set: (v: T) => void) => ReactNode; addLabel: string;
 }) {
   return (
     <div className="ad-lp-items">
@@ -258,7 +258,7 @@ function ItemList<T>({ items, max, onChange, make, render, addLabel }: {
           <div className="ad-lp-item-actions ad-row-actions">
             <IconButton icon="up" label="Lên" disabled={i === 0} onClick={() => onChange(moveItem(items, i, -1))} />
             <IconButton icon="down" label="Xuống" disabled={i === items.length - 1} onClick={() => onChange(moveItem(items, i, 1))} />
-            <IconButton icon="trash" label={`Xóa mục ${i + 1}`} tone="danger" disabled={items.length <= 1} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+            <IconButton icon="trash" label={`Xóa mục ${i + 1}`} tone="danger" disabled={items.length <= min} onClick={() => onChange(items.filter((_, j) => j !== i))} />
           </div>
           <ItemErrors index={i}>{render(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))))}</ItemErrors>
         </fieldset>
