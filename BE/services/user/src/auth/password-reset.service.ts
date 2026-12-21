@@ -51,7 +51,7 @@ export class PasswordResetService {
     });
     const link = `${this.config.mail.publicBaseUrl}/reset-password?token=${encodeURIComponent(token)}`;
     // Gửi nền: thời gian phản hồi không khác nhau giữa email có và không có tài khoản.
-    void sendSafely(this.mailer, buildResetMail(user.email, link, this.config.resetTtlMinutes), (e) => this.logger.warn(`Không gửi được thư đặt lại mật khẩu: ${e instanceof Error ? e.message : e}`));
+    void sendSafely(this.mailer, buildResetMail(user.email, link, this.config.resetTtlMinutes), (e) => this.logger.error(`Không gửi được thư đặt lại mật khẩu: ${e instanceof Error ? e.message : e}`));
     return { sent: true };
   }
 

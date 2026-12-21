@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
@@ -35,6 +35,9 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
+/** Chờ bao lâu mới cho gửi lại thư (giây). */
+const RESEND_SECONDS = 60;
+
 /** Quên mật khẩu: nhập email, hệ thống gửi liên kết đặt lại. Luôn báo "đã gửi" như nhau để không lộ email nào có tài khoản. */
 export function ForgotPasswordPage() {
   useDocumentTitle("Quên mật khẩu");
@@ -42,24 +45,47 @@ export function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [resent, setResent] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  async function send(): Promise<boolean> {
+    setBusy(true); setError(null);
+    try {
+      await api("/auth/forgot-password", { method: "POST", body: { email: email.trim() } });
+      setCooldown(RESEND_SECONDS);
+      return true;
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 400 ? "Email chưa đúng định dạng." : e instanceof ApiError && e.status === 429 ? "Thử quá nhiều lần, vui lòng đợi một chút." : describeError(e));
+      return false;
+    } finally { setBusy(false); }
+  }
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     if (busy) return;
     if (!email.trim()) { setError("Vui lòng nhập email."); return; }
-    setBusy(true); setError(null);
-    try {
-      await api("/auth/forgot-password", { method: "POST", body: { email: email.trim() } });
-      setSent(true);
-    } catch (e) {
-      setError(e instanceof ApiError && e.status === 400 ? "Email chưa đúng định dạng." : e instanceof ApiError && e.status === 429 ? "Thử quá nhiều lần, vui lòng đợi một chút." : describeError(e));
-    } finally { setBusy(false); }
+    if (await send()) setSent(true);
+  }
+
+  async function resend() {
+    if (busy || cooldown > 0) return;
+    setResent(await send());
   }
 
   if (sent) {
     return (
       <Shell title="Kiểm tra email của bạn">
-        <p className="shop-note" role="status">Nếu <b>{email.trim()}</b> có tài khoản, chúng tôi vừa gửi một liên kết đặt lại mật khẩu (có hiệu lực 60 phút). Hãy kiểm tra cả thư mục thư rác.</p>
+        <p className="shop-note" role="status">{resent ? "Đã gửi lại. " : ""}Nếu <b>{email.trim()}</b> có tài khoản, chúng tôi vừa gửi một liên kết đặt lại mật khẩu (có hiệu lực 60 phút). Hãy kiểm tra cả thư mục thư rác.</p>
+        {error && <p className="shop-error" role="alert">{error}</p>}
+        <button className="shop-btn" type="button" onClick={resend} disabled={busy || cooldown > 0}>
+          {busy ? "Đang gửi..." : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : "Gửi lại email"}
+        </button>
         <p className="shop-auth-links"><Link to="/login">Quay lại đăng nhập</Link></p>
       </Shell>
     );

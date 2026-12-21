@@ -40,6 +40,6 @@ export class OrderNotifier {
   }
 
   private warn(code: string, e: unknown) {
-    this.logger.warn(`Không gửi được thư báo đơn ${code}: ${e instanceof Error ? e.message : e}`);
+    this.logger.error(`Không gửi được thư báo đơn ${code}: ${e instanceof Error ? e.message : e}`);
   }
 }

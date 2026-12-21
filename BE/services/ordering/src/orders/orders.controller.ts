@@ -59,7 +59,7 @@ export class PublicOrdersController {
     const view = toPublicView(order, await this.settings.bankAccount());
     // Thư xác nhận chỉ cho đơn mới (không gửi lại khi bấm đúp/thử lại) và khi khách có nhập email. Gửi nền: lỗi thư không làm hỏng đơn.
     if (!replayed && dto.customer.email) {
-      void sendSafely(this.mailer, buildOrderConfirmation(view, dto.customer.email, this.config.mail.publicBaseUrl), (e) => this.logger.warn(`Không gửi được thư xác nhận đơn ${order.code}: ${e instanceof Error ? e.message : e}`));
+      void sendSafely(this.mailer, buildOrderConfirmation(view, dto.customer.email, this.config.mail.publicBaseUrl), (e) => this.logger.error(`Không gửi được thư xác nhận đơn ${order.code}: ${e instanceof Error ? e.message : e}`));
     }
     // Báo đơn mới cho quảng cáo Facebook (chỉ khi đã cấu hình và khách đồng ý cookie quảng cáo). Gửi nền.
     if (!replayed) {

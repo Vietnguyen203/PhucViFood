@@ -58,7 +58,7 @@ export class AffiliateStatusConsumer implements OnApplicationBootstrap {
     );
     // Gửi sau khi đã ghi inbox (sự kiện gửi lặp không gửi thư hai lần). Lỗi thư chỉ ghi log.
     const m = message as MailMessage | null;
-    if (m) void sendSafely(this.mailer, m, (e) => this.logger.warn(`Không gửi được thư cho CTV (${event.type}): ${e instanceof Error ? e.message : e}`));
+    if (m) void sendSafely(this.mailer, m, (e) => this.logger.error(`Không gửi được thư cho CTV (${event.type}): ${e instanceof Error ? e.message : e}`));
   }
 
   async handle(eventId: string, p: AffiliateStatusChangedPayload): Promise<void> {
@@ -80,7 +80,7 @@ export class AffiliateStatusConsumer implements OnApplicationBootstrap {
     const m = mail as { to: string; kind: 'APPROVED' | 'REJECTED' } | null;
     if (m) {
       const message = m.kind === 'APPROVED' ? buildApprovedMail(m.to, this.config.mail.publicBaseUrl) : buildRejectedMail(m.to, this.config.mail.publicBaseUrl);
-      void sendSafely(this.mailer, message, (e) => this.logger.warn(`Không gửi được thư kết quả duyệt CTV: ${e instanceof Error ? e.message : e}`));
+      void sendSafely(this.mailer, message, (e) => this.logger.error(`Không gửi được thư kết quả duyệt CTV: ${e instanceof Error ? e.message : e}`));
     }
   }
 }
