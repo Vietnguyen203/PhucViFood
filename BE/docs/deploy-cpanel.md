@@ -25,7 +25,23 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
 
 ## Cập nhật
 
-- Backend: build lại, tải zip đè vào `phucvi-api` (giữ `.env`), *Restart*.
+- Backend: build lại, tải zip đè vào `phucvi-api` (giữ `.env`), *Restart*, rồi **tắt các bản app cũ** (bước dưới).
+- **Tắt bản app cũ sau mỗi lần deploy backend.** Hosting LiteSpeed (`lsnode`) không tắt tiến trình cũ khi *Restart*: bản cũ chạy tiếp
+  code cũ, chồng thêm mỗi lần deploy (đã gặp 4 bản cùng lúc, bản lâu nhất 17 ngày). Hậu quả: chạm trần *Number of Processes*
+  (hosting đếm cả luồng, mỗi bản khoảng 18 luồng, trần 100) và Neon bị quét gấp nhiều lần nên nhanh hết hạn mức.
+  Trong Terminal của cPanel (chỉ tắt app Node của web, không đụng PHP hay dữ liệu):
+
+  ```bash
+  pkill -f 'lsnode:/home/<tài khoản>/phucvi-api/'
+  ```
+
+  Mở trang web một lần để hosting bật bản mới, rồi kiểm tra chỉ còn **một** dòng `lsnode`, thời gian chạy (cột ELAPSED) vài phút:
+
+  ```bash
+  ps -u $(whoami) -o pid,nlwp,etime,cmd | grep lsnode
+  ```
+
+  Tổng số luồng của tài khoản (con số hosting so với trần 100): `ps -L -u $(whoami) --no-headers | wc -l`.
 - Migration mới: `pnpm hosting:migrate` (áp migration còn thiếu lên 6 database Neon theo `.env.hosting`), trước khi tải backend mới và restart.
 - Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
 
