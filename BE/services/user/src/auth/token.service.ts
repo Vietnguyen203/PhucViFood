@@ -51,7 +51,7 @@ export class TokenService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     // Dọn token hết hạn mỗi giờ để bảng không phình.
-    this.purgeTimer = setInterval(() => void this.purgeExpired().catch((e) => this.logger.warn(`Dọn token lỗi: ${e}`)), 3_600_000);
+    this.purgeTimer = setInterval(() => void this.purgeExpired().catch((e) => this.logger.warn(`Dọn token lỗi: ${e}`)), 6 * 3_600_000); // 6 giờ: token hết hạn vốn đã bị từ chối, dọn thưa cho database được nghỉ
     this.purgeTimer.unref();
   }
 

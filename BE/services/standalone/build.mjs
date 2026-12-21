@@ -83,7 +83,9 @@ const OPTIONAL = [
 // Trỏ mọi Prisma client tới engine dùng chung (nếu môi trường chưa đặt sẵn).
 // TOKIO_WORKER_THREADS: engine Prisma mặc định mở số luồng bằng số nhân CPU (máy chủ hosting có 96 nhân); hosting dùng
 // chung giới hạn số luồng nên engine sập ("PANIC: timer has gone away"). 2 luồng là đủ cho lượng truy cập nhỏ.
-const banner = `(() => { if (!process.env.TOKIO_WORKER_THREADS) process.env.TOKIO_WORKER_THREADS = '2'; const p = require('path'), fs = require('fs'); const d = p.join(__dirname, 'prisma', 'engine');
+// UV_THREADPOOL_SIZE: hosting đếm cả luồng vào "Number of Processes" (giới hạn 100); bể luồng của Node mặc định 4, hạ còn 2
+// (đặt ở đây vì phải có trước lần dùng bể luồng đầu tiên).
+const banner = `(() => { if (!process.env.TOKIO_WORKER_THREADS) process.env.TOKIO_WORKER_THREADS = '2'; if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = '2'; const p = require('path'), fs = require('fs'); const d = p.join(__dirname, 'prisma', 'engine');
   const f = fs.existsSync(d) && fs.readdirSync(d).find((x) => x.endsWith('.node'));
   if (f && !process.env.PRISMA_QUERY_ENGINE_LIBRARY) process.env.PRISMA_QUERY_ENGINE_LIBRARY = p.join(d, f); })();`;
 

@@ -53,6 +53,12 @@ export interface RelayLogger {
 
 const silent: RelayLogger = { log() {}, warn() {}, error() {} };
 
+/**
+ * Khi có sự kiện mới (kick): quét sau 300ms (transaction ghi sự kiện thường đã commit) và quét lại sau 3 giây
+ * phòng transaction dài; ngoài ra chỉ quét dự phòng theo pollIntervalMs để database (Neon) được tự nghỉ khi không có việc.
+ */
+const KICK_DELAYS_MS = [300, 3_000];
+
 interface OutboxRow { id: string; payload: EventEnvelope; attempts: number }
 
 /**
@@ -66,6 +72,9 @@ export class OutboxRelay {
   private timer: NodeJS.Timeout | null = null;
   private stopped = true;
   private running: Promise<void> | null = null;
+  /** Đang chạy một lượt quét; có kick trong lúc này thì quét tiếp ngay sau lượt đó. */
+  private busy = false;
+  private again = false;
 
   constructor(
     private readonly client: TransactionalClient,
@@ -130,17 +139,38 @@ export class OutboxRelay {
   start(): void {
     if (!this.stopped) return;
     this.stopped = false;
-    const loop = async (): Promise<void> => {
-      let next = this.opts.pollIntervalMs;
-      try {
-        const { published } = await this.runOnce();
-        if (published > 0) next = 0; // còn việc thì quét tiếp ngay
-      } catch (err) {
-        this.logger.error(`Relay outbox ${qualifiedTable(this.table, OUTBOX_TABLE)} lỗi`, err instanceof Error ? err.stack : String(err));
-      }
-      if (!this.stopped) this.timer = setTimeout(() => { this.running = loop(); }, next);
-    };
-    this.running = loop();
+    this.running = this.loop();
+  }
+
+  /** Có sự kiện mới vừa ghi vào outbox: quét sớm thay vì chờ tới lượt quét dự phòng. */
+  kick(): void {
+    if (this.stopped) return;
+    for (const ms of KICK_DELAYS_MS) setTimeout(() => this.wake(), ms).unref?.();
+  }
+
+  private wake(): void {
+    if (this.stopped) return;
+    if (this.busy) { this.again = true; return; }
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.running = this.loop();
+  }
+
+  private async loop(): Promise<void> {
+    this.busy = true;
+    this.again = false;
+    let next = this.opts.pollIntervalMs;
+    try {
+      const { published, failed } = await this.runOnce();
+      if (published > 0) next = 0; // còn việc thì quét tiếp ngay
+      else if (failed > 0) next = Math.min(next, this.opts.maxBackoffMs); // gửi lỗi: thử lại theo backoff, không chờ lượt dự phòng
+    } catch (err) {
+      this.logger.error(`Relay outbox ${qualifiedTable(this.table, OUTBOX_TABLE)} lỗi`, err instanceof Error ? err.stack : String(err));
+      next = Math.min(next, this.opts.maxBackoffMs);
+    }
+    this.busy = false;
+    if (this.again) next = 0;
+    if (!this.stopped) this.timer = setTimeout(() => { this.running = this.loop(); }, next);
   }
 
   async stop(): Promise<void> {

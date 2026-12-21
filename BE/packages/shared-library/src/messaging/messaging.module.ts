@@ -33,20 +33,39 @@ export interface MessagingModuleOptions {
   purge?: PurgeOptions;
 }
 
+/** Báo cho relay của một schema biết vừa có sự kiện mới (relay quét sớm thay vì chờ lượt dự phòng). */
+@Injectable()
+export class OutboxSignal {
+  private readonly listeners = new Map<string, () => void>();
+  on(schema: string, listener: () => void): void { this.listeners.set(schema, listener); }
+  notify(schema: string): void { this.listeners.get(schema)?.(); }
+}
+
 /** Ghi sự kiện vào outbox của một schema, trong transaction của nghiệp vụ. */
 @Injectable()
 export class OutboxService {
   private readonly writers = new Map<string, OutboxWriter>();
 
-  constructor(@Inject(MESSAGING_OPTIONS) options: MessagingModuleOptions) {
+  constructor(@Inject(MESSAGING_OPTIONS) options: MessagingModuleOptions, @Inject(OutboxSignal) private readonly signal: OutboxSignal) {
     for (const schema of options.outboxSchemas) this.writers.set(schema, new OutboxWriter({ schema }, options.serviceName));
   }
 
-  add<T extends EventType>(schema: string, tx: RawExecutor, event: OutboxEventInput<T>) {
+  async add<T extends EventType>(schema: string, tx: RawExecutor, event: OutboxEventInput<T>) {
     const writer = this.writers.get(schema);
     if (!writer) throw new Error(`Schema "${schema}" chưa khai báo trong outboxSchemas`);
-    return writer.add(tx, event);
+    const envelope = await writer.add(tx, event);
+    this.signal.notify(schema);
+    return envelope;
   }
+}
+
+/**
+ * Lượt quét outbox dự phòng (ms) khi không có tín hiệu sự kiện mới: mặc định 30 phút để database được tự nghỉ
+ * (Neon tính tiền theo giờ máy chạy). Sự kiện mới vẫn được gửi ngay nhờ OutboxSignal.
+ */
+export function outboxPollIntervalFromEnv(env: NodeJS.ProcessEnv): number {
+  const v = Number(env.OUTBOX_POLL_INTERVAL_MS ?? 1_800_000);
+  return Number.isInteger(v) && v >= 1_000 && v <= 86_400_000 ? v : 1_800_000;
 }
 
 @Injectable()
@@ -76,6 +95,7 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     @Inject(MESSAGING_OPTIONS) private readonly options: MessagingModuleOptions,
     @Inject(MESSAGING_PRISMA) private readonly prisma: TransactionalClient,
     @Inject(RABBITMQ_CLIENT) private readonly rabbit: RabbitMqClient,
+    @Inject(OutboxSignal) private readonly signal: OutboxSignal,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -83,10 +103,13 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     this.startMaintenance();
     if (this.options.relay?.enabled === false) return;
     // Bus trong tiến trình xử lý consumer ngay trong lúc relay giữ transaction: lô nhỏ để không chạm hạn 30 giây.
-    const relay = isInProcessUrl(this.options.rabbitUrl) ? { batchSize: 10, ...this.options.relay } : this.options.relay;
-    this.relays = this.options.outboxSchemas.map(
-      (schema) => new OutboxRelay(this.prisma, { schema }, this.rabbit, relay, this.logger),
-    );
+    const base = { pollIntervalMs: outboxPollIntervalFromEnv(process.env), ...this.options.relay };
+    const relay = isInProcessUrl(this.options.rabbitUrl) ? { batchSize: 10, ...base } : base;
+    this.relays = this.options.outboxSchemas.map((schema) => {
+      const r = new OutboxRelay(this.prisma, { schema }, this.rabbit, relay, this.logger);
+      this.signal.on(schema, () => r.kick());
+      return r;
+    });
     if (!isInProcessUrl(this.options.rabbitUrl)) {
       this.relays.forEach((r) => r.start());
       return;
@@ -139,6 +162,7 @@ export class MessagingModule {
             ? (new InProcessClient(undefined, new Logger('EventBus')) as unknown as RabbitMqClient)
             : new RabbitMqClient({ url: options.rabbitUrl, serviceName: options.serviceName, logger: new Logger('RabbitMQ') }),
         },
+        OutboxSignal,
         OutboxService,
         InboxService,
         MessagingLifecycle,

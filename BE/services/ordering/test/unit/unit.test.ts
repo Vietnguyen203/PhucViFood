@@ -22,7 +22,7 @@ describe('loadConfig', () => {
     expect(loadConfig(env)).toMatchObject({
       port: 3004, catalogUrl: 'http://localhost:3003/api', affiliateUrl: 'http://localhost:3002/api',
       customerUrl: 'http://localhost:3005/api', downstreamTimeoutMs: 5000, relayEnabled: true,
-      orderExpiryEnabled: true, orderExpiryIntervalMs: 60_000,
+      orderExpiryEnabled: true, orderExpiryIntervalMs: 1_800_000,
     });
   });
   it('cấu hình job hủy đơn quá hạn: tắt được, khoảng chạy phải hợp lệ', () => {

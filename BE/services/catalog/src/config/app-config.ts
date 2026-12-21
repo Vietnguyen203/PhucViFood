@@ -59,7 +59,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
   };
   const downstreamTimeoutMs = int('DOWNSTREAM_TIMEOUT_MS', 5000, 100, 60_000);
   const downstreamResilience = readResilienceEnv(env, problems);
-  const orphanSweepIntervalMs = int('ORPHAN_SWEEP_INTERVAL_MS', 300_000, 1_000, 86_400_000);
+  // 30 phút: chỉ dọn hàng giữ chỗ mồ côi (cũ hơn 10 phút), quét thưa để database được tự nghỉ.
+  const orphanSweepIntervalMs = int('ORPHAN_SWEEP_INTERVAL_MS', 1_800_000, 1_000, 86_400_000);
   const orphanMinAgeMinutes = int('ORPHAN_MIN_AGE_MINUTES', 10, 1, 1_440);
   const orphanLookbackHours = int('ORPHAN_LOOKBACK_HOURS', 24, 1, 720);
   const orderingUrl = (env.ORDERING_URL ?? 'http://localhost:3004/api').replace(/\/+$/, '');

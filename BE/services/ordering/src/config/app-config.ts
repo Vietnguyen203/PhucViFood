@@ -66,7 +66,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
   if (!Number.isInteger(timeout) || timeout < 100 || timeout > 60_000) problems.push('DOWNSTREAM_TIMEOUT_MS phải là số nguyên từ 100 đến 60000');
 
   const downstreamResilience = readResilienceEnv(env, problems);
-  const expiryInterval = Number(env.ORDER_EXPIRY_INTERVAL_MS ?? 60_000);
+  // 30 phút: hạn thanh toán tính bằng giờ (mặc định 24 giờ), quét thưa để database được tự nghỉ.
+  const expiryInterval = Number(env.ORDER_EXPIRY_INTERVAL_MS ?? 1_800_000);
   if (!Number.isInteger(expiryInterval) || expiryInterval < 1_000 || expiryInterval > 3_600_000) problems.push('ORDER_EXPIRY_INTERVAL_MS phải là số nguyên từ 1000 đến 3600000');
 
   const url = (key: string, fallback: string): string => {

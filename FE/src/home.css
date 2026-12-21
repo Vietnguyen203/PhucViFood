@@ -669,11 +669,14 @@
   padding: 48px 24px;
 }
 .home-footer-logo { display: inline-block; }
+/* Logo chân trang đủ lớn để đọc được chữ trên nền đỏ đậm (logo 600×529, giữ đúng tỉ lệ). */
 .home-footer-brand > img, .home-footer-logo > img {
-  width: 95px;
-  height: 85px;
+  width: 150px;
+  height: auto;
+  aspect-ratio: 600 / 529;
   object-fit: contain;
 }
+@media (min-width: 900px) { .home-footer-brand > img, .home-footer-logo > img { width: 190px; } }
 .home-footer-brand > p {
   max-width: 280px;
   color: #bba3a2;

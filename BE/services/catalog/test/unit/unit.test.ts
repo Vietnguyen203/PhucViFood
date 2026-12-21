@@ -20,7 +20,7 @@ describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định', () => {
     expect(loadConfig(env)).toMatchObject({
       port: 3003, eventQueue: 'catalog.stock', relayEnabled: true, orderingUrl: 'http://localhost:3004/api', downstreamTimeoutMs: 5000,
-      orphanSweepEnabled: true, orphanSweepIntervalMs: 300_000, orphanMinAgeMinutes: 10, orphanLookbackHours: 24,
+      orphanSweepEnabled: true, orphanSweepIntervalMs: 1_800_000, orphanMinAgeMinutes: 10, orphanLookbackHours: 24,
     });
   });
   it('cấu hình job dọn hàng giữ mồ côi: tắt được, giá trị sai bị báo', () => {
