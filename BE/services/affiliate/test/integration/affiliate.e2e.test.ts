@@ -24,7 +24,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/affiliate_db';
+const DB_URL = process.env.AFFILIATE_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/affiliate_db';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 
@@ -130,11 +130,11 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   /** Chờ tới khi sự kiện đã được consumer xử lý xong (có dòng inbox). */
   const waitProcessed = (eventId: string) =>
     waitFor(async () => {
-      const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM commission.inbox_events WHERE message_id = $1::uuid`, eventId);
+      const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM inbox_events WHERE message_id = ?`, eventId);
       return Number(r[0].n) > 0;
     }, `sự kiện ${eventId} được xử lý`);
   const outboxCount = async (schema: 'affiliate' | 'commission', aggregateId: string) =>
-    Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema}.outbox_events WHERE aggregate_id = $1::uuid`, aggregateId))[0].n);
+    Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema === 'commission' ? 'commission_outbox_events' : 'outbox_events'} WHERE aggregate_id = ?`, aggregateId))[0].n);
 
   /** Ordering giả cho API doanh thu kỳ của team: trả doanh thu theo affiliateId, hoặc lỗi 500 khi `orderingDown`. */
   const fakeRevenue = new Map<string, { orders: number; revenue: number }>();
@@ -182,17 +182,19 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
 
   afterAll(async () => {
     const ids = affiliateIds;
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.adjustments WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.commissions WHERE order_code LIKE 'IT-%' OR affiliate_id = ANY($1::uuid[])`, ids);
+    await prisma.$executeRawUnsafe(`DELETE FROM adjustments WHERE order_code LIKE 'IT-%' OR JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM commissions WHERE order_code LIKE 'IT-%' OR JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
     rmSync(PRIVATE_DIR, { recursive: true, force: true });
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.payout_requests WHERE affiliate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.payouts WHERE affiliate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.outbox_events WHERE payload->'payload'->>'affiliateId' = ANY($1::text[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM affiliate.outbox_events WHERE aggregate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.inbox_events WHERE message_id = ANY($1::uuid[])`, publishedEventIds);
-    await prisma.$executeRawUnsafe(`DELETE FROM affiliate.affiliate_links WHERE affiliate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM commission.team_periods WHERE affiliate_id = ANY($1::uuid[])`, ids);
-    await prisma.$executeRawUnsafe(`DELETE FROM affiliate.affiliates WHERE id = ANY($1::uuid[])`, ids);
+    await prisma.$executeRawUnsafe(`DELETE FROM payout_requests WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM payouts WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM commission_outbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.affiliateId'))))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(aggregate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
+    await prisma.$executeRawUnsafe(`DELETE FROM affiliate_links WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM team_periods WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
+    // Khóa ngoại người giới thiệu không tự đặt NULL khi xóa (MariaDB: cột có CHECK nên khóa ngoại để RESTRICT): gỡ trước rồi mới xóa.
+    await prisma.$executeRawUnsafe(`UPDATE affiliates SET referred_by_id = NULL WHERE JSON_CONTAINS(?, JSON_QUOTE(id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM affiliates WHERE JSON_CONTAINS(?, JSON_QUOTE(id))`, JSON.stringify(ids));
     const ch = await rawConn.createChannel();
     await ch.deleteQueue(config.eventQueue).catch(() => undefined);
     await ch.deleteQueue(`${config.eventQueue}.dlq`).catch(() => undefined);
@@ -316,7 +318,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
 
     it('mỗi lần đổi trạng thái đều phát sự kiện: PENDING, ACTIVE, SUSPENDED, ACTIVE', async () => {
       const rows = await prisma.$queryRawUnsafe<Array<{ event_type: string; to_status: string }>>(
-        `SELECT event_type, payload->'payload'->>'toStatus' AS to_status FROM affiliate.outbox_events WHERE aggregate_id = $1::uuid ORDER BY created_at, id`, affiliateId,
+        `SELECT event_type, JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.toStatus')) AS to_status FROM outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, affiliateId,
       );
       expect(rows.map((r) => r.to_status)).toEqual(['PENDING', 'ACTIVE', 'SUSPENDED', 'ACTIVE']);
       expect(new Set(rows.map((r) => r.event_type))).toEqual(new Set(['affiliate.affiliate.status_changed']));
@@ -694,8 +696,8 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       expect(adj.appliedAt).not.toBeNull();
 
       const recon = await prisma.$queryRawUnsafe<Array<{ diff: bigint }>>(
-        `SELECT (coalesce((SELECT sum(amount) FROM commission.commissions WHERE payout_id = p.id), 0) - coalesce((SELECT sum(amount) FROM commission.adjustments WHERE applied_payout_id = p.id), 0)) - p.total_amount AS diff
-           FROM commission.payouts p WHERE p.id = $1::uuid`, p.body.data.id,
+        `SELECT (coalesce((SELECT sum(amount) FROM commissions WHERE payout_id = p.id), 0) - coalesce((SELECT sum(amount) FROM adjustments WHERE applied_payout_id = p.id), 0)) - p.total_amount AS diff
+           FROM payouts p WHERE p.id = ?`, p.body.data.id,
       );
       expect(Number(recon[0].diff)).toBe(0);
 
@@ -834,7 +836,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
 
       // Đối soát: tổng đợt chi bằng tổng hoa hồng trong đợt.
       const sum = await prisma.$queryRawUnsafe<Array<{ diff: bigint }>>(
-        `SELECT p.total_amount - coalesce(sum(c.amount), 0) AS diff FROM commission.payouts p LEFT JOIN commission.commissions c ON c.payout_id = p.id WHERE p.id = $1::uuid GROUP BY p.id`, r.body.data.id,
+        `SELECT p.total_amount - coalesce(sum(c.amount), 0) AS diff FROM payouts p LEFT JOIN commissions c ON c.payout_id = p.id WHERE p.id = ? GROUP BY p.id`, r.body.data.id,
       );
       expect(Number(sum[0].diff)).toBe(0);
     });

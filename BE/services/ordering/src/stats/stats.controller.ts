@@ -100,10 +100,10 @@ export class InternalAffiliateRevenueController {
         throw AppException.validation([{ field: 'periods', messages: [`Khoảng ngày của kỳ ${p.key} không hợp lệ`] }]);
       }
       const rows = await this.prisma.$queryRawUnsafe<Array<{ orders: bigint; revenue: bigint | null }>>(
-        `SELECT count(*) AS orders, sum(subtotal_amount - discount_amount) AS revenue
-           FROM ordering.orders
-          WHERE affiliate_id = $1::uuid AND status = $2 AND is_self_purchase = false
-            AND completed_at >= $3 AND completed_at < $4`,
+        `SELECT COUNT(*) AS orders, CAST(SUM(subtotal_amount - discount_amount) AS SIGNED) AS revenue
+           FROM orders
+          WHERE affiliate_id = ? AND status = ? AND is_self_purchase = false
+            AND completed_at >= ? AND completed_at < ?`,
         p.affiliateId, OrderStatusCode.COMPLETED, start, end,
       );
       return { key: p.key, orders: Number(rows[0]?.orders ?? 0), revenue: Number(rows[0]?.revenue ?? 0) };

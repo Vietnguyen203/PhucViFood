@@ -3,7 +3,7 @@ import { AppException, PageResult, parsePageParams } from '@phucvi/shared-librar
 import { OrderStatusCodec } from '@phucvi/shared-library/contracts';
 import { maskCustomerName, ORDER_STATUSES_EXCLUDED_FROM_STATS } from '@phucvi/shared-library/utils';
 import { PrismaService } from '../prisma/prisma.service';
-import { startOfVnDay } from './admin-stats.service';
+import { sqlIntList, startOfVnDay, vnTime } from './admin-stats.service';
 
 const DAY_MS = 86_400_000;
 const VN_OFFSET_MS = 7 * 3_600_000;
@@ -23,7 +23,7 @@ const SORTS: Record<string, string> = {
   '-orders': 'c.orders DESC, c.last_at DESC',
 };
 
-type Row = { orders: number; first_at: Date; last_at: Date; ship_name: string; ship_phone: string; ship_province: string; ship_ward: string; ship_address_line: string };
+type Row = { orders: number | bigint; first_at: Date; last_at: Date; ship_name: string; ship_phone: string; ship_province: string; ship_ward: string; ship_address_line: string };
 
 /** Mốc (yyyy-mm-dd hoặc yyyy-mm) của các điểm trên biểu đồ, cũ trước mới sau, kết thúc ở ngày/tháng chứa `now`. */
 export function timelineKeys(interval: CustomerInterval, now: Date): string[] {
@@ -57,15 +57,18 @@ export class AffiliateCustomersService {
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** CTE dùng chung: $1 = affiliateId, $2 = mã trạng thái bị loại. */
+  /** CTE dùng chung: tham số đầu tiên (?) = affiliateId; mã trạng thái bị loại ghép sẵn (số nguyên). `latest`: đơn gần nhất của mỗi khách. */
   private readonly base = `
     WITH v AS (
-      SELECT customer_id, placed_at, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM ordering.orders
-      WHERE affiliate_id = $1::uuid AND NOT is_self_purchase AND NOT (status = ANY($2::smallint[]))
+      SELECT customer_id, placed_at, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM orders
+      WHERE affiliate_id = ? AND is_self_purchase = false AND status NOT IN (${sqlIntList(this.excluded)})
     ), c AS (
-      SELECT customer_id, count(*)::int AS orders, min(placed_at) AS first_at, max(placed_at) AS last_at FROM v GROUP BY customer_id
+      SELECT customer_id, COUNT(*) AS orders, MIN(placed_at) AS first_at, MAX(placed_at) AS last_at FROM v GROUP BY customer_id
+    ), ranked AS (
+      SELECT customer_id, ship_name, ship_phone, ship_province, ship_ward, ship_address_line,
+             ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY placed_at DESC) AS rn FROM v
     ), latest AS (
-      SELECT DISTINCT ON (customer_id) customer_id, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM v ORDER BY customer_id, placed_at DESC
+      SELECT customer_id, ship_name, ship_phone, ship_province, ship_ward, ship_address_line FROM ranked WHERE rn = 1
     )`;
 
   private view(r: Row, full: boolean) {
@@ -76,8 +79,8 @@ export class AffiliateCustomersService {
   private rows(affiliateId: string, orderBy: string, limit: number, offset: number) {
     return this.prisma.$queryRawUnsafe<Row[]>(
       `${this.base} SELECT c.orders, c.first_at, c.last_at, l.ship_name, l.ship_phone, l.ship_province, l.ship_ward, l.ship_address_line FROM c JOIN latest l USING (customer_id)
-       ORDER BY ${orderBy}, c.customer_id LIMIT $3 OFFSET $4`,
-      affiliateId, this.excluded, limit, offset,
+       ORDER BY ${orderBy}, c.customer_id LIMIT ? OFFSET ?`,
+      affiliateId, limit, offset,
     );
   }
 
@@ -88,7 +91,7 @@ export class AffiliateCustomersService {
     if (!orderBy) throw AppException.validation([{ field: 'sort', messages: [`sort là một trong: ${Object.keys(SORTS).join(', ')}`] }]);
     const [rows, count] = await Promise.all([
       this.rows(affiliateId, orderBy, take, skip),
-      this.prisma.$queryRawUnsafe<Array<{ n: number }>>(`${this.base} SELECT count(*)::int AS n FROM c`, affiliateId, this.excluded),
+      this.prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`${this.base} SELECT COUNT(*) AS n FROM c`, affiliateId),
     ]);
     return new PageResult(rows.map((r) => this.view(r, full)), Number(count[0]?.n ?? 0), page, pageSize);
   }
@@ -97,24 +100,23 @@ export class AffiliateCustomersService {
     const interval: CustomerInterval = rawInterval === undefined || rawInterval === '' ? 'day' : (rawInterval as CustomerInterval);
     if (interval !== 'day' && interval !== 'month') throw AppException.validation([{ field: 'interval', messages: ['interval là day hoặc month'] }]);
     const keys = timelineKeys(interval, now);
-    const unit = interval === 'day' ? 'day' : 'month';
     const [totals, timeline, provinces, top] = await Promise.all([
-      this.prisma.$queryRawUnsafe<Array<{ customers: number; returning: number }>>(
-        `${this.base} SELECT count(*)::int AS customers, (count(*) FILTER (WHERE orders >= 2))::int AS returning FROM c`, affiliateId, this.excluded,
+      this.prisma.$queryRawUnsafe<Array<{ customers: bigint; returning_customers: bigint | null }>>(
+        `${this.base} SELECT COUNT(*) AS customers, CAST(SUM(CASE WHEN orders >= 2 THEN 1 ELSE 0 END) AS SIGNED) AS returning_customers FROM c`, affiliateId,
       ),
-      this.prisma.$queryRawUnsafe<Array<{ period: string; n: number }>>(
-        `${this.base} SELECT to_char(date_trunc('${unit}', first_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), '${interval === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM'}') AS period, count(*)::int AS n
-         FROM c WHERE first_at >= $3 GROUP BY 1`,
-        affiliateId, this.excluded, timelineStart(keys),
+      this.prisma.$queryRawUnsafe<Array<{ period: string; n: bigint }>>(
+        `${this.base} SELECT DATE_FORMAT(${vnTime('first_at')}, '${interval === 'day' ? '%Y-%m-%d' : '%Y-%m'}') AS period, COUNT(*) AS n
+         FROM c WHERE first_at >= ? GROUP BY 1`,
+        affiliateId, timelineStart(keys),
       ),
-      this.prisma.$queryRawUnsafe<Array<{ province: string; n: number }>>(
-        `${this.base} SELECT ship_province AS province, count(*)::int AS n FROM latest GROUP BY 1 ORDER BY 2 DESC, 1`, affiliateId, this.excluded,
+      this.prisma.$queryRawUnsafe<Array<{ province: string; n: bigint }>>(
+        `${this.base} SELECT ship_province AS province, COUNT(*) AS n FROM latest GROUP BY 1 ORDER BY 2 DESC, 1`, affiliateId,
       ),
       this.rows(affiliateId, SORTS['-orders'], TOP_CUSTOMERS, 0),
     ]);
     const byPeriod = new Map(timeline.map((t) => [t.period, Number(t.n)]));
     const customers = Number(totals[0]?.customers ?? 0);
-    const returning = Number(totals[0]?.returning ?? 0);
+    const returning = Number(totals[0]?.returning_customers ?? 0); // RETURNING là từ khóa của MariaDB nên cột đặt tên khác
     return {
       interval,
       totals: { customers, returning, oneTime: customers - returning },

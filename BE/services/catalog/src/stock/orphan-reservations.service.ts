@@ -60,15 +60,15 @@ export class OrphanReservationsService implements OnApplicationBootstrap, OnModu
   /** Tìm các mã đơn đã giữ hàng, chưa được trả, trong khoảng [now - lookback, now - minAge], mới nhất trước. */
   private async candidates(from: Date, to: Date, before: Date | null): Promise<Array<{ orderId: string; firstAt: Date }>> {
     const rows = await this.prisma.$queryRawUnsafe<Array<{ order_id: string; first_at: Date }>>(
-      `SELECT m.order_id::text AS order_id, min(m.created_at) AS first_at
-         FROM catalog.stock_movements m
-        WHERE m.reason = $1 AND m.order_id IS NOT NULL AND m.created_at >= $2 AND m.created_at < $3
-          AND NOT EXISTS (SELECT 1 FROM catalog.stock_movements r WHERE r.order_id = m.order_id AND r.reason = $4)
+      `SELECT m.order_id AS order_id, MIN(m.created_at) AS first_at
+         FROM stock_movements m
+        WHERE m.reason = ? AND m.order_id IS NOT NULL AND m.created_at >= ? AND m.created_at < ?
+          AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.order_id = m.order_id AND r.reason = ?)
         GROUP BY m.order_id
-       HAVING ($5::timestamptz IS NULL OR min(m.created_at) < $5)
-        ORDER BY min(m.created_at) DESC
+       HAVING (? IS NULL OR MIN(m.created_at) < ?)
+        ORDER BY MIN(m.created_at) DESC
         LIMIT ${PAGE}`,
-      StockMovementReasonCode.ORDER_PLACED, from, to, StockMovementReasonCode.ORDER_CANCELLED, before,
+      StockMovementReasonCode.ORDER_PLACED, from, to, StockMovementReasonCode.ORDER_CANCELLED, before, before,
     );
     return rows.map((r) => ({ orderId: r.order_id, firstAt: r.first_at }));
   }

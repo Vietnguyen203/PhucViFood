@@ -24,9 +24,13 @@ const GUEST: Attribution = {
   isSelfPurchase: false, commissionEligible: false, commissionRateBps: null, reason: 'NO_AFFILIATE',
 };
 
+/** Lỗi trùng giá trị duy nhất. MariaDB báo tên chỉ mục (vd orders_code_key; khóa chính là PRIMARY) nên so theo tên cột trong đó. */
 const isUnique = (e: unknown, field?: string): boolean => {
   const err = e as { code?: string; meta?: { target?: unknown } };
-  return err.code === 'P2002' && (!field || JSON.stringify(err.meta?.target ?? '').includes(field));
+  if (err.code !== 'P2002') return false;
+  if (!field) return true;
+  const target = JSON.stringify(err.meta?.target ?? '');
+  return target.includes(field) || (field === 'id' && target.includes('PRIMARY'));
 };
 
 /**
@@ -207,7 +211,7 @@ export class OrderPlacementService {
     if (!v) throw AppException.businessRule('Mã giảm giá không đúng');
     const r = evaluateVoucher(toVoucherRule(v), subtotal, now);
     if (!r.ok) throw AppException.businessRule(r.message);
-    const used = await tx.$executeRaw`UPDATE "ordering"."vouchers" SET "used_count" = "used_count" + 1, "updated_at" = now() WHERE "id" = ${v.id}::uuid AND ("usage_limit" IS NULL OR "used_count" < "usage_limit")`;
+    const used = await tx.$executeRaw`UPDATE vouchers SET used_count = used_count + 1, updated_at = UTC_TIMESTAMP(3) WHERE id = ${v.id} AND (usage_limit IS NULL OR used_count < usage_limit)`;
     if (used === 0) throw AppException.businessRule('Mã giảm giá đã hết lượt sử dụng');
     return { voucherCode: v.code, discount: r.discount };
   }

@@ -1,5 +1,5 @@
-// Test tích hợp: Postgres + RabbitMQ thật. Chạy: pnpm --filter @phucvi/shared-library test:integration
-// Cần: docker compose up (postgres + rabbitmq) và đã `db:migrate` + `db:generate`.
+// Test tích hợp: MariaDB + RabbitMQ thật. Chạy: pnpm --filter @phucvi/shared-library test:integration
+// Cần: docker compose up (mariadb + rabbitmq) và đã `db:migrate` + `db:generate`.
 import * as amqp from 'amqplib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient as UserClient } from '../../../../services/user/generated/client';
@@ -12,14 +12,14 @@ import {
 import { uuidv7 } from '../../src/utils';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const USER_URL = process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/user_db';
-const AFFILIATE_URL = process.env.AFFILIATE_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/affiliate_db';
+const USER_URL = process.env.USER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/user_db';
+const AFFILIATE_URL = process.env.AFFILIATE_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/affiliate_db';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 
 const AGG = 'IntTestAggregate'; // đánh dấu dữ liệu test để dọn
-const TABLE = { schema: 'user' }; // user.outbox_events (từ khóa Postgres nên đã được quote)
+const TABLE = { schema: 'user' }; // bảng outbox_events của user_db
 
-describe.skipIf(!enabled)('messaging tích hợp (Postgres + RabbitMQ thật)', () => {
+describe.skipIf(!enabled)('messaging tích hợp (MariaDB + RabbitMQ thật)', () => {
   let user: UserClient;
   let affiliate: AffiliateClient;
   let rabbit: RabbitMqClient;
@@ -37,7 +37,7 @@ describe.skipIf(!enabled)('messaging tích hợp (Postgres + RabbitMQ thật)', 
 
   async function outboxRow(id: string) {
     const rows = await user.$queryRawUnsafe<Array<{ published_at: Date | null; attempts: number; last_error: string | null; next_attempt_at: Date }>>(
-      `SELECT published_at, attempts, last_error, next_attempt_at FROM "user".outbox_events WHERE id = $1::uuid`, id,
+      `SELECT published_at, attempts, last_error, next_attempt_at FROM outbox_events WHERE id = ?`, id,
     );
     return rows[0];
   }
@@ -58,12 +58,12 @@ describe.skipIf(!enabled)('messaging tích hợp (Postgres + RabbitMQ thật)', 
     rabbit = new RabbitMqClient({ url: RABBIT_URL, serviceName: 'user' });
     await rabbit.connect(5);
     raw = await amqp.connect(RABBIT_URL);
-    await user.$executeRawUnsafe(`DELETE FROM "user".outbox_events WHERE aggregate_type = $1`, AGG);
+    await user.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_type = ?`, AGG);
   });
 
   afterAll(async () => {
-    await user.$executeRawUnsafe(`DELETE FROM "user".outbox_events WHERE aggregate_type = $1`, AGG);
-    await affiliate.$executeRawUnsafe(`DELETE FROM commission.inbox_events WHERE consumer LIKE 'int-test-%'`);
+    await user.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_type = ?`, AGG);
+    await affiliate.$executeRawUnsafe(`DELETE FROM inbox_events WHERE consumer LIKE 'int-test-%'`);
     await rabbit.close();
     const ch = await raw.createChannel();
     for (const q of queues) { await ch.deleteQueue(q).catch(() => undefined); await ch.deleteQueue(`${q}.dlq`).catch(() => undefined); }
@@ -213,29 +213,29 @@ describe.skipIf(!enabled)('messaging tích hợp (Postgres + RabbitMQ thật)', 
     await ch.close();
   });
   // ═════════════════════════ Vận hành: dọn outbox/inbox ═════════════════════════
-  it('dọn định kỳ: xóa outbox đã gửi và inbox đã xử lý quá hạn; giữ nguyên phần còn lại (schema cô lập)', async () => {
+  it('dọn định kỳ: xóa outbox đã gửi và inbox đã xử lý quá hạn; giữ nguyên phần còn lại (bảng riêng của test)', async () => {
     const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
-    await user.$executeRawUnsafe(`DROP SCHEMA IF EXISTS it_purge CASCADE`);
-    await user.$executeRawUnsafe(`CREATE SCHEMA it_purge`);
+    // Bảng riêng của test (không đụng outbox/inbox thật của user_db).
+    await user.$executeRawUnsafe(`DROP TABLE IF EXISTS it_purge_outbox, it_purge_inbox`);
     try {
-      await user.$executeRawUnsafe(`CREATE TABLE it_purge.outbox_events (id uuid PRIMARY KEY, published_at timestamptz, created_at timestamptz NOT NULL DEFAULT now())`);
-      await user.$executeRawUnsafe(`CREATE TABLE it_purge.inbox_events (id uuid PRIMARY KEY, processed_at timestamptz NOT NULL)`);
+      await user.$executeRawUnsafe(`CREATE TABLE it_purge_outbox (id CHAR(36) PRIMARY KEY, published_at DATETIME(3) NULL, created_at DATETIME(3) NOT NULL)`);
+      await user.$executeRawUnsafe(`CREATE TABLE it_purge_inbox (id CHAR(36) PRIMARY KEY, processed_at DATETIME(3) NOT NULL)`);
       const [oldSent, recentSent, oldUnsent, oldSeen, recentSeen] = [newId(), newId(), newId(), newId(), newId()];
       const out = (id: string, published: Date | null, created: Date) =>
-        user.$executeRawUnsafe(`INSERT INTO it_purge.outbox_events (id, published_at, created_at) VALUES ($1::uuid, $2, $3)`, id, published, created);
+        user.$executeRawUnsafe(`INSERT INTO it_purge_outbox (id, published_at, created_at) VALUES (?, ?, ?)`, id, published, created);
       await out(oldSent, ago(10), ago(10));
       await out(recentSent, ago(1), ago(1));
       await out(oldUnsent, null, ago(30)); // chưa gửi: TUYỆT ĐỐI không được xóa dù đã cũ
-      await user.$executeRawUnsafe(`INSERT INTO it_purge.inbox_events (id, processed_at) VALUES ($1::uuid, $2), ($3::uuid, $4)`, oldSeen, ago(40), recentSeen, ago(10));
+      await user.$executeRawUnsafe(`INSERT INTO it_purge_inbox (id, processed_at) VALUES (?, ?), (?, ?)`, oldSeen, ago(40), recentSeen, ago(10));
 
-      const r = await new MessagingMaintenance(user, ['it_purge'], ['it_purge']).runOnce(); // mặc định: outbox 7 ngày, inbox 30 ngày
+      const r = await new MessagingMaintenance(user, [{ schema: 'it', table: 'it_purge_outbox' }], [{ schema: 'it', table: 'it_purge_inbox' }]).runOnce(); // mặc định: outbox 7 ngày, inbox 30 ngày
       expect(r).toEqual({ outbox: 1, inbox: 1 });
-      const left = async (t: string) => (await user.$queryRawUnsafe<Array<{ id: string }>>(`SELECT id::text FROM it_purge.${t}`)).map((x) => x.id).sort();
-      expect(await left('outbox_events')).toEqual([recentSent, oldUnsent].sort());
-      expect(await left('inbox_events')).toEqual([recentSeen]);
-      expect(await new MessagingMaintenance(user, ['it_purge'], ['it_purge']).runOnce()).toEqual({ outbox: 0, inbox: 0 }); // chạy lại không xóa thêm
+      const left = async (t: string) => (await user.$queryRawUnsafe<Array<{ id: string }>>(`SELECT id FROM ${t}`)).map((x) => x.id).sort();
+      expect(await left('it_purge_outbox')).toEqual([recentSent, oldUnsent].sort());
+      expect(await left('it_purge_inbox')).toEqual([recentSeen]);
+      expect(await new MessagingMaintenance(user, [{ schema: 'it', table: 'it_purge_outbox' }], [{ schema: 'it', table: 'it_purge_inbox' }]).runOnce()).toEqual({ outbox: 0, inbox: 0 }); // chạy lại không xóa thêm
     } finally {
-      await user.$executeRawUnsafe(`DROP SCHEMA IF EXISTS it_purge CASCADE`);
+      await user.$executeRawUnsafe(`DROP TABLE IF EXISTS it_purge_outbox, it_purge_inbox`);
     }
   });
 

@@ -1,3 +1,4 @@
+import { stringList } from '../common/json';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException, ErrorCode } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode, StockMovementReasonCodec } from '@phucvi/shared-library/contracts';
@@ -154,7 +155,7 @@ export class StockService {
       if (variantId && !v) throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm cần chọn lại phân loại', [{ productId, variantId, reason: 'VARIANT_NOT_AVAILABLE' }]);
       const unitPrice = v ? v.price : p.price;
       return {
-        productId, variantId: v?.id ?? null, variantName: v ? variantName(v.optionValues) : null,
+        productId, variantId: v?.id ?? null, variantName: v ? variantName(stringList(v.optionValues)) : null,
         name: p.name, sku: v?.sku ?? p.sku, unit: p.unit, unitPrice, quantity, lineTotal: unitPrice * BigInt(quantity),
       };
     });

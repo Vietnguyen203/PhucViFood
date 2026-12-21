@@ -27,8 +27,8 @@ export class ContentVersionService {
   }
 
   private async compute(): Promise<string> {
-    const parts = TABLES.map((t) => `(SELECT coalesce(max(updated_at)::text, '-') || '#' || count(*) FROM catalog.${t})`).join(` || '|' || `);
-    const rows = await this.prisma.$queryRawUnsafe<Array<{ v: string }>>(`SELECT ${parts} AS v`);
+    const parts = TABLES.map((t) => `(SELECT CONCAT(COALESCE(CAST(MAX(updated_at) AS CHAR), '-'), '#', COUNT(*)) FROM \`${t}\`)`).join(`, '|', `);
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ v: string }>>(`SELECT CONCAT(${parts}) AS v`);
     const version = createHash('sha1').update(rows[0]?.v ?? '').digest('hex').slice(0, 16);
     this.cached = { at: Date.now(), version };
     return version;

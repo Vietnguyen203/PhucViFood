@@ -1,3 +1,4 @@
+import { stringList } from '../common/json';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
@@ -13,7 +14,7 @@ export const PRODUCT_VIDEO_LIMIT = 8;
 
 export const toVideoView = (v: Video) => ({
   id: v.id, title: v.title, videoUrl: v.videoUrl, thumbnailUrl: v.thumbnailUrl, sortOrder: v.sortOrder, isActive: v.isActive,
-  productIds: v.productIds, showOnHome: v.showOnHome, createdAt: v.createdAt,
+  productIds: stringList(v.productIds), showOnHome: v.showOnHome, createdAt: v.createdAt,
 });
 
 const toPublic = (v: Video) => ({ id: v.id, title: v.title, videoUrl: v.videoUrl, thumbnailUrl: v.thumbnailUrl });
@@ -75,7 +76,7 @@ export class VideosService extends PrismaCrudService<Video, CreateVideoDto, Upda
    */
   async listPublic(productId?: string) {
     const rows = await this.prisma.video.findMany({
-      where: productId ? { isActive: true, productIds: { has: productId } } : { isActive: true, showOnHome: true },
+      where: productId ? { isActive: true, productIds: { array_contains: [productId] } } : { isActive: true, showOnHome: true },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       take: productId ? PRODUCT_VIDEO_LIMIT : HOME_VIDEO_LIMIT,
     });

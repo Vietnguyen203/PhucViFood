@@ -51,14 +51,14 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
 
   beforeAll(async () => {
     const config = loadConfig({
-      USER_DATABASE_URL: process.env.USER_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/user_db',
+      USER_DATABASE_URL: process.env.USER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/user_db',
       RABBITMQ_URL: process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672',
       JWT_PRIVATE_KEY: generateJwtKeyPair().privateKey,
       JWT_ISSUER: 'phucvi-it', BCRYPT_ROUNDS: '4', MAX_FAILED_LOGINS: '3', LOGIN_LOCK_MINUTES: '15',
       OUTBOX_RELAY_ENABLED: 'false', MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
       USER_EVENT_QUEUE: `user.it.${randomUUID()}`, // queue riêng, không giành sự kiện thật của bản đang chạy
     });
-    process.env.USER_DATABASE_URL ??= 'postgresql://postgres:postgres@127.0.0.1:5433/user_db';
+    process.env.USER_DATABASE_URL ??= 'mysql://root:mariadb@127.0.0.1:3307/user_db';
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
@@ -67,9 +67,9 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
   });
 
   afterAll(async () => {
-    await prisma.$executeRawUnsafe(`DELETE FROM "user".outbox_events WHERE payload->'payload'->>'email' LIKE 'it-%@example.com'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM "user".users WHERE email LIKE 'it-%@example.com'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM "user".inbox_events WHERE consumer = 'user-affiliate-status' AND processed_at > now() - interval '1 hour'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.email')) LIKE 'it-%@example.com'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM users WHERE email LIKE 'it-%@example.com'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE consumer = 'user-affiliate-status' AND processed_at > UTC_TIMESTAMP(3) - INTERVAL 1 HOUR`);
     await app.close();
   });
 
@@ -86,7 +86,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect(JSON.stringify(r.body)).not.toMatch(/passwordHash|password_hash|\$2[aby]\$/);
 
       const rows = await prisma.$queryRawUnsafe<Array<{ event_type: string; published_at: Date | null }>>(
-        `SELECT event_type, published_at FROM "user".outbox_events WHERE aggregate_id = $1::uuid`, d.user.id,
+        `SELECT event_type, published_at FROM outbox_events WHERE aggregate_id = ?`, d.user.id,
       );
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ event_type: 'user.user.created', published_at: null });
@@ -340,7 +340,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect((await call('POST', '/auth/refresh', { refreshToken: 'x'.repeat(60) })).status).toBe(401);
       const s = await register();
       // CHECK expires_at > created_at bắt buộc hạn sau ngày tạo, nên mô phỏng token đã hết hạn bằng cách lùi cả hai mốc.
-      await prisma.$executeRawUnsafe(`UPDATE "user".refresh_tokens SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE user_id = $1::uuid`, s.user.id);
+      await prisma.$executeRawUnsafe(`UPDATE refresh_tokens SET created_at = UTC_TIMESTAMP(3) - INTERVAL 2 DAY, expires_at = UTC_TIMESTAMP(3) - INTERVAL 1 DAY WHERE user_id = ?`, s.user.id);
       expect((await call('POST', '/auth/refresh', { refreshToken: s.refreshToken })).status).toBe(401);
     });
 
@@ -350,7 +350,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect(row.role).toBe(UserRoleCode.CUSTOMER); // 3
       expect(row.status).toBe(UserStatusCode.ACTIVE); // 1
       const raw = await prisma.$queryRawUnsafe<Array<{ role: number; status: number }>>(
-        `SELECT role, status FROM "user".users WHERE id = $1::uuid`, s.user.id,
+        `SELECT role, status FROM users WHERE id = ?`, s.user.id,
       );
       expect(raw[0]).toEqual({ role: 3, status: 1 });
       expect(s.user).toMatchObject({ role: 'CUSTOMER', status: 'ACTIVE' });

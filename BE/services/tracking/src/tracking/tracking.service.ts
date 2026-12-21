@@ -9,7 +9,7 @@ import type { ClickDto, TrackEventDto, VisitDto } from './dto';
 
 const DAY_MS = 86_400_000;
 /** Ngày/tháng tính theo giờ Việt Nam để khớp với lịch CTV nhìn thấy. */
-const STATS_TIMEZONE = 'Asia/Ho_Chi_Minh';
+const STATS_UTC_OFFSET = '+07:00'; // giờ Việt Nam
 /** Khoảng dài hơn chừng này ngày thì mặc định gom theo tháng (cột theo ngày quá dày). */
 const DAILY_MAX_DAYS = 92;
 /** Số sản phẩm nhiều tương tác nhất trả về. */
@@ -207,20 +207,20 @@ export class TrackingService {
     const [visits, clicks, events] = await Promise.all([
       this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; visits: bigint; visitors: bigint }>>(
         `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN source END AS source,
-                count(*) AS visits, count(DISTINCT visitor_id) AS visitors
-           FROM tracking.visits WHERE created_at >= $1 AND created_at < $2
+                COUNT(*) AS visits, COUNT(DISTINCT visitor_id) AS visitors
+           FROM visits WHERE created_at >= ? AND created_at < ?
           GROUP BY 1, 2, 3`,
         start, end,
       ),
       this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string; channel_code: string | null; clicks: bigint; visitors: bigint }>>(
-        `SELECT affiliate_id, channel_code, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
-           FROM tracking.referral_clicks WHERE created_at >= $1 AND created_at < $2
+        `SELECT affiliate_id, channel_code, COUNT(*) AS clicks, COUNT(DISTINCT visitor_id) AS visitors
+           FROM referral_clicks WHERE created_at >= ? AND created_at < ?
           GROUP BY affiliate_id, channel_code`,
         start, end,
       ),
       this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; type: number; count: bigint }>>(
-        `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN source END AS source, type, count(*) AS count
-           FROM tracking.tracking_events WHERE created_at >= $1 AND created_at < $2
+        `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN source END AS source, type, COUNT(*) AS count
+           FROM tracking_events WHERE created_at >= ? AND created_at < ?
           GROUP BY 1, 2, 3, 4`,
         start, end,
       ),
@@ -253,52 +253,54 @@ export class TrackingService {
     if (!me) throw AppException.notFound('Bạn chưa đăng ký hồ sơ cộng tác viên');
 
     const clicks = await this.prisma.$queryRawUnsafe<Array<{ channel_code: string | null; clicks: bigint; visitors: bigint }>>(
-      `SELECT channel_code, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
-         FROM tracking.referral_clicks
-        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+      `SELECT channel_code, COUNT(*) AS clicks, COUNT(DISTINCT visitor_id) AS visitors
+         FROM referral_clicks
+        WHERE affiliate_id = ? AND created_at >= ? AND created_at < ?
         GROUP BY channel_code ORDER BY clicks DESC, channel_code`,
       me.affiliateId, from, to,
     );
     const events = await this.prisma.$queryRawUnsafe<Array<{ channel_code: string | null; type: number; count: bigint }>>(
-      `SELECT channel_code, type, count(*) AS count
-         FROM tracking.tracking_events
-        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+      `SELECT channel_code, type, COUNT(*) AS count
+         FROM tracking_events
+        WHERE affiliate_id = ? AND created_at >= ? AND created_at < ?
         GROUP BY channel_code, type ORDER BY type, channel_code`,
       me.affiliateId, from, to,
     );
     const total = await this.prisma.$queryRawUnsafe<Array<{ clicks: bigint; visitors: bigint }>>(
-      `SELECT count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
-         FROM tracking.referral_clicks WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3`,
+      `SELECT COUNT(*) AS clicks, COUNT(DISTINCT visitor_id) AS visitors
+         FROM referral_clicks WHERE affiliate_id = ? AND created_at >= ? AND created_at < ?`,
       me.affiliateId, from, to,
     );
 
     // interval chỉ là 'day' | 'month' (đã kiểm tra), ghép vào SQL an toàn.
-    const fmt = interval === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM';
-    const bucket = `to_char(date_trunc('${interval}', created_at AT TIME ZONE '${STATS_TIMEZONE}'), '${fmt}')`;
+    // Giờ Việt Nam bằng độ lệch cố định (không đổi giờ mùa hè; hosting có thể chưa nạp bảng múi giờ của MariaDB).
+    const fmt = interval === 'day' ? '%Y-%m-%d' : '%Y-%m';
+    const bucket = `DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', '${STATS_UTC_OFFSET}'), '${fmt}')`;
     const clickTimeline = await this.prisma.$queryRawUnsafe<Array<{ period: string; clicks: bigint; visitors: bigint }>>(
-      `SELECT ${bucket} AS period, count(*) AS clicks, count(DISTINCT visitor_id) AS visitors
-         FROM tracking.referral_clicks
-        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+      `SELECT ${bucket} AS period, COUNT(*) AS clicks, COUNT(DISTINCT visitor_id) AS visitors
+         FROM referral_clicks
+        WHERE affiliate_id = ? AND created_at >= ? AND created_at < ?
         GROUP BY 1`,
       me.affiliateId, from, to,
     );
     const eventTimeline = await this.prisma.$queryRawUnsafe<Array<{ period: string; type: number; count: bigint }>>(
-      `SELECT ${bucket} AS period, type, count(*) AS count
-         FROM tracking.tracking_events
-        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3
+      `SELECT ${bucket} AS period, type, COUNT(*) AS count
+         FROM tracking_events
+        WHERE affiliate_id = ? AND created_at >= ? AND created_at < ?
         GROUP BY 1, type`,
       me.affiliateId, from, to,
     );
+    const [VIEW, CART] = [TrackingEventTypeCodec.toCode('PRODUCT_VIEW'), TrackingEventTypeCodec.toCode('ADD_TO_CART')];
     const products = await this.prisma.$queryRawUnsafe<Array<{ product_id: string; views: bigint; add_to_cart: bigint }>>(
       `SELECT product_id,
-              count(*) FILTER (WHERE type = $4) AS views,
-              count(*) FILTER (WHERE type = $5) AS add_to_cart
-         FROM tracking.tracking_events
-        WHERE affiliate_id = $1::uuid AND created_at >= $2 AND created_at < $3 AND product_id IS NOT NULL
+              CAST(SUM(CASE WHEN type = ? THEN 1 ELSE 0 END) AS SIGNED) AS views,
+              CAST(SUM(CASE WHEN type = ? THEN 1 ELSE 0 END) AS SIGNED) AS add_to_cart
+         FROM tracking_events
+        WHERE affiliate_id = ? AND created_at >= ? AND created_at < ? AND product_id IS NOT NULL
         GROUP BY product_id
-        ORDER BY count(*) FILTER (WHERE type IN ($4, $5)) DESC, count(*) FILTER (WHERE type = $5) DESC, product_id
+        ORDER BY SUM(CASE WHEN type IN (?, ?) THEN 1 ELSE 0 END) DESC, add_to_cart DESC, product_id
         LIMIT ${TOP_PRODUCTS}`,
-      me.affiliateId, from, to, TrackingEventTypeCodec.toCode('PRODUCT_VIEW'), TrackingEventTypeCodec.toCode('ADD_TO_CART'),
+      VIEW, CART, me.affiliateId, from, to, VIEW, CART,
     );
 
     return {

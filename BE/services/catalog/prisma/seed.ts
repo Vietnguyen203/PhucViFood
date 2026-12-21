@@ -1,6 +1,7 @@
 // Seed catalog_db: 4 danh mục, 8 sản phẩm. Chỉ dùng dev/demo.
 import { CATEGORIES, PRODUCTS } from '@phucvi/shared-library/seed-data';
 import { PrismaClient } from '../generated/client';
+import { productSearchText } from '../src/products/search-text';
 
 const prisma = new PrismaClient();
 
@@ -15,7 +16,7 @@ async function main() {
     data: PRODUCTS.map((p) => ({
       id: p.id, categoryId: p.categoryId, name: p.name, slug: p.slug, sku: p.sku, unit: p.unit,
       price: BigInt(p.price), originalPrice: p.originalPrice ? BigInt(p.originalPrice) : null,
-      stockQuantity: p.stock,
+      stockQuantity: p.stock, searchText: productSearchText(p),
     })),
   });
 

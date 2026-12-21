@@ -1,3 +1,4 @@
+import { uuidv7 } from '../utils/uuid';
 import { qualifiedTable, RawExecutor, TableRef } from './sql';
 
 const INBOX_TABLE = 'inbox_events';
@@ -16,10 +17,10 @@ export class Inbox {
     handler: () => Promise<R>,
   ): Promise<{ processed: true; result: R } | { processed: false }> {
     const inserted = await tx.$executeRawUnsafe(
-      `INSERT INTO ${qualifiedTable(this.table, INBOX_TABLE)} (id, message_id, consumer, processed_at)
-       VALUES (gen_random_uuid(), $1::uuid, $2, now())
-       ON CONFLICT (message_id, consumer) DO NOTHING`,
-      messageId, consumer,
+      // INSERT IGNORE: trùng (message_id, consumer) thì bỏ qua, trả 0 dòng. Giờ ghi theo UTC như mọi cột giờ khác.
+      `INSERT IGNORE INTO ${qualifiedTable(this.table, INBOX_TABLE)} (id, message_id, consumer, processed_at)
+       VALUES (?, ?, ?, UTC_TIMESTAMP(3))`,
+      uuidv7(), messageId, consumer,
     );
     if (inserted === 0) return { processed: false };
     return { processed: true, result: await handler() };

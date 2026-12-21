@@ -23,7 +23,7 @@ const KEYS = generateJwtKeyPair();
 const SEPAY_KEY = 'it-sepay-webhook-key-1234567890';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/ordering_db';
+const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/ordering_db';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const VNPAY_SECRET = 'integration-vnpay-secret-0123456789';
@@ -72,9 +72,10 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     return { ...res, phone };
   }
   const dbOrder = (code: string) => prisma.order.findUniqueOrThrow({ where: { code }, include: { items: true, history: true } });
-  const outbox = (orderId: string) => prisma.$queryRawUnsafe<Array<{ event_type: string; payload: any }>>(
-    `SELECT event_type, payload->'payload' AS payload FROM ordering.outbox_events WHERE aggregate_id = $1::uuid ORDER BY created_at, id`, orderId,
-  );
+  // MariaDB trả cột JSON dạng chuỗi nên tự parse.
+  const outbox = async (orderId: string) => (await prisma.$queryRawUnsafe<Array<{ event_type: string; payload: string }>>(
+    `SELECT event_type, JSON_EXTRACT(payload, '$.payload') AS payload FROM outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, orderId,
+  )).map((r) => ({ event_type: r.event_type, payload: JSON.parse(r.payload) as any })); // eslint-disable-line @typescript-eslint/no-explicit-any
   const orderCount = (phone: string) => prisma.order.count({ where: { shipPhone: toE164(phone) } });
 
   /** Đưa đơn vào trạng thái mong muốn bằng API admin (đúng luồng). */
@@ -115,9 +116,9 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   afterAll(async () => {
     if (transferBefore) await prisma.setting.update({ where: { key: 'payment.bank_transfer_enabled' }, data: { value: transferBefore.value as never } });
     else await prisma.setting.deleteMany({ where: { key: 'payment.bank_transfer_enabled' } });
-    await prisma.$executeRawUnsafe(`DELETE FROM ordering.bank_transactions WHERE content LIKE '%ITSEPAY%'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM ordering.outbox_events WHERE aggregate_id IN (SELECT id FROM ordering.orders WHERE ship_name LIKE 'IT %')`);
-    await prisma.$executeRawUnsafe(`DELETE FROM ordering.orders WHERE ship_name LIKE 'IT %'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM bank_transactions WHERE content LIKE '%ITSEPAY%'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_id IN (SELECT id FROM orders WHERE ship_name LIKE 'IT %')`);
+    await prisma.$executeRawUnsafe(`DELETE FROM orders WHERE ship_name LIKE 'IT %'`);
     await app.close();
     await fake.stop();
   });
@@ -1109,7 +1110,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   it('trạng thái lưu dạng số trong DB, API trả tên chuỗi', async () => {
     const r = await place({ payment: 'BANK_QR' });
     const raw = await prisma.$queryRawUnsafe<Array<{ status: number; payment_method: number; payment_status: number }>>(
-      `SELECT status, payment_method, payment_status FROM ordering.orders WHERE code = $1`, r.body.data.code,
+      `SELECT status, payment_method, payment_status FROM orders WHERE code = ?`, r.body.data.code,
     );
     expect(raw[0]).toEqual({ status: OrderStatusCodec.toCode('PLACED'), payment_method: 2, payment_status: PaymentStatusCodec.toCode('UNPAID') });
     expect(r.body.data).toMatchObject({ status: 'PLACED', paymentMethod: 'BANK_QR', paymentStatus: 'UNPAID' });
@@ -1269,7 +1270,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
 
   // ═════════════════════════ Mã giảm giá ═════════════════════════
   describe('mã giảm giá', () => {
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM ordering.vouchers WHERE code LIKE 'ITV%'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM vouchers WHERE code LIKE 'ITV%'`); };
     const mkCode = () => `ITV${rand(6).toUpperCase()}`;
     const mk = (over: Record<string, unknown> = {}) => ({ code: mkCode(), discountType: 'PERCENT', discountValue: 10, ...over });
     const create = async (over: Record<string, unknown> = {}) => {

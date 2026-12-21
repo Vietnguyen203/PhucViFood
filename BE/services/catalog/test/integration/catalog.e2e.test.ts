@@ -18,6 +18,7 @@ import { AppModule } from '../../src/app.module';
 import { loadConfig, type AppConfig } from '../../src/config/app-config';
 import { STOCK_TRACKING_KEY } from '../../src/settings/catalog-settings.module';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { productSearchText } from '../../src/products/search-text';
 import { OrphanReservationsService } from '../../src/stock/orphan-reservations.service';
 
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
@@ -26,7 +27,7 @@ const KEYS = generateJwtKeyPair();
 const enabled = process.env.RUN_INTEGRATION === '1';
 // Dùng 127.0.0.1 thay cho localhost: trên Windows, engine Prisma thử ::1 trước nên mỗi kết nối mới mất ~2 giây,
 // vượt maxWait (2 giây) của $transaction => các giao dịch song song báo P2028 (500) dù code tồn kho đúng.
-const DB_URL = process.env.CATALOG_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/catalog_db';
+const DB_URL = process.env.CATALOG_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/catalog_db';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'phucvi-uploads-it-'));
@@ -114,6 +115,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     return prisma.product.create({
       data: {
         categoryId, name: `IT sản phẩm ${key}`, slug: `it-${key}`, sku: `IT-${key}`, unit: 'hộp 500g',
+        searchText: productSearchText({ name: `IT sản phẩm ${key}`, slug: `it-${key}`, sku: `IT-${key}`, unit: 'hộp 500g' }),
         price: BigInt(over.price ?? 100_000), originalPrice: over.originalPrice ? BigInt(over.originalPrice) : null,
         stockQuantity: over.stock ?? 10, isVisible: over.visible ?? true, deletedAt: over.deleted ? new Date() : null,
       },
@@ -128,7 +130,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       payload: { orderId, code: `IT-${rand(6).toUpperCase()}`, fromStatus: null, toStatus: to, actorType: 'ADMIN', actorId: null, at: new Date().toISOString(), receivedBy: null },
     });
   const waitProcessed = (eventId: string) => waitFor(async () => {
-    const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM catalog.inbox_events WHERE message_id = $1::uuid`, eventId);
+    const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM inbox_events WHERE message_id = ?`, eventId);
     return Number(r[0].n) > 0;
   }, `sự kiện ${eventId} được xử lý`);
 
@@ -160,11 +162,11 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     if (originalStockTracking) await prisma.siteContent.update({ where: { key: STOCK_TRACKING_KEY }, data: { value: originalStockTracking.value as boolean } });
     else await prisma.siteContent.deleteMany({ where: { key: STOCK_TRACKING_KEY } });
     rmSync(UPLOAD_DIR, { recursive: true, force: true });
-    await prisma.$executeRawUnsafe(`DELETE FROM catalog.stock_movements WHERE product_id IN (SELECT id FROM catalog.products WHERE slug LIKE 'it-%')`);
-    await prisma.$executeRawUnsafe(`DELETE FROM catalog.product_combo_items WHERE product_id IN (SELECT id FROM catalog.products WHERE slug LIKE 'it-%')`);
-    await prisma.$executeRawUnsafe(`DELETE FROM catalog.products WHERE slug LIKE 'it-%'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM catalog.categories WHERE slug LIKE 'it-%'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM catalog.inbox_events WHERE message_id = ANY($1::uuid[])`, publishedEventIds);
+    await prisma.$executeRawUnsafe(`DELETE FROM stock_movements WHERE product_id IN (SELECT id FROM products WHERE slug LIKE 'it-%')`);
+    await prisma.$executeRawUnsafe(`DELETE FROM product_combo_items WHERE product_id IN (SELECT id FROM products WHERE slug LIKE 'it-%')`);
+    await prisma.$executeRawUnsafe(`DELETE FROM products WHERE slug LIKE 'it-%'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM categories WHERE slug LIKE 'it-%'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
     const ch = await rawConn.createChannel();
     await ch.deleteQueue(config.eventQueue).catch(() => undefined);
     await ch.deleteQueue(`${config.eventQueue}.dlq`).catch(() => undefined);
@@ -318,7 +320,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   // ═════════════════════════ Admin: sản phẩm ═════════════════════════
   describe('Ô tròn lối tắt trang chủ', () => {
     const mk = (over: Record<string, unknown> = {}) => ({ title: `IT tắt ${rand(5)}`, imageUrl: 'https://cdn.example.com/i.png', ...over });
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.shortcuts WHERE title LIKE 'IT tắt %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM shortcuts WHERE title LIKE 'IT tắt %'`); };
 
     it('admin tạo, sửa, xóa; khách chỉ thấy ô đang bật, đúng thứ tự, không lộ trường quản trị', async () => {
       await cleanup();
@@ -410,7 +412,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     const mk = (over: Record<string, unknown> = {}) => ({
       title: `IT bài ${rand(5)}`, category: 'Bí quyết', excerpt: 'Mô tả ngắn', coverImageUrl: 'https://cdn.example.com/c.png', body: 'Đoạn một\n\n## Phụ\n\n- a\n- b', ...over,
     });
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.articles WHERE title LIKE 'IT bài %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM articles WHERE title LIKE 'IT bài %'`); };
 
     it('admin tạo bản nháp, đăng, sửa, xóa; khách chỉ thấy bài đang đăng, mới nhất trước', async () => {
       await cleanup();
@@ -474,7 +476,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   });
 
   describe('Landing page', () => {
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.landing_pages WHERE title LIKE 'IT trang %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM landing_pages WHERE title LIKE 'IT trang %'`); };
 
     it('mục Sự kiện trên menu: lấy trang đang hiện vừa lưu gần nhất; bản nháp không tính', async () => {
       await cleanup();
@@ -717,8 +719,10 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       // Slug và SKU cũng được tìm: chỉ dùng chữ số để chuỗi ngẫu nhiên không tình cờ chứa từ đang tìm (vd "bo" trong "k3bo9x").
       const key = String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
       const categoryId = over.categoryId ?? (await dbCategory()).id;
+      const fields = { name, slug: `it-${key}`, sku: over.sku ?? `IT-${key}`, unit: over.unit ?? null, description: over.description ?? null };
+      // Ghi thẳng vào database nên tự tính search_text như service (MariaDB không có trigger).
       return prisma.product.create({
-        data: { categoryId, name, slug: `it-${key}`, sku: over.sku ?? `IT-${key}`, unit: over.unit ?? null, description: over.description ?? null, price: 100_000n, stockQuantity: 5, isVisible: over.visible ?? true },
+        data: { categoryId, ...fields, searchText: productSearchText(fields), price: 100_000n, stockQuantity: 5, isVisible: over.visible ?? true },
       });
     };
     // Mã riêng cho mỗi test: chỉ chữ số, để mã ngẫu nhiên không tình cờ chứa từ đang tìm (vd "sboib" chứa "bo" làm "Cá lóc" khớp "Bò").
@@ -750,7 +754,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       const letters = 'aàáạảãâầấậẩẫăằắặẳẵeèéẹẻẽêềếệểễiìíịỉĩoòóọỏõôồốộổỗơờớợởỡuùúụủũưừứựửữyỳýỵỷỹđ';
       const all = `${letters} ${letters.toUpperCase()}`;
       const p = await mk(`IT ${all} ${rand(4)}`, { description: all, unit: all });
-      const rows = await prisma.$queryRawUnsafe<Array<{ search_text: string }>>(`SELECT search_text FROM catalog.products WHERE id = $1::uuid`, p.id);
+      const rows = await prisma.$queryRawUnsafe<Array<{ search_text: string }>>(`SELECT search_text FROM products WHERE id = ?`, p.id);
       const expected = foldVietnamese([p.name, p.sku, p.slug, p.unit, p.description].filter(Boolean).join(' '));
       expect(rows[0].search_text).toBe(expected);
       expect(rows[0].search_text).toMatch(/^[\x20-\x7e]+$/); // chỉ còn ký tự ASCII
@@ -808,7 +812,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(r.text).toContain(`<loc>https://shop.example.vn/products/${shown.slug}</loc>`);
       expect(r.text).toContain(`<loc>https://shop.example.vn/news/${live.body.data.slug}</loc>`);
       for (const slug of [hidden.slug, deleted.slug, inOffCat.slug, offCat.slug, draft.body.data.slug]) expect(r.text, slug).not.toContain(slug);
-      await prisma.$executeRawUnsafe(`DELETE FROM catalog.articles WHERE title LIKE 'IT bài %'`);
+      await prisma.$executeRawUnsafe(`DELETE FROM articles WHERE title LIKE 'IT bài %'`);
     });
 
     it('robots.txt là văn bản thuần, chặn khu riêng tư và trỏ tới sitemap', async () => {
@@ -822,7 +826,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
 
   describe('Video trang chủ', () => {
     const mk = (over: Record<string, unknown> = {}) => ({ title: `IT video ${rand(5)}`, videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', ...over });
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.videos WHERE title LIKE 'IT video %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM videos WHERE title LIKE 'IT video %'`); };
 
     it('admin tạo, sửa, xóa; khách chỉ thấy video đang bật, đúng thứ tự', async () => {
       await cleanup();
@@ -892,7 +896,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
 
   describe('KOL/KOC trang chủ', () => {
     const mk = (over: Record<string, unknown> = {}) => ({ name: `IT creator ${rand(5)}`, kind: 'KOC', imageUrl: 'https://cdn.example.com/p.jpg', ...over });
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.creators WHERE name LIKE 'IT creator %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM creators WHERE name LIKE 'IT creator %'`); };
 
     it('admin tạo, sửa, xóa; khách chỉ thấy thẻ đang bật, đúng thứ tự, không lộ trường quản trị', async () => {
       await cleanup();
@@ -947,7 +951,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('banner trang chủ', () => {
     const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 3)]);
     const mk = (over: Record<string, unknown> = {}) => ({ title: `IT banner ${rand(5)}`, imageUrl: 'https://cdn.example.com/b.jpg', slot: 'MAIN', ...over });
-    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM catalog.banners WHERE title LIKE 'IT banner %'`); };
+    const cleanup = async () => { await prisma.$executeRawUnsafe(`DELETE FROM banners WHERE title LIKE 'IT banner %'`); };
 
     it('admin tạo, sửa, xóa banner; khách chỉ thấy banner bật, trong lịch, chia theo vị trí và đúng thứ tự', async () => {
       await cleanup();
@@ -1347,7 +1351,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   describe('dọn hàng giữ cho đơn không bao giờ được tạo', () => {
     const sweeper = () => app.get(OrphanReservationsService);
     const ageMovements = (orderIds: string[], minutes: number) =>
-      prisma.$executeRawUnsafe(`UPDATE catalog.stock_movements SET created_at = now() - make_interval(mins => $1::int) WHERE order_id = ANY($2::uuid[])`, minutes, orderIds);
+      prisma.$executeRawUnsafe(`UPDATE stock_movements SET created_at = UTC_TIMESTAMP(3) - INTERVAL ? MINUTE WHERE JSON_CONTAINS(?, JSON_QUOTE(order_id))`, minutes, JSON.stringify(orderIds));
     const reserved = async (qty = 3) => {
       const p = await dbProduct({ stock: 10 });
       const orderId = uuidv7();

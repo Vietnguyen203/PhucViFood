@@ -2,6 +2,7 @@ import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { makeUniqueSlug } from '../../src/common/validators';
 import { loadConfig } from '../../src/config/app-config';
+import { productSearchText } from '../../src/products/search-text';
 import { CreateProductDto, UpdateProductDto } from '../../src/products/dto';
 import { discountPercent, uniqueUrls } from '../../src/products/products.service';
 import { AdjustStockDto, ReserveStockDto } from '../../src/stock/dto';
@@ -123,5 +124,13 @@ describe('DTO tồn kho', () => {
     expect(await errors(plainToInstance(AdjustStockDto, { delta: 0, note: 'Nhập thêm' }))).toContain('delta');
     expect(await errors(plainToInstance(AdjustStockDto, { delta: 5 }))).toContain('note');
     expect(await errors(plainToInstance(AdjustStockDto, { delta: 5, note: 'a' }))).toContain('note');
+  });
+});
+
+describe('search_text của sản phẩm (thay trigger Postgres)', () => {
+  it('ghép tên, SKU, slug, quy cách, mô tả; bỏ dấu, viết thường; bỏ qua ô trống', () => {
+    expect(productSearchText({ name: 'Bò Xuyên Tiêu', sku: 'BXT-01', slug: 'bo-xuyen-tieu', unit: 'Gói 500g', description: null }))
+      .toBe('bo xuyen tieu bxt-01 bo-xuyen-tieu goi 500g');
+    expect(productSearchText({ name: 'Đặc sản', slug: 'dac-san' })).toBe('dac san dac-san');
   });
 });

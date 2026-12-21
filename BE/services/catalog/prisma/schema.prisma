@@ -8,177 +8,167 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("CATALOG_DATABASE_URL")
-  schemas  = ["catalog"]
 }
 
 /// Banner trang chủ. slot: 1 MAIN (khung lớn, trượt), 2 SIDE (ô khuyến mãi bên phải). Chỉ hiện khi bật và đang trong khoảng lịch (nếu có).
 model Banner {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  title     String // tên gợi nhớ cho admin, đồng thời là mô tả ảnh (alt) cho người dùng trình đọc màn hình
-  imageUrl  String    @map("image_url")
-  linkUrl   String?   @map("link_url") // trang đích khi bấm vào banner
+  id        String    @id @default(uuid(7)) @db.Char(36)
+  title     String @db.Text // tên gợi nhớ cho admin, đồng thời là mô tả ảnh (alt) cho người dùng trình đọc màn hình
+  imageUrl  String    @map("image_url") @db.Text
+  linkUrl   String?   @map("link_url") @db.Text // trang đích khi bấm vào banner
   slot      Int       @db.SmallInt // BannerSlotCode
   sortOrder Int       @default(0) @map("sort_order")
   isActive  Boolean   @default(true) @map("is_active")
-  startsAt  DateTime? @map("starts_at") @db.Timestamptz(6)
-  endsAt    DateTime? @map("ends_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  startsAt  DateTime? @map("starts_at") @db.DateTime(3)
+  endsAt    DateTime? @map("ends_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([slot, isActive, sortOrder])
   @@map("banners")
-  @@schema("catalog")
 }
 
 /// Ô tròn lối tắt dưới banner trang chủ (admin tự đặt: ảnh biểu tượng, tên, trang đích như bài viết).
 model Shortcut {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  title     String
-  imageUrl  String   @map("image_url") // ảnh biểu tượng (nên vuông)
-  linkUrl   String?  @map("link_url") // trang đích khi bấm (bài viết, danh mục, link ngoài...)
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  title     String @db.Text
+  imageUrl  String   @map("image_url") @db.Text // ảnh biểu tượng (nên vuông)
+  linkUrl   String?  @map("link_url") @db.Text // trang đích khi bấm (bài viết, danh mục, link ngoài...)
   /// Bộ ô nào: 1 DESKTOP (máy tính), 2 MOBILE (điện thoại). ShortcutDeviceCode.
   device    Int      @default(1) @db.SmallInt
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([device, isActive, sortOrder])
   @@map("shortcuts")
-  @@schema("catalog")
 }
 
 /// Bài viết tin tức. Thân bài là văn bản đơn giản: đoạn cách nhau dòng trống, "## " là tiêu đề phụ, "- " là danh sách.
 model Article {
-  id            String    @id @default(uuid(7)) @db.Uuid
+  id            String    @id @default(uuid(7)) @db.Char(36)
   slug          String    @unique
-  title         String
-  category      String
-  excerpt       String
-  coverImageUrl String    @map("cover_image_url")
-  body          String
+  title         String @db.Text
+  category      String @db.Text
+  excerpt       String @db.Text
+  coverImageUrl String    @map("cover_image_url") @db.Text
+  body          String @db.MediumText // tối đa 20.000 ký tự (tới ~80 KB), TEXT chỉ chứa 64 KB và hosting không bật strict nên sẽ bị cắt âm thầm
   isPublished   Boolean   @default(false) @map("is_published")
-  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  publishedAt   DateTime? @map("published_at") @db.DateTime(3) // đặt một lần, lúc bật hiển thị đầu tiên
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([isPublished, publishedAt])
   @@map("articles")
-  @@schema("catalog")
 }
 
 /// Landing page (trang chiến dịch: Tết, Noel, quà doanh nghiệp...) admin tự ghép từ các khối, hiện ở /landing/<slug>.
 model LandingPage {
-  id                 String    @id @default(uuid(7)) @db.Uuid
+  id                 String    @id @default(uuid(7)) @db.Char(36)
   slug               String    @unique
-  title              String
-  seoDescription     String?   @map("seo_description")
-  coverImageUrl      String?   @map("cover_image_url") // ảnh khi chia sẻ link (og:image)
-  backgroundImageUrl String?   @map("background_image_url") // nền chìm: ảnh mờ phủ cả trang sau các khối
+  title              String @db.Text
+  seoDescription     String?   @map("seo_description") @db.Text
+  coverImageUrl      String?   @map("cover_image_url") @db.Text // ảnh khi chia sẻ link (og:image)
+  backgroundImageUrl String?   @map("background_image_url") @db.Text // nền chìm: ảnh mờ phủ cả trang sau các khối
   backgroundOpacity  Int       @default(100) @map("background_opacity") @db.SmallInt // độ đậm ảnh nền, phần trăm (CHECK 5..100; 100 = rõ hẳn)
   blocks             Json      @default("[]") // danh sách khối, kiểm tra ở src/landing-pages/blocks.ts
   theme              Int       @default(1) @db.SmallInt // LandingThemeCode: chủ đề màu theo sự kiện
   isPublished        Boolean   @default(false) @map("is_published")
-  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6) // đặt một lần, lúc bật hiển thị đầu tiên
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  publishedAt        DateTime? @map("published_at") @db.DateTime(3) // đặt một lần, lúc bật hiển thị đầu tiên
+  createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@map("landing_pages")
-  @@schema("catalog")
 }
 
 /// Nội dung trang web admin sửa được, mỗi khóa một dòng (vd home.brand_story: khối câu chuyện thương hiệu ở trang chủ).
 /// Cấu trúc value theo từng khóa, kiểm tra ở src/site-contents.
 model SiteContent {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id        String   @id @default(uuid(7)) @db.Char(36)
   key       String   @unique
   value     Json
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@map("site_contents")
-  @@schema("catalog")
 }
 
 /// Video hiển thị ở khung video trang chủ.
 model Video {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  title        String
-  videoUrl     String   @map("video_url") // link video bất kỳ (YouTube, Vimeo, TikTok, Facebook, tệp .mp4...)
+  id           String   @id @default(uuid(7)) @db.Char(36)
+  title        String @db.Text
+  videoUrl     String   @map("video_url") @db.Text // link video bất kỳ (YouTube, Vimeo, TikTok, Facebook, tệp .mp4...)
   /// Ảnh bìa (tùy chọn); YouTube thì giao diện tự lấy ảnh bìa.
-  thumbnailUrl String?  @map("thumbnail_url")
+  thumbnailUrl String?  @map("thumbnail_url") @db.Text
   sortOrder    Int      @default(0) @map("sort_order")
   isActive     Boolean  @default(true) @map("is_active")
   /// Sản phẩm liên quan: video hiện ở trang chi tiết các sản phẩm này (tối đa 20, CHECK trong DB).
-  productIds   String[] @default([]) @map("product_ids") @db.Uuid
+  productIds   Json @default("[]") @map("product_ids")
   /// Hiện ở mục video trang chủ.
   showOnHome   Boolean  @default(true) @map("show_on_home")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([isActive, sortOrder])
-  @@index([productIds], map: "videos_product_ids_idx", type: Gin)
   @@map("videos")
-  @@schema("catalog")
 }
 
 /// KOL/KOC hiển thị ở trang chủ: người thật chia sẻ trải nghiệm. kind: 1 KOL, 2 KOC.
 model Creator {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  name      String @db.Text
   kind      Int      @db.SmallInt // CreatorKindCode
   /// Câu giới thiệu hoặc cảm nhận ngắn hiển thị trên thẻ.
-  headline  String?
-  imageUrl  String   @map("image_url") // ảnh chân dung dọc
-  linkUrl   String?  @map("link_url") // trang đích khi bấm (video, trang cá nhân, sản phẩm...)
+  headline  String? @db.Text
+  imageUrl  String   @map("image_url") @db.Text // ảnh chân dung dọc
+  linkUrl   String?  @map("link_url") @db.Text // trang đích khi bấm (video, trang cá nhân, sản phẩm...)
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([isActive, sortOrder])
   @@map("creators")
-  @@schema("catalog")
 }
 
 model Category {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  name      String
+  id        String    @id @default(uuid(7)) @db.Char(36)
+  name      String @db.Text
   slug      String    @unique
   /// Ảnh đại diện (tùy chọn) hiện ở hàng danh mục hình tròn trang chủ.
-  imageUrl  String?   @map("image_url")
+  imageUrl  String?   @map("image_url") @db.Text
   sortOrder Int       @default(0) @map("sort_order")
   isActive  Boolean   @default(true) @map("is_active")
   /// Xóa mềm: danh mục đã xóa biến khỏi mọi nơi nhưng giữ dòng để các sản phẩm đã xóa mềm vẫn tham chiếu hợp lệ.
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
   products  Product[]
 
   @@map("categories")
-  @@schema("catalog")
 }
 
 model Product {
-  id            String             @id @default(uuid(7)) @db.Uuid
+  id            String             @id @default(uuid(7)) @db.Char(36)
   /// Danh mục là tùy chọn: sản phẩm không có danh mục vẫn bán bình thường.
-  categoryId    String?            @map("category_id") @db.Uuid
-  name          String
+  categoryId    String?            @map("category_id") @db.Char(36)
+  name          String @db.Text
   slug          String             @unique
   sku           String?            @unique
-  description   String?
-  unit          String? // vd "hộp 500g"
+  description   String? @db.Text
+  unit          String? @db.Text // vd "hộp 500g"
   price         BigInt // VND
   originalPrice BigInt?            @map("original_price") // giá gốc, >= price
-  imageUrl      String?            @map("image_url")
+  imageUrl      String?            @map("image_url") @db.Text
   /// Ảnh phụ (ngoài ảnh chính), theo thứ tự hiển thị; tối đa 8 (CHECK trong migration).
-  galleryUrls   String[]           @default([]) @map("gallery_urls")
+  galleryUrls   Json           @default("[]") @map("gallery_urls")
   /// Link video của sản phẩm (YouTube, TikTok, Facebook, .mp4...), tối đa 8 (CHECK trong DB).
-  videoUrls     String[]           @default([]) @map("video_urls")
+  videoUrls     Json           @default("[]") @map("video_urls")
   stockQuantity Int                @default(0) @map("stock_quantity")
   /// Tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường để tìm kiếm không phân biệt dấu. Do trigger trong database giữ, app không ghi.
-  searchText    String             @default("") @map("search_text")
+  searchText    String             @default("") @map("search_text") @db.Text
   isVisible     Boolean            @default(true) @map("is_visible")
   /// Admin tick để đưa vào khối "Sản phẩm nổi bật" ở trang chủ (khối chỉ hiện khi có ít nhất một sản phẩm nổi bật đang bán).
   isFeatured    Boolean            @default(false) @map("is_featured")
@@ -188,10 +178,10 @@ model Product {
   /// Rỗng = sản phẩm không có lựa chọn. Có lựa chọn thì giá bán theo từng tổ hợp (product_variants); price/original_price của
   /// sản phẩm là giá thấp nhất để hiện ở danh sách và lọc giá.
   options       Json               @default("[]")
-  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(6) // xóa mềm vì đơn cũ vẫn tham chiếu
-  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  category      Category?          @relation(fields: [categoryId], references: [id])
+  deletedAt     DateTime?          @map("deleted_at") @db.DateTime(3) // xóa mềm vì đơn cũ vẫn tham chiếu
+  createdAt     DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+  category      Category?          @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
   movements     StockMovement[]
   comboItems    ProductComboItem[] @relation("ComboItems")
   inCombos      ProductComboItem[] @relation("ComboMember")
@@ -200,90 +190,87 @@ model Product {
   @@index([categoryId])
   @@index([isVisible, deletedAt])
   @@map("products")
-  @@schema("catalog")
 }
 
 // Sổ cái tồn kho: mọi thay đổi stock_quantity (trừ tồn đầu kỳ của seed) đều có một dòng ở đây.
 // Mã lý do (SMALLINT, shared-library contracts/codes.ts): 1 ORDER_PLACED (giữ hàng), 2 ORDER_CANCELLED (trả hàng), 3 ADMIN_ADJUSTMENT.
 // Partial unique (order_id, product_id, reason) trong migration giúp giữ hàng và trả hàng idempotent theo đơn.
 model StockMovement {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  productId String   @map("product_id") @db.Uuid
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  productId String   @map("product_id") @db.Char(36)
   delta     Int // âm = giảm tồn, dương = tăng tồn; khác 0
   reason    Int      @db.SmallInt // StockMovementReasonCode
-  orderId   String?  @map("order_id") @db.Uuid // ordering.orders.id (không FK)
-  note      String?
-  createdBy String?  @map("created_by") @db.Uuid // user.users.id của admin khi điều chỉnh tay
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  product   Product  @relation(fields: [productId], references: [id])
+  orderId   String?  @map("order_id") @db.Char(36) // ordering.orders.id (không FK)
+  note      String? @db.Text
+  createdBy String?  @map("created_by") @db.Char(36) // user.users.id của admin khi điều chỉnh tay
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  product   Product  @relation(fields: [productId], references: [id], onUpdate: NoAction)
 
   @@index([productId, createdAt])
   @@index([orderId])
+  // Chống ghi trùng giữ/trả hàng của một đơn (order_id NULL thì MariaDB coi là khác nhau nên điều chỉnh tay không vướng).
+  @@unique([orderId, productId, reason], map: "stock_movements_order_product_reason_key")
   @@map("stock_movements")
-  @@schema("catalog")
 }
 
 // Inbox: consumer ghi message_id để xử lý idempotent (vd trừ tồn kho khi nhận order.placed).
 model InboxEvent {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  messageId   String   @map("message_id") @db.Uuid
+  id          String   @id @default(uuid(7)) @db.Char(36)
+  messageId   String   @map("message_id") @db.Char(36)
   consumer    String
-  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+  processedAt DateTime @default(now()) @map("processed_at") @db.DateTime(3)
 
   @@unique([messageId, consumer])
   @@map("inbox_events")
-  @@schema("catalog")
 }
 
 // Transactional outbox: ghi cùng transaction nghiệp vụ, relay đẩy lên RabbitMQ.
 model OutboxEvent {
-  id            String    @id @default(uuid(7)) @db.Uuid
-  aggregateType String    @map("aggregate_type")
-  aggregateId   String    @map("aggregate_id") @db.Uuid
-  eventType     String    @map("event_type")
+  id            String    @id @default(uuid(7)) @db.Char(36)
+  aggregateType String    @map("aggregate_type") @db.Text
+  aggregateId   String    @map("aggregate_id") @db.Char(36)
+  eventType     String    @map("event_type") @db.Text
   payload       Json
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  publishedAt   DateTime? @map("published_at") @db.DateTime(3)
   attempts      Int       @default(0)
-  lastError     String?   @map("last_error")
-  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastError     String?   @map("last_error") @db.Text
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.DateTime(3)
 
+  @@index([publishedAt, nextAttemptAt], map: "outbox_events_pending_idx") // relay tìm sự kiện chưa gửi
   @@map("outbox_events")
-  @@schema("catalog")
 }
 
 /// Món trong một combo (chỉ để hiển thị "set gồm gì"; giá và tồn kho tính theo chính combo).
 model ProductComboItem {
-  id        String  @id @default(uuid(7)) @db.Uuid
-  comboId   String  @map("combo_id") @db.Uuid
-  productId String  @map("product_id") @db.Uuid
+  id        String  @id @default(uuid(7)) @db.Char(36)
+  comboId   String  @map("combo_id") @db.Char(36)
+  productId String  @map("product_id") @db.Char(36)
   quantity  Int
   sortOrder Int     @default(0) @map("sort_order")
-  combo     Product @relation("ComboItems", fields: [comboId], references: [id], onDelete: Cascade)
-  product   Product @relation("ComboMember", fields: [productId], references: [id])
+  combo     Product @relation("ComboItems", fields: [comboId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  product   Product @relation("ComboMember", fields: [productId], references: [id], onUpdate: NoAction)
 
   @@unique([comboId, productId])
   @@index([productId])
   @@map("product_combo_items")
-  @@schema("catalog")
 }
 
 /// Một tổ hợp lựa chọn của sản phẩm (vd Tím + 16mm) với giá riêng. Tồn kho vẫn tính chung theo sản phẩm.
 /// Đơn hàng lưu snapshot tên và giá nên sửa/xóa tổ hợp không ảnh hưởng đơn cũ.
 model ProductVariant {
-  id            String   @id @default(uuid(7)) @db.Uuid
-  productId     String   @map("product_id") @db.Uuid
+  id            String   @id @default(uuid(7)) @db.Char(36)
+  productId     String   @map("product_id") @db.Char(36)
   /// Giá trị chọn ở từng nhóm, đúng thứ tự nhóm trong products.options (không trùng tổ hợp trong một sản phẩm, app kiểm tra).
-  optionValues  String[] @map("option_values")
+  optionValues  Json @map("option_values")
   price         BigInt // VND
   originalPrice BigInt?  @map("original_price") // giá gốc, >= price
   sku           String?  @unique
   sortOrder     Int      @default(0) @map("sort_order")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([productId])
   @@map("product_variants")
-  @@schema("catalog")
 }

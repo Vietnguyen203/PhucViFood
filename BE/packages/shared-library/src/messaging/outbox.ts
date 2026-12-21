@@ -30,7 +30,7 @@ export class OutboxWriter {
     await tx.$executeRawUnsafe(
       `INSERT INTO ${qualifiedTable(this.table, OUTBOX_TABLE)}
          (id, aggregate_type, aggregate_id, event_type, payload, created_at, next_attempt_at)
-       VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb, now(), now())`,
+       VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
       envelope.id, envelope.aggregateType, envelope.aggregateId, envelope.type, JSON.stringify(envelope),
     );
     return envelope;
@@ -59,13 +59,15 @@ const silent: RelayLogger = { log() {}, warn() {}, error() {} };
  */
 const KICK_DELAYS_MS = [300, 3_000];
 
-interface OutboxRow { id: string; payload: EventEnvelope; attempts: number }
+/** MariaDB trả cột JSON dạng chuỗi (JSON là bí danh của LONGTEXT). */
+interface OutboxRow { id: string; payload: EventEnvelope | string; attempts: number }
 
 /**
  * Đọc outbox và đẩy lên broker. Bảo đảm:
  * - At-least-once: lỗi thì thử lại với backoff; consumer phải xử lý idempotent (xem Inbox).
  * - Đúng thứ tự theo từng aggregate: sự kiện sau chỉ được gửi khi mọi sự kiện trước của cùng aggregate đã gửi.
  * - Nhiều relay chạy song song không gửi trùng nhau (FOR UPDATE SKIP LOCKED).
+ * Giờ so sánh bằng UTC_TIMESTAMP(3) vì Prisma lưu DateTime theo UTC, còn NOW() theo múi giờ của máy chủ MariaDB (hosting có thể là +07).
  */
 export class OutboxRelay {
   private readonly opts: Required<RelayOptions>;
@@ -97,24 +99,25 @@ export class OutboxRelay {
     return this.client.$transaction(
       async (tx) => {
         const rows = await tx.$queryRawUnsafe<OutboxRow[]>(
-          `SELECT o.id::text AS id, o.payload, o.attempts
+          `SELECT o.id, o.payload, o.attempts
              FROM ${t} o
-            WHERE o.published_at IS NULL AND o.next_attempt_at <= now()
+            WHERE o.published_at IS NULL AND o.next_attempt_at <= UTC_TIMESTAMP(3)
               AND NOT EXISTS (
                 SELECT 1 FROM ${t} p
                  WHERE p.aggregate_id = o.aggregate_id AND p.published_at IS NULL
-                   AND (p.created_at, p.id) < (o.created_at, o.id))
+                   AND (p.created_at < o.created_at OR (p.created_at = o.created_at AND p.id < o.id)))
             ORDER BY o.created_at, o.id
-            LIMIT $1
-              FOR UPDATE OF o SKIP LOCKED`,
+            LIMIT ?
+              FOR UPDATE SKIP LOCKED`,
           this.opts.batchSize,
         );
         let published = 0;
         let failed = 0;
         for (const row of rows) {
           try {
-            await this.publisher.publish(row.payload);
-            await tx.$executeRawUnsafe(`UPDATE ${t} SET published_at = now(), last_error = NULL WHERE id = $1::uuid`, row.id);
+            const envelope = typeof row.payload === 'string' ? (JSON.parse(row.payload) as EventEnvelope) : row.payload;
+            await this.publisher.publish(envelope);
+            await tx.$executeRawUnsafe(`UPDATE ${t} SET published_at = UTC_TIMESTAMP(3), last_error = NULL WHERE id = ?`, row.id);
             published++;
           } catch (err) {
             failed++;
@@ -122,10 +125,10 @@ export class OutboxRelay {
             const message = err instanceof Error ? err.message : String(err);
             this.logger.warn(`Gửi sự kiện ${row.id} lỗi (lần ${row.attempts + 1}), thử lại sau ${delayMs}ms: ${message}`);
             await tx.$executeRawUnsafe(
-              `UPDATE ${t} SET attempts = attempts + 1, last_error = $2,
-                      next_attempt_at = now() + ($3 || ' milliseconds')::interval
-                WHERE id = $1::uuid`,
-              row.id, message.slice(0, 1000), String(delayMs),
+              `UPDATE ${t} SET attempts = attempts + 1, last_error = ?,
+                      next_attempt_at = UTC_TIMESTAMP(3) + INTERVAL ? MICROSECOND
+                WHERE id = ?`,
+              message.slice(0, 1000), delayMs * 1000, row.id,
             );
           }
         }
@@ -184,7 +187,7 @@ export class OutboxRelay {
 export async function purgePublishedOutbox(executor: RawExecutor, table: TableRef, olderThanDays = 7): Promise<number> {
   return executor.$executeRawUnsafe(
     `DELETE FROM ${qualifiedTable(table, OUTBOX_TABLE)}
-      WHERE published_at IS NOT NULL AND published_at < now() - ($1 || ' days')::interval`,
-    String(olderThanDays),
+      WHERE published_at IS NOT NULL AND published_at < UTC_TIMESTAMP(3) - INTERVAL ? DAY`,
+    olderThanDays,
   );
 }

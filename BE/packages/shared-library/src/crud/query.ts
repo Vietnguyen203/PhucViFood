@@ -152,7 +152,8 @@ export function parseListQuery(rawQuery: Record<string, unknown>, config: ListCo
     const tokens = searchTokens(q);
     if (tokens.length) and.push({ AND: tokens.map((t) => ({ [config.foldedSearchField as string]: { contains: t } })) });
   } else if (q && config.searchableFields?.length) {
-    and.push({ OR: config.searchableFields.map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) });
+    // Không cần mode: 'insensitive': bảng mã utf8mb4_unicode_ci của MariaDB vốn không phân biệt hoa thường.
+    and.push({ OR: config.searchableFields.map((f) => ({ [f]: { contains: q } })) });
   }
 
   const filter = query.filter;

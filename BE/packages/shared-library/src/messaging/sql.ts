@@ -10,20 +10,25 @@ export interface TransactionalClient extends RawExecutor {
 }
 
 export interface TableRef {
-  /** Postgres schema của miền, vd "ordering". */
+  /**
+   * Tên miền (vd "ordering"), dùng làm khóa để chọn outbox/inbox. MariaDB: mỗi service một database nên tên miền
+   * không có trong SQL; database lấy từ địa chỉ kết nối.
+   */
   schema: string;
-  /** Mặc định theo bảng outbox/inbox chuẩn. */
+  /** Tên bảng; mặc định theo bảng outbox/inbox chuẩn. Affiliate: outbox của miền commission là commission_outbox_events. */
   table?: string;
 }
 
-const IDENT_RE = /^[a-z_][a-z0-9_]{0,62}$/;
+const IDENT_RE = /^[a-z_][a-z0-9_]{0,63}$/;
 
-/** Tên schema/bảng không đi qua tham số được, nên chỉ nhận định danh an toàn rồi mới ghép vào SQL. */
+/** Tên bảng không đi qua tham số được, nên chỉ nhận định danh an toàn rồi mới ghép vào SQL (dấu ` của MariaDB). */
 export function quoteIdent(name: string): string {
   if (!IDENT_RE.test(name)) throw new Error(`Định danh SQL không hợp lệ: "${name}"`);
-  return `"${name}"`;
+  return `\`${name}\``;
 }
 
+/** Bảng outbox/inbox của một miền trong database của service (tên miền vẫn được kiểm tra để bắt cấu hình sai). */
 export function qualifiedTable(ref: TableRef, defaultTable: string): string {
-  return `${quoteIdent(ref.schema)}.${quoteIdent(ref.table ?? defaultTable)}`;
+  quoteIdent(ref.schema);
+  return quoteIdent(ref.table ?? defaultTable);
 }

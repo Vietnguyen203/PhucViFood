@@ -1,5 +1,5 @@
 import { purgePublishedOutbox, type RelayLogger } from './outbox';
-import { qualifiedTable, type RawExecutor } from './sql';
+import { qualifiedTable, type RawExecutor, type TableRef } from './sql';
 
 const INBOX_TABLE = 'inbox_events';
 const silent: RelayLogger = { log() {}, warn() {}, error() {} };
@@ -22,10 +22,10 @@ export const DEFAULT_PURGE: Required<PurgeOptions> = {
 };
 
 /** Xóa dòng inbox đã xử lý quá `olderThanDays` ngày để bảng không phình. */
-export async function purgeProcessedInbox(executor: RawExecutor, table: { schema: string }, olderThanDays = DEFAULT_PURGE.inboxRetentionDays): Promise<number> {
+export async function purgeProcessedInbox(executor: RawExecutor, table: TableRef, olderThanDays = DEFAULT_PURGE.inboxRetentionDays): Promise<number> {
   return executor.$executeRawUnsafe(
-    `DELETE FROM ${qualifiedTable(table, INBOX_TABLE)} WHERE processed_at < now() - ($1 || ' days')::interval`,
-    String(olderThanDays),
+    `DELETE FROM ${qualifiedTable(table, INBOX_TABLE)} WHERE processed_at < UTC_TIMESTAMP(3) - INTERVAL ? DAY`,
+    olderThanDays,
   );
 }
 
@@ -55,7 +55,7 @@ export function purgeOptionsFromEnv(env: Record<string, string | undefined>): { 
 
 /**
  * Dọn định kỳ các bảng outbox (đã gửi) và inbox (đã xử lý) của một service. Không có job này hai bảng phình mãi.
- * Mỗi schema được dọn độc lập: một schema lỗi không chặn schema khác. Nhiều bản sao service cùng chạy là an toàn (xóa lặp vô hại).
+ * Mỗi miền được dọn độc lập: một miền lỗi không chặn miền khác. Nhiều bản sao service cùng chạy là an toàn (xóa lặp vô hại).
  */
 export class MessagingMaintenance {
   private readonly opts: Required<PurgeOptions>;
@@ -65,8 +65,8 @@ export class MessagingMaintenance {
 
   constructor(
     private readonly client: RawExecutor,
-    private readonly outboxSchemas: string[],
-    private readonly inboxSchemas: string[],
+    private readonly outboxTables: TableRef[],
+    private readonly inboxTables: TableRef[],
     options: PurgeOptions = {},
     private readonly logger: RelayLogger = silent,
   ) {
@@ -79,13 +79,13 @@ export class MessagingMaintenance {
   async runOnce(): Promise<{ outbox: number; inbox: number }> {
     let outbox = 0;
     let inbox = 0;
-    for (const schema of this.outboxSchemas) {
-      try { outbox += await purgePublishedOutbox(this.client, { schema }, this.opts.outboxRetentionDays); }
-      catch (e) { this.logger.error(`Dọn outbox của schema ${schema} lỗi`, e instanceof Error ? e.message : String(e)); }
+    for (const t of this.outboxTables) {
+      try { outbox += await purgePublishedOutbox(this.client, t, this.opts.outboxRetentionDays); }
+      catch (e) { this.logger.error(`Dọn outbox của miền ${t.schema} lỗi`, e instanceof Error ? e.message : String(e)); }
     }
-    for (const schema of this.inboxSchemas) {
-      try { inbox += await purgeProcessedInbox(this.client, { schema }, this.opts.inboxRetentionDays); }
-      catch (e) { this.logger.error(`Dọn inbox của schema ${schema} lỗi`, e instanceof Error ? e.message : String(e)); }
+    for (const t of this.inboxTables) {
+      try { inbox += await purgeProcessedInbox(this.client, t, this.opts.inboxRetentionDays); }
+      catch (e) { this.logger.error(`Dọn inbox của miền ${t.schema} lỗi`, e instanceof Error ? e.message : String(e)); }
     }
     if (outbox > 0 || inbox > 0) this.logger.log(`Đã dọn ${outbox} sự kiện outbox đã gửi và ${inbox} dòng inbox cũ`);
     return { outbox, inbox };

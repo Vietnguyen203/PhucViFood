@@ -7,7 +7,7 @@ import { MessagingMaintenance, purgeOptionsFromEnv, type PurgeOptions } from './
 import { OutboxEventInput, OutboxRelay, OutboxWriter, RelayOptions } from './outbox';
 import { InProcessBus, InProcessClient, isInProcessUrl } from './in-process';
 import { RabbitMqClient } from './rabbitmq';
-import type { RawExecutor, TransactionalClient } from './sql';
+import type { RawExecutor, TableRef, TransactionalClient } from './sql';
 import type { EventType } from '../contracts/events';
 
 export const MESSAGING_OPTIONS = Symbol('MESSAGING_OPTIONS');
@@ -20,10 +20,12 @@ export interface MessagingModuleOptions {
   rabbitUrl: string;
   /** Token provider của PrismaClient của service (đã đăng ký trong module). */
   prismaToken: InjectionToken;
-  /** Các Postgres schema có bảng outbox_events (mỗi service thường có một; affiliate có 2: affiliate, commission). */
+  /** Các miền có bảng outbox (mỗi service thường có một; affiliate có 2: affiliate, commission). */
   outboxSchemas: string[];
-  /** Các schema có bảng inbox_events. */
+  /** Các miền có bảng inbox_events. */
   inboxSchemas?: string[];
+  /** Tên bảng outbox riêng của một miền (mặc định outbox_events), vd affiliate: { commission: 'commission_outbox_events' }. */
+  outboxTables?: Record<string, string>;
   /** Tắt relay (vd trong test hoặc khi chạy tiến trình riêng). Mặc định bật. */
   relay?: RelayOptions & { enabled?: boolean };
   /**
@@ -47,7 +49,7 @@ export class OutboxService {
   private readonly writers = new Map<string, OutboxWriter>();
 
   constructor(@Inject(MESSAGING_OPTIONS) options: MessagingModuleOptions, @Inject(OutboxSignal) private readonly signal: OutboxSignal) {
-    for (const schema of options.outboxSchemas) this.writers.set(schema, new OutboxWriter({ schema }, options.serviceName));
+    for (const schema of options.outboxSchemas) this.writers.set(schema, new OutboxWriter(outboxTable(options, schema), options.serviceName));
   }
 
   async add<T extends EventType>(schema: string, tx: RawExecutor, event: OutboxEventInput<T>) {
@@ -57,6 +59,12 @@ export class OutboxService {
     this.signal.notify(schema);
     return envelope;
   }
+}
+
+/** Bảng outbox của một miền (theo outboxTables, mặc định outbox_events). */
+export function outboxTable(options: Pick<MessagingModuleOptions, 'outboxTables'>, schema: string): TableRef {
+  const table = options.outboxTables?.[schema];
+  return table ? { schema, table } : { schema };
 }
 
 /**
@@ -106,7 +114,7 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     const base = { pollIntervalMs: outboxPollIntervalFromEnv(process.env), ...this.options.relay };
     const relay = isInProcessUrl(this.options.rabbitUrl) ? { batchSize: 10, ...base } : base;
     this.relays = this.options.outboxSchemas.map((schema) => {
-      const r = new OutboxRelay(this.prisma, { schema }, this.rabbit, relay, this.logger);
+      const r = new OutboxRelay(this.prisma, outboxTable(this.options, schema), this.rabbit, relay, this.logger);
       this.signal.on(schema, () => r.kick());
       return r;
     });
@@ -133,7 +141,10 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     // Giá trị truyền trực tiếp thắng biến môi trường; undefined thì rơi về biến môi trường rồi mặc định.
     const defined = Object.fromEntries(Object.entries(this.options.purge ?? {}).filter(([, v]) => v !== undefined));
     this.maintenance = new MessagingMaintenance(
-      this.prisma, this.options.outboxSchemas, this.options.inboxSchemas ?? [], { ...fromEnv.options, ...defined }, this.logger,
+      this.prisma,
+      this.options.outboxSchemas.map((schema) => outboxTable(this.options, schema)),
+      (this.options.inboxSchemas ?? []).map((schema) => ({ schema })),
+      { ...fromEnv.options, ...defined }, this.logger,
     );
     this.maintenance.start();
   }

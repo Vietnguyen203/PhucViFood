@@ -59,7 +59,7 @@ describe('CRUD: parseListQuery', () => {
     expect(where).toEqual({
       AND: [
         { deletedAt: null },
-        { OR: [{ name: { contains: 'khô cá', mode: 'insensitive' } }, { sku: { contains: 'khô cá', mode: 'insensitive' } }] },
+        { OR: [{ name: { contains: 'khô cá' } }, { sku: { contains: 'khô cá' } }] },
       ],
     });
   });
@@ -116,8 +116,10 @@ describe('CRUD: parseListQuery', () => {
 
 describe('messaging: an toàn SQL cho tên schema/bảng', () => {
   it('chấp nhận định danh hợp lệ', () => {
-    expect(qualifiedTable({ schema: 'ordering' }, 'outbox_events')).toBe('"ordering"."outbox_events"');
-    expect(qualifiedTable({ schema: 'user', table: 'x_1' }, 'outbox_events')).toBe('"user"."x_1"');
+    // MariaDB: mỗi service một database nên chỉ còn tên bảng; tên miền vẫn phải là định danh hợp lệ.
+    expect(qualifiedTable({ schema: 'ordering' }, 'outbox_events')).toBe('`outbox_events`');
+    expect(qualifiedTable({ schema: 'user', table: 'x_1' }, 'outbox_events')).toBe('`x_1`');
+    expect(() => qualifiedTable({ schema: 'a;drop' }, 'outbox_events')).toThrow();
   });
   it.each(['a"; DROP TABLE x;--', 'Order', '1abc', '', 'a-b', 'a b'])('từ chối %j', (name) => {
     expect(() => quoteIdent(name)).toThrow();

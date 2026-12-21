@@ -53,7 +53,7 @@ for (const svc of PRISMA_SERVICES) {
   fs.writeFileSync(tmp, schema);
   execFileSync(process.execPath, [prismaCli, 'generate', '--schema', tmp], {
     stdio: ['ignore', 'ignore', 'inherit'],
-    env: { ...process.env, [`${svc.toUpperCase()}_DATABASE_URL`]: 'postgresql://build:build@localhost:5432/build' },
+    env: { ...process.env, [`${svc.toUpperCase()}_DATABASE_URL`]: 'mysql://build:build@localhost:3306/build' },
   });
   fs.rmSync(tmp);
   pruneClient(path.join(dist, 'prisma', svc));

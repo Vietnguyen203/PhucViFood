@@ -26,6 +26,7 @@ export class AppModule {
           prismaToken: PrismaService,
           outboxSchemas: ['affiliate', 'commission'],
           inboxSchemas: ['commission'],
+          outboxTables: { commission: 'commission_outbox_events' }, // chung database với miền affiliate nên tên bảng riêng
           relay: { enabled: config.relayEnabled },
         }),
         AffiliatesModule,

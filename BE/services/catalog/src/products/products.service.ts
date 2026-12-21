@@ -1,3 +1,5 @@
+import { stringList } from '../common/json';
+import { productSearchText } from './search-text';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode } from '@phucvi/shared-library/contracts';
@@ -33,7 +35,7 @@ export const PRODUCT_INCLUDE = {
 const variantFields = (p: ProductWithCategory) => ({
   options: readOptions(p.options),
   variants: (p.variants ?? []).map((v) => ({
-    id: v.id, optionValues: v.optionValues, price: v.price, originalPrice: v.originalPrice, discountPercent: discountPercent(v.price, v.originalPrice), sku: v.sku,
+    id: v.id, optionValues: stringList(v.optionValues), price: v.price, originalPrice: v.originalPrice, discountPercent: discountPercent(v.price, v.originalPrice), sku: v.sku,
   })),
 });
 
@@ -59,7 +61,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
   id: p.id, categoryId: p.categoryId, category: categoryView(p.category ?? undefined),
   name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
-  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, videoUrls: p.videoUrls, stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
+  imageUrl: p.imageUrl, galleryUrls: stringList(p.galleryUrls), videoUrls: stringList(p.videoUrls), stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
   isCombo: p.isCombo, comboItems: comboView(p, false), ...variantFields(p),
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
@@ -68,7 +70,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
 export const toPublicProductView = (p: ProductWithCategory) => ({
   id: p.id, name: p.name, slug: p.slug, sku: p.sku, description: p.description, unit: p.unit,
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
-  imageUrl: p.imageUrl, galleryUrls: p.galleryUrls, videoUrls: p.videoUrls, inStock: p.stockQuantity > 0, category: categoryView(p.category ?? undefined),
+  imageUrl: p.imageUrl, galleryUrls: stringList(p.galleryUrls), videoUrls: stringList(p.videoUrls), inStock: p.stockQuantity > 0, category: categoryView(p.category ?? undefined),
   isCombo: p.isCombo, comboItems: comboView(p, true), ...variantFields(p),
 });
 
@@ -101,7 +103,7 @@ function assertPrices(price: number | bigint, originalPrice: number | bigint | n
 async function syncVariants(tx: Prisma.TransactionClient, productId: string, variants: NormalizedVariant[]) {
   const existing = await tx.productVariant.findMany({ where: { productId } });
   const byId = new Map(existing.map((v) => [v.id, v]));
-  const byKey = new Map(existing.map((v) => [comboKey(v.optionValues), v]));
+  const byKey = new Map(existing.map((v) => [comboKey(stringList(v.optionValues)), v]));
   const keep = new Set<string>();
   const plan = variants.map((v) => {
     const match = (v.id && byId.get(v.id)) || byKey.get(comboKey(v.optionValues));
@@ -178,6 +180,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
         const p = await tx.product.create({
           data: {
             categoryId: dto.categoryId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
+            searchText: productSearchText({ name: dto.name, slug, sku: dto.sku, unit: dto.unit, description: dto.description }),
             price: min ? min.price : BigInt(dto.price), originalPrice: min ? min.originalPrice : dto.originalPrice === undefined ? null : BigInt(dto.originalPrice),
             imageUrl: dto.imageUrl, galleryUrls: uniqueUrls(dto.galleryUrls), videoUrls: uniqueUrls(dto.videoUrls), stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false, isCombo,
             options: optionsJson(opts.options),
@@ -228,6 +231,11 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
         where: { id },
         data: {
           categoryId: dto.categoryId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
+          searchText: productSearchText({
+            name: dto.name ?? current.name, slug: dto.slug ?? current.slug,
+            sku: dto.sku === undefined ? current.sku : dto.sku, unit: dto.unit === undefined ? current.unit : dto.unit,
+            description: dto.description === undefined ? current.description : dto.description,
+          }),
           price: min ? min.price : dto.price === undefined ? undefined : BigInt(dto.price),
           originalPrice: min ? min.originalPrice : dto.originalPrice === undefined ? undefined : dto.originalPrice === null ? null : BigInt(dto.originalPrice),
           imageUrl: dto.imageUrl, galleryUrls: dto.galleryUrls && uniqueUrls(dto.galleryUrls), videoUrls: dto.videoUrls && uniqueUrls(dto.videoUrls), isVisible: dto.isVisible, isFeatured: dto.isFeatured, isCombo: dto.isCombo,

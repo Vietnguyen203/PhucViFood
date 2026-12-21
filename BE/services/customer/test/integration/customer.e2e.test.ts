@@ -18,7 +18,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.CUSTOMER_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5433/customer_db';
+const DB_URL = process.env.CUSTOMER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/customer_db';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');

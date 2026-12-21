@@ -39,6 +39,7 @@ describe('?q= với cột đã bỏ dấu', () => {
   });
   it('không cấu hình cột bỏ dấu thì giữ cách tìm cũ', () => {
     const args = parseListQuery({ q: 'Bò' }, { sortableFields: ['name'], defaultSort: 'name', searchableFields: ['name'] });
-    expect(JSON.stringify(args.where)).toContain('"mode":"insensitive"');
+    // MariaDB (utf8mb4_unicode_ci) vốn không phân biệt hoa thường nên không cần mode: 'insensitive'.
+    expect(args.where).toEqual({ AND: [{ OR: [{ name: { contains: 'Bò' } }] }] });
   });
 });

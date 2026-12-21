@@ -19,6 +19,15 @@ export function vnDateKey(at: Date): string {
   return new Date(at.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** Ngày giờ Việt Nam của một cột giờ UTC trong SQL (độ lệch cố định, hosting có thể chưa nạp bảng múi giờ). */
+export const vnTime = (col: string) => `CONVERT_TZ(${col}, '+00:00', '+07:00')`;
+
+/** Danh sách mã số nguyên ghép thẳng vào SQL (vd NOT IN (...)); chỉ nhận số nguyên nên không bị chèn SQL. */
+export function sqlIntList(codes: readonly number[]): string {
+  if (!codes.length || !codes.every(Number.isInteger)) throw new Error('Danh sách mã phải là số nguyên, không rỗng');
+  return codes.join(', ');
+}
+
 interface Window { orders: number; revenue: number }
 
 /** Số ngày tối đa của một báo cáo theo khoảng ngày. */
@@ -31,6 +40,7 @@ export const REPORT_MAX_DAYS = 366;
 @Injectable()
 export class AdminStatsService {
   private readonly excluded = ORDER_STATUSES_EXCLUDED_FROM_STATS.map((s) => OrderStatusCodec.toCode(s));
+  private readonly excludedSql = sqlIntList(this.excluded);
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
@@ -59,11 +69,11 @@ export class AdminStatsService {
       this.window(new Date(today.getTime() - 6 * DAY_MS)),
       this.window(new Date(today.getTime() - 29 * DAY_MS)),
       this.prisma.$queryRawUnsafe<Array<{ day: Date; orders: bigint; revenue: bigint }>>(
-        `SELECT (placed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, count(*) AS orders, COALESCE(sum(total_amount), 0)::bigint AS revenue
-           FROM ordering.orders
-          WHERE placed_at >= $1 AND status <> ALL($2::smallint[])
+        `SELECT DATE(${vnTime('placed_at')}) AS day, COUNT(*) AS orders, CAST(COALESCE(SUM(total_amount), 0) AS SIGNED) AS revenue
+           FROM orders
+          WHERE placed_at >= ? AND status NOT IN (${this.excludedSql})
           GROUP BY 1`,
-        dailyFrom, this.excluded,
+        dailyFrom,
       ),
     ]);
 
@@ -98,14 +108,14 @@ export class AdminStatsService {
   async sources(fromRaw: unknown, toRaw: unknown) {
     const { from, to, start, end } = parseVnDateRange(fromRaw, toRaw, REPORT_MAX_DAYS);
     const rows = await this.prisma.$queryRawUnsafe<Array<{ affiliate_id: string | null; channel_code: string | null; source: string | null; orders: bigint; via_code: bigint; revenue: bigint }>>(
-      `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN traffic_source END AS source, count(*) AS orders,
-              count(*) FILTER (WHERE attribution_source = $4) AS via_code,
-              COALESCE(sum(total_amount), 0)::bigint AS revenue
-         FROM ordering.orders
-        WHERE placed_at >= $1 AND placed_at < $2 AND status <> ALL($3::smallint[])
+      `SELECT affiliate_id, channel_code, CASE WHEN affiliate_id IS NULL THEN traffic_source END AS source, COUNT(*) AS orders,
+              CAST(SUM(CASE WHEN attribution_source = ? THEN 1 ELSE 0 END) AS SIGNED) AS via_code,
+              CAST(COALESCE(SUM(total_amount), 0) AS SIGNED) AS revenue
+         FROM orders
+        WHERE placed_at >= ? AND placed_at < ? AND status NOT IN (${this.excludedSql})
         GROUP BY 1, 2, 3
         ORDER BY revenue DESC`,
-      start, end, this.excluded, AttributionSourceCode.CODE,
+      AttributionSourceCode.CODE, start, end,
     );
     return {
       range: { from, to },
@@ -128,20 +138,20 @@ export class AdminStatsService {
       this.prisma.order.groupBy({ by: ['status'], where: range, _count: { _all: true } }),
       this.prisma.order.groupBy({ by: ['paymentMethod'], where: valid, _count: { _all: true }, _sum: { totalAmount: true } }),
       this.prisma.$queryRawUnsafe<Array<{ day: Date; orders: bigint; revenue: bigint }>>(
-        `SELECT (placed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, count(*) AS orders, COALESCE(sum(total_amount), 0)::bigint AS revenue
-           FROM ordering.orders
-          WHERE placed_at >= $1 AND placed_at < $2 AND status <> ALL($3::smallint[])
+        `SELECT DATE(${vnTime('placed_at')}) AS day, COUNT(*) AS orders, CAST(COALESCE(SUM(total_amount), 0) AS SIGNED) AS revenue
+           FROM orders
+          WHERE placed_at >= ? AND placed_at < ? AND status NOT IN (${this.excludedSql})
           GROUP BY 1`,
-        start, end, this.excluded,
+        start, end,
       ),
       this.prisma.$queryRawUnsafe<Array<{ product_id: string; name: string; quantity: bigint; revenue: bigint }>>(
-        `SELECT i.product_id, max(i.product_name) AS name, sum(i.quantity)::bigint AS quantity, COALESCE(sum(i.line_total), 0)::bigint AS revenue
-           FROM ordering.order_items i JOIN ordering.orders o ON o.id = i.order_id
-          WHERE o.placed_at >= $1 AND o.placed_at < $2 AND o.status <> ALL($3::smallint[])
+        `SELECT i.product_id, MAX(i.product_name) AS name, CAST(SUM(i.quantity) AS SIGNED) AS quantity, CAST(COALESCE(SUM(i.line_total), 0) AS SIGNED) AS revenue
+           FROM order_items i JOIN orders o ON o.id = i.order_id
+          WHERE o.placed_at >= ? AND o.placed_at < ? AND o.status NOT IN (${this.excludedSql})
           GROUP BY i.product_id
           ORDER BY revenue DESC, quantity DESC
           LIMIT 10`,
-        start, end, this.excluded,
+        start, end,
       ),
     ]);
 

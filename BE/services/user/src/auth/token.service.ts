@@ -27,10 +27,10 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 const trim = (value: string | undefined, max: number) => (value ? value.slice(0, max) : undefined);
 const invalidSession = () => AppException.unauthorized('Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
 
-/** Lỗi do các transaction song song va nhau (Prisma P2034, Postgres deadlock 40P01, serialization 40001). */
+/** Lỗi do các transaction song song va nhau (Prisma P2034, Postgres 40P01/40001, MariaDB deadlock 1213 / chờ khóa quá hạn 1205). */
 const isConcurrencyError = (e: unknown): boolean => {
   const err = e as { code?: string; message?: string; meta?: { code?: string } };
-  return err.code === 'P2034' || ['40P01', '40001'].includes(err.meta?.code ?? '') || /deadlock|could not serialize/i.test(err.message ?? '');
+  return err.code === 'P2034' || ['40P01', '40001', '1213', '1205'].includes(err.meta?.code ?? '') || /deadlock|could not serialize/i.test(err.message ?? '');
 };
 
 /**

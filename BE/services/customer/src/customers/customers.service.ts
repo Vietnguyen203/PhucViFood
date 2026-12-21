@@ -32,8 +32,8 @@ export function searchWhere(q: unknown): Prisma.CustomerWhereInput | undefined {
   const text = typeof q === 'string' ? q.trim() : '';
   if (!text) return undefined;
   const or: Prisma.CustomerWhereInput[] = [
-    { fullName: { contains: text, mode: 'insensitive' } },
-    { email: { contains: text, mode: 'insensitive' } },
+    { fullName: { contains: text } },
+    { email: { contains: text } },
   ];
   const full = normalizeVnPhone(text);
   if (full) or.push({ phone: full });
