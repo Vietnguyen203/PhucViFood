@@ -1,8 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { AppException, ErrorCode } from '@phucvi/shared-library/api';
 import type { AttributionSource } from '@phucvi/shared-library/contracts';
-import { APP_CONFIG, AppConfig } from '../config/app-config';
-import { callDownstream, createDownstreamTarget, DownstreamError, type DownstreamTarget } from '@phucvi/shared-library/http';
+import { DownstreamError } from '@phucvi/shared-library/http';
+import { AFFILIATE_PORT, callPort, CUSTOMER_PORT, STOCK_PORT, type AffiliatePort, type CustomerPort, type StockPort } from '@phucvi/shared-library/ports';
 
 // ───────── Hợp đồng với service catalog ─────────
 export interface ReservedItem {
@@ -62,57 +62,34 @@ export function toClientError(e: unknown, whenUnavailable: string): unknown {
   return AppException.unavailable(whenUnavailable);
 }
 
-abstract class BaseClient {
-  protected readonly logger = new Logger(this.constructor.name);
-  protected readonly target: DownstreamTarget;
-
-  constructor(service: string, baseUrl: string, config: AppConfig) {
-    // Mỗi service một đích, tức một breaker riêng: catalog sập không ngắt mạch tới customer.
-    this.target = createDownstreamTarget(
-      { service, baseUrl, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs },
-      config.downstreamResilience,
-      this.logger,
-    );
-  }
-
-  /** `idempotent`: chỉ đặt true cho POST mà API phía sau chịu được việc gọi lặp (được phép retry). GET luôn retry được. */
-  protected call<T>(method: 'GET' | 'POST', path: string, body?: unknown, idempotent?: boolean): Promise<T> {
-    return callDownstream<T>(this.target, method, path, body, { idempotent });
-  }
-}
-
-/** Gọi catalog: giữ hàng và trả hàng. */
+/** Gọi catalog: giữ hàng và trả hàng (qua cổng trong app, xem shared-library/ports). */
 @Injectable()
-export class CatalogClient extends BaseClient {
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    super('catalog', config.catalogUrl, config);
-  }
+export class CatalogClient {
+  constructor(@Inject(STOCK_PORT) private readonly port: StockPort) {}
 
   reserve(orderId: string, items: Array<{ productId: string; variantId?: string; quantity: number }>): Promise<Reservation> {
     // Idempotent theo orderId: gọi lại trả bản phát lại, không trừ kho lần hai.
-    return this.call('POST', '/internal/stock/reserve', { orderId, items }, true);
+    return callPort('catalog', () => this.port.reserve({ orderId, items }));
   }
 
   release(orderId: string): Promise<{ released: boolean }> {
-    return this.call('POST', '/internal/stock/release', { orderId }, true); // idempotent theo orderId
+    return callPort('catalog', () => this.port.release({ orderId }));
   }
 }
 
 /** Gọi affiliate: ghi nhận CTV cho đơn, tra CTV theo tài khoản. */
 @Injectable()
-export class AffiliateClient extends BaseClient {
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    super('affiliate', config.affiliateUrl, config);
-  }
+export class AffiliateClient {
+  constructor(@Inject(AFFILIATE_PORT) private readonly port: AffiliatePort) {}
 
   resolveAttribution(req: AttributionRequest): Promise<Attribution> {
-    return this.call('POST', '/internal/attribution/resolve', req, true); // chỉ tính toán, không ghi
+    return callPort('affiliate', () => this.port.resolveAttribution(req));
   }
 
   /** Trả null nếu tài khoản chưa có hồ sơ CTV. */
   async lookupByUser(userId: string): Promise<{ affiliateId: string; referralCode: string; status: string } | null> {
     try {
-      return await this.call('GET', `/internal/affiliates/by-user/${userId}`);
+      return await callPort('affiliate', () => this.port.byUser(userId));
     } catch (e) {
       if (e instanceof DownstreamError && e.status === 404) return null;
       throw e;
@@ -122,17 +99,15 @@ export class AffiliateClient extends BaseClient {
 
 /** Gọi customer: tìm hoặc tạo khách theo SĐT. */
 @Injectable()
-export class CustomerClient extends BaseClient {
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    super('customer', config.customerUrl, config);
-  }
+export class CustomerClient {
+  constructor(@Inject(CUSTOMER_PORT) private readonly port: CustomerPort) {}
 
   upsert(req: CustomerUpsertRequest): Promise<CustomerRef> {
-    return this.call('POST', '/internal/customers/upsert', req, true); // tạo-hoặc-cập-nhật theo SĐT
+    return callPort('customer', () => this.port.upsert(req));
   }
 
   /** Email (có thể null) và họ tên của khách, để gửi thư báo trạng thái đơn. */
   contact(id: string): Promise<{ email: string | null; fullName: string }> {
-    return this.call('GET', `/internal/customers/${encodeURIComponent(id)}/contact`);
+    return callPort('customer', () => this.port.contact(id));
   }
 }

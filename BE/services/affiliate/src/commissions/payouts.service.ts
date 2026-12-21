@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { AdjustmentStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Payout, Prisma } from '../../generated/client';
+import type { Payout, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionNotifier } from './commission-notifier';
 import type { CreatePayoutDto } from './dto';

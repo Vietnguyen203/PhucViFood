@@ -6,7 +6,7 @@ import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { OutboxService } from '@phucvi/shared-library/messaging';
 import { normalizeVnPhone, suggestReferralCode } from '@phucvi/shared-library/utils';
 import type { Request } from 'express';
-import type { Affiliate, Prisma } from '../../generated/client';
+import type { Affiliate, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../referral/settings.service';
 import { ID_CARD_SIDES, IdCardService, SIDE_LABEL, type IdCardSide } from './id-card.service';

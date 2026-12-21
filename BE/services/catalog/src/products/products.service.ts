@@ -5,7 +5,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { slugify } from '@phucvi/shared-library/utils';
-import type { Category, Prisma, Product, ProductComboItem, ProductVariant } from '../../generated/client';
+import type { Category, Prisma, Product, ProductComboItem, ProductVariant } from '@phucvi/database';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ComboItemDto, CreateProductDto, UpdateProductDto } from './dto';

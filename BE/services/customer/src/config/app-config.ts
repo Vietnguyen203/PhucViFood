@@ -25,10 +25,10 @@ type Env = Record<string, string | undefined>;
 export function loadConfig(env: Env = process.env): AppConfig {
   const problems: string[] = [];
 
-  if (!env.CUSTOMER_DATABASE_URL) problems.push('Thiếu CUSTOMER_DATABASE_URL');
+  if (!env.DATABASE_URL) problems.push('Thiếu DATABASE_URL');
   if (!env.RABBITMQ_URL) problems.push('Thiếu RABBITMQ_URL');
   const internalKey = env.INTERNAL_API_KEY ?? '';
-  if (internalKey.length < 24) problems.push('INTERNAL_API_KEY phải có ít nhất 24 ký tự');
+  if (internalKey && internalKey.length < 24) problems.push('INTERNAL_API_KEY phải có ít nhất 24 ký tự');
 
   const port = Number(env.PORT ?? '3005');
   if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('PORT phải là số nguyên từ 1 đến 65535');

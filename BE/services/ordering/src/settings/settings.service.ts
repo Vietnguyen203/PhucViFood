@@ -30,7 +30,7 @@ export class SettingsService {
 
   private async all(): Promise<Map<string, unknown>> {
     if (this.cache && Date.now() - this.cache.loadedAt < SettingsService.TTL_MS) return this.cache.values;
-    const rows = await this.prisma.setting.findMany();
+    const rows = await this.prisma.orderingSetting.findMany();
     this.cache = { loadedAt: Date.now(), values: new Map(rows.map((r) => [r.key, r.value])) };
     return this.cache.values;
   }
@@ -70,7 +70,7 @@ export class SettingsService {
 
   /** Các cấu hình admin sửa được; khóa chưa có trong DB trả value null (đang dùng giá trị mặc định, riêng tài khoản ngân hàng là chưa cấu hình). */
   async listEditable() {
-    const rows = await this.prisma.setting.findMany({ where: { key: { in: Object.keys(EDITABLE_SETTINGS) } } });
+    const rows = await this.prisma.orderingSetting.findMany({ where: { key: { in: Object.keys(EDITABLE_SETTINGS) } } });
     const byKey = new Map(rows.map((r) => [r.key, r]));
     return Object.entries(EDITABLE_SETTINGS).map(([key, rule]) => {
       const row = byKey.get(key);
@@ -95,7 +95,7 @@ export class SettingsService {
       if (!clean || clean.length > rule.max) throw bad(`value dài 1-${rule.max} ký tự`);
       if (rule.pattern && !rule.pattern.test(clean)) throw bad(rule.patternMessage ?? 'value không hợp lệ');
     }
-    const saved = await this.prisma.setting.upsert({
+    const saved = await this.prisma.orderingSetting.upsert({
       where: { key },
       create: { key, value: clean, description: rule.description, updatedBy: adminId },
       update: { value: clean, updatedBy: adminId },

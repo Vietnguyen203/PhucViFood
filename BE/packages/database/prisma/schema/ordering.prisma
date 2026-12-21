@@ -1,0 +1,200 @@
+// Miền ordering: Đơn hàng, voucher. Một database chung cho cả app; bảng trùng tên giữa các miền có tiền tố miền (vd ordering_outbox_events).
+// Quy tắc: không khóa ngoại, không join sang bảng của miền khác; chỉ lưu UUID tham chiếu.
+
+// Ordering service: đơn hàng, lịch sử trạng thái, ghi chú CSKH.
+// Quy tắc: không khóa ngoại sang service khác. customer_id, product_id, affiliate_id chỉ lưu UUID;
+// tên, giá, địa chỉ giao hàng lưu snapshot trong đơn để sửa dữ liệu gốc không làm sai đơn cũ.
+
+// ───────────────────────── Mã số enum ─────────────────────────
+// Enum lưu dạng SMALLINT. Mã số định nghĩa ở shared-library (contracts/codes.ts), CHECK trong migration.
+//   orders.status / order_status_history.from_status, to_status:
+//       1 PLACED, 2 CONFIRMED, 3 SHIPPING, 4 DELIVERED, 5 COMPLETED, 6 CANCELLED, 7 RETURNED
+//   orders.payment_method:   1 COD, 2 BANK_QR, 3 VNPAY
+//   orders.payment_status:   1 PENDING, 2 UNPAID, 3 PAID, 4 REFUNDED
+//       COD: PENDING -> PAID (khi shipper nộp tiền). BANK_QR: UNPAID -> PAID (admin đối soát tay).
+//   orders.attribution_source: 1 LINK, 2 CODE
+//   orders.received_by:      1 CUSTOMER, 2 ADMIN
+//   order_status_history.actor_type: 1 SYSTEM, 2 CUSTOMER, 3 ADMIN
+//   care_notes.contact_channel: 1 CALL, 2 ZALO, 3 SMS
+//   bank_transactions.result: 1 MATCHED, 2 NO_ORDER, 3 AMOUNT_MISMATCH, 4 NOT_PAYABLE, 5 IGNORED
+
+model Order {
+  id                String               @id @default(uuid(7)) @db.Char(36)
+  code              String               @unique // PV-yymmdd-XXXX
+  // Khóa chống đặt trùng do client gửi (header Idempotency-Key): cùng khóa thì trả lại đúng đơn đã tạo.
+  idempotencyKey    String?              @unique @map("idempotency_key")
+  customerId        String               @map("customer_id") @db.Char(36) // customer.customers.id (không FK)
+  /// Tài khoản khách (user.users.id, vai trò CUSTOMER) nếu khách đặt hàng khi đã đăng nhập; NULL = khách vãng lai. Không FK.
+  userId            String?              @map("user_id") @db.Char(36)
+  status            Int                  @default(1) @db.SmallInt // OrderStatusCode, mặc định 1 = PLACED
+  paymentMethod     Int                  @map("payment_method") @db.SmallInt // PaymentMethodCode
+  paymentStatus     Int                  @map("payment_status") @db.SmallInt // PaymentStatusCode
+  // Tiền (VND). total = subtotal - discount + shipping_fee. Hoa hồng tính trên (subtotal - discount).
+  subtotalAmount    BigInt               @map("subtotal_amount")
+  /// Mã giảm giá đã dùng (snapshot, không FK) và số tiền đã giảm vào giá sản phẩm.
+  voucherCode       String?              @map("voucher_code") @db.Text
+  discountAmount    BigInt               @default(0) @map("discount_amount")
+  shippingFee       BigInt               @default(0) @map("shipping_fee")
+  totalAmount       BigInt               @map("total_amount")
+  // Snapshot ghi nhận CTV tại thời điểm đặt. Hết hạn/không hợp lệ => affiliate_id null (khách vãng lai).
+  affiliateId       String?              @map("affiliate_id") @db.Char(36) // affiliate.affiliates.id (không FK)
+  linkId            String?              @map("link_id") @db.Char(36)
+  channelCode       String?              @map("channel_code") @db.Text
+  /// Nguồn truy cập lúc đặt (facebook, google, direct...), web tự nhận; NULL ở đơn cũ.
+  trafficSource     String?              @map("traffic_source") @db.Text
+  referralCodeUsed  String?              @map("referral_code_used") @db.Text // mã khách nhập hoặc mã từ cookie
+  attributionSource Int?                 @map("attribution_source") @db.SmallInt // AttributionSourceCode
+  isSelfPurchase    Boolean              @default(false) @map("is_self_purchase") // CTV tự mua: không có hoa hồng
+  // Snapshot giao hàng (cấp hành chính sau 1/7/2025: tỉnh/thành + phường/xã)
+  shipName          String               @map("ship_name") @db.Text
+  shipPhone         String               @map("ship_phone") @db.Text
+  shipProvince      String               @map("ship_province") @db.Text
+  shipWard          String               @map("ship_ward") @db.Text
+  shipAddressLine   String               @map("ship_address_line") @db.Text
+  customerNote      String?              @map("customer_note") @db.Text
+  placedAt          DateTime             @default(now()) @map("placed_at") @db.DateTime(3)
+  /// Hạn thanh toán của đơn chuyển khoản chưa trả; quá hạn thì job tự hủy và trả hàng về kho. NULL = không hết hạn (COD, đơn cũ).
+  paymentDueAt      DateTime?            @map("payment_due_at") @db.DateTime(3)
+  deliveredAt       DateTime?            @map("delivered_at") @db.DateTime(3)
+  completedAt       DateTime?            @map("completed_at") @db.DateTime(3)
+  cancelledAt       DateTime?            @map("cancelled_at") @db.DateTime(3)
+  returnedAt        DateTime?            @map("returned_at") @db.DateTime(3)
+  receivedBy        Int?                 @map("received_by") @db.SmallInt // ReceivedByCode
+  cancelReason      String?              @map("cancel_reason") @db.Text
+  createdAt         DateTime             @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.DateTime(3)
+  items             OrderItem[]
+  history           OrderStatusHistory[]
+  careNotes         CareNote[]
+
+  @@index([customerId, placedAt])
+  @@index([userId, placedAt])
+  @@index([affiliateId, placedAt])
+  @@index([status, placedAt])
+  @@index([placedAt])
+  @@index([paymentDueAt])
+  @@index([status, deliveredAt], map: "orders_cskh_queue_idx") // hàng chờ CSKH (đơn đã giao)
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String @id @default(uuid(7)) @db.Char(36)
+  orderId     String @map("order_id") @db.Char(36)
+  productId   String @map("product_id") @db.Char(36) // catalog.products.id (không FK)
+  /// Tổ hợp lựa chọn đã mua (catalog.product_variants.id, không FK); NULL = sản phẩm không có lựa chọn.
+  variantId   String? @map("variant_id") @db.VarChar(36) // VARCHAR: cột sinh variant_key (khóa duy nhất) không dựa được trên CHAR
+  /// Tên tổ hợp lúc mua, vd "Tím / 16mm" (snapshot). product_name đã gồm tên này trong ngoặc để mọi nơi hiển thị đều thấy.
+  variantName String? @map("variant_name") @db.Text
+  productName String @map("product_name") @db.Text // snapshot
+  unitPrice   BigInt @map("unit_price") // snapshot
+  quantity    Int
+  lineTotal   BigInt @map("line_total")
+  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  // Mỗi (đơn, sản phẩm, tổ hợp) một dòng: cột sinh variant_key = COALESCE(variant_id, '') + UNIQUE tạo bằng SQL trong migration
+  // (Prisma không khai báo được cột sinh). Khi sinh migration mới bằng prisma migrate diff, bỏ lệnh DROP của cột/chỉ mục này.
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id         String   @id @default(uuid(7)) @db.Char(36)
+  orderId    String   @map("order_id") @db.Char(36)
+  fromStatus Int?     @map("from_status") @db.SmallInt // OrderStatusCode
+  toStatus   Int      @map("to_status") @db.SmallInt // OrderStatusCode
+  actorType  Int      @map("actor_type") @db.SmallInt // ActorTypeCode
+  actorId    String?  @map("actor_id") @db.Char(36)
+  note       String? @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model CareNote {
+  id             String   @id @default(uuid(7)) @db.Char(36)
+  orderId        String   @map("order_id") @db.Char(36)
+  note           String @db.Text
+  contactChannel Int?     @map("contact_channel") @db.SmallInt // ContactChannelCode
+  contactedAt    DateTime @default(now()) @map("contacted_at") @db.DateTime(3)
+  createdBy      String   @map("created_by") @db.Char(36) // user.users.id
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([orderId, contactedAt])
+  @@map("care_notes")
+}
+
+// Cấu hình của ordering (phí ship, ngưỡng miễn phí ship...).
+model OrderingSetting {
+  id          String   @id @default(uuid(7)) @db.Char(36)
+  key         String   @unique
+  value       Json
+  description String? @db.Text
+  updatedBy   String?  @map("updated_by") @db.Char(36)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ordering_settings")
+}
+
+// Transactional outbox: ghi cùng transaction nghiệp vụ, relay đẩy lên RabbitMQ.
+model OrderingOutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Char(36)
+  aggregateType String    @map("aggregate_type") @db.Text
+  aggregateId   String    @map("aggregate_id") @db.Char(36)
+  eventType     String    @map("event_type") @db.Text
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  publishedAt   DateTime? @map("published_at") @db.DateTime(3)
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error") @db.Text
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.DateTime(3)
+
+  @@index([publishedAt, nextAttemptAt], map: "ordering_outbox_events_pending_idx") // relay tìm sự kiện chưa gửi
+  @@map("ordering_outbox_events")
+}
+
+/// Mã giảm giá do admin tạo. Giảm vào giá sản phẩm (không giảm phí ship). used_count tăng khi đặt đơn, trả lại khi đơn bị hủy.
+model Voucher {
+  id            String    @id @default(uuid(7)) @db.Char(36)
+  code          String    @unique // chữ in hoa, số, gạch; khách nhập không phân biệt hoa thường
+  description   String? @db.Text
+  discountType  Int       @map("discount_type") @db.SmallInt // VoucherDiscountTypeCode
+  discountValue BigInt    @map("discount_value") // PERCENT: 1-100; FIXED: số tiền VND
+  maxDiscount   BigInt?   @map("max_discount") // trần số tiền giảm (dùng cho PERCENT)
+  minSubtotal   BigInt    @default(0) @map("min_subtotal") // giá trị sản phẩm tối thiểu để dùng mã
+  usageLimit    Int?      @map("usage_limit") // tổng lượt dùng tối đa; NULL = không giới hạn
+  usedCount     Int       @default(0) @map("used_count")
+  startsAt      DateTime? @map("starts_at") @db.DateTime(3)
+  endsAt        DateTime? @map("ends_at") @db.DateTime(3)
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("vouchers")
+}
+
+/// Giao dịch ngân hàng SePay báo về (webhook). Mỗi giao dịch một dòng (sepay_id duy nhất: SePay gửi lại không ghi trùng).
+/// Kết quả đối chiếu với đơn ở cột result; dòng chưa khớp để admin xử lý tay.
+model BankTransaction {
+  id              String    @id @default(uuid(7)) @db.Char(36)
+  sepayId         BigInt    @unique @map("sepay_id")
+  gateway         String @db.Text
+  accountNumber   String    @map("account_number") @db.Text
+  transferType    String    @map("transfer_type") @db.Text // in | out
+  amount          BigInt
+  content         String @db.Text
+  referenceCode   String?   @map("reference_code") @db.Text
+  transactionAt   DateTime  @map("transaction_at") @db.DateTime(3)
+  /// Mã đơn tìm được trong nội dung (kể cả khi không khớp đơn nào) và đơn tương ứng nếu có.
+  orderCode       String?   @map("order_code") @db.Text
+  orderId         String?   @map("order_id") @db.Char(36)
+  result          Int       @db.SmallInt // BankTransactionResultCode
+  note            String? @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([result, createdAt])
+  @@index([orderId])
+  @@map("bank_transactions")
+}

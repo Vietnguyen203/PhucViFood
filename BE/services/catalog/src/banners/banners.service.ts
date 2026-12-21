@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { BannerSlotCodec, type BannerSlot } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
-import type { Banner } from '../../generated/client';
+import type { Banner } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateBannerDto, UpdateBannerDto } from './dto';
 

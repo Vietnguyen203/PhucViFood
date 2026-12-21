@@ -1,4 +1,4 @@
-import type { Customer, Prisma } from '../../generated/client';
+import type { Customer, Prisma } from '@phucvi/database';
 import type { UpsertCustomerDto } from './dto';
 
 type Input = Pick<UpsertCustomerDto, 'fullName' | 'email' | 'province' | 'ward' | 'addressLine' | 'marketingConsent' | 'firstAffiliateId' | 'firstChannelCode'>;

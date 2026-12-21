@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
+import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { uuidv7 } from '@phucvi/shared-library/utils';
 import ExcelJS from 'exceljs';
@@ -18,7 +19,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.CUSTOMER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/customer_db';
+const DB_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
@@ -82,6 +83,8 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
   const admin = (id = uuidv7()) => { adminIds.push(id); return token('ADMIN', id); };
 
   async function api(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+    // API nội bộ /internal/* đã thành cổng gọi trong tiến trình: gọi thẳng cổng, giữ dạng phản hồi để kiểm tra như cũ.
+    if (path.startsWith('/internal/')) return portRequest(app, method, path, opts.body);
     const res = await fetch(`${base}${path}`, {
       method,
       headers: { 'content-type': 'application/json', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
@@ -105,24 +108,24 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
 
   beforeAll(async () => {
     await ordering.start();
-    process.env.CUSTOMER_DATABASE_URL = DB_URL;
+    process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
-      CUSTOMER_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
+      DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
       JWT_ISSUER: 'phucvi-it', INTERNAL_API_KEY: INTERNAL_KEY, OUTBOX_RELAY_ENABLED: 'false', DOWNSTREAM_TIMEOUT_MS: '1500',
       DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '2', DOWNSTREAM_RETRY_BASE_MS: '10', ORDERING_URL: `${ordering.url}/api`,
     });
-    app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: config.orderingUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
     prisma = app.get(PrismaService);
-    originalSettings = (await prisma.setting.findMany({ where: { key: { in: SEGMENT_KEYS } } })).map((s) => ({ key: s.key, value: s.value }));
+    originalSettings = (await prisma.customerSetting.findMany({ where: { key: { in: SEGMENT_KEYS } } })).map((s) => ({ key: s.key, value: s.value }));
   });
 
   beforeEach(() => { ordering.mode = 'ok'; ordering.failNext = 0; });
 
   afterAll(async () => {
-    for (const s of originalSettings) await prisma.setting.update({ where: { key: s.key }, data: { value: s.value as number, updatedBy: null } });
+    for (const s of originalSettings) await prisma.customerSetting.update({ where: { key: s.key }, data: { value: s.value as number, updatedBy: null } });
     await prisma.exportLog.deleteMany({ where: { exportedBy: { in: adminIds } } });
     await prisma.customer.deleteMany({ where: { fullName: { startsWith: 'IT ' } } });
     await prisma.consultationRequest.deleteMany({ where: { note: { startsWith: 'IT ' } } });
@@ -132,11 +135,7 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
 
   // ═════════════════════════ Phân quyền ═════════════════════════
   describe('phân quyền', () => {
-    it('upsert cần khóa nội bộ; mọi API quản trị cần ADMIN (CTV không được xem khách)', async () => {
-      const body = person();
-      expect((await upsert(body, null)).status).toBe(401);
-      expect((await upsert(body, 'sai-khoa-sai-khoa-sai-khoa-1')).status).toBe(401);
-
+    it('mọi API quản trị cần ADMIN (CTV không được xem khách)', async () => {
       const c = await makeCustomer();
       const ctv = token('AFFILIATE');
       for (const [method, path] of [['GET', '/customers'], ['GET', `/customers/${c.id}`], ['GET', '/customers/export'], ['GET', '/customers/export-logs'],

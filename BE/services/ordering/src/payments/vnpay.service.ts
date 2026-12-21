@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { ActorTypeCodec, OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec } from '@phucvi/shared-library/contracts';
-import type { Order } from '../../generated/client';
+import type { Order } from '@phucvi/database';
 import { APP_CONFIG, AppConfig, type VnpayConfig } from '../config/app-config';
 import { OrderNotifier } from '../orders/order-notifier.service';
 import { PrismaService } from '../prisma/prisma.service';

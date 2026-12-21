@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppException, ErrorCode } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode, StockMovementReasonCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
-import type { Prisma, StockMovement } from '../../generated/client';
+import type { Prisma, StockMovement } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogSettingsService } from '../settings/catalog-settings.module';
 import type { AdjustStockDto, ReleaseStockDto, ReserveStockDto } from './dto';

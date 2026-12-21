@@ -24,8 +24,12 @@ export interface MessagingModuleOptions {
   outboxSchemas: string[];
   /** Các miền có bảng inbox_events. */
   inboxSchemas?: string[];
-  /** Tên bảng outbox riêng của một miền (mặc định outbox_events), vd affiliate: { commission: 'commission_outbox_events' }. */
+  /** Tên bảng outbox riêng của một miền (mặc định outbox_events), vd { user: 'user_outbox_events' }. */
   outboxTables?: Record<string, string>;
+  /** Tên bảng inbox riêng của một miền (mặc định inbox_events), vd { user: 'user_inbox_events' }. */
+  inboxTables?: Record<string, string>;
+  /** Tên miền ghi vào envelope.source theo từng outbox schema (mặc định serviceName), dùng cho app monolith. */
+  outboxSources?: Record<string, ServiceName>;
   /** Tắt relay (vd trong test hoặc khi chạy tiến trình riêng). Mặc định bật. */
   relay?: RelayOptions & { enabled?: boolean };
   /**
@@ -49,7 +53,9 @@ export class OutboxService {
   private readonly writers = new Map<string, OutboxWriter>();
 
   constructor(@Inject(MESSAGING_OPTIONS) options: MessagingModuleOptions, @Inject(OutboxSignal) private readonly signal: OutboxSignal) {
-    for (const schema of options.outboxSchemas) this.writers.set(schema, new OutboxWriter(outboxTable(options, schema), options.serviceName));
+    for (const schema of options.outboxSchemas) {
+      this.writers.set(schema, new OutboxWriter(outboxTable(options, schema), options.outboxSources?.[schema] ?? options.serviceName));
+    }
   }
 
   async add<T extends EventType>(schema: string, tx: RawExecutor, event: OutboxEventInput<T>) {
@@ -67,6 +73,12 @@ export function outboxTable(options: Pick<MessagingModuleOptions, 'outboxTables'
   return table ? { schema, table } : { schema };
 }
 
+/** Bảng inbox của một miền (theo inboxTables, mặc định inbox_events). */
+export function inboxTable(options: Pick<MessagingModuleOptions, 'inboxTables'>, schema: string): TableRef {
+  const table = options.inboxTables?.[schema];
+  return table ? { schema, table } : { schema };
+}
+
 /**
  * Lượt quét outbox dự phòng (ms) khi không có tín hiệu sự kiện mới: mặc định 30 phút để database được tự nghỉ
  * (Neon tính tiền theo giờ máy chạy). Sự kiện mới vẫn được gửi ngay nhờ OutboxSignal.
@@ -81,7 +93,7 @@ export class InboxService {
   private readonly inboxes = new Map<string, Inbox>();
 
   constructor(@Inject(MESSAGING_OPTIONS) options: MessagingModuleOptions) {
-    for (const schema of options.inboxSchemas ?? []) this.inboxes.set(schema, new Inbox({ schema }));
+    for (const schema of options.inboxSchemas ?? []) this.inboxes.set(schema, new Inbox(inboxTable(options, schema)));
   }
 
   processOnce<R>(schema: string, tx: RawExecutor, messageId: string, consumer: string, handler: () => Promise<R>) {
@@ -89,6 +101,20 @@ export class InboxService {
     if (!inbox) throw new Error(`Schema "${schema}" chưa khai báo trong inboxSchemas`);
     return inbox.processOnce(tx, messageId, consumer, handler);
   }
+}
+
+/** Client chỉ mở một transaction mỗi lúc: lời gọi $transaction sau chờ lời gọi trước xong. */
+export function serialized(client: TransactionalClient): TransactionalClient {
+  let tail: Promise<unknown> = Promise.resolve();
+  return {
+    $executeRawUnsafe: (query, ...values) => client.$executeRawUnsafe(query, ...values),
+    $queryRawUnsafe: (query, ...values) => client.$queryRawUnsafe(query, ...values),
+    $transaction: (fn, options) => {
+      const run = tail.then(() => client.$transaction(fn, options));
+      tail = run.catch(() => undefined);
+      return run;
+    },
+  };
 }
 
 /** Kết nối RabbitMQ và chạy relay outbox theo vòng đời ứng dụng NestJS. */
@@ -113,8 +139,11 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     // Bus trong tiến trình xử lý consumer ngay trong lúc relay giữ transaction: lô nhỏ để không chạm hạn 30 giây.
     const base = { pollIntervalMs: outboxPollIntervalFromEnv(process.env), ...this.options.relay };
     const relay = isInProcessUrl(this.options.rabbitUrl) ? { batchSize: 10, ...base } : base;
+    // Bus trong tiến trình: consumer chạy NGAY trong transaction của relay và cần thêm kết nối. Cho các relay chạy lần lượt,
+    // để nhiều relay (6 miền, một pool nhỏ) không cùng giữ hết kết nối rồi chờ consumer không lấy được kết nối nào.
+    const client = isInProcessUrl(this.options.rabbitUrl) ? serialized(this.prisma) : this.prisma;
     this.relays = this.options.outboxSchemas.map((schema) => {
-      const r = new OutboxRelay(this.prisma, outboxTable(this.options, schema), this.rabbit, relay, this.logger);
+      const r = new OutboxRelay(client, outboxTable(this.options, schema), this.rabbit, relay, this.logger);
       this.signal.on(schema, () => r.kick());
       return r;
     });
@@ -143,7 +172,7 @@ class MessagingLifecycle implements OnApplicationBootstrap, OnApplicationShutdow
     this.maintenance = new MessagingMaintenance(
       this.prisma,
       this.options.outboxSchemas.map((schema) => outboxTable(this.options, schema)),
-      (this.options.inboxSchemas ?? []).map((schema) => ({ schema })),
+      (this.options.inboxSchemas ?? []).map((schema) => inboxTable(this.options, schema)),
       { ...fromEnv.options, ...defined }, this.logger,
     );
     this.maintenance.start();

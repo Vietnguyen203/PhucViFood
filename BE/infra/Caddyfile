@@ -30,22 +30,22 @@
 	# sitemap.xml và robots.txt do catalog dựng từ dữ liệu thật (sản phẩm, danh mục, bài viết); công bố ở gốc trang như công cụ tìm kiếm yêu cầu.
 	handle /sitemap.xml {
 		rewrite * /api/public/seo/sitemap.xml
-		reverse_proxy gateway:3000
+		reverse_proxy api:3000
 	}
 	handle /robots.txt {
 		rewrite * /api/public/seo/robots.txt
-		reverse_proxy gateway:3000
+		reverse_proxy api:3000
 	}
 
-	# Dùng cho healthcheck bên ngoài, không đi vào gateway.
+	# Dùng cho healthcheck bên ngoài, không đi vào API.
 	handle /healthz {
 		respond "ok" 200
 	}
 
-	# Caddy tự đặt X-Forwarded-For = IP của người gọi (bỏ giá trị client tự gửi). Gateway chạy với TRUST_PROXY_HOPS=1
+	# Caddy tự đặt X-Forwarded-For = IP của người gọi (bỏ giá trị client tự gửi). API chạy với TRUST_PROXY_HOPS=1
 	# nên lấy đúng IP này để giới hạn tốc độ.
 	handle /api/* {
-		reverse_proxy gateway:3000 {
+		reverse_proxy api:3000 {
 			transport http {
 				response_header_timeout 60s
 			}

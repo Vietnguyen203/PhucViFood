@@ -9,11 +9,25 @@ import { LinksModule } from './links/links.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PrismaService } from './prisma/prisma.service';
+import { AffiliatePortModule } from './referral/affiliate.port';
 import { ReferralModule } from './referral/referral.module';
 
 @Module({})
+export class AffiliateDomainModule {
+  static forRoot(config: AppConfig): DynamicModule {
+    return {
+      module: AffiliateDomainModule,
+      imports: [AffiliatesModule, LinksModule, ReferralModule, AffiliatePortModule, CommissionsModule, NotificationsModule],
+      providers: [{ provide: APP_CONFIG, useValue: config }],
+      exports: [APP_CONFIG],
+      global: true,
+    };
+  }
+}
+
+@Module({})
 export class AppModule {
-  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app với cấu hình riêng. */
+  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app riêng miền affiliate. */
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
@@ -26,19 +40,13 @@ export class AppModule {
           prismaToken: PrismaService,
           outboxSchemas: ['affiliate', 'commission'],
           inboxSchemas: ['commission'],
-          outboxTables: { commission: 'commission_outbox_events' }, // chung database với miền affiliate nên tên bảng riêng
+          outboxTables: { affiliate: 'affiliate_outbox_events', commission: 'commission_outbox_events' },
+          inboxTables: { commission: 'commission_inbox_events' },
           relay: { enabled: config.relayEnabled },
         }),
-        AffiliatesModule,
-        LinksModule,
-        ReferralModule,
-        CommissionsModule,
-        NotificationsModule,
+        AffiliateDomainModule.forRoot(config),
       ],
       controllers: [createHealthController('affiliate') as never],
-      providers: [{ provide: APP_CONFIG, useValue: config }],
-      exports: [APP_CONFIG],
-      global: true,
     };
   }
 }

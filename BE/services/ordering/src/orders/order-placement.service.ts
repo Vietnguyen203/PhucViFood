@@ -6,7 +6,7 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { OutboxService } from '@phucvi/shared-library/messaging';
 import { calculateShippingFee, normalizeVnPhone, toSafeNumber, uuidv7 } from '@phucvi/shared-library/utils';
-import type { Prisma } from '../../generated/client';
+import type { Prisma } from '@phucvi/database';
 import { AffiliateClient, Attribution, CatalogClient, CustomerClient, Reservation, toClientError } from '../clients/clients';
 import { generateOrderCode, orderIdFromKey } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';

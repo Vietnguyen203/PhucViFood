@@ -2,7 +2,7 @@ import {
   ActorTypeCodec, AttributionSourceCodec, ContactChannelCodec, OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec, ReceivedByCodec,
 } from '@phucvi/shared-library/contracts';
 import { maskCustomerName } from '@phucvi/shared-library/utils';
-import type { CareNote, Order, OrderItem, OrderStatusHistory } from '../../generated/client';
+import type { CareNote, Order, OrderItem, OrderStatusHistory } from '@phucvi/database';
 
 export type OrderFull = Order & { items?: OrderItem[]; history?: OrderStatusHistory[]; careNotes?: CareNote[] };
 

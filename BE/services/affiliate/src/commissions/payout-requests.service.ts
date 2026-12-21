@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Affiliate, PayoutRequest, Prisma } from '../../generated/client';
+import type { Affiliate, PayoutRequest, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../referral/settings.service';
 import type { ApprovePayoutRequestDto, CreatePayoutRequestDto, RejectPayoutRequestDto } from './dto';

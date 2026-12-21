@@ -42,6 +42,14 @@
       "types": "./src/mail/index.ts",
       "default": "./src/mail/index.ts"
     },
+    "./ports": {
+      "types": "./src/ports/index.ts",
+      "default": "./src/ports/index.ts"
+    },
+    "./ports/testing": {
+      "types": "./src/ports/testing.ts",
+      "default": "./src/ports/testing.ts"
+    },
     "./seed-data": {
       "types": "./src/seed-data.ts",
       "default": "./src/seed-data.ts"
@@ -71,6 +79,7 @@
     "@nestjs/core": "^11.2.11",
     "@nestjs/platform-express": "^11.2.11",
     "@nestjs/testing": "^11.2.11",
+    "@phucvi/database": "workspace:*",
     "@prisma/client": "6.19.3",
     "@types/amqplib": "^0.10.8",
     "@types/express": "^5.0.0",

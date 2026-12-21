@@ -3,7 +3,7 @@
 // Dùng trong pnpm stack:check (BE/infra/docker/check-prod.mjs).
 import { compare } from 'bcryptjs';
 import { UserStatusCode } from '@phucvi/shared-library/contracts';
-import { PrismaClient } from '../../generated/client';
+import { PrismaClient } from '@phucvi/database';
 
 /** Mật khẩu mẫu của prisma/seed.ts. */
 const SEED_PASSWORD = 'Dev@123456';

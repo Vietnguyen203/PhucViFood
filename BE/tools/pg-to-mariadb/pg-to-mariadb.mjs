@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Chép dữ liệu 6 database từ PostgreSQL (bản khôi phục trong Docker ở máy) sang MariaDB rồi đối chiếu từng bảng.
+// Chép dữ liệu 6 database từ PostgreSQL (bản khôi phục trong Docker ở máy) vào MỘT database MariaDB chung (monolith) rồi đối chiếu từng bảng.
 //
 //   node BE/tools/pg-to-mariadb/pg-to-mariadb.mjs copy   [--pg-container phucvi-postgres] [--report <tệp.md>]
 //   node BE/tools/pg-to-mariadb/pg-to-mariadb.mjs verify [--pg-container phucvi-postgres] [--report <tệp.md>]
 //
-// Đích: MariaDB ở máy, đọc từ biến môi trường <SERVICE>_DATABASE_URL (mặc định mysql://root:mariadb@127.0.0.1:3307/<x>_db).
-// Database đích phải đã chạy `prisma migrate deploy` (đủ bảng). `copy` xóa dữ liệu cũ trong các bảng đích trước khi chép
-// (kể cả 5 ngưỡng mặc định do migration customer chèn), nên chỉ chạy được với MariaDB ở máy (localhost), trừ khi thêm --allow-remote.
+// Đích: một database MariaDB chung, đọc từ biến môi trường DATABASE_URL (mặc định mysql://root:mariadb@127.0.0.1:3307/phucvi).
+// Database đích phải đã chạy `prisma migrate deploy` trong BE/packages/database (đủ 47 bảng). `copy` xóa dữ liệu cũ trong
+// các bảng đích trước khi chép, nên chỉ chạy được với MariaDB ở máy (localhost), trừ khi thêm --allow-remote.
 // Nguồn: đọc bằng psql trong container Postgres (không cần cài thư viện Postgres), chỉ đọc.
 //
 // Đối chiếu (`verify`, cũng chạy ngay sau `copy`): mỗi bảng so số dòng, tổng các cột BIGINT (tiền), số dòng theo `status`
@@ -20,16 +20,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const servicesDir = path.resolve(here, '../../services');
+const databasePkgDir = path.resolve(here, '../../packages/database');
 const require = createRequire(import.meta.url);
 
-/** Mỗi service: database, các schema Postgres và tên bảng khác nhau giữa hai bên (affiliate gộp 2 schema vào một database). */
+/** Mỗi miền nguồn (6 database Postgres) và tên bảng đã thêm tiền tố trong database MariaDB chung. */
 const SERVICES = [
-  { svc: 'user', schemas: ['user'] },
-  { svc: 'catalog', schemas: ['catalog'] },
-  { svc: 'ordering', schemas: ['ordering'] },
-  { svc: 'customer', schemas: ['customer'] },
-  { svc: 'affiliate', schemas: ['affiliate', 'commission'], rename: { 'commission.outbox_events': 'commission_outbox_events' } },
+  { svc: 'user', schemas: ['user'], rename: { 'user.outbox_events': 'user_outbox_events', 'user.inbox_events': 'user_inbox_events' } },
+  { svc: 'catalog', schemas: ['catalog'], rename: { 'catalog.outbox_events': 'catalog_outbox_events', 'catalog.inbox_events': 'catalog_inbox_events' } },
+  { svc: 'ordering', schemas: ['ordering'], rename: { 'ordering.outbox_events': 'ordering_outbox_events', 'ordering.settings': 'ordering_settings' } },
+  { svc: 'customer', schemas: ['customer'], rename: { 'customer.outbox_events': 'customer_outbox_events', 'customer.inbox_events': 'customer_inbox_events', 'customer.settings': 'customer_settings' } },
+  {
+    svc: 'affiliate', schemas: ['affiliate', 'commission'],
+    rename: {
+      'affiliate.settings': 'affiliate_settings',
+      'affiliate.outbox_events': 'affiliate_outbox_events',
+      'commission.inbox_events': 'commission_inbox_events',
+      'commission.outbox_events': 'commission_outbox_events',
+    },
+  },
   { svc: 'tracking', schemas: ['tracking'] },
 ];
 const BATCH = 200;
@@ -92,18 +100,18 @@ async function pgRows(db, t) {
   return lines(text).map((l) => JSON.parse(l));
 }
 
-// ───────────────────────── MariaDB (qua Prisma client của service) ─────────────────────────
-function mariaUrl(svc) {
-  return process.env[`${svc.toUpperCase()}_DATABASE_URL`] ?? `mysql://root:mariadb@127.0.0.1:3307/${svc}_db`;
+// ───────────────────────── MariaDB (qua Prisma client chung @phucvi/database) ─────────────────────────
+function mariaUrl() {
+  return process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi';
 }
-function mariaClient(svc) {
-  const url = mariaUrl(svc);
-  if (!url.startsWith('mysql://')) throw new Error(`${svc}: địa chỉ đích không phải mysql://`);
+function mariaClient() {
+  const url = mariaUrl();
+  if (!url.startsWith('mysql://')) throw new Error('DATABASE_URL đích không phải mysql://');
   const host = new URL(url).hostname;
   if (cmd === 'copy' && !['127.0.0.1', 'localhost', '::1'].includes(host) && !flag('allow-remote')) {
-    throw new Error(`${svc}: đích ${host} không phải máy này; copy xóa dữ liệu đích nên chỉ chạy với MariaDB ở máy (thêm --allow-remote nếu chắc chắn)`);
+    throw new Error(`Đích ${host} không phải máy này; copy xóa dữ liệu đích nên chỉ chạy với MariaDB ở máy (thêm --allow-remote nếu chắc chắn)`);
   }
-  const { PrismaClient } = require(path.join(servicesDir, svc, 'generated', 'client'));
+  const { PrismaClient } = require(path.join(databasePkgDir, 'generated', 'client'));
   return new PrismaClient({ datasources: { db: { url } } });
 }
 const mariaTable = (svcDef, t) => svcDef.rename?.[`${t.schema}.${t.table}`] ?? t.table;
@@ -158,32 +166,30 @@ function norm(kind, v, side = 'pg') {
 }
 
 // ───────────────────────── Chép ─────────────────────────
-async function copyService(svcDef) {
-  const db = `${svcDef.svc}_db`;
-  const tables = await pgTables(db, svcDef.schemas);
-  const prisma = mariaClient(svcDef.svc);
-  try {
-    const data = [];
-    for (const t of tables) data.push({ t, rows: await pgRows(db, t) });
-    // Một transaction cho cả database: tắt kiểm tra khóa ngoại để không phải xếp thứ tự bảng; lỗi thì không chép gì.
-    await prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
-      for (const { t } of data) await tx.$executeRawUnsafe(`DELETE FROM ${q(mariaTable(svcDef, t))}`);
-      for (const { t, rows } of data) {
-        const cols = t.columns.map((c) => q(c.name)).join(', ');
-        for (let i = 0; i < rows.length; i += BATCH) {
-          const chunk = rows.slice(i, i + BATCH);
-          const placeholders = chunk.map(() => `(${t.columns.map(() => '?').join(', ')})`).join(', ');
-          const values = chunk.flatMap((r) => t.columns.map((c) => toMaria(c.kind, r[c.name])));
-          await tx.$executeRawUnsafe(`INSERT INTO ${q(mariaTable(svcDef, t))} (${cols}) VALUES ${placeholders}`, ...values);
-        }
-        console.log(`  ${db}.${mariaTable(svcDef, t)}: ${rows.length} dòng`);
-      }
-      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
-    }, { timeout: 600_000, maxWait: 30_000 });
-  } finally {
-    await prisma.$disconnect();
+async function copyAll(prisma) {
+  const plan = [];
+  for (const svcDef of SERVICES) {
+    const db = `${svcDef.svc}_db`;
+    const tables = await pgTables(db, svcDef.schemas);
+    for (const t of tables) plan.push({ db, svcDef, t, rows: await pgRows(db, t) });
   }
+  // Một transaction cho cả database chung: tắt kiểm tra khóa ngoại để không phải xếp thứ tự bảng; lỗi thì không chép gì.
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
+    for (const { svcDef, t } of plan) await tx.$executeRawUnsafe(`DELETE FROM ${q(mariaTable(svcDef, t))}`);
+    for (const { db, svcDef, t, rows } of plan) {
+      const targetTable = mariaTable(svcDef, t);
+      const cols = t.columns.map((c) => q(c.name)).join(', ');
+      for (let i = 0; i < rows.length; i += BATCH) {
+        const chunk = rows.slice(i, i + BATCH);
+        const placeholders = chunk.map(() => `(${t.columns.map(() => '?').join(', ')})`).join(', ');
+        const values = chunk.flatMap((r) => t.columns.map((c) => toMaria(c.kind, r[c.name])));
+        await tx.$executeRawUnsafe(`INSERT INTO ${q(targetTable)} (${cols}) VALUES ${placeholders}`, ...values);
+      }
+      console.log(`  ${db} -> ${targetTable}: ${rows.length} dòng`);
+    }
+    await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
+  }, { timeout: 600_000, maxWait: 30_000 });
 }
 
 // ───────────────────────── Đối chiếu ─────────────────────────
@@ -205,38 +211,33 @@ function summarize(t, rows, side) {
   return { side, count: rows.length, byId, sums, statuses, all };
 }
 
-async function verifyService(svcDef) {
+async function verifyService(prisma, svcDef) {
   const db = `${svcDef.svc}_db`;
   const tables = await pgTables(db, svcDef.schemas);
-  const prisma = mariaClient(svcDef.svc);
   const results = [];
-  try {
-    for (const t of tables) {
-      const name = mariaTable(svcDef, t);
-      const pg = summarize(t, await pgRows(db, t), 'pg');
-      // Cột JSON đọc dạng văn bản gốc (CAST): Prisma tự giải mã JSON nên chuỗi JSON như "Vietcombank" sẽ không phân biệt được với văn bản.
-      const cols = t.columns.map((c) => (c.kind === 'json' ? `CAST(${q(c.name)} AS CHAR) AS ${q(c.name)}` : q(c.name))).join(', ');
-      const maria = summarize(t, await prisma.$queryRawUnsafe(`SELECT ${cols} FROM ${q(name)}`), 'maria');
-      const problems = [];
-      if (pg.count !== maria.count) problems.push(`số dòng ${pg.count} ≠ ${maria.count}`);
-      for (const c of Object.keys({ ...pg.sums, ...maria.sums })) if ((pg.sums[c] ?? 0n) !== (maria.sums[c] ?? 0n)) problems.push(`tổng ${c} ${pg.sums[c] ?? 0n} ≠ ${maria.sums[c] ?? 0n}`);
-      if (canonicalJson(pg.statuses) !== canonicalJson(maria.statuses)) problems.push(`đếm theo status ${canonicalJson(pg.statuses)} ≠ ${canonicalJson(maria.statuses)}`);
-      if (pg.all !== maria.all) {
-        let shown = 0;
-        for (const [id, v] of pg.byId) {
-          const m = maria.byId.get(id);
-          if (!m) { problems.push(`thiếu dòng ${id}`); } else if (m.hash !== v.hash) {
-            const cols2 = t.columns.filter((c, i) => v.values[i] !== m.values[i]).map((c) => c.name);
-            problems.push(`dòng ${id} lệch ở cột ${cols2.join(', ')}`);
-          } else continue;
-          if (++shown >= 5) { problems.push('…'); break; }
-        }
-        for (const id of maria.byId.keys()) if (!pg.byId.has(id)) { problems.push(`thừa dòng ${id}`); break; }
+  for (const t of tables) {
+    const name = mariaTable(svcDef, t);
+    const pg = summarize(t, await pgRows(db, t), 'pg');
+    // Cột JSON đọc dạng văn bản gốc (CAST): Prisma tự giải mã JSON nên chuỗi JSON như "Vietcombank" sẽ không phân biệt được với văn bản.
+    const cols = t.columns.map((c) => (c.kind === 'json' ? `CAST(${q(c.name)} AS CHAR) AS ${q(c.name)}` : q(c.name))).join(', ');
+    const maria = summarize(t, await prisma.$queryRawUnsafe(`SELECT ${cols} FROM ${q(name)}`), 'maria');
+    const problems = [];
+    if (pg.count !== maria.count) problems.push(`số dòng ${pg.count} ≠ ${maria.count}`);
+    for (const c of Object.keys({ ...pg.sums, ...maria.sums })) if ((pg.sums[c] ?? 0n) !== (maria.sums[c] ?? 0n)) problems.push(`tổng ${c} ${pg.sums[c] ?? 0n} ≠ ${maria.sums[c] ?? 0n}`);
+    if (canonicalJson(pg.statuses) !== canonicalJson(maria.statuses)) problems.push(`đếm theo status ${canonicalJson(pg.statuses)} ≠ ${canonicalJson(maria.statuses)}`);
+    if (pg.all !== maria.all) {
+      let shown = 0;
+      for (const [id, v] of pg.byId) {
+        const m = maria.byId.get(id);
+        if (!m) { problems.push(`thiếu dòng ${id}`); } else if (m.hash !== v.hash) {
+          const cols2 = t.columns.filter((c, i) => v.values[i] !== m.values[i]).map((c) => c.name);
+          problems.push(`dòng ${id} lệch ở cột ${cols2.join(', ')}`);
+        } else continue;
+        if (++shown >= 5) { problems.push('…'); break; }
       }
-      results.push({ db, table: name, count: pg.count, sums: pg.sums, ok: problems.length === 0, problems });
+      for (const id of maria.byId.keys()) if (!pg.byId.has(id)) { problems.push(`thừa dòng ${id}`); break; }
     }
-  } finally {
-    await prisma.$disconnect();
+    results.push({ db, table: name, count: pg.count, sums: pg.sums, ok: problems.length === 0, problems });
   }
   return results;
 }
@@ -253,12 +254,14 @@ function report(results) {
 }
 
 // ───────────────────────── Chạy ─────────────────────────
+const prisma = mariaClient();
 try {
   if (cmd === 'copy') {
-    for (const s of SERVICES) { console.log(`Chép ${s.svc}_db`); await copyService(s); }
+    console.log('Chép 6 database Postgres -> 1 database MariaDB');
+    await copyAll(prisma);
   }
   const results = [];
-  for (const s of SERVICES) results.push(...(await verifyService(s)));
+  for (const s of SERVICES) results.push(...(await verifyService(prisma, s)));
   const { text, allOk } = report(results);
   console.log(`\n${text}`);
   if (REPORT) writeFileSync(REPORT, `${text}\n`);
@@ -266,4 +269,6 @@ try {
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exit(2);
+} finally {
+  await prisma.$disconnect();
 }

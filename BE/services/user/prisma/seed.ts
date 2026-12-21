@@ -2,7 +2,7 @@
 import { hashSync } from 'bcryptjs';
 import { UserRoleCodec } from '@phucvi/shared-library/contracts';
 import { USERS } from '@phucvi/shared-library/seed-data';
-import { PrismaClient } from '../generated/client';
+import { PrismaClient } from '@phucvi/database';
 
 // Mật khẩu mẫu chỉ cho môi trường dev local. Đổi ngay nếu dùng ở nơi khác.
 const DEV_PASSWORD = 'Dev@123456';

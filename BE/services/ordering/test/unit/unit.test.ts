@@ -14,7 +14,7 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 const KEYS = generateJwtKeyPair();
 
 const env = {
-  ORDERING_DATABASE_URL: 'postgresql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
+  DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
 };
 
 describe('loadConfig', () => {
@@ -32,7 +32,7 @@ describe('loadConfig', () => {
   it('bỏ dấu / cuối địa chỉ; báo tất cả lỗi một lượt', () => {
     expect(loadConfig({ ...env, CATALOG_URL: 'http://c:1/api///' }).catalogUrl).toBe('http://c:1/api');
     expect(() => loadConfig({ INTERNAL_API_KEY: 'x', CATALOG_URL: 'khong-phai-url', DOWNSTREAM_TIMEOUT_MS: '5' })).toThrowError(
-      /ORDERING_DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*DOWNSTREAM_TIMEOUT_MS[\s\S]*CATALOG_URL[\s\S]*JWT_PUBLIC_KEY/,
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*DOWNSTREAM_TIMEOUT_MS[\s\S]*CATALOG_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

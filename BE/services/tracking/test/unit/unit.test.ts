@@ -10,7 +10,7 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
 const KEYS = generateJwtKeyPair();
 
-const env = { TRACKING_DATABASE_URL: 'postgresql://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24) };
+const env = { DATABASE_URL: 'mysql://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24) };
 
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định (cổng 3006, affiliate ở 3002)', () => {
@@ -21,7 +21,7 @@ describe('loadConfig', () => {
   });
   it('báo tất cả lỗi một lượt', () => {
     expect(() => loadConfig({ INTERNAL_API_KEY: 'x', AFFILIATE_URL: 'khong-phai-url', PORT: '0' })).toThrowError(
-      /TRACKING_DATABASE_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*AFFILIATE_URL[\s\S]*JWT_PUBLIC_KEY/,
+      /DATABASE_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*AFFILIATE_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

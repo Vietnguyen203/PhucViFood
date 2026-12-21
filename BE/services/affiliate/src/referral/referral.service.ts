@@ -4,7 +4,7 @@ import {
   chooseReferral, decideAttribution, isContractActiveOn, normalizeChannelCode, normalizeReferralCode, normalizeVnPhone,
   type AffiliateSnapshot,
 } from '@phucvi/shared-library/utils';
-import type { Affiliate } from '../../generated/client';
+import type { Affiliate } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ReferralContextDto, ResolveAttributionDto } from './dto';
 import { SettingsService } from './settings.service';

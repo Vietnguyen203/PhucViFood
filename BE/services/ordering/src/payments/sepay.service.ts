@@ -3,7 +3,7 @@ import { AppException, PageResult, parsePageParams } from '@phucvi/shared-librar
 import {
   ActorTypeCodec, BankTransactionResultCodec, OrderStatusCodec, PaymentMethodCodec, PaymentStatusCodec, type BankTransactionResultCode,
 } from '@phucvi/shared-library/contracts';
-import type { BankTransaction } from '../../generated/client';
+import type { BankTransaction } from '@phucvi/database';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';

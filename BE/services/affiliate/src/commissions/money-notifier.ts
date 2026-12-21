@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventTypes, type AdjustmentCreatedPayload, type PayoutPaidPayload } from '@phucvi/shared-library/contracts';
 import { OutboxService } from '@phucvi/shared-library/messaging';
-import type { Prisma } from '../../generated/client';
+import type { Prisma } from '@phucvi/database';
 
 /**
  * Phát sự kiện về tiền của CTV vào outbox, trong transaction đang mở: đã chi trả, phát sinh khoản trừ.

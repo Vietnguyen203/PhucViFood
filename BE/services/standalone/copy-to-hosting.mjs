@@ -1,24 +1,18 @@
-// Chuyển dữ liệu từ bản Docker trên máy sang hosting (chạy trên máy, Docker đang bật):
-//   node BE/services/standalone/copy-to-hosting.mjs db      sao chép 6 database (cấu trúc + dữ liệu + lịch sử migration) sang Postgres của hosting
+// Chuẩn bị chuyển bản Docker trên máy sang hosting (chạy trên máy, Docker đang bật):
 //   node BE/services/standalone/copy-to-hosting.mjs files   đóng gói ảnh tải lên và ảnh CCCD thành zip để tải lên hosting
 //   node BE/services/standalone/copy-to-hosting.mjs env     tạo release/hosting.env (tải lên thư mục app, đổi tên thành .env):
-//        điền sẵn từ hosting.env.example + 6 database của .env.hosting + khóa JWT/INTERNAL_API_KEY của .env ở gốc repo
-//   node BE/services/standalone/copy-to-hosting.mjs migrate áp migration mới lên 6 database của hosting (trước khi tải backend mới)
+//        điền sẵn từ hosting.env.example + DATABASE_URL của .env.hosting + khóa JWT của .env ở gốc repo
+//   node BE/services/standalone/copy-to-hosting.mjs migrate áp migration mới lên database chung của hosting (trước khi tải backend mới)
 //
-// Bước "db" đọc địa chỉ database đích từ BE/services/standalone/.env.hosting (tự tạo, KHÔNG đưa lên git), gồm 6 dòng:
-//   USER_DATABASE_URL=postgresql://...  AFFILIATE_DATABASE_URL=...  CATALOG_DATABASE_URL=...
-//   ORDERING_DATABASE_URL=...  CUSTOMER_DATABASE_URL=...  TRACKING_DATABASE_URL=...
-// Database đích nên để trống: dữ liệu cũ ở đó bị ghi đè (pg_restore --clean).
-import { spawn, spawnSync } from 'node:child_process';
+// .env.hosting (tự tạo cạnh tệp này, KHÔNG đưa lên git) có một dòng DATABASE_URL=mysql://... của database hosting.
+// Chép dữ liệu (Postgres/Neon -> MariaDB): dùng BE/tools/pg-to-mariadb (copy, verify) rồi nạp tệp SQL trên hosting.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const release = path.join(here, 'release');
-const DBS = { user: 'user_db', affiliate: 'affiliate_db', catalog: 'catalog_db', ordering: 'ordering_db', customer: 'customer_db', tracking: 'tracking_db' };
-const PG_IMAGE = 'postgres:17-alpine';
-const SOURCE = 'phucvi-postgres';
 
 function readEnvFile(file) {
   if (!fs.existsSync(file)) throw new Error(`Chưa có ${path.relative(process.cwd(), file)} (xem hướng dẫn ở đầu tệp này)`);
@@ -36,36 +30,13 @@ function readEnvFile(file) {
  */
 const directUrl = (url) => url.replace(/(@[^/:]+?)-pooler\./, '$1.');
 
-/** pg_dump trong container Postgres trên máy | pg_restore trong container tạm (có sẵn công cụ đúng phiên bản). */
-function copyDb(db, target) {
-  return new Promise((resolve, reject) => {
-    const dump = spawn('docker', ['exec', SOURCE, 'sh', '-c', `pg_dump -U "$POSTGRES_USER" -Fc --no-owner --no-acl ${db}`], { stdio: ['ignore', 'pipe', 'inherit'] });
-    const restore = spawn('docker', ['run', '--rm', '-i', '-e', 'PGCONNECT_TIMEOUT=20', PG_IMAGE, 'pg_restore', '--no-owner', '--no-acl', '--clean', '--if-exists', '--single-transaction', '-d', target], { stdio: ['pipe', 'inherit', 'inherit'] });
-    dump.stdout.pipe(restore.stdin);
-    let dumpCode = null;
-    dump.on('close', (c) => { dumpCode = c; });
-    restore.on('close', (c) => (c === 0 && dumpCode === 0 ? resolve() : reject(new Error(`${db}: pg_dump ${dumpCode}, pg_restore ${c}`))));
-  });
-}
-
-async function copyDatabases() {
-  const env = readEnvFile(path.join(here, '.env.hosting'));
-  const missing = Object.keys(DBS).map((s) => `${s.toUpperCase()}_DATABASE_URL`).filter((k) => !env[k]);
-  if (missing.length) throw new Error(`.env.hosting thiếu: ${missing.join(', ')}`);
-  for (const [svc, db] of Object.entries(DBS)) {
-    process.stdout.write(`${db} ... `);
-    await copyDb(db, directUrl(env[`${svc.toUpperCase()}_DATABASE_URL`]));
-    console.log('xong');
-  }
-}
-
-/** Lấy thư mục ảnh ra khỏi volume Docker (qua container của service) rồi nén. */
+/** Lấy thư mục ảnh ra khỏi volume Docker (qua container api) rồi nén. */
 function exportFiles() {
   fs.mkdirSync(release, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(release, '.files-'));
   const items = [
-    { container: 'infra-catalog-1', from: '/data/uploads', name: 'uploads' },
-    { container: 'infra-affiliate-1', from: '/data/private', name: 'private' },
+    { container: 'infra-api-1', from: '/data/uploads', name: 'uploads' },
+    { container: 'infra-api-1', from: '/data/private', name: 'private' },
   ];
   for (const it of items) {
     const r = spawnSync('docker', ['cp', `${it.container}:${it.from}`, path.join(tmp, it.name)], { stdio: 'inherit' });
@@ -96,18 +67,13 @@ function buildHostingEnv() {
   const target = readEnvFile(path.join(here, '.env.hosting'));
   const local = readEnvFile(path.resolve(here, '..', '..', '..', '.env'));
   const values = {};
-  for (const svc of Object.keys(DBS)) {
-    const key = `${svc.toUpperCase()}_DATABASE_URL`;
-    if (!target[key]) throw new Error(`.env.hosting thiếu ${key}`);
-    const url = directUrl(target[key]);
-    values[key] = /[?&]connection_limit=/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}connection_limit=3`;
-  }
-  for (const key of ['JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'INTERNAL_API_KEY']) {
-    if (!local[key]) throw new Error(`.env ở gốc repo thiếu ${key}`);
-    values[key] = local[key];
-  }
+  if (!target.DATABASE_URL) throw new Error('.env.hosting thiếu DATABASE_URL');
+  const url = directUrl(target.DATABASE_URL);
+  values.DATABASE_URL = /[?&]connection_limit=/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}connection_limit=5`;
+  if (!local.JWT_PRIVATE_KEY) throw new Error('.env ở gốc repo thiếu JWT_PRIVATE_KEY');
+  values.JWT_PRIVATE_KEY = local.JWT_PRIVATE_KEY;
   const lines = fs.readFileSync(path.join(here, 'hosting.env.example'), 'utf8').split(/\r?\n/)
-    .map((line) => { const m = line.match(/^([A-Z_]+)=$/); return m && values[m[1]] ? `${m[1]}=${values[m[1]]}` : line; });
+    .map((line) => { const m = line.match(/^([A-Z_]+)=/); return m && values[m[1]] ? `${m[1]}=${values[m[1]]}` : line; });
   fs.mkdirSync(release, { recursive: true });
   const out = path.join(release, 'hosting.env');
   fs.writeFileSync(out, lines.join('\n'), { mode: 0o600 });
@@ -115,28 +81,28 @@ function buildHostingEnv() {
 }
 
 /**
- * Áp các migration còn thiếu lên 6 database của hosting (prisma migrate deploy của từng service, địa chỉ từ .env.hosting).
- * Chỉ chạy migration mới (đã áp rồi thì bỏ qua); chạy trước khi tải bản backend mới lên.
+ * Áp các migration còn thiếu lên database chung của hosting (prisma migrate deploy trong BE/packages/database,
+ * địa chỉ từ DATABASE_URL của .env.hosting). Chạy trước khi tải bản backend mới lên.
  */
 function migrateHosting() {
   const env = readEnvFile(path.join(here, '.env.hosting'));
-  for (const svc of Object.keys(DBS)) {
-    const key = `${svc.toUpperCase()}_DATABASE_URL`;
-    if (!env[key]) throw new Error(`.env.hosting thiếu ${key}`);
-    const cli = path.resolve(here, '..', svc, 'node_modules', 'prisma', 'build', 'index.js');
-    console.log(`\n== ${svc}`);
-    const r = spawnSync(process.execPath, [cli, 'migrate', 'deploy'], { cwd: path.resolve(here, '..', svc), stdio: 'inherit', env: { ...process.env, [key]: directUrl(env[key]) } });
-    if (r.status !== 0) throw new Error(`Migration của ${svc} lỗi`);
-  }
+  if (!env.DATABASE_URL) throw new Error('.env.hosting thiếu DATABASE_URL');
+  const dbPkg = path.resolve(here, '..', '..', 'packages', 'database');
+  const cli = path.join(dbPkg, 'node_modules', 'prisma', 'build', 'index.js');
+  const r = spawnSync(process.execPath, [cli, 'migrate', 'deploy'], {
+    cwd: dbPkg,
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: directUrl(env.DATABASE_URL) },
+  });
+  if (r.status !== 0) throw new Error('Migration database chung lỗi');
 }
 
 const cmd = process.argv[2];
 try {
-  if (cmd === 'db') await copyDatabases();
-  else if (cmd === 'files') exportFiles();
+  if (cmd === 'files') exportFiles();
   else if (cmd === 'env') buildHostingEnv();
   else if (cmd === 'migrate') migrateHosting();
-  else { console.error('Dùng: node copy-to-hosting.mjs db | files | env | migrate'); process.exit(1); }
+  else { console.error('Dùng: node copy-to-hosting.mjs files | env | migrate'); process.exit(1); }
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);

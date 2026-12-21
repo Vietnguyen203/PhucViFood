@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreatorKindCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
-import type { Creator } from '../../generated/client';
+import type { Creator } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateCreatorDto, UpdateCreatorDto } from './dto';
 

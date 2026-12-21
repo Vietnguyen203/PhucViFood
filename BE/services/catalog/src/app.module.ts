@@ -17,11 +17,40 @@ import { VideosModule } from './videos/videos.module';
 import { PrismaService } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
 import { StockModule } from './stock/stock.module';
+import { StockPortModule } from './stock/stock.port';
 import { UploadsModule } from './uploads/uploads.module';
 
 @Module({})
+export class CatalogDomainModule {
+  static forRoot(config: AppConfig): DynamicModule {
+    return {
+      module: CatalogDomainModule,
+      imports: [
+        CatalogSettingsModule,
+        ProductsModule,
+        StockModule,
+        StockPortModule,
+        UploadsModule,
+        ContentVersionModule,
+        BannersModule,
+        CreatorsModule,
+        ShortcutsModule,
+        SiteContentsModule,
+        ArticlesModule,
+        LandingPagesModule,
+        SeoModule,
+        VideosModule,
+      ],
+      providers: [{ provide: APP_CONFIG, useValue: config }],
+      exports: [APP_CONFIG],
+      global: true,
+    };
+  }
+}
+
+@Module({})
 export class AppModule {
-  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app với cấu hình riêng. */
+  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app riêng miền catalog. */
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
@@ -34,26 +63,13 @@ export class AppModule {
           prismaToken: PrismaService,
           outboxSchemas: ['catalog'],
           inboxSchemas: ['catalog'],
+          outboxTables: { catalog: 'catalog_outbox_events' },
+          inboxTables: { catalog: 'catalog_inbox_events' },
           relay: { enabled: config.relayEnabled },
         }),
-        CatalogSettingsModule,
-        ProductsModule,
-        StockModule,
-        UploadsModule,
-        ContentVersionModule,
-        BannersModule,
-        CreatorsModule,
-        ShortcutsModule,
-        SiteContentsModule,
-        ArticlesModule,
-        LandingPagesModule,
-        SeoModule,
-        VideosModule,
+        CatalogDomainModule.forRoot(config),
       ],
       controllers: [createHealthController('catalog') as never],
-      providers: [{ provide: APP_CONFIG, useValue: config }],
-      exports: [APP_CONFIG],
-      global: true,
     };
   }
 }

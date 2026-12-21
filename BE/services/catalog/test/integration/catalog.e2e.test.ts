@@ -9,6 +9,7 @@ import * as amqp from 'amqplib';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
+import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { createEnvelope, EventTypes, StockMovementReasonCode, type EventEnvelope } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
@@ -27,7 +28,7 @@ const KEYS = generateJwtKeyPair();
 const enabled = process.env.RUN_INTEGRATION === '1';
 // Dùng 127.0.0.1 thay cho localhost: trên Windows, engine Prisma thử ::1 trước nên mỗi kết nối mới mất ~2 giây,
 // vượt maxWait (2 giây) của $transaction => các giao dịch song song báo P2028 (500) dù code tồn kho đúng.
-const DB_URL = process.env.CATALOG_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/catalog_db';
+const DB_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'phucvi-uploads-it-'));
@@ -80,6 +81,8 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   const internal = { 'x-internal-key': INTERNAL_KEY };
 
   async function api(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+    // API nội bộ /internal/* đã thành cổng gọi trong tiến trình: gọi thẳng cổng, giữ dạng phản hồi để kiểm tra như cũ.
+    if (path.startsWith('/internal/')) return portRequest(app, method, path, opts.body);
     const res = await fetch(`${base}${path}`, {
       method,
       headers: { 'content-type': 'application/json', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
@@ -130,22 +133,22 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       payload: { orderId, code: `IT-${rand(6).toUpperCase()}`, fromStatus: null, toStatus: to, actorType: 'ADMIN', actorId: null, at: new Date().toISOString(), receivedBy: null },
     });
   const waitProcessed = (eventId: string) => waitFor(async () => {
-    const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM inbox_events WHERE message_id = ?`, eventId);
+    const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM catalog_inbox_events WHERE message_id = ?`, eventId);
     return Number(r[0].n) > 0;
   }, `sự kiện ${eventId} được xử lý`);
 
   beforeAll(async () => {
     await ordering.start();
-    process.env.CATALOG_DATABASE_URL = DB_URL;
+    process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
-      CATALOG_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
+      DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
       JWT_ISSUER: 'phucvi-it', INTERNAL_API_KEY: INTERNAL_KEY, CATALOG_EVENT_QUEUE: `catalog.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       ORDERING_URL: `${ordering.url}/api`, ORPHAN_SWEEP_ENABLED: 'false', // test gọi runOnce() trực tiếp
       PUBLIC_BASE_URL: 'https://shop.example.vn', SEO_INDEX: 'true',
       UPLOAD_DIR,
       DOWNSTREAM_TIMEOUT_MS: '1500', DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '2', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
-    app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: config.orderingUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -166,7 +169,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     await prisma.$executeRawUnsafe(`DELETE FROM product_combo_items WHERE product_id IN (SELECT id FROM products WHERE slug LIKE 'it-%')`);
     await prisma.$executeRawUnsafe(`DELETE FROM products WHERE slug LIKE 'it-%'`);
     await prisma.$executeRawUnsafe(`DELETE FROM categories WHERE slug LIKE 'it-%'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
+    await prisma.$executeRawUnsafe(`DELETE FROM catalog_inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
     const ch = await rawConn.createChannel();
     await ch.deleteQueue(config.eventQueue).catch(() => undefined);
     await ch.deleteQueue(`${config.eventQueue}.dlq`).catch(() => undefined);
@@ -187,11 +190,6 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect((await api('GET', '/products', { token: token('AFFILIATE') })).status).toBe(403);
       expect((await api('POST', '/categories', { token: token('AFFILIATE'), body: { name: 'x' } })).status).toBe(403);
       expect((await api('POST', `/products/${uuidv7()}/stock-adjustments`, { token: token('AFFILIATE'), body: { delta: 1, note: 'abc' } })).status).toBe(403);
-
-      const body = { orderId: uuidv7(), items: [{ productId: uuidv7(), quantity: 1 }] };
-      expect((await api('POST', '/internal/stock/reserve', { body })).status).toBe(401);
-      expect((await api('POST', '/internal/stock/reserve', { body, headers: { 'x-internal-key': 'sai-khoa-sai-khoa-sai-khoa-1' } })).status).toBe(401);
-      expect((await api('POST', '/internal/stock/release', { body: { orderId: uuidv7() } })).status).toBe(401);
     });
   });
 

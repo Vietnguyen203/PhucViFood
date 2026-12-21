@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { AdjustmentStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Adjustment } from '../../generated/client';
+import type { Adjustment } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { WaiveAdjustmentDto } from './dto';
 

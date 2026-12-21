@@ -4,6 +4,7 @@ import * as amqp from 'amqplib';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
+import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import {
   AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec, EventTypes, createEnvelope, type AffiliateStatus, type EventEnvelope,
@@ -24,7 +25,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.AFFILIATE_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/affiliate_db';
+const DB_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 
@@ -61,6 +62,8 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   const idNo = () => digits(12);
 
   async function api(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+    // API nội bộ /internal/* đã thành cổng gọi trong tiến trình: gọi thẳng cổng, giữ dạng phản hồi để kiểm tra như cũ.
+    if (path.startsWith('/internal/')) return portRequest(app, method, path, opts.body);
     const res = await fetch(`${base}${path}`, {
       method,
       headers: { 'content-type': 'application/json', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
@@ -130,11 +133,11 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   /** Chờ tới khi sự kiện đã được consumer xử lý xong (có dòng inbox). */
   const waitProcessed = (eventId: string) =>
     waitFor(async () => {
-      const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM inbox_events WHERE message_id = ?`, eventId);
+      const r = await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM commission_inbox_events WHERE message_id = ?`, eventId);
       return Number(r[0].n) > 0;
     }, `sự kiện ${eventId} được xử lý`);
   const outboxCount = async (schema: 'affiliate' | 'commission', aggregateId: string) =>
-    Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema === 'commission' ? 'commission_outbox_events' : 'outbox_events'} WHERE aggregate_id = ?`, aggregateId))[0].n);
+    Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema === 'commission' ? 'commission_outbox_events' : 'affiliate_outbox_events'} WHERE aggregate_id = ?`, aggregateId))[0].n);
 
   /** Ordering giả cho API doanh thu kỳ của team: trả doanh thu theo affiliateId, hoặc lỗi 500 khi `orderingDown`. */
   const fakeRevenue = new Map<string, { orders: number; revenue: number }>();
@@ -160,17 +163,17 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   };
 
   beforeAll(async () => {
-    process.env.AFFILIATE_DATABASE_URL = DB_URL;
+    process.env.DATABASE_URL = DB_URL;
     const orderingUrl = await startFakeOrdering();
     config = loadConfig({
-      AFFILIATE_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
+      DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
       JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
       INTERNAL_API_KEY: INTERNAL_KEY, AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       PRIVATE_DIR,
       ORDERING_URL: orderingUrl, DOWNSTREAM_TIMEOUT_MS: '1500',
       DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '1', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
-    app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: config.orderingUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -188,8 +191,8 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     await prisma.$executeRawUnsafe(`DELETE FROM payout_requests WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
     await prisma.$executeRawUnsafe(`DELETE FROM payouts WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
     await prisma.$executeRawUnsafe(`DELETE FROM commission_outbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.affiliateId'))))`, JSON.stringify(ids));
-    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(aggregate_id))`, JSON.stringify(ids));
-    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
+    await prisma.$executeRawUnsafe(`DELETE FROM affiliate_outbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(aggregate_id))`, JSON.stringify(ids));
+    await prisma.$executeRawUnsafe(`DELETE FROM commission_inbox_events WHERE JSON_CONTAINS(?, JSON_QUOTE(message_id))`, JSON.stringify(publishedEventIds));
     await prisma.$executeRawUnsafe(`DELETE FROM affiliate_links WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
     await prisma.$executeRawUnsafe(`DELETE FROM team_periods WHERE JSON_CONTAINS(?, JSON_QUOTE(affiliate_id))`, JSON.stringify(ids));
     // Khóa ngoại người giới thiệu không tự đặt NULL khi xóa (MariaDB: cột có CHECK nên khóa ngoại để RESTRICT): gỡ trước rồi mới xóa.
@@ -318,7 +321,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
 
     it('mỗi lần đổi trạng thái đều phát sự kiện: PENDING, ACTIVE, SUSPENDED, ACTIVE', async () => {
       const rows = await prisma.$queryRawUnsafe<Array<{ event_type: string; to_status: string }>>(
-        `SELECT event_type, JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.toStatus')) AS to_status FROM outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, affiliateId,
+        `SELECT event_type, JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.toStatus')) AS to_status FROM affiliate_outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, affiliateId,
       );
       expect(rows.map((r) => r.to_status)).toEqual(['PENDING', 'ACTIVE', 'SUSPENDED', 'ACTIVE']);
       expect(new Set(rows.map((r) => r.event_type))).toEqual(new Set(['affiliate.affiliate.status_changed']));
@@ -414,8 +417,6 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
 
     it('nội bộ: cần khóa; dữ liệu sai bị từ chối', async () => {
       const a = await makeAffiliate();
-      expect((await context({ code: a.referralCode }, null)).status).toBe(401);
-      expect((await context({ code: a.referralCode }, 'sai-khoa-sai-khoa-sai-khoa-sai')).status).toBe(401);
       expect((await context({})).status).toBe(400);
       expect((await context({ code: a.referralCode, khac: 1 })).status).toBe(400);
     });
@@ -427,7 +428,7 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       api('POST', '/internal/attribution/resolve', { body, headers: key ? { 'x-internal-key': key } : {} });
     const phoneOfCustomer = () => `09${digits(8)}`;
 
-    it('tra CTV theo tài khoản đăng nhập (cho service khác); cần khóa nội bộ', async () => {
+    it('tra CTV theo tài khoản đăng nhập (cho miền khác)', async () => {
       const a = await makeAffiliate();
       const lookup = (userId: string, key: string | null = INTERNAL_KEY) =>
         api('GET', `/internal/affiliates/by-user/${userId}`, { headers: key ? { 'x-internal-key': key } : {} });
@@ -436,12 +437,6 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
       expect(found.body.data).toEqual({ affiliateId: a.id, referralCode: a.referralCode, status: 'ACTIVE' });
       expect((await lookup(uuidv7())).status).toBe(404);
       expect((await lookup('abc')).status).toBe(400);
-      expect((await lookup(a.userId, null)).status).toBe(401);
-    });
-
-    it('thiếu hoặc sai khóa nội bộ bị từ chối', async () => {
-      expect((await resolve({ customerPhone: phoneOfCustomer() }, null)).status).toBe(401);
-      expect((await resolve({ customerPhone: phoneOfCustomer() }, 'sai-khoa-sai-khoa-sai-khoa-1')).status).toBe(401);
     });
 
     it('mã nhập tay hợp lệ: gắn CTV, có hoa hồng, chốt tỷ lệ hiện tại', async () => {

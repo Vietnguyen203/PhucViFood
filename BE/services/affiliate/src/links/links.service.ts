@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
-import type { AffiliateLink } from '../../generated/client';
+import type { AffiliateLink } from '@phucvi/database';
 import { AffiliatesService } from '../affiliates/affiliates.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateLinkDto, UpdateLinkDto } from './dto';

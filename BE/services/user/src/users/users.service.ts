@@ -5,7 +5,7 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { OutboxService } from '@phucvi/shared-library/messaging';
-import type { User } from '../../generated/client';
+import type { User } from '@phucvi/database';
 import { toPublicUser } from '../auth/auth.service';
 import { PasswordService } from '../auth/password';
 import { TokenService } from '../auth/token.service';

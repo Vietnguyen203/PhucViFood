@@ -7,7 +7,7 @@ import {
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { OutboxService } from '@phucvi/shared-library/messaging';
 import { daysBetween, normalizeVnPhone } from '@phucvi/shared-library/utils';
-import type { Order, Prisma } from '../../generated/client';
+import type { Order, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OrderNotifier } from './order-notifier.service';

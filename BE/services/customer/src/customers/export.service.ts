@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import ExcelJS from 'exceljs';
-import type { ExportLog } from '../../generated/client';
+import type { ExportLog } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustomersService } from './customers.service';
 import type { CustomerWithClass } from './view';

@@ -9,8 +9,21 @@ import { PrismaService } from './prisma/prisma.service';
 import { UsersModule } from './users/users.module';
 
 @Module({})
+export class UserDomainModule {
+  static forRoot(config: AppConfig): DynamicModule {
+    return {
+      module: UserDomainModule,
+      imports: [AuthModule, UsersModule],
+      providers: [{ provide: APP_CONFIG, useValue: config }],
+      exports: [APP_CONFIG],
+      global: true,
+    };
+  }
+}
+
+@Module({})
 export class AppModule {
-  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app với cấu hình riêng. */
+  /** Truyền cấu hình đã kiểm tra vào, để test có thể dựng app riêng miền user. */
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
@@ -23,15 +36,13 @@ export class AppModule {
           prismaToken: PrismaService,
           outboxSchemas: ['user'],
           inboxSchemas: ['user'],
+          outboxTables: { user: 'user_outbox_events' },
+          inboxTables: { user: 'user_inbox_events' },
           relay: { enabled: config.relayEnabled },
         }),
-        AuthModule,
-        UsersModule,
+        UserDomainModule.forRoot(config),
       ],
       controllers: [createHealthController('user') as never],
-      providers: [{ provide: APP_CONFIG, useValue: config }],
-      exports: [APP_CONFIG],
-      global: true,
     };
   }
 }

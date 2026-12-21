@@ -3,7 +3,7 @@ import { AppException, parseVnDateRange } from '@phucvi/shared-library/api';
 import { CommissionStatusCodec, ConfirmSourceCodec, type CommissionStatus } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Commission } from '../../generated/client';
+import type { Commission } from '@phucvi/database';
 import { AdjustmentStatusCodec } from '@phucvi/shared-library/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionNotifier } from './commission-notifier';

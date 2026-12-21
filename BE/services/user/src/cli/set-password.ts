@@ -3,7 +3,7 @@
 // Đăng xuất mọi phiên đang mở của tài khoản đó (thu hồi refresh token).
 // Chạy trong Docker: pnpm stack:set-password <email>   ·   ngoài Docker: echo "MatKhau123" | pnpm --filter @phucvi/user exec tsx src/cli/set-password.ts <email>
 import { hash } from 'bcryptjs';
-import { PrismaClient } from '../../generated/client';
+import { PrismaClient } from '@phucvi/database';
 import { passwordPolicyIssues } from '../auth/password';
 
 async function readStdin(): Promise<string> {

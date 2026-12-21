@@ -18,13 +18,13 @@ export class SegmentSettingsService {
 
   async thresholds(): Promise<SegmentThresholds> {
     if (this.cache && Date.now() - this.cache.at < SegmentSettingsService.TTL_MS) return this.cache.value;
-    const value = thresholdsFromSettings(await this.prisma.setting.findMany());
+    const value = thresholdsFromSettings(await this.prisma.customerSetting.findMany());
     this.cache = { at: Date.now(), value };
     return value;
   }
 
   async list() {
-    const rows = await this.prisma.setting.findMany({ where: { key: { in: [...SEGMENT_SETTING_KEYS] } }, orderBy: { key: 'asc' } });
+    const rows = await this.prisma.customerSetting.findMany({ where: { key: { in: [...SEGMENT_SETTING_KEYS] } }, orderBy: { key: 'asc' } });
     return rows.map((r) => ({ key: r.key, value: r.value, description: r.description, updatedBy: r.updatedBy, updatedAt: r.updatedAt }));
   }
 
@@ -33,14 +33,14 @@ export class SegmentSettingsService {
     if (!(SEGMENT_SETTING_KEYS as readonly string[]).includes(key)) {
       throw AppException.notFound(`Không có cấu hình "${key}"; các khóa hợp lệ: ${SEGMENT_SETTING_KEYS.join(', ')}`);
     }
-    const rows = await this.prisma.setting.findMany();
+    const rows = await this.prisma.customerSetting.findMany();
     const next = rows.map((r) => (r.key === key ? { key: r.key, value } : { key: r.key, value: r.value }));
     try {
       thresholdsFromSettings(next);
     } catch (e) {
       throw AppException.businessRule(e instanceof Error ? e.message : 'Cấu hình không hợp lệ');
     }
-    const updated = await this.prisma.setting.update({ where: { key }, data: { value, updatedBy: adminId } });
+    const updated = await this.prisma.customerSetting.update({ where: { key }, data: { value, updatedBy: adminId } });
     this.cache = null;
     return { key: updated.key, value: updated.value, description: updated.description, updatedBy: updated.updatedBy, updatedAt: updated.updatedAt };
   }

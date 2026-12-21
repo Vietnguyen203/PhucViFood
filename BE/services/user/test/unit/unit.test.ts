@@ -9,7 +9,7 @@ import { actionFor } from '../../src/users/affiliate-status';
 const KEYS = generateJwtKeyPair();
 
 const validEnv = {
-  USER_DATABASE_URL: 'postgresql://x', RABBITMQ_URL: 'amqp://x', JWT_PRIVATE_KEY: KEYS.privateKey,
+  DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PRIVATE_KEY: KEYS.privateKey,
 };
 
 describe('loadConfig', () => {
@@ -25,7 +25,7 @@ describe('loadConfig', () => {
 
   it('báo TẤT CẢ lỗi một lượt khi thiếu hoặc sai', () => {
     expect(() => loadConfig({ JWT_ACCESS_SECRET: 'cu', PORT: 'abc', BCRYPT_ROUNDS: '2' })).toThrowError(
-      /USER_DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*PORT[\s\S]*JWT_PRIVATE_KEY[\s\S]*BCRYPT_ROUNDS/,
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*PORT[\s\S]*JWT_PRIVATE_KEY[\s\S]*BCRYPT_ROUNDS/,
     );
   });
 

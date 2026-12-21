@@ -51,14 +51,14 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
 
   beforeAll(async () => {
     const config = loadConfig({
-      USER_DATABASE_URL: process.env.USER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/user_db',
+      DATABASE_URL: process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test',
       RABBITMQ_URL: process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672',
       JWT_PRIVATE_KEY: generateJwtKeyPair().privateKey,
       JWT_ISSUER: 'phucvi-it', BCRYPT_ROUNDS: '4', MAX_FAILED_LOGINS: '3', LOGIN_LOCK_MINUTES: '15',
       OUTBOX_RELAY_ENABLED: 'false', MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
       USER_EVENT_QUEUE: `user.it.${randomUUID()}`, // queue riêng, không giành sự kiện thật của bản đang chạy
     });
-    process.env.USER_DATABASE_URL ??= 'mysql://root:mariadb@127.0.0.1:3307/user_db';
+    process.env.DATABASE_URL ??= 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
     app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
@@ -67,9 +67,9 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
   });
 
   afterAll(async () => {
-    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.email')) LIKE 'it-%@example.com'`);
+    await prisma.$executeRawUnsafe(`DELETE FROM user_outbox_events WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.payload.email')) LIKE 'it-%@example.com'`);
     await prisma.$executeRawUnsafe(`DELETE FROM users WHERE email LIKE 'it-%@example.com'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM inbox_events WHERE consumer = 'user-affiliate-status' AND processed_at > UTC_TIMESTAMP(3) - INTERVAL 1 HOUR`);
+    await prisma.$executeRawUnsafe(`DELETE FROM user_inbox_events WHERE consumer = 'user-affiliate-status' AND processed_at > UTC_TIMESTAMP(3) - INTERVAL 1 HOUR`);
     await app.close();
   });
 
@@ -86,7 +86,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect(JSON.stringify(r.body)).not.toMatch(/passwordHash|password_hash|\$2[aby]\$/);
 
       const rows = await prisma.$queryRawUnsafe<Array<{ event_type: string; published_at: Date | null }>>(
-        `SELECT event_type, published_at FROM outbox_events WHERE aggregate_id = ?`, d.user.id,
+        `SELECT event_type, published_at FROM user_outbox_events WHERE aggregate_id = ?`, d.user.id,
       );
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ event_type: 'user.user.created', published_at: null });
@@ -127,7 +127,7 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect((await login(email)).body.data.user.role).toBe('CUSTOMER');
       const row = await prisma.user.findUniqueOrThrow({ where: { email } });
       expect(row.role).toBe(UserRoleCode.CUSTOMER); // DB lưu mã số
-      const ev = await prisma.outboxEvent.findFirst({ where: { aggregateId: row.id } });
+      const ev = await prisma.userOutboxEvent.findFirst({ where: { aggregateId: row.id } });
       expect(ev?.eventType).toBe('user.user.created');
     });
 

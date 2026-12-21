@@ -3,8 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../../.env src/main.ts",
-    "start": "tsx --env-file-if-exists=../../../.env src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { TeamPeriodStatusCodec, TeamPeriodTypeCodec, type TeamPeriodType } from '@phucvi/shared-library/contracts';
 import { DownstreamError } from '@phucvi/shared-library/http';
 import { calculateCommission, toDateOnly, toSafeNumber, toVnDateString } from '@phucvi/shared-library/utils';
-import type { TeamPeriod } from '../../generated/client';
+import type { TeamPeriod } from '@phucvi/database';
 import { OrderingClient, type TeamRevenue } from '../clients/ordering.client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateTeamPeriodDto, PayTeamPeriodDto, UpdateTeamPeriodDto } from './dto';

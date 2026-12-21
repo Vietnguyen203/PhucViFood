@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { slugify } from '@phucvi/shared-library/utils';
-import type { Category } from '../../generated/client';
+import type { Category } from '@phucvi/database';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateCategoryDto, UpdateCategoryDto } from './dto';

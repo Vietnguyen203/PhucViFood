@@ -1,31 +1,11 @@
-import { Controller, Get, HttpCode, Inject, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import { ParamTypes, ValidBody } from '@phucvi/shared-library/api';
-import { CurrentUser, InternalKeyGuard, Public, Roles, type AuthUser } from '@phucvi/shared-library/auth';
+import { CurrentUser, Roles, type AuthUser } from '@phucvi/shared-library/auth';
 import type { Response } from 'express';
 import { SegmentSettingsService } from '../settings/segment-settings.service';
-import { ConsentDto, UpdateCustomerDto, UpdateSettingDto, UpsertCustomerDto } from './dto';
+import { ConsentDto, UpdateCustomerDto, UpdateSettingDto } from './dto';
 import { CustomersService } from './customers.service';
 import { ExportLogsService, ExportService, XLSX_MIME } from './export.service';
-
-/** API nội bộ cho ordering (cần header x-internal-key). */
-@Public()
-@UseGuards(InternalKeyGuard)
-@Controller('internal/customers')
-export class InternalCustomersController {
-  constructor(@Inject(CustomersService) private readonly customers: CustomersService) {}
-
-  /** Tìm hoặc tạo khách theo SĐT khi đặt hàng. Trả { id, phone, isNew }. */
-  @Post('upsert') @HttpCode(200)
-  upsert(@ValidBody(UpsertCustomerDto) dto: UpsertCustomerDto) {
-    return this.customers.upsert(dto);
-  }
-
-  /** Email và họ tên của khách, để ordering gửi thư báo trạng thái đơn. */
-  @Get(':id/contact') @ParamTypes(String)
-  contact(@Param('id') id: string) {
-    return this.customers.contact(id);
-  }
-}
 
 /** Quản trị khách hàng. ADMIN xem, sửa và xuất; CSKH chỉ xem; CTV không có quyền với dữ liệu khách. */
 @Roles('ADMIN')

@@ -18,7 +18,6 @@
     "stack:seed": "node BE/infra/docker/seed-stack.mjs",
     "hosting:fe": "node FE/scripts/build-hosting.mjs",
     "hosting:build": "pnpm --filter @phucvi/standalone build --",
-    "hosting:copy-db": "node BE/services/standalone/copy-to-hosting.mjs db",
     "hosting:files": "node BE/services/standalone/copy-to-hosting.mjs files",
     "hosting:env": "node BE/services/standalone/copy-to-hosting.mjs env",
     "hosting:migrate": "node BE/services/standalone/copy-to-hosting.mjs migrate",
@@ -29,8 +28,8 @@
     "stack:set-password": "node BE/infra/docker/set-password.mjs",
     "stack:check": "node BE/infra/docker/check-prod.mjs",
     "dlq": "pnpm --filter @phucvi/shared-library run dlq",
-    "db:generate": "pnpm -r --filter \"./BE/services/*\" run db:generate",
-    "db:migrate": "pnpm -r --filter \"./BE/services/*\" run db:migrate",
+    "db:generate": "pnpm --filter @phucvi/database run db:generate",
+    "db:migrate": "pnpm --filter @phucvi/database run db:migrate",
     "db:seed": "pnpm -r --filter \"./BE/services/*\" run db:seed"
   },
   "devDependencies": {

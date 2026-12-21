@@ -1,6 +1,6 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { callDownstream, createDownstreamTarget, DownstreamError, type DownstreamTarget } from '@phucvi/shared-library/http';
-import { APP_CONFIG, AppConfig } from '../config/app-config';
+import { Inject, Injectable } from '@nestjs/common';
+import { DownstreamError } from '@phucvi/shared-library/http';
+import { AFFILIATE_PORT, callPort, type AffiliatePort } from '@phucvi/shared-library/ports';
 
 /** Kết quả hỏi affiliate về một mã giới thiệu (kèm kênh). Mã không dùng được thì `valid:false`. */
 export type ReferralContext =
@@ -35,19 +35,12 @@ export class ContextCache {
   get size(): number { return this.map.size; }
 }
 
-/** Gọi affiliate (API nội bộ). Lỗi hạ tầng ném DownstreamError để nơi gọi quyết định (click: 503, sự kiện: bỏ qua). */
+/** Gọi affiliate (cổng trong app). Lỗi hạ tầng ném DownstreamError để nơi gọi quyết định (click: 503, sự kiện: bỏ qua). */
 @Injectable()
 export class AffiliateClient {
-  private readonly target: DownstreamTarget;
   private readonly cache = new ContextCache();
 
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.target = createDownstreamTarget(
-      { service: 'affiliate', baseUrl: config.affiliateUrl, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs },
-      config.downstreamResilience,
-      new Logger(AffiliateClient.name),
-    );
-  }
+  constructor(@Inject(AFFILIATE_PORT) private readonly port: AffiliatePort) {}
 
   /** Mã (đã chuẩn hóa chữ thường) và kênh có thuộc CTV còn hiệu lực không; kèm link theo kênh và số ngày cookie. */
   async referralContext(code: string, channelCode: string | null): Promise<ReferralContext> {
@@ -55,7 +48,7 @@ export class AffiliateClient {
     const cached = this.cache.get(key);
     if (cached) return cached;
     // Chỉ đọc, không ghi gì: an toàn khi gọi lặp nên được retry.
-    const result = await callDownstream<ReferralContext>(this.target, 'POST', '/internal/referrals/context', { code, channel: channelCode ?? undefined }, { idempotent: true });
+    const result = await callPort<ReferralContext>('affiliate', () => this.port.referralContext({ code, channel: channelCode ?? undefined }));
     this.cache.set(key, result);
     return result;
   }
@@ -63,7 +56,7 @@ export class AffiliateClient {
   /** Hồ sơ CTV của tài khoản đăng nhập; null nếu chưa có hồ sơ. */
   async byUser(userId: string): Promise<AffiliateRef | null> {
     try {
-      return await callDownstream<AffiliateRef>(this.target, 'GET', `/internal/affiliates/by-user/${userId}`);
+      return await callPort<AffiliateRef>('affiliate', () => this.port.byUser(userId));
     } catch (e) {
       if (e instanceof DownstreamError && e.status === 404) return null;
       throw e;

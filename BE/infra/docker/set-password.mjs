@@ -21,7 +21,7 @@ if (first !== second) { console.error('Hai lần nhập không khớp, chưa đ�
 
 const r = spawnSync(
   'docker',
-  ['compose', '--env-file', '.env', '-f', 'BE/infra/docker-compose.yml', '--profile', 'app', 'exec', '-T', '-w', '/app/BE/services/user', 'user', 'node', 'node_modules/tsx/dist/cli.mjs', 'src/cli/set-password.ts', email],
+  ['compose', '--env-file', '.env', '-f', 'BE/infra/docker-compose.yml', '--profile', 'app', 'exec', '-T', '-w', '/app/BE/services/user', 'api', 'node', 'node_modules/tsx/dist/cli.mjs', 'src/cli/set-password.ts', email],
   { input: first, stdio: ['pipe', 'inherit', 'inherit'] },
 );
 process.exit(r.status ?? 1);

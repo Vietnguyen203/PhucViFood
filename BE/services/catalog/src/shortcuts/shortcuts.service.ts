@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ShortcutDeviceCodec, type ShortcutDeviceCode } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
-import type { Shortcut } from '../../generated/client';
+import type { Shortcut } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateShortcutDto, UpdateShortcutDto } from './dto';
 

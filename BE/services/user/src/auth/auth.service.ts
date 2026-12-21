@@ -5,7 +5,7 @@ import {
   EventTypes, UserRoleCode, UserRoleCodec, UserStatusCode, UserStatusCodec, type UserRole, type UserStatus,
 } from '@phucvi/shared-library/contracts';
 import { OutboxService } from '@phucvi/shared-library/messaging';
-import type { User } from '../../generated/client';
+import type { User } from '@phucvi/database';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ChangePasswordDto, LoginDto, RefreshDto, RegisterCustomerDto, RegisterDto, UpdateProfileDto } from './dto';

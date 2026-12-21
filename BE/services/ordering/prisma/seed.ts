@@ -4,15 +4,15 @@ import {
   PaymentStatusCodec, ReceivedByCodec,
 } from '@phucvi/shared-library/contracts';
 import { ADMIN_ID, CARE_NOTES, ORDERING_SETTINGS, ORDERS } from '@phucvi/shared-library/seed-data';
-import { PrismaClient } from '../generated/client';
+import { PrismaClient } from '@phucvi/database';
 
 const prisma = new PrismaClient();
 
 async function main() {
   // Xóa theo thứ tự phụ thuộc để chạy lại được nhiều lần.
   await prisma.order.deleteMany(); // cascade: items, history, care notes
-  await prisma.setting.deleteMany();
-  await prisma.setting.createMany({ data: ORDERING_SETTINGS });
+  await prisma.orderingSetting.deleteMany();
+  await prisma.orderingSetting.createMany({ data: ORDERING_SETTINGS });
 
   for (const o of ORDERS) {
     await prisma.order.create({

@@ -2,8 +2,7 @@
 // Cần: docker compose up (mariadb + rabbitmq) và đã `db:migrate` + `db:generate`.
 import * as amqp from 'amqplib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PrismaClient as UserClient } from '../../../../services/user/generated/client';
-import { PrismaClient as AffiliateClient } from '../../../../services/affiliate/generated/client';
+import { PrismaClient as UserClient, PrismaClient as AffiliateClient } from '@phucvi/database';
 import { EventTypes, type EventEnvelope } from '../../src/contracts';
 import {
   discardDeadLetters, Inbox, listDeadLetterQueues, listDeadLetters, MessagingMaintenance, OutboxRelay, OutboxWriter, RabbitMqClient,
@@ -12,12 +11,13 @@ import {
 import { uuidv7 } from '../../src/utils';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const USER_URL = process.env.USER_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/user_db';
-const AFFILIATE_URL = process.env.AFFILIATE_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/affiliate_db';
+// Database chung: user và affiliate là hai client tới cùng database (giữ hai client để thử hai pool riêng).
+const USER_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
+const AFFILIATE_URL = USER_URL;
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 
 const AGG = 'IntTestAggregate'; // đánh dấu dữ liệu test để dọn
-const TABLE = { schema: 'user' }; // bảng outbox_events của user_db
+const TABLE = { schema: 'user', table: 'user_outbox_events' };
 
 describe.skipIf(!enabled)('messaging tích hợp (MariaDB + RabbitMQ thật)', () => {
   let user: UserClient;
@@ -37,7 +37,7 @@ describe.skipIf(!enabled)('messaging tích hợp (MariaDB + RabbitMQ thật)', (
 
   async function outboxRow(id: string) {
     const rows = await user.$queryRawUnsafe<Array<{ published_at: Date | null; attempts: number; last_error: string | null; next_attempt_at: Date }>>(
-      `SELECT published_at, attempts, last_error, next_attempt_at FROM outbox_events WHERE id = ?`, id,
+      `SELECT published_at, attempts, last_error, next_attempt_at FROM user_outbox_events WHERE id = ?`, id,
     );
     return rows[0];
   }
@@ -58,12 +58,12 @@ describe.skipIf(!enabled)('messaging tích hợp (MariaDB + RabbitMQ thật)', (
     rabbit = new RabbitMqClient({ url: RABBIT_URL, serviceName: 'user' });
     await rabbit.connect(5);
     raw = await amqp.connect(RABBIT_URL);
-    await user.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_type = ?`, AGG);
+    await user.$executeRawUnsafe(`DELETE FROM user_outbox_events WHERE aggregate_type = ?`, AGG);
   });
 
   afterAll(async () => {
-    await user.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_type = ?`, AGG);
-    await affiliate.$executeRawUnsafe(`DELETE FROM inbox_events WHERE consumer LIKE 'int-test-%'`);
+    await user.$executeRawUnsafe(`DELETE FROM user_outbox_events WHERE aggregate_type = ?`, AGG);
+    await affiliate.$executeRawUnsafe(`DELETE FROM commission_inbox_events WHERE consumer LIKE 'int-test-%'`);
     await rabbit.close();
     const ch = await raw.createChannel();
     for (const q of queues) { await ch.deleteQueue(q).catch(() => undefined); await ch.deleteQueue(`${q}.dlq`).catch(() => undefined); }
@@ -161,7 +161,7 @@ describe.skipIf(!enabled)('messaging tích hợp (MariaDB + RabbitMQ thật)', (
   });
 
   it('inbox: xử lý trùng chỉ chạy handler một lần; handler lỗi thì rollback cả dòng inbox để thử lại', async () => {
-    const inbox = new Inbox({ schema: 'commission' });
+    const inbox = new Inbox({ schema: 'commission', table: 'commission_inbox_events' });
     const consumer = `int-test-${newId()}`;
     const messageId = newId();
     let calls = 0;

@@ -5,7 +5,7 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { InboxService } from '@phucvi/shared-library/messaging';
 import { calculateCommission, toSafeNumber, uuidv7 } from '@phucvi/shared-library/utils';
-import type { Prisma } from '../../generated/client';
+import type { Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionNotifier } from './commission-notifier';
 import { MoneyNotifier } from './money-notifier';

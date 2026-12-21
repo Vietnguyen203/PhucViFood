@@ -42,7 +42,7 @@ function int(env: Env, key: string, fallback: number, problems: string[], min = 
 export function loadConfig(env: Env = process.env): AppConfig {
   const problems: string[] = [];
 
-  if (!env.USER_DATABASE_URL) problems.push('Thiếu USER_DATABASE_URL');
+  if (!env.DATABASE_URL) problems.push('Thiếu DATABASE_URL');
   if (!env.RABBITMQ_URL) problems.push('Thiếu RABBITMQ_URL');
 
   const config: AppConfig = {

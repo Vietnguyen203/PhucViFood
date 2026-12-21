@@ -1,7 +1,7 @@
 // Seed tracking_db: lượt bấm và tương tác mẫu (chỉ để thống kê). Chỉ dùng dev/demo.
 import { CLICKS, TRACKING_EVENTS } from '@phucvi/shared-library/seed-data';
 import { TrackingEventTypeCodec } from '@phucvi/shared-library/contracts';
-import { PrismaClient } from '../generated/client';
+import { PrismaClient } from '@phucvi/database';
 
 const prisma = new PrismaClient();
 

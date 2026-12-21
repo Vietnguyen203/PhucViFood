@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EventTypes, type CommissionStatus } from '@phucvi/shared-library/contracts';
 import { OutboxService } from '@phucvi/shared-library/messaging';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Commission, Prisma } from '../../generated/client';
+import type { Commission, Prisma } from '@phucvi/database';
 
 /** Phát sự kiện commission.commission.status_changed vào outbox, trong transaction đang mở. */
 @Injectable()

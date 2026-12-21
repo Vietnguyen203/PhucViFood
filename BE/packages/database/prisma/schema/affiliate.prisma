@@ -1,0 +1,250 @@
+// Miền affiliate: CTV (affiliate) và hoa hồng (commission). Một database chung cho cả app; bảng trùng tên giữa các miền có tiền tố miền (vd affiliate_outbox_events).
+// Quy tắc: không khóa ngoại, không join sang bảng của miền khác; chỉ lưu UUID tham chiếu.
+
+// Module affiliate gồm 2 miền: affiliate (CTV, link), commission (hoa hồng, chi trả).
+// Quy tắc: khóa ngoại chỉ trong cùng một miền; tham chiếu miền khác chỉ lưu UUID.
+
+// ───────────────────────── Mã số enum ─────────────────────────
+// Enum lưu dạng SMALLINT. Mã số định nghĩa ở shared-library (contracts/codes.ts), CHECK trong migration.
+//   affiliates.status:       1 PENDING, 2 ACTIVE, 3 SUSPENDED, 4 REJECTED
+//   commissions.status:      1 ESTIMATED, 2 CONFIRMED, 3 PAID, 4 CANCELLED
+//   commissions.confirmed_by: 1 CUSTOMER, 2 ADMIN
+//   adjustments.status:       1 PENDING, 2 APPLIED, 3 WAIVED
+//   team_periods.period_type: 1 MONTH, 2 QUARTER, 3 YEAR
+//   team_periods.status:      1 OPEN, 2 FINALIZED, 3 PAID
+
+// ───────────────────────── schema: affiliate ─────────────────────────
+
+model Affiliate {
+  id                String          @id @default(uuid(7)) @db.Char(36)
+  userId            String          @unique @map("user_id") @db.Char(36) // user.users.id (không FK)
+  fullName          String          @map("full_name") @db.Text
+  phone             String          @unique // +84xxxxxxxxx
+  referralCode      String          @unique @map("referral_code") // 4-12 ký tự a-z0-9, lưu chữ thường
+  status            Int             @default(1) @db.SmallInt // AffiliateStatusCode, mặc định 1 = PENDING
+  contractStart     DateTime?       @map("contract_start") @db.Date
+  contractEnd       DateTime?       @map("contract_end") @db.Date // gồm cả ngày cuối
+  commissionRateBps Int             @default(1000) @map("commission_rate_bps") // 1000 = 10,00%
+  bankName          String?         @map("bank_name") @db.Text
+  bankAccountNo     String?         @map("bank_account_no") @db.Text
+  bankAccountHolder String?         @map("bank_account_holder") @db.Text
+  /// Số CCCD (12 chữ số). Mỗi người một hồ sơ CTV. NULL ở hồ sơ tạo trước khi có trường này.
+  idNumber          String?         @unique @map("id_number")
+  /// Link trang mạng xã hội của CTV (Facebook, TikTok...), để admin xem kênh bán hàng.
+  socialUrl         String?         @map("social_url") @db.Text
+  /// Tên tệp ảnh CCCD hai mặt trong thư mục riêng tư (PRIVATE_DIR/id-cards/<userId>/), không có đường dẫn công khai.
+  idCardFront       String?         @map("id_card_front") @db.Text
+  idCardBack        String?         @map("id_card_back") @db.Text
+  /// CTV đã giới thiệu người này (nhập mã giới thiệu của người đó lúc đăng ký); NULL = tự đăng ký.
+  referredById      String?         @map("referred_by_id") @db.Char(36)
+  /// Team CTV (tài khoản vai trò TEAM): không hoa hồng theo đơn, hoa hồng theo kỳ (team_periods).
+  isTeam            Boolean         @default(false) @map("is_team")
+  approvedAt        DateTime?       @map("approved_at") @db.DateTime(3)
+  note              String? @db.Text
+  createdAt         DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+  links             AffiliateLink[]
+  referredBy        Affiliate?      @relation("AffiliateReferrals", fields: [referredById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  referrals         Affiliate[]     @relation("AffiliateReferrals")
+
+  @@index([referredById])
+  @@map("affiliates")
+}
+
+model AffiliateLink {
+  id          String    @id @default(uuid(7)) @db.Char(36)
+  affiliateId String    @map("affiliate_id") @db.Char(36)
+  channelCode String    @map("channel_code") // dùng cho ?c= (a-z0-9_-)
+  label       String @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onUpdate: NoAction)
+
+  @@unique([affiliateId, channelCode])
+  @@map("affiliate_links")
+}
+
+model AffiliateSetting {
+  id          String   @id @default(uuid(7)) @db.Char(36)
+  key         String   @unique
+  value       Json
+  description String? @db.Text
+  updatedBy   String?  @map("updated_by") @db.Char(36)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("affiliate_settings")
+}
+
+model AffiliateOutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Char(36)
+  aggregateType String    @map("aggregate_type") @db.Text
+  aggregateId   String    @map("aggregate_id") @db.Char(36)
+  eventType     String    @map("event_type") @db.Text
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  publishedAt   DateTime? @map("published_at") @db.DateTime(3)
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error") @db.Text
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.DateTime(3)
+
+  @@index([publishedAt, nextAttemptAt], map: "affiliate_outbox_events_pending_idx") // relay tìm sự kiện chưa gửi
+  @@map("affiliate_outbox_events")
+}
+
+// ───────────────────────── schema: commission ─────────────────────────
+
+model Commission {
+  id           String      @id @default(uuid(7)) @db.Char(36)
+  orderId      String      @unique @map("order_id") @db.Char(36) // ordering.orders.id; UNIQUE chống tạo trùng
+  orderCode    String      @map("order_code") @db.Text // lưu sẵn để hiển thị
+  affiliateId  String      @map("affiliate_id") @db.Char(36)
+  linkId       String?     @map("link_id") @db.Char(36)
+  channelCode  String?     @map("channel_code") @db.Text
+  rateBps      Int         @map("rate_bps") // snapshot tại thời điểm đặt
+  baseAmount   BigInt      @map("base_amount") // tổng giá sản phẩm, không tính ship
+  amount       BigInt // floor(base_amount * rate_bps / 10000)
+  status       Int         @default(1) @db.SmallInt // CommissionStatusCode, mặc định 1 = ESTIMATED
+  confirmedAt  DateTime?   @map("confirmed_at") @db.DateTime(3)
+  confirmedBy  Int?        @map("confirmed_by") @db.SmallInt // ConfirmSourceCode
+  paidAt       DateTime?   @map("paid_at") @db.DateTime(3)
+  payoutId     String?     @map("payout_id") @db.Char(36)
+  cancelledAt  DateTime?   @map("cancelled_at") @db.DateTime(3)
+  cancelReason String?     @map("cancel_reason") @db.Text
+  createdAt    DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+  payout       Payout?     @relation(fields: [payoutId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  adjustment   Adjustment?
+
+  @@index([affiliateId, status])
+  @@index([payoutId])
+  @@map("commissions")
+}
+
+model Payout {
+  id               String       @id @default(uuid(7)) @db.Char(36)
+  affiliateId      String       @map("affiliate_id") @db.Char(36)
+  /// Số tiền thực chuyển cho CTV = tổng hoa hồng trong đợt - adjustmentAmount.
+  totalAmount      BigInt       @map("total_amount")
+  /// Tổng các khoản trừ (đơn hoàn sau khi đã chi) được trừ vào đợt này.
+  adjustmentAmount BigInt       @default(0) @map("adjustment_amount")
+  paidAt           DateTime     @map("paid_at") @db.DateTime(3)
+  paymentReference String?      @map("payment_reference") @db.Text
+  note             String? @db.Text
+  createdBy        String       @map("created_by") @db.Char(36) // user.users.id của admin
+  createdAt        DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  commissions      Commission[]
+  adjustments      Adjustment[] @relation("AppliedAdjustments")
+
+  @@index([affiliateId, paidAt])
+  @@map("payouts")
+}
+
+/// Kỳ hoa hồng của team CTV: admin đặt % từ đầu kỳ (tháng / quý / năm); hết kỳ admin chốt số tiền
+/// = floor(doanh thu đơn hoàn tất trong kỳ x rate_bps / 10000), rồi đánh dấu đã chi. Các kỳ của một team không chồng nhau (kiểm tra ở app).
+model TeamPeriod {
+  id               String    @id @default(uuid(7)) @db.Char(36)
+  affiliateId      String    @map("affiliate_id") @db.Char(36) // affiliate.affiliates.id (không FK)
+  periodType       Int       @map("period_type") @db.SmallInt // TeamPeriodTypeCode
+  periodStart      DateTime  @map("period_start") @db.Date
+  periodEnd        DateTime  @map("period_end") @db.Date // gồm cả ngày cuối
+  rateBps          Int       @map("rate_bps") // 500 = 5,00%
+  status           Int       @default(1) @db.SmallInt // TeamPeriodStatusCode
+  orderCount       Int?      @map("order_count") // chốt lúc FINALIZED
+  revenueAmount    BigInt?   @map("revenue_amount") // chốt lúc FINALIZED (tiền hàng sau giảm giá, không gồm ship)
+  amount           BigInt? // chốt lúc FINALIZED
+  finalizedAt      DateTime? @map("finalized_at") @db.DateTime(3)
+  finalizedBy      String?   @map("finalized_by") @db.Char(36)
+  paidAt           DateTime? @map("paid_at") @db.DateTime(3)
+  paidBy           String?   @map("paid_by") @db.Char(36)
+  paymentReference String?   @map("payment_reference") @db.Text
+  note             String? @db.Text
+  createdBy        String    @map("created_by") @db.Char(36)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([affiliateId, periodStart])
+  @@index([status, periodEnd])
+  @@map("team_periods")
+}
+
+/// CTV yêu cầu rút hoa hồng đã xác nhận khi số dư đạt mức tối thiểu (admin cài, key min_payout_amount). Mỗi CTV chỉ có một yêu cầu chờ
+/// (partial unique index trong migration). Admin duyệt = tạo đợt chi trả (payout) gom hoa hồng CONFIRMED; từ chối phải có lý do.
+model PayoutRequest {
+  id                String    @id @default(uuid(7)) @db.Char(36)
+  affiliateId       String    @map("affiliate_id") @db.VarChar(36) // VARCHAR: cột sinh open_affiliate_id (một yêu cầu mở mỗi CTV) không dựa được trên CHAR
+  /// Số dư rút được lúc gửi (hoa hồng đã xác nhận trừ khoản trừ chờ); chỉ để tham khảo, đợt chi lấy số thật lúc duyệt.
+  amount            BigInt
+  status            Int       @default(1) @db.SmallInt // PayoutRequestStatusCode
+  note              String? @db.Text // lời nhắn của CTV
+  /// Thông tin nhận tiền tại thời điểm gửi (CTV có thể đổi hồ sơ sau đó).
+  bankName          String    @map("bank_name") @db.Text
+  bankAccountNo     String    @map("bank_account_no") @db.Text
+  bankAccountHolder String    @map("bank_account_holder") @db.Text
+  rejectReason      String?   @map("reject_reason") @db.Text
+  handledBy         String?   @map("handled_by") @db.Char(36) // user.users.id của admin; NULL nếu CTV tự hủy
+  handledAt         DateTime? @map("handled_at") @db.DateTime(3)
+  payoutId          String?   @map("payout_id") @db.Char(36) // đợt chi trả khi được duyệt
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([affiliateId, createdAt])
+  @@index([status, createdAt])
+  // Mỗi CTV một yêu cầu đang mở: cột sinh open_affiliate_id + UNIQUE payout_requests_one_open_idx tạo bằng SQL trong migration
+  // (Prisma không khai báo được cột sinh). Khi sinh migration mới bằng prisma migrate diff, bỏ lệnh DROP của cột/chỉ mục này.
+  @@map("payout_requests")
+}
+
+/// Khoản trừ vào hoa hồng của CTV khi đơn bị hoàn SAU KHI hoa hồng đã chi trả (tiền đã chuyển, không thu lại được ngay).
+/// Không đổi trạng thái hoa hồng (vẫn PAID, giữ lịch sử đúng); tạo một khoản trừ chờ (PENDING) để trừ vào đợt chi sau.
+/// Mỗi hoa hồng có tối đa một khoản trừ (UNIQUE commission_id), nên sự kiện gửi lặp không trừ hai lần.
+model Adjustment {
+  id              String     @id @default(uuid(7)) @db.Char(36)
+  commissionId    String     @unique @map("commission_id") @db.Char(36)
+  orderId         String     @map("order_id") @db.Char(36) // ordering.orders.id (không FK)
+  orderCode       String     @map("order_code") @db.Text
+  affiliateId     String     @map("affiliate_id") @db.Char(36)
+  amount          BigInt // luôn > 0: số hoa hồng đã chi cho đơn bị hoàn
+  reason          String @db.Text
+  status          Int        @default(1) @db.SmallInt // AdjustmentStatusCode, mặc định 1 = PENDING
+  appliedPayoutId String?    @map("applied_payout_id") @db.Char(36)
+  appliedAt       DateTime?  @map("applied_at") @db.DateTime(3)
+  waivedAt        DateTime?  @map("waived_at") @db.DateTime(3)
+  waivedBy        String?    @map("waived_by") @db.Char(36) // user.users.id của admin
+  waiveReason     String?    @map("waive_reason") @db.Text
+  createdAt       DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  commission      Commission @relation(fields: [commissionId], references: [id], onUpdate: NoAction)
+  appliedPayout   Payout?    @relation("AppliedAdjustments", fields: [appliedPayoutId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([affiliateId, status, createdAt])
+  @@index([appliedPayoutId])
+  @@map("adjustments")
+}
+
+// Inbox: consumer ghi message_id để xử lý idempotent khi RabbitMQ gửi lặp.
+model CommissionInboxEvent {
+  id          String   @id @default(uuid(7)) @db.Char(36)
+  messageId   String   @map("message_id") @db.Char(36)
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at") @db.DateTime(3)
+
+  @@unique([messageId, consumer])
+  @@map("commission_inbox_events")
+}
+
+model CommissionOutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Char(36)
+  aggregateType String    @map("aggregate_type") @db.Text
+  aggregateId   String    @map("aggregate_id") @db.Char(36)
+  eventType     String    @map("event_type") @db.Text
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  publishedAt   DateTime? @map("published_at") @db.DateTime(3)
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error") @db.Text
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.DateTime(3)
+
+  @@index([publishedAt, nextAttemptAt], map: "commission_outbox_events_pending_idx") // relay tìm sự kiện chưa gửi
+  @@map("commission_outbox_events")
+}

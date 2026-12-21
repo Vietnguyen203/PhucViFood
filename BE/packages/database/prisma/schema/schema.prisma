@@ -1,0 +1,12 @@
+// Một database MariaDB cho cả app (modular monolith). Mỗi miền một tệp trong thư mục này; xem BE/docs/database.md.
+// Khóa chính UUIDv7 sinh ở app (@default(uuid(7))), giờ lưu UTC (DATETIME(3)), tiền là BIGINT VND.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../generated/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}

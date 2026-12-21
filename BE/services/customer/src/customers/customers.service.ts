@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppException, PageResult } from '@phucvi/shared-library/api';
 import { parseListQuery, type ListConfig } from '@phucvi/shared-library/crud';
 import { normalizeVnPhone, type CustomerActivity, type CustomerOrderStats, type CustomerTier } from '@phucvi/shared-library/utils';
-import type { Customer, Prisma } from '../../generated/client';
+import type { Customer, Prisma } from '@phucvi/database';
 import { OrderingClient, statsUnavailable } from '../clients/ordering.client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SegmentSettingsService } from '../settings/segment-settings.service';

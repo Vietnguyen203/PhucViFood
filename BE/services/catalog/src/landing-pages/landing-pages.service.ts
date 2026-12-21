@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { LandingThemeCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { slugify } from '@phucvi/shared-library/utils';
-import type { LandingPage, Prisma } from '../../generated/client';
+import type { LandingPage, Prisma } from '@phucvi/database';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import { PRODUCT_INCLUDE, PublicProductsService, toPublicProductView } from '../products/products.service';

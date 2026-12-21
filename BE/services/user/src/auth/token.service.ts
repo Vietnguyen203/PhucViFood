@@ -4,7 +4,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { signAccessToken, type AuthUser } from '@phucvi/shared-library/auth';
 import { UserRoleCodec, UserStatusCode } from '@phucvi/shared-library/contracts';
 import { uuidv7 } from '@phucvi/shared-library/utils';
-import type { Prisma } from '../../generated/client';
+import type { Prisma } from '@phucvi/database';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 

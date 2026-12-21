@@ -4,6 +4,7 @@
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
+import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { AttributionSourceCodec, OrderStatusCodec, PaymentStatusCodec, ReceivedByCodec } from '@phucvi/shared-library/contracts';
 import { MAILER, type MemoryMailer } from '@phucvi/shared-library/mail';
@@ -23,7 +24,7 @@ const KEYS = generateJwtKeyPair();
 const SEPAY_KEY = 'it-sepay-webhook-key-1234567890';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
-const DB_URL = process.env.ORDERING_DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/ordering_db';
+const DB_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
 const RABBIT_URL = process.env.RABBITMQ_URL ?? 'amqp://phucvi:phucvi@127.0.0.1:5672';
 const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const VNPAY_SECRET = 'integration-vnpay-secret-0123456789';
@@ -43,6 +44,8 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   const admin = () => token('ADMIN');
 
   async function api(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+    // API nội bộ /internal/* đã thành cổng gọi trong tiến trình: gọi thẳng cổng, giữ dạng phản hồi để kiểm tra như cũ.
+    if (path.startsWith('/internal/')) return portRequest(app, method, path, opts.body);
     const res = await fetch(`${base}${path}`, {
       method,
       headers: { 'content-type': 'application/json', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
@@ -74,7 +77,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   const dbOrder = (code: string) => prisma.order.findUniqueOrThrow({ where: { code }, include: { items: true, history: true } });
   // MariaDB trả cột JSON dạng chuỗi nên tự parse.
   const outbox = async (orderId: string) => (await prisma.$queryRawUnsafe<Array<{ event_type: string; payload: string }>>(
-    `SELECT event_type, JSON_EXTRACT(payload, '$.payload') AS payload FROM outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, orderId,
+    `SELECT event_type, JSON_EXTRACT(payload, '$.payload') AS payload FROM ordering_outbox_events WHERE aggregate_id = ? ORDER BY created_at, id`, orderId,
   )).map((r) => ({ event_type: r.event_type, payload: JSON.parse(r.payload) as any })); // eslint-disable-line @typescript-eslint/no-explicit-any
   const orderCount = (phone: string) => prisma.order.count({ where: { shipPhone: toE164(phone) } });
 
@@ -85,9 +88,9 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
 
   beforeAll(async () => {
     await fake.start();
-    process.env.ORDERING_DATABASE_URL = DB_URL;
+    process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
-      ORDERING_DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
+      DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
       JWT_ISSUER: 'phucvi-it', INTERNAL_API_KEY: INTERNAL_KEY, OUTBOX_RELAY_ENABLED: 'false', DOWNSTREAM_TIMEOUT_MS: '1500',
       // Nhiều test cố ý làm service lỗi liên tiếp: nâng ngưỡng để mạch không ngắt chéo giữa các test. Retry giữ 2 lần, chờ ngắn.
       ORDER_EXPIRY_ENABLED: 'false', // test gọi runOnce() trực tiếp, không để job tự chạy xen vào
@@ -96,7 +99,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       VNPAY_TMN_CODE: 'ITTMN001', VNPAY_HASH_SECRET: VNPAY_SECRET, SEPAY_WEBHOOK_KEY: SEPAY_KEY,
       CATALOG_URL: `${fake.url}/catalog/api`, AFFILIATE_URL: `${fake.url}/affiliate/api`, CUSTOMER_URL: `${fake.url}/customer/api`,
     });
-    app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { catalog: config.catalogUrl, affiliate: config.affiliateUrl, customer: config.customerUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -104,20 +107,20 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     // Tài khoản nhận chuyển khoản không có giá trị mặc định (phải cấu hình thật), nên test tự bảo đảm có: chạy được trên database mới
     // chưa seed (CI). `update: {}` giữ nguyên giá trị nếu đã có.
     for (const [key, value] of [['payment.bank_name', 'Vietcombank'], ['payment.bank_account_no', '0011000000000'], ['payment.bank_account_holder', 'CONG TY PHUC VI FOODS']] as const) {
-      await prisma.setting.upsert({ where: { key }, create: { key, value }, update: {} });
+      await prisma.orderingSetting.upsert({ where: { key }, create: { key, value }, update: {} });
     }
     // Chuyển khoản mặc định tắt (cửa hàng chỉ nhận COD): bật cho các test đơn chuyển khoản, trả lại như cũ sau khi chạy.
-    transferBefore = await prisma.setting.findUnique({ where: { key: 'payment.bank_transfer_enabled' } });
-    await prisma.setting.upsert({ where: { key: 'payment.bank_transfer_enabled' }, create: { key: 'payment.bank_transfer_enabled', value: true }, update: { value: true } });
+    transferBefore = await prisma.orderingSetting.findUnique({ where: { key: 'payment.bank_transfer_enabled' } });
+    await prisma.orderingSetting.upsert({ where: { key: 'payment.bank_transfer_enabled' }, create: { key: 'payment.bank_transfer_enabled', value: true }, update: { value: true } });
   });
 
   beforeEach(() => fake.reset());
 
   afterAll(async () => {
-    if (transferBefore) await prisma.setting.update({ where: { key: 'payment.bank_transfer_enabled' }, data: { value: transferBefore.value as never } });
-    else await prisma.setting.deleteMany({ where: { key: 'payment.bank_transfer_enabled' } });
+    if (transferBefore) await prisma.orderingSetting.update({ where: { key: 'payment.bank_transfer_enabled' }, data: { value: transferBefore.value as never } });
+    else await prisma.orderingSetting.deleteMany({ where: { key: 'payment.bank_transfer_enabled' } });
     await prisma.$executeRawUnsafe(`DELETE FROM bank_transactions WHERE content LIKE '%ITSEPAY%'`);
-    await prisma.$executeRawUnsafe(`DELETE FROM outbox_events WHERE aggregate_id IN (SELECT id FROM orders WHERE ship_name LIKE 'IT %')`);
+    await prisma.$executeRawUnsafe(`DELETE FROM ordering_outbox_events WHERE aggregate_id IN (SELECT id FROM orders WHERE ship_name LIKE 'IT %')`);
     await prisma.$executeRawUnsafe(`DELETE FROM orders WHERE ship_name LIKE 'IT %'`);
     await app.close();
     await fake.stop();
@@ -450,9 +453,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     const existence = (body: object, key: string | null = INTERNAL_KEY) =>
       api('POST', '/internal/orders/existence', { body, headers: key ? { 'x-internal-key': key } : {} });
 
-    it('cần khóa nội bộ; dữ liệu sai bị từ chối', async () => {
-      expect((await existence({ orderIds: [uuidv7()] }, null)).status).toBe(401);
-      expect((await existence({ orderIds: [uuidv7()] }, 'sai-khoa-sai-khoa-sai-khoa-1')).status).toBe(401);
+    it('dữ liệu sai bị từ chối', async () => {
       expect((await existence({ orderIds: [] })).status).toBe(400);
       expect((await existence({ orderIds: ['abc'] })).status).toBe(400);
       expect((await existence({ orderIds: Array.from({ length: 501 }, () => uuidv7()) })).status).toBe(400);
@@ -787,9 +788,8 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       });
     }
 
-    it('cần khóa nội bộ; dữ liệu sai thì 400', async () => {
+    it('dữ liệu sai thì 400', async () => {
       const period = { key: 'k', affiliateId: uuidv7(), from: '2026-11-01', to: '2026-11-30' };
-      expect((await post({ periods: [period] }, null)).status).toBe(401);
       expect((await post({ periods: [] })).status).toBe(400);
       expect((await post({ periods: [{ ...period, affiliateId: 'abc' }] })).status).toBe(400);
       expect((await post({ periods: [{ ...period, from: '2026-12-01', to: '2026-11-30' }] })).status).toBe(400);
@@ -823,12 +823,6 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   describe('API nội bộ: thống kê đơn theo khách', () => {
     const post = (body: object, key: string | null = INTERNAL_KEY) =>
       api('POST', '/internal/customers/order-stats', { body, headers: key ? { 'x-internal-key': key } : {} });
-
-    it('cần khóa nội bộ', async () => {
-      expect((await post({ customerIds: [uuidv7()] }, null)).status).toBe(401);
-      expect((await post({ customerIds: [uuidv7()] }, 'sai-khoa-sai-khoa-sai-khoa-1')).status).toBe(401);
-      expect((await api('GET', `/internal/customers/${uuidv7()}/orders`)).status).toBe(401);
-    });
 
     it('số đơn hợp lệ, tổng chi, đơn gần nhất; bỏ qua đơn hủy và trả hàng; khách chưa có đơn không xuất hiện', async () => {
       const t = admin();

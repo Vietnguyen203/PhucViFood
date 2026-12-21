@@ -3,7 +3,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { VoucherDiscountTypeCodec } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { toSafeNumber } from '@phucvi/shared-library/utils';
-import type { Voucher } from '../../generated/client';
+import type { Voucher } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CheckVoucherDto, CreateVoucherDto, UpdateVoucherDto } from './dto';
 import { evaluateVoucher, type VoucherRule } from './voucher-rules';

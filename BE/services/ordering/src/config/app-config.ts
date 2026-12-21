@@ -53,10 +53,10 @@ const isHttpUrl = (v: string) => /^https?:\/\/[^\s]+$/.test(v);
 export function loadConfig(env: Env = process.env): AppConfig {
   const problems: string[] = [];
 
-  if (!env.ORDERING_DATABASE_URL) problems.push('Thiếu ORDERING_DATABASE_URL');
+  if (!env.DATABASE_URL) problems.push('Thiếu DATABASE_URL');
   if (!env.RABBITMQ_URL) problems.push('Thiếu RABBITMQ_URL');
   const internalKey = env.INTERNAL_API_KEY ?? '';
-  if (internalKey.length < 24) problems.push('INTERNAL_API_KEY phải có ít nhất 24 ký tự');
+  if (internalKey && internalKey.length < 24) problems.push('INTERNAL_API_KEY phải có ít nhất 24 ký tự');
 
   const port = Number(env.PORT ?? '3004');
   if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('PORT phải là số nguyên từ 1 đến 65535');

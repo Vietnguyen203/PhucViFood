@@ -3,7 +3,7 @@ import { AppException, PageResult } from '@phucvi/shared-library/api';
 import { ConsultationStatusCode, ConsultationStatusCodec } from '@phucvi/shared-library/contracts';
 import { parseListQuery, type ListConfig } from '@phucvi/shared-library/crud';
 import { normalizeVnPhone } from '@phucvi/shared-library/utils';
-import type { ConsultationRequest, Prisma } from '../../generated/client';
+import type { ConsultationRequest, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateConsultationDto, UpdateConsultationDto } from './dto';
 

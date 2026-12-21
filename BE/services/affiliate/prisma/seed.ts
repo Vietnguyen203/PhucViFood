@@ -5,7 +5,7 @@ import {
 import {
   AffiliateStatusCodec, CommissionStatusCodec, ConfirmSourceCodec,
 } from '@phucvi/shared-library/contracts';
-import { PrismaClient } from '../generated/client';
+import { PrismaClient } from '@phucvi/database';
 
 const prisma = new PrismaClient();
 const d = (s: string) => new Date(`${s}T00:00:00Z`); // cột DATE

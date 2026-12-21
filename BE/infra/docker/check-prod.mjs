@@ -26,9 +26,7 @@ const isLocal = (u) => /localhost|127\.0\.0\.1|192\.168\.|^:\d+$/.test(u);
 // ── Bí mật
 if (!v('JWT_PRIVATE_KEY') || !v('JWT_PUBLIC_KEY')) must.push('Thiếu JWT_PRIVATE_KEY / JWT_PUBLIC_KEY (pnpm jwt:keygen)');
 else ok.push('Có khóa JWT');
-if (v('INTERNAL_API_KEY').length < 24) must.push('INTERNAL_API_KEY phải từ 24 ký tự');
-else ok.push('INTERNAL_API_KEY đủ dài');
-for (const [k, def] of [['POSTGRES_PASSWORD', 'postgres'], ['RABBITMQ_PASSWORD', 'phucvi']]) {
+for (const [k, def] of [['MARIADB_ROOT_PASSWORD', 'mariadb']]) {
   const val = v(k, def);
   if (!val || val === def || val.length < 12) must.push(`${k} đang là mặc định hoặc ngắn hơn 12 ký tự`);
   else ok.push(`${k} đã đặt riêng`);
@@ -65,15 +63,15 @@ else ok.push(`Báo động gửi tới ${v('ALERT_EMAIL')}`);
 // ── Hỏi các container đang chạy
 const compose = ['compose', '--env-file', '.env', '-f', 'BE/infra/docker-compose.yml', '--profile', 'app'];
 const exec = (args, input) => spawnSync('docker', [...compose, 'exec', '-T', ...args], { encoding: 'utf8', input });
-const weak = exec(['-w', '/app/BE/services/user', 'user', 'node', 'node_modules/tsx/dist/cli.mjs', 'src/cli/find-default-passwords.ts']);
+const weak = exec(['-w', '/app/BE/services/user', 'api', 'node', 'node_modules/tsx/dist/cli.mjs', 'src/cli/find-default-passwords.ts']);
 if (weak.status === 3) must.push(`Tài khoản còn mật khẩu mẫu Dev@123456: ${weak.stdout.trim().split(/\r?\n/).join(', ')} (pnpm stack:set-password <email>, hoặc khóa tài khoản trong trang Tài khoản)`);
 else if (weak.status === 0) ok.push('Không tài khoản nào còn mật khẩu mẫu');
 else should.push('Không kiểm tra được mật khẩu mẫu (stack chưa chạy? pnpm stack:up)');
 
-// Mật khẩu Postgres trong .env chỉ có tác dụng lúc tạo volume lần đầu; đổi sau đó thì phải ALTER USER, nếu không service không kết nối được.
-const pg = exec(['-e', `PGPASSWORD=${v('POSTGRES_PASSWORD', 'postgres')}`, 'postgres', 'psql', '-h', '127.0.0.1', '-U', v('POSTGRES_USER', 'postgres'), '-d', 'postgres', '-Atc', 'select 1']);
-if (pg.status === 0) ok.push('Mật khẩu Postgres trong .env khớp với database');
-else if (pg.status !== null) must.push('Mật khẩu Postgres trong .env KHÁC mật khẩu thật của database (đổi POSTGRES_PASSWORD sau khi đã tạo volume): chạy ALTER USER trong Postgres, xem BE/docs/deploy.md');
+// Mật khẩu MariaDB trong .env chỉ có tác dụng lúc tạo volume lần đầu; đổi sau đó thì phải ALTER USER, nếu không app không kết nối được.
+const db = exec(['-e', `MYSQL_PWD=${v('MARIADB_ROOT_PASSWORD', 'mariadb')}`, 'mariadb', 'mariadb', '-uroot', '-N', '-e', 'select 1']);
+if (db.status === 0) ok.push('Mật khẩu MariaDB trong .env khớp với database');
+else if (db.status !== null) must.push('Mật khẩu MariaDB trong .env KHÁC mật khẩu thật của database (đổi MARIADB_ROOT_PASSWORD sau khi đã tạo volume): chạy ALTER USER trong MariaDB');
 
 const lastOk = existsSync('backups/LAST_OK') ? readFileSync('backups/LAST_OK', 'utf8').trim() : '';
 if (!lastOk) should.push('Chưa có bản sao lưu nào (pnpm stack:backup để sao lưu ngay)');

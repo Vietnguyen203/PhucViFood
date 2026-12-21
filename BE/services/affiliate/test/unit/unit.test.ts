@@ -10,7 +10,7 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 const KEYS = generateJwtKeyPair();
 
 const env = {
-  AFFILIATE_DATABASE_URL: 'postgresql://x', RABBITMQ_URL: 'amqp://x',
+  DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x',
   JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
 };
 
@@ -23,7 +23,7 @@ describe('loadConfig', () => {
 
   it('báo tất cả lỗi một lượt', () => {
     expect(() => loadConfig({ JWT_ACCESS_SECRET: 'ngan', INTERNAL_API_KEY: 'x', PORT: '0' })).toThrowError(
-      /AFFILIATE_DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*JWT_PUBLIC_KEY/,
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

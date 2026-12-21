@@ -117,159 +117,40 @@ services:
       timeout: 5s
       retries: 10
 
-  user:
+  # Một container API duy nhất (modular monolith: đủ 6 miền + middleware gateway + một pool MariaDB).
+  api:
     profiles: ["app"]
     build:
       context: ../..
       dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: user
-    image: phucvi/user
+    image: phucvi/api
     restart: unless-stopped
     environment:
       <<: *app-env
-      PORT: "3001"
-      # Chỉ user service ký token nên chỉ nó nhận khóa riêng.
+      PORT: "3000"
+      GATEWAY_PORT: "3000"
+      STANDALONE_PORT: "3000"
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
-      USER_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/user_db
-    depends_on: *depends-infra
-    healthcheck: *healthcheck
-
-  catalog:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: catalog
-    image: phucvi/catalog
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-      PORT: "3003"
-      ORDERING_URL: http://ordering:3004/api
-      CATALOG_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/catalog_db
+      DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/phucvi
+      # Monolith dùng bus trong tiến trình (giống hosting cPanel); không đọc RABBITMQ_URL=localhost từ .env máy dev.
+      RABBITMQ_URL: memory://
+      TRUST_PROXY_HOPS: "1"
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       UPLOAD_DIR: /data/uploads
-    # Ảnh sản phẩm admin tải lên: để trong volume để không mất khi tạo lại container.
-    volumes:
-      - phucvi-uploads:/data/uploads
-    depends_on: *depends-infra
-    healthcheck: *healthcheck
-
-  affiliate:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: affiliate
-    image: phucvi/affiliate
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-      PORT: "3002"
-      AFFILIATE_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/affiliate_db
       PRIVATE_DIR: /data/private
-      ORDERING_URL: http://ordering:3004/api
-    # Ảnh CCCD của CTV: volume riêng, không có đường dẫn công khai (chỉ xem qua API có đăng nhập). Có trong bản sao lưu.
-    volumes:
-      - phucvi-private:/data/private
-    depends_on: *depends-infra
-    healthcheck: *healthcheck
-
-  customer:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: customer
-    image: phucvi/customer
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-      PORT: "3005"
-      CUSTOMER_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/customer_db
-      ORDERING_URL: http://ordering:3004/api
-    depends_on: *depends-infra
-    healthcheck: *healthcheck
-
-  ordering:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: ordering
-    image: phucvi/ordering
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-      PORT: "3004"
-      ORDERING_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/ordering_db
-      CATALOG_URL: http://catalog:3003/api
-      AFFILIATE_URL: http://affiliate:3002/api
-      CUSTOMER_URL: http://customer:3005/api
-      # VNPay (tùy chọn): bỏ trống cả hai khóa = tắt VNPay. Địa chỉ cổng và trang trả về bỏ trống thì dùng mặc định (sandbox, PUBLIC_BASE_URL/checkout/vnpay).
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       VNPAY_URL: ${VNPAY_URL:-}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
-      # SePay (tùy chọn): khóa API của webhook xác nhận chuyển khoản tự động; bỏ trống = admin đối soát tay.
       SEPAY_WEBHOOK_KEY: ${SEPAY_WEBHOOK_KEY:-}
       META_CAPI_TOKEN: ${META_CAPI_TOKEN:-}
       META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
-    depends_on: *depends-infra
-    healthcheck: *healthcheck
-
-  tracking:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: tracking
-    image: phucvi/tracking
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-      PORT: "3006"
-      TRACKING_DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-mariadb}@mariadb:3306/tracking_db
-      AFFILIATE_URL: http://affiliate:3002/api
-    depends_on: { mariadb: { condition: service_healthy } }
-    healthcheck: *healthcheck
-
-  # Cổng vào của API. Không nhận bí mật JWT hay khóa nội bộ: gateway chỉ chuyển tiếp, từng service tự xác thực.
-  gateway:
-    profiles: ["app"]
-    build:
-      context: ../..
-      dockerfile: BE/infra/docker/Dockerfile
-      args:
-        SERVICE: gateway
-    image: phucvi/gateway
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      PORT: "3000"
-      GATEWAY_PORT: "3000"
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
-      USER_URL: http://user:3001/api
-      AFFILIATE_URL: http://affiliate:3002/api
-      CATALOG_URL: http://catalog:3003/api
-      ORDERING_URL: http://ordering:3004/api
-      CUSTOMER_URL: http://customer:3005/api
-      TRACKING_URL: http://tracking:3006/api
-      # Phía trước gateway có đúng 1 proxy tin cậy (Caddy): lấy IP người dùng từ X-Forwarded-For của Caddy.
-      TRUST_PROXY_HOPS: "1"
-      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+    volumes:
+      - phucvi-uploads:/data/uploads
+      - phucvi-private:/data/private
     depends_on:
-      user: { condition: service_healthy }
-      catalog: { condition: service_healthy }
-      affiliate: { condition: service_healthy }
-      ordering: { condition: service_healthy }
-      customer: { condition: service_healthy }
-      tracking: { condition: service_healthy }
+      mariadb:
+        condition: service_healthy
     healthcheck: *healthcheck
 
   # Sao lưu hằng ngày 6 database và ảnh tải lên vào thư mục backups của máy (BE/infra/backup/backup.sh).
@@ -295,29 +176,27 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      catalog:
-        condition: service_started
-      affiliate:
+      api:
         condition: service_started
 
   # Theo dõi: mỗi phút hỏi sức khỏe hệ thống, gửi thư tới ALERT_EMAIL khi sập và khi hồi phục, báo khi sao lưu quá hạn.
-  # Dùng chung image với gateway (mã ở BE/services/gateway/src/watchdog). Thư đi theo cấu hình SMTP chung (mặc định Mailpit).
   watchdog:
     profiles: ["app"]
-    image: phucvi/gateway
+    image: phucvi/api
+    pull_policy: never
     restart: unless-stopped
     working_dir: /app/BE/services/gateway
     entrypoint: ["node", "node_modules/tsx/dist/cli.mjs", "src/watchdog/main.ts"]
     environment:
       <<: *app-env
       ALERT_EMAIL: ${ALERT_EMAIL:-}
-      WATCH_URL: http://gateway:3000/api/health/services
+      WATCH_URL: http://api:3000/api/health/services
       WATCH_INTERVAL_MS: ${WATCH_INTERVAL_MS:-60000}
       WATCH_FAILURES: ${WATCH_FAILURES:-3}
     volumes:
       - ${BACKUP_DIR:-../../backups}:/backups:ro
     depends_on:
-      gateway:
+      api:
         condition: service_started
 
   # Cổng ngoài duy nhất. HTTP_PORT/HTTPS_PORT đổi cổng trên máy chủ khi 80/443 đã bận.
@@ -341,7 +220,7 @@ services:
       - phucvi-caddy-data:/data
       - phucvi-caddy-config:/config
     depends_on:
-      gateway: { condition: service_healthy }
+      api: { condition: service_healthy }
 
 volumes:
   phucvi-uploads:

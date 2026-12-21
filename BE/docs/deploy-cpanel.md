@@ -3,15 +3,15 @@
 Hosting dùng chung (cPanel) không có Docker, RabbitMQ, PostgreSQL. Bản chạy gộp (`BE/services/standalone`) đưa cả hệ thống lên được:
 
 - **Giao diện**: tệp tĩnh trong thư mục web của tên miền (xem `FE/README.md`).
-- **Backend**: một app Node.js (mục *Setup Node.js App* của cPanel). Trong một tiến trình có 6 service nghiệp vụ (mỗi service nghe một cổng nội bộ 127.0.0.1 ngẫu nhiên) và gateway (nhận `/api/*` từ Passenger). Mã nghiệp vụ giữ nguyên như bản Docker.
-- **Sự kiện**: `RABBITMQ_URL=memory://` thì relay outbox giao sự kiện thẳng cho consumer trong cùng tiến trình (`shared-library/src/messaging/in-process.ts`). Đảm bảo vẫn như cũ: sự kiện nằm trong outbox cùng transaction với dữ liệu, consumer lỗi thì dòng outbox chưa được đánh dấu gửi và được gửi lại sau, inbox chống xử lý trùng. Khác bản Docker: không có dead-letter queue (sự kiện lỗi mãi nằm lại outbox, xem cột `last_error`), và app ngủ thì sự kiện chờ tới khi app thức.
-- **Database**: Postgres bên ngoài (Neon), vẫn 6 database như bản Docker.
+- **Backend**: một app Node.js monolith (mục *Setup Node.js App* của cPanel), gói `BE/services/standalone`. Một tiến trình NestJS duy nhất chứa cả 6 miền nghiệp vụ, middleware của gateway (CORS, giới hạn tốc độ, log) và một `PrismaService` chung (một connection pool). Các miền gọi nhau trực tiếp qua ports trong tiến trình, không còn HTTP nội bộ `/internal/*`.
+- **Sự kiện**: `RABBITMQ_URL=memory://` thì relay outbox giao sự kiện thẳng cho consumer trong cùng tiến trình (`shared-library/src/messaging/in-process.ts`). Đảm bảo vẫn như cũ: sự kiện nằm trong outbox cùng transaction với dữ liệu, consumer lỗi thì dòng outbox chưa được đánh dấu gửi và được gửi lại sau, inbox chống xử lý trùng. Khác bản RabbitMQ: không có dead-letter queue (sự kiện lỗi mãi nằm lại outbox, xem cột `last_error`), và app ngủ thì sự kiện chờ tới khi app thức.
+- **Database**: một database MariaDB 11.4 chung (47 bảng trong `BE/packages/database`, một `DATABASE_URL` với `connection_limit=5`).
 - **Ảnh**: thư mục trên hosting, ngoài thư mục web (`UPLOAD_DIR`, `PRIVATE_DIR`).
 
 ## Lần đầu
 
-1. **Database (Neon)**: tạo project (vùng Singapore), tạo 6 database `user_db`, `affiliate_db`, `catalog_db`, `ordering_db`, `customer_db`, `tracking_db`. Lấy connection string từng database.
-2. **Chép dữ liệu từ máy** (Docker đang chạy): tạo `BE/services/standalone/.env.hosting` (không lên git) gồm 6 dòng `USER_DATABASE_URL=...` ... `TRACKING_DATABASE_URL=...` trỏ tới Neon, rồi chạy `pnpm hosting:copy-db`. Lệnh chép cả cấu trúc, dữ liệu và lịch sử migration.
+1. **Database (MariaDB của cPanel)**: mục *Manage My Databases* tạo một database (vd `<tài khoản>_pv`) và một user có ALL PRIVILEGES trên database đó.
+2. **Chép dữ liệu**: chép dữ liệu cũ (Postgres/Neon) sang một database MariaDB ở máy rồi đối chiếu bằng `BE/tools/pg-to-mariadb` (`copy`, `verify`, xem README của công cụ). Xuất bằng `mariadb-dump`, tải tệp SQL lên hosting và nạp trong Terminal của cPanel (`mariadb -u <user> -p <database> < tệp.sql`). Tạo `BE/services/standalone/.env.hosting` (không lên git) có một dòng `DATABASE_URL=mysql://<user>:<mật khẩu>@localhost:3306/<database>` cho bước 6.
 3. **Ảnh**: `pnpm hosting:files` tạo `BE/services/standalone/release/phucvi-data.zip`. Tải lên hosting, giải nén vào `/home/<tài khoản>/phucvi-data/` (có `uploads/` và `private/`).
 4. **Đóng gói backend**: `pnpm hosting:build --target=<engine>`, chọn engine theo máy chủ (Terminal của cPanel: `openssl version; cat /etc/redhat-release`): RedHat/CloudLinux thì `rhel-openssl-1.1.x` hoặc `rhel-openssl-3.0.x`, Ubuntu (không có tệp redhat-release) thì `debian-openssl-3.0.x` (hosting hiện tại). Kết quả `BE/services/standalone/release/phucvi-api.zip`, khoảng 10 MB, không cần `npm install`.
 5. **Tạo Node.js App**: Node 22, mode Production, Application root `phucvi-api`, Application URL `<tên miền>/api`, startup file `app.js`. Tải zip vào thư mục `phucvi-api` rồi giải nén.
@@ -21,7 +21,7 @@ Hosting dùng chung (cPanel) không có Docker, RabbitMQ, PostgreSQL. Bản ch�
    Cron chỉ gửi thư khi lệnh in ra chữ, tức là khi API lỗi hoặc không trả lời.
 8. **Giao diện**: `window.__PHUCVI_API_BASE__` trong `app-config.js` để trống (API cùng tên miền). `.htaccess` của giao diện đã bỏ qua `/api`.
 
-Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
+Kiểm tra: `https://<tên miền>/api/health/services` trả `status: ok` (database `up`).
 
 ## Cập nhật
 
@@ -42,7 +42,7 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả 6 service `up`.
   ```
 
   Tổng số luồng của tài khoản (con số hosting so với trần 100): `ps -L -u $(whoami) --no-headers | wc -l`.
-- Migration mới: `pnpm hosting:migrate` (áp migration còn thiếu lên 6 database Neon theo `.env.hosting`), trước khi tải backend mới và restart.
+- Migration mới: `pnpm hosting:migrate` (áp migration của `@phucvi/database` lên `DATABASE_URL` trong `.env.hosting`), trước khi tải backend mới và restart.
 - Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
 
 ## Đo lường và Google

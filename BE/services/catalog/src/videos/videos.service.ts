@@ -2,7 +2,7 @@ import { stringList } from '../common/json';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppException } from '@phucvi/shared-library/api';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
-import type { Video } from '../../generated/client';
+import type { Video } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateVideoDto, UpdateVideoDto } from './dto';
 

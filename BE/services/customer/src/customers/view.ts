@@ -1,5 +1,5 @@
 import { classifyCustomer, type CustomerOrderStats, type SegmentThresholds } from '@phucvi/shared-library/utils';
-import type { Customer } from '../../generated/client';
+import type { Customer } from '@phucvi/database';
 
 export const toCustomerView = (c: Customer) => ({
   id: c.id,

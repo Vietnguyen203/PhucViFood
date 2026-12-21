@@ -1,26 +1,25 @@
-# Chép dữ liệu PostgreSQL → MariaDB
+# Chép dữ liệu PostgreSQL → MariaDB (monolith)
 
-Dùng một lần khi chuyển database từ Neon (PostgreSQL) sang MariaDB của hosting cPanel. Chạy ở máy, không cần cài thêm thư viện:
+Dùng một lần khi chuyển dữ liệu từ 6 database PostgreSQL (Neon) sang **một database MariaDB chung** (`phucvi`) của app monolith. Chạy ở máy, không cần cài thêm thư viện:
 - đọc PostgreSQL bằng `psql` trong container Docker;
-- ghi MariaDB bằng Prisma client của từng service.
+- ghi MariaDB bằng Prisma client chung (`@phucvi/database`).
 
 ## Chuẩn bị
-1. Bản PostgreSQL nguồn đã khôi phục vào một container Postgres 17 ở máy, đủ 6 database `*_db`.
-   - Container mặc định là `phucvi-postgres`. Dùng container khác thì thêm `--pg-container <tên>`.
-2. MariaDB ở máy đang chạy (`docker compose up -d mariadb` trong `BE/infra`) và 6 database đã có bảng: `prisma migrate deploy` của từng service.
-3. Prisma client đã sinh cho MySQL: `pnpm db:generate` hoặc `prisma generate` trong từng service.
+1. Bản PostgreSQL nguồn đã khôi phục vào một container Postgres ở máy, đủ 6 database `*_db`.
+   - Container mặc định là `phucvi-postgres` (hoặc truyền `--pg-container phucvi-pg-neon`).
+2. MariaDB ở máy đang chạy (`docker compose up -d mariadb` trong `BE/infra`) và database đích đã có đủ 47 bảng: `pnpm db:migrate` (trong `BE/packages/database`).
+3. Prisma client chung đã sinh: `pnpm db:generate`.
 
 ## Chạy (từ thư mục gốc repo)
 ```powershell
-node BE/tools/pg-to-mariadb/pg-to-mariadb.mjs copy --report backups/doi-chieu.md
+node BE/tools/pg-to-mariadb/pg-to-mariadb.mjs copy --pg-container phucvi-pg-neon --report backups/doi-chieu.md
 ```
 - **`copy`**
-  - Xóa dữ liệu trong các bảng MariaDB đích, kể cả 5 ngưỡng mặc định mà migration customer chèn.
-  - Chép từng database trong một transaction: lỗi ở bảng nào thì database đó không có gì.
-  - Chép xong tự đối chiếu.
+  - Xóa dữ liệu cũ trong 47 bảng đích và chép toàn bộ trong một transaction: lỗi ở bảng nào thì rollback hết.
+  - Chép xong tự đối chiếu cả 47 bảng.
   - Chỉ chạy với MariaDB ở máy (localhost), trừ khi thêm `--allow-remote`.
 - **`verify`**: chỉ đối chiếu, không ghi gì.
-- Địa chỉ đích lấy từ `<SERVICE>_DATABASE_URL`, mặc định `mysql://root:mariadb@127.0.0.1:3307/<x>_db`.
+- Địa chỉ đích lấy từ `DATABASE_URL`, mặc định `mysql://root:mariadb@127.0.0.1:3307/phucvi`.
 - Mã thoát: 0 khi mọi bảng khớp, 1 khi có bảng lệch, 2 khi lỗi.
 
 ## Đối chiếu những gì
