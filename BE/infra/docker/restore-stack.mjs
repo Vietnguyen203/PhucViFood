@@ -1,12 +1,12 @@
-// Khôi phục toàn bộ dữ liệu (6 database + ảnh tải lên) từ một bản sao lưu trong thư mục backups.
+// Khôi phục toàn bộ dữ liệu (database chung + ảnh tải lên) từ một bản sao lưu trong thư mục backups.
 // CẢNH BÁO: GHI ĐÈ dữ liệu hiện tại. Chạy: pnpm stack:restore 20261201-020000   (thêm --yes để bỏ câu hỏi xác nhận)
-// Các bước: kiểm tra bản sao lưu mở được -> dừng service -> khôi phục -> bật lại service.
+// Các bước: kiểm tra bản sao lưu mở được -> dừng app -> khôi phục -> bật lại app.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 
 const compose = ['compose', '--env-file', '.env', '-f', 'BE/infra/docker-compose.yml', '--profile', 'app'];
-const SERVICES = ['gateway', 'user', 'catalog', 'ordering', 'customer', 'affiliate', 'tracking'];
+const SERVICES = ['api'];
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('--'));
 const yes = args.includes('--yes');
@@ -30,14 +30,14 @@ if (!yes) {
   if (answer.trim().toLowerCase() !== 'khoi phuc') { console.log('Đã hủy, không thay đổi gì.'); process.exit(0); }
 }
 
-console.log('\n== Dừng các service');
+console.log('\n== Dừng app');
 if (!run(['stop', ...SERVICES])) process.exit(1);
 let ok = false;
 try {
   console.log('\n== Khôi phục');
   ok = run(['exec', '-T', 'backup', '/bin/sh', '/backup.sh', 'restore', name]);
 } finally {
-  console.log('\n== Bật lại các service');
+  console.log('\n== Bật lại app');
   run(['start', ...SERVICES]);
 }
 process.exit(ok ? 0 : 1);

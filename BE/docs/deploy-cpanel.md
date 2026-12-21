@@ -60,11 +60,14 @@ Gửi qua hộp thư của hosting (SMTP cổng 465, `MAIL_TRANSPORT=smtp` và c
 
 ## Sao lưu
 
-- **Database**: workflow `.github/workflows/backup-hosting-db.yml` chạy 02:00 mỗi ngày trên GitHub, `pg_dump` 6 database Neon, nén và mã hóa (AES-256, mật khẩu `BACKUP_PASSPHRASE`), lưu artifact 30 ngày. Cần thêm secret `NEON_<SERVICE>_DATABASE_URL` (6 cái, địa chỉ không có `-pooler`) và `BACKUP_PASSPHRASE`. Neon tự giữ thêm lịch sử 6 giờ (khôi phục theo thời điểm trong giao diện Neon).
-- **Ảnh** (`phucvi-data`): nằm trong thư mục tài khoản hosting, được JetBackup của hosting sao lưu (cPanel > JetBackup 5).
-- **Khôi phục database**: tải artifact về, giải mã rồi khôi phục từng database:
-  `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in phucvi-db-<ngày>.tar.gz.enc -out db.tar.gz` (nhập mật khẩu), giải nén ra `<service>_db.dump`, rồi
-  `pg_restore --no-owner --no-acl --clean --if-exists -d "<URL Neon của database đó>" user_db.dump`.
+- **Database**: `backup.mjs` (có sẵn trong gói `phucvi-api.zip`, cạnh `app.js`) dump database MariaDB bằng `mariadb-dump`, nén gzip vào `~/phucvi-backups` (ngoài thư mục web, quyền 600), kiểm tra bản vừa tạo đọc được, giữ 14 ngày (`BACKUP_KEEP_DAYS`, `BACKUP_DIR` trong `.env` nếu muốn đổi). Thêm ở Cron Jobs, mỗi ngày lúc 02:00 (ô *Cron Email* là hộp thư nhận báo lỗi; thành công thì không có thư):
+  ```bash
+  /home/<tài khoản>/nodevenv/phucvi-api/22/bin/node /home/<tài khoản>/phucvi-api/backup.mjs
+  ```
+  Đường dẫn `node` đúng xem ở đầu trang *Setup Node.js App* (dòng lệnh "Enter to the virtual environment"). Chạy thử một lần trong Terminal với `--verbose` ở cuối để thấy tệp được tạo. Bản mới nhất ghi trong `~/phucvi-backups/LAST_OK`.
+- **Ảnh** (`phucvi-data`) và cả thư mục `phucvi-backups`: nằm trong thư mục tài khoản hosting, được JetBackup của hosting sao lưu (cPanel > JetBackup 5). Thỉnh thoảng tải một bản `phucvi-backups/*.sql.gz` về máy để có bản ngoài hosting.
+- **Khôi phục database**: tạo (hoặc làm trống) database ở *Manage My Databases*, tạm dừng app, rồi trong Terminal:
+  `gunzip -c ~/phucvi-backups/<tệp>.sql.gz | mariadb -u <user> -p <database>` (nhập mật khẩu), *Restart* app và tắt bản cũ như mục Cập nhật.
 
 ## Chuyển khoản tự động (SePay)
 

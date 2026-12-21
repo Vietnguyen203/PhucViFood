@@ -157,13 +157,12 @@ services:
   # Sao lưu ngay: pnpm stack:backup · kiểm tra một bản: pnpm stack:backup-verify <tên> · khôi phục: pnpm stack:restore <tên>
   backup:
     profiles: ["app"]
-    image: postgres:17-alpine # cùng phiên bản với máy chủ để pg_dump/pg_restore khớp
+    image: mariadb:11.4 # cùng phiên bản với máy chủ để mariadb-dump khớp
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
-      PGHOST: postgres
-      PGUSER: ${POSTGRES_USER:-postgres}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      MARIADB_HOST: mariadb
+      MYSQL_PWD: ${MARIADB_ROOT_PASSWORD:-mariadb}
       BACKUP_HOUR: ${BACKUP_HOUR:-2} # giờ Việt Nam
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
     volumes:
@@ -171,10 +170,10 @@ services:
       - ${BACKUP_DIR:-../../backups}:/backups
       - phucvi-uploads:/data/uploads # khôi phục cần ghi lại ảnh
       - phucvi-private:/data/private # ảnh CCCD của CTV
-    # Bật sau catalog và affiliate: volume mới được tạo theo quyền của thư mục trong image service (user node ghi được),
+    # Bật sau api: volume mới được tạo theo quyền của thư mục trong image app (user node ghi được),
     # nếu container backup (root) tạo trước thì thư mục thuộc root và service không ghi ảnh được.
     depends_on:
-      postgres:
+      mariadb:
         condition: service_healthy
       api:
         condition: service_started

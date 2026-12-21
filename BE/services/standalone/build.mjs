@@ -99,6 +99,7 @@ fs.writeFileSync(path.join(dist, 'package.json'), JSON.stringify({
 }, null, 2) + '\n');
 
 fs.copyFileSync(path.join(here, 'hosting.env.example'), path.join(dist, '.env.example'));
+fs.copyFileSync(path.join(here, 'backup.mjs'), path.join(dist, 'backup.mjs')); // sao lưu database bằng Cron Jobs, xem BE/docs/deploy-cpanel.md
 
 // 4) Nén (đường dẫn dùng "/" để giải nén đúng trên Linux).
 fs.mkdirSync(release, { recursive: true });

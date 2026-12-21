@@ -113,12 +113,12 @@ Mật khẩu đi qua stdin vào container user (không nằm trong tham số l�
 
 ### Sao lưu
 
-Container `backup` sao lưu 6 database (`pg_dump`, dạng custom) và ảnh tải lên **mỗi ngày sau `BACKUP_HOUR` giờ** (giờ Việt Nam, mặc định 2 giờ) vào thư mục `backups/` ở gốc repo (đổi bằng `BACKUP_DIR`), giữ `BACKUP_KEEP_DAYS` ngày (mặc định 14). Máy tắt lúc 2 giờ thì bật lên sẽ sao lưu bù. Mỗi bản là một thư mục `yyyymmdd-HHMMSS`; bản chưa xong có đuôi `.partial` và không bao giờ được dùng để khôi phục.
+Container `backup` sao lưu database MariaDB chung (`mariadb-dump`, nén gzip) và ảnh tải lên **mỗi ngày sau `BACKUP_HOUR` giờ** (giờ Việt Nam, mặc định 2 giờ) vào thư mục `backups/` ở gốc repo (đổi bằng `BACKUP_DIR`), giữ `BACKUP_KEEP_DAYS` ngày (mặc định 14). Máy tắt lúc 2 giờ thì bật lên sẽ sao lưu bù. Mỗi bản là một thư mục `yyyymmdd-HHMMSS`; bản chưa xong có đuôi `.partial` và không bao giờ được dùng để khôi phục.
 
 ```powershell
 pnpm stack:backup                               # sao lưu ngay
 pnpm stack:backup-verify 20261201-103804        # mở thử từng file vào database tạm rồi xóa: bản sao lưu dùng được không
-pnpm stack:restore 20261201-103804              # kiểm tra bản đó, dừng service, GHI ĐÈ dữ liệu hiện tại, bật lại service
+pnpm stack:restore 20261201-103804              # kiểm tra bản đó, dừng app, GHI ĐÈ dữ liệu hiện tại, bật lại app
 ```
 
 Thư mục `backups/` nằm cùng ổ với dữ liệu: hỏng ổ là mất cả hai. Nên đặt `BACKUP_DIR` vào thư mục được đồng bộ lên Google Drive hoặc OneDrive, hoặc chép định kỳ sang nơi khác. Thư mục này có dữ liệu khách nên đã nằm trong `.gitignore`.

@@ -1,16 +1,18 @@
 #!/bin/sh
-# Sao lưu 6 database và ảnh tải lên. Chạy trong container "backup" (image postgres, cùng phiên bản với máy chủ).
+# Sao lưu database MariaDB chung và ảnh tải lên. Chạy trong container "backup" (image mariadb, cùng phiên bản với máy chủ).
 #   backup.sh            : chạy mãi, mỗi ngày một bản sau BACKUP_HOUR giờ (giờ Việt Nam); giữ BACKUP_KEEP_DAYS ngày.
 #   backup.sh once       : sao lưu ngay một bản.
 #   backup.sh verify DIR : mở thử từng file sao lưu vào database tạm rồi xóa, để chắc bản sao lưu dùng được.
-#   backup.sh restore DIR: GHI ĐÈ dữ liệu hiện tại bằng bản sao lưu DIR (dừng các service trước; xem restore-stack.mjs).
-# Mỗi bản là một thư mục /backups/yyyymmdd-HHMMSS gồm <db>.dump (pg_dump dạng custom), uploads.tar.gz và MANIFEST.txt.
+#   backup.sh restore DIR: GHI ĐÈ dữ liệu hiện tại bằng bản sao lưu DIR (dừng app trước; xem restore-stack.mjs).
+# Mỗi bản là một thư mục /backups/yyyymmdd-HHMMSS gồm <db>.sql.gz (mariadb-dump), uploads.tar.gz, private.tar.gz và MANIFEST.txt.
+# Kết nối: MARIADB_HOST, MYSQL_PWD (mật khẩu root) trong môi trường của container.
 set -eu
 
 BACKUP_DIR=/backups
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 HOUR="${BACKUP_HOUR:-2}"
-DATABASES="user_db catalog_db ordering_db customer_db affiliate_db tracking_db"
+DB="${BACKUP_DATABASE:-phucvi}"
+sql() { mariadb -h "$MARIADB_HOST" -uroot "$@"; }
 
 # Giờ Việt Nam (UTC+7 quanh năm). Chuỗi TZ kiểu POSIX nên không cần gói tzdata.
 vn() { TZ=UTC-7 date "$@"; }
@@ -20,14 +22,16 @@ run_once() {
   dir="$BACKUP_DIR/$stamp"
   tmp="$dir.partial"
   mkdir -p "$tmp"
-  for db in $DATABASES; do
-    pg_dump --format=custom --no-owner --dbname="$db" --file="$tmp/$db.dump"
-  done
+  # Ghi ra tệp rồi mới nén: /bin/sh không có pipefail, dump lỗi giữa chừng sẽ không bị che bởi gzip thành công.
+  mariadb-dump -h "$MARIADB_HOST" -uroot --single-transaction --quick --hex-blob --default-character-set=utf8mb4 --triggers \
+    --result-file="$tmp/$DB.sql" "$DB"
+  tail -c 200 "$tmp/$DB.sql" | grep -q -- '-- Dump completed' || { echo "[backup] dump $DB bị cắt ngang" >&2; exit 1; }
+  gzip "$tmp/$DB.sql"
   if [ -d /data/uploads ]; then tar -czf "$tmp/uploads.tar.gz" -C /data uploads; fi
   if [ -d /data/private ]; then tar -czf "$tmp/private.tar.gz" -C /data private; fi # ảnh CCCD của CTV
   {
     echo "Sao luu Phuc Vi Foods luc $(vn '+%Y-%m-%d %H:%M:%S') (gio Viet Nam)"
-    echo "Database: $DATABASES"
+    echo "Database: $DB"
     ls -l "$tmp"
   } > "$tmp/MANIFEST.txt"
   mv "$tmp" "$dir" # chỉ đổi tên khi đủ hết, nên thư mục không có đuôi .partial luôn là bản hoàn chỉnh
@@ -45,19 +49,21 @@ need_dir() {
 verify() {
   need_dir "${1:-}"
   ok=0
-  for db in $DATABASES; do
-    f="$BACKUP_DIR/$1/$db.dump"
-    [ -f "$f" ] || { echo "[verify] THIẾU $db.dump" >&2; ok=1; continue; }
-    scratch="verify_${db}_$$"
-    psql -q -d postgres -c "CREATE DATABASE \"$scratch\"" >/dev/null
-    if pg_restore --no-owner --exit-on-error --dbname="$scratch" "$f"; then
-      tables="$(psql -At -d "$scratch" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')")"
-      echo "[verify] $db: mở được, $tables bảng"
+  f="$BACKUP_DIR/$1/$DB.sql.gz"
+  if [ ! -f "$f" ]; then
+    echo "[verify] THIẾU $DB.sql.gz" >&2; ok=1
+  else
+    scratch="verify_$$"
+    sql -e "CREATE DATABASE \`$scratch\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+    if gunzip -c "$f" | sql "$scratch"; then
+      tables="$(sql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$scratch'")"
+      migrations="$(sql -N -e "SELECT COUNT(*) FROM \`$scratch\`._prisma_migrations WHERE finished_at IS NOT NULL")"
+      echo "[verify] $DB: mở được, $tables bảng, $migrations migration"
     else
-      echo "[verify] $db: LỖI khi mở" >&2; ok=1
+      echo "[verify] $DB: LỖI khi mở" >&2; ok=1
     fi
-    psql -q -d postgres -c "DROP DATABASE \"$scratch\"" >/dev/null
-  done
+    sql -e "DROP DATABASE IF EXISTS \`$scratch\`"
+  fi
   if [ -f "$BACKUP_DIR/$1/uploads.tar.gz" ]; then
     if tar -tzf "$BACKUP_DIR/$1/uploads.tar.gz" >/dev/null; then echo "[verify] ảnh: $(tar -tzf "$BACKUP_DIR/$1/uploads.tar.gz" | grep -vc '/$') tệp"; else echo "[verify] ảnh: tệp nén hỏng" >&2; ok=1; fi
   fi
@@ -69,17 +75,12 @@ verify() {
 
 restore() {
   need_dir "${1:-}"
-  for db in $DATABASES; do
-    f="$BACKUP_DIR/$1/$db.dump"
-    [ -f "$f" ] || { echo "[restore] thiếu $db.dump, dừng" >&2; exit 1; }
-  done
-  for db in $DATABASES; do
-    echo "[restore] $db"
-    # Xóa sạch rồi tạo lại database để không lẫn bảng hay dữ liệu mới hơn bản sao lưu.
-    psql -q -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()" >/dev/null
-    psql -q -d postgres -c "DROP DATABASE IF EXISTS \"$db\"" -c "CREATE DATABASE \"$db\"" >/dev/null
-    pg_restore --no-owner --exit-on-error --dbname="$db" "$BACKUP_DIR/$1/$db.dump"
-  done
+  f="$BACKUP_DIR/$1/$DB.sql.gz"
+  [ -f "$f" ] || { echo "[restore] thiếu $DB.sql.gz, dừng" >&2; exit 1; }
+  echo "[restore] $DB"
+  # Xóa sạch rồi tạo lại database để không lẫn bảng hay dữ liệu mới hơn bản sao lưu.
+  sql -e "DROP DATABASE IF EXISTS \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+  gunzip -c "$f" | sql "$DB"
   if [ -f "$BACKUP_DIR/$1/uploads.tar.gz" ]; then
     echo "[restore] ảnh tải lên"
     find /data/uploads -mindepth 1 -delete
