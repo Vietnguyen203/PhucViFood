@@ -79,9 +79,9 @@ Liên hệ hỗ trợ tại trang [Liên hệ](/info/contact).`,
 - Gửi thông báo về đơn hàng.
 
 ## Cookie và công cụ đo lường
-Khi bạn bấm **Đồng ý** ở khung cookie, website dùng Google Analytics và Facebook Pixel để đo lượt truy cập và hiệu quả quảng cáo. Với đơn hàng đặt sau khi bạn đồng ý, số điện thoại và email được mã hóa một chiều (SHA-256) trước khi gửi cho Facebook để đo hiệu quả quảng cáo. Nếu bạn bấm **Từ chối**, các công cụ này không được tải.
+Khi bạn bấm **Đồng ý** ở khung cookie, website dùng Google Analytics và Facebook Pixel để đo lượt truy cập và hiệu quả quảng cáo. Với đơn hàng đặt sau khi bạn đồng ý, số điện thoại và email được mã hóa một chiều (SHA-256) trước khi gửi cho Facebook để đo hiệu quả quảng cáo. Nếu bạn bấm **Từ chối**, các công cụ này không được tải và khung cookie sẽ hỏi lại ở lần truy cập sau.
 
-Bạn đổi lựa chọn bất cứ lúc nào bằng nút **Cài đặt cookie** ở cuối trang.
+Đã đồng ý mà muốn rút lại, bạn xóa dữ liệu trang web (cookie và bộ nhớ trang) của phucvi.hwingroup.com trong trình duyệt; khung cookie sẽ hiện lại ở lần truy cập sau.
 
 ## Liên hệ
 Muốn xem, sửa hoặc xóa thông tin của mình, vui lòng [liên hệ với chúng tôi](/info/contact).`,

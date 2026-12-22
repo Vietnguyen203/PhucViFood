@@ -11,11 +11,15 @@ describe('analytics', () => {
     expect(hasAnyId({ ga4Id: null, metaPixelId: null })).toBe(false);
   });
 
-  it('nhớ lựa chọn cookie, giá trị lạ coi như chưa chọn', () => {
+  it('chỉ nhớ "Đồng ý"; "Từ chối" và giá trị lạ coi như chưa chọn', () => {
     const store = new MemoryStore();
     expect(readConsent(store)).toBeNull();
     writeConsent(store, 'granted');
     expect(readConsent(store)).toBe('granted');
+    writeConsent(store, 'denied');
+    expect(readConsent(store)).toBeNull();
+    store.setItem(CONSENT_KEY, 'denied'); // lựa chọn cũ đã lưu trước bản này
+    expect(readConsent(store)).toBeNull();
     store.setItem(CONSENT_KEY, 'maybe');
     expect(readConsent(store)).toBeNull();
   });

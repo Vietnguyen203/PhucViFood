@@ -22,13 +22,14 @@ export function sanitizeIds(raw: Partial<AnalyticsIds> | null | undefined): Anal
 
 export const hasAnyId = (ids: AnalyticsIds): boolean => !!(ids.ga4Id || ids.metaPixelId);
 
+/** Chỉ nhớ "Đồng ý"; "Từ chối" không lưu nên lần vào lại hoặc tải lại trang sẽ hỏi lại. */
 export function readConsent(store: KeyValueStore): Consent | null {
-  const v = store.getItem(CONSENT_KEY);
-  return v === 'granted' || v === 'denied' ? v : null;
+  return store.getItem(CONSENT_KEY) === 'granted' ? 'granted' : null;
 }
 
 export function writeConsent(store: KeyValueStore, value: Consent): void {
-  store.setItem(CONSENT_KEY, value);
+  if (value === 'granted') store.setItem(CONSENT_KEY, value);
+  else store.removeItem(CONSENT_KEY);
 }
 
 export async function fetchAnalyticsIds(signal?: AbortSignal): Promise<AnalyticsIds> {

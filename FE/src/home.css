@@ -727,10 +727,6 @@
   color: #bba3a2;
   font-size: 13px;
 }
-/* Nút trông như link (vd "Cài đặt cookie") */
-.home-footer-links > button {
-  padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer;
-}
 .home-footer-links > button:hover { text-decoration: underline; }
 .home-footer-column p {
   display: flex;

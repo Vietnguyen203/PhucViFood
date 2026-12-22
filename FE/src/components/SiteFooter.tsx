@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { openCookieSettings, useTrackingConfigured } from "./CookieConsent";
 import { HomeIcon } from "./Icon";
 import { useMediaQuery } from "./useMediaQuery";
 import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
@@ -30,7 +29,6 @@ function FooterSection({ title, wide, className = "", children }: { title: strin
 
 export function HomeFooter() {
   const wide = useMediaQuery(WIDE_QUERY);
-  const cookieSettings = useTrackingConfigured();
   return (
     <footer className="home-footer">
       <div className="home-footer-main">
@@ -62,7 +60,6 @@ export function HomeFooter() {
           <Link to="/info/about">Về Phúc Vị</Link>
           <Link to="/affiliate">Chương trình CTV</Link>
           <Link to="/info/privacy">Chính sách bảo mật</Link>
-          {cookieSettings && <button type="button" onClick={openCookieSettings}>Cài đặt cookie</button>}
         </FooterSection>
         <FooterSection title="Liên hệ" wide={wide} className="home-contact">
           <p>
