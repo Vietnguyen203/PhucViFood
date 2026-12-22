@@ -75,7 +75,7 @@ export function NewsDetailPage() {
         <div className="home-article-meta"><span>{article.category}</span><i /><time>{formatArticleDate(article.publishedAt)}</time></div>
         <h1 className="shop-title">{article.title}</h1>
         <img className="shop-article-cover" src={article.coverImageUrl} alt={article.title} />
-        <div className="shop-article-body">
+        <div className="shop-card shop-article-body">
           <RichText blocks={parseRichText(article.body)} />
         </div>
         <div className="shop-article-cta">
