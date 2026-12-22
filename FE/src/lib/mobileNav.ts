@@ -12,10 +12,10 @@ export function hidesMobileTabBar(pathname: string): boolean {
   return /^\/(checkout|products\/[^/]+|affiliate)(\/|$)/.test(pathname);
 }
 
-/** Mục đang chọn theo đường dẫn; giỏ hàng là ngăn kéo nên không bao giờ "đang chọn" theo trang. */
+/** Mục đang chọn theo đường dẫn (ô "categories" là trang Sản phẩm và danh mục); giỏ hàng là hộp thoại nên không bao giờ "đang chọn" theo trang. */
 export function activeMobileTab(pathname: string, hash: string): MobileTab | null {
   if (pathname === '/') return hash === '#categories' ? 'categories' : 'home';
-  if (pathname.startsWith('/categories/')) return 'categories';
+  if (pathname === '/products' || pathname.startsWith('/categories/')) return 'categories';
   if (pathname === '/wishlist') return 'wishlist';
   if (/^\/(account|login|register|forgot-password|reset-password)(\/|$)/.test(pathname)) return 'account';
   return null;

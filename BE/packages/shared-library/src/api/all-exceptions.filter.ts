@@ -38,6 +38,12 @@ export function mapException(exception: unknown): Mapped {
     }
     return { status, code: codeForStatus(status), message, details };
   }
+  // Lỗi của bộ đọc nội dung (body-parser): JSON hỏng (400) hoặc quá lớn (413). Là lỗi của client, không phải lỗi hệ thống.
+  const parserError = exception as { type?: unknown; status?: unknown } | null;
+  if (parserError && typeof parserError.type === 'string' && parserError.type.startsWith('entity.') && typeof parserError.status === 'number' && parserError.status >= 400 && parserError.status < 500) {
+    const tooLarge = parserError.type === 'entity.too.large';
+    return { status: parserError.status, code: ErrorCode.VALIDATION_FAILED, message: tooLarge ? 'Nội dung gửi lên quá lớn' : 'Nội dung gửi lên không đúng định dạng JSON' };
+  }
   if (isPrismaKnownError(exception)) {
     const mapped = mapPrismaError(exception);
     if (mapped) return mapped;

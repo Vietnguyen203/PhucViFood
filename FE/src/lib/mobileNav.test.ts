@@ -22,6 +22,7 @@ describe('activeMobileTab', () => {
   });
   it('các trang khác', () => {
     expect(activeMobileTab('/categories/fast-food', '')).toBe('categories');
+    expect(activeMobileTab('/products', '')).toBe('categories');
     expect(activeMobileTab('/wishlist', '')).toBe('wishlist');
     expect(activeMobileTab('/login', '')).toBe('account');
     expect(activeMobileTab('/account', '')).toBe('account');

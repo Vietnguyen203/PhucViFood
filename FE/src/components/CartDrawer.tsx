@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey } from "../lib/cart";
@@ -15,8 +15,11 @@ export function CartDrawer() {
   const { cart, count, subtotal, setQty, remove, clear, isOpen, closeCart } = useCart();
   const navigate = useNavigate();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Xóa toàn bộ phải bấm xác nhận lần hai (nút nằm sát nút đặt hàng, dễ bấm nhầm).
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
+    setConfirmClear(false);
     if (!isOpen) return;
     const back = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
@@ -78,7 +81,17 @@ export function CartDrawer() {
               {remaining > 0 && <p className="shop-hint">Mua thêm {formatVnd(remaining)} để được miễn phí giao hàng.</p>}
               <button className="shop-btn primary" onClick={() => { closeCart(); navigate("/checkout"); }}>Xác nhận đặt hàng</button>
               <button className="shop-btn" onClick={closeCart}>Tiếp tục mua sắm</button>
-              <button className="shop-link-btn" onClick={clear}>Xóa toàn bộ giỏ hàng</button>
+              {confirmClear ? (
+                <div className="shop-cart-confirm" role="alertdialog" aria-labelledby="shop-cart-confirm-text">
+                  <p id="shop-cart-confirm-text">Xóa hết {count} sản phẩm khỏi giỏ hàng?</p>
+                  <div>
+                    <button className="shop-btn danger" onClick={() => { clear(); setConfirmClear(false); }} autoFocus>Xóa hết</button>
+                    <button className="shop-btn" onClick={() => setConfirmClear(false)}>Không</button>
+                  </div>
+                </div>
+              ) : (
+                <button className="shop-link-btn" onClick={() => setConfirmClear(true)}>Xóa toàn bộ giỏ hàng</button>
+              )}
             </aside>
           </div>
         )}
