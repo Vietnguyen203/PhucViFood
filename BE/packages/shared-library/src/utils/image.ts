@@ -3,7 +3,7 @@ export interface ImageType { ext: 'png' | 'jpg' | 'webp'; mime: 'image/png' | 'i
 
 export const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 
-/** Kích thước tối đa của một ảnh tải lên. Bằng MAX_BODY_BYTES mặc định của gateway và Caddy (1 MiB): lớn hơn thì bị chặn ở cổng ngoài. */
+/** Kích thước tối đa của một ảnh tải lên. Bằng giới hạn request_body của Caddy (1 MiB): lớn hơn thì bị chặn ở cổng ngoài. */
 export const MAX_IMAGE_BYTES = 1_048_576;
 
 export function detectImageType(buf: Buffer): ImageType | null {

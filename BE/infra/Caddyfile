@@ -21,8 +21,7 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=()"
 	}
 
-	# Phải bằng MAX_BODY_BYTES của gateway (mặc định 1 MiB). Nếu Caddy cho qua nhưng gateway từ chối và đóng kết nối khi
-	# Caddy đang gửi dở, Caddy báo 502 thay vì 413. Đổi một chỗ thì đổi cả chỗ kia.
+	# Bằng giới hạn ảnh tải lên (1 MiB). Nới ảnh thì nới cả chỗ này.
 	request_body {
 		max_size 1MiB
 	}

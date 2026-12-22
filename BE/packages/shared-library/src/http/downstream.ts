@@ -1,5 +1,7 @@
-import { INTERNAL_KEY_HEADER } from '../auth/internal-key.guard';
 import type { CircuitBreaker } from './circuit-breaker';
+
+/** Header khóa nội bộ mà máy chủ giả trong test e2e kiểm tra. */
+export const INTERNAL_KEY_HEADER = 'x-internal-key';
 
 /** Lý do khi không có phản hồi từ service (status = null). */
 export type DownstreamFailureReason = 'timeout' | 'unreachable' | 'circuit_open';

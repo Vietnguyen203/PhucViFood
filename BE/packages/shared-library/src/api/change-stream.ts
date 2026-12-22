@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 
 /** Gom các lần ghi liền nhau (một thao tác kéo theo vài lần ghi) thành một lần báo, chậm nhất sau khoảng này. */
 export const CHANGE_PING_DELAY_MS = 500;
-/** Gửi dòng giữ kết nối định kỳ, ngắn hơn thời gian chờ của gateway (PROXY_TIMEOUT_MS, mặc định 30 giây) và của hosting. */
+/** Gửi dòng giữ kết nối định kỳ, ngắn hơn thời gian chờ của proxy phía trước (Caddy, LiteSpeed của hosting). */
 export const CHANGE_STREAM_HEARTBEAT_MS = 15_000;
 /** Đệm đầu luồng: vài proxy (LiteSpeed...) giữ phản hồi lại tới khi đủ vài KB mới gửi đi. */
 const PADDING = `:${' '.repeat(2048)}\n\n`;

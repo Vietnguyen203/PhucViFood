@@ -15,7 +15,7 @@ const validEnv = {
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ, có giá trị mặc định', () => {
     const c = loadConfig(validEnv);
-    expect(c).toMatchObject({ port: 3001, refreshTtlDays: 30, bcryptRounds: 12, maxFailedLogins: 5, relayEnabled: true });
+    expect(c).toMatchObject({ refreshTtlDays: 30, bcryptRounds: 12, maxFailedLogins: 5, relayEnabled: true });
     // User service là nơi ký: nhận khóa riêng, khóa công khai suy ra từ đó; token ký ra kiểm tra được bằng khóa công khai.
     expect(c.jwt).toMatchObject({ issuer: 'phucvi', accessTtlSeconds: 900, privateKey: KEYS.privateKey.trim() });
     const user = { id: '01930000-0000-7000-8000-000000001001', email: 'a@example.com', role: 'ADMIN' as const };
@@ -24,8 +24,8 @@ describe('loadConfig', () => {
   });
 
   it('báo TẤT CẢ lỗi một lượt khi thiếu hoặc sai', () => {
-    expect(() => loadConfig({ JWT_ACCESS_SECRET: 'cu', PORT: 'abc', BCRYPT_ROUNDS: '2' })).toThrowError(
-      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*PORT[\s\S]*JWT_PRIVATE_KEY[\s\S]*BCRYPT_ROUNDS/,
+    expect(() => loadConfig({ JWT_ACCESS_SECRET: 'cu', BCRYPT_ROUNDS: '2' })).toThrowError(
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*JWT_PRIVATE_KEY[\s\S]*BCRYPT_ROUNDS/,
     );
   });
 

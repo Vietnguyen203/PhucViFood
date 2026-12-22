@@ -1,13 +1,22 @@
 import { INestApplication, Logger } from '@nestjs/common';
+import type { ServerResponse } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
 import type { AppConfig as GatewayConfig } from '../../gateway/src/config/app-config';
-import { EXPOSED_HEADERS } from '../../gateway/src/gateway';
 import { clientIp } from '../../gateway/src/proxy/client-ip';
-import { sendError } from '../../gateway/src/proxy/proxy';
 import { isSafePath } from '../../gateway/src/proxy/routes';
 import { buildRules, RateLimiter } from '../../gateway/src/rate-limit/rate-limiter';
 
 const logger = new Logger('Gateway');
+
+/** Header client cần đọc được (tải file, giới hạn tốc độ, mã yêu cầu). */
+export const EXPOSED_HEADERS = ['Content-Disposition', 'X-Row-Count', 'X-Stats-Available', 'X-Request-Id', 'Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'];
+
+function sendError(res: ServerResponse, status: number, code: string, message: string, requestId?: string, headers: Record<string, string | number> = {}): void {
+  if (res.headersSent) { res.destroy(); return; }
+  const body = JSON.stringify({ success: false, error: { code, message }, ...(requestId ? { requestId } : {}) });
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(body), ...headers });
+  res.end(body);
+}
 
 /**
  * Middleware của gateway gắn thẳng vào app monolith (không còn proxy HTTP sang tiến trình khác):

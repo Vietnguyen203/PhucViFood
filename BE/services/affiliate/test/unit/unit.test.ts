@@ -11,19 +11,19 @@ const KEYS = generateJwtKeyPair();
 
 const env = {
   DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x',
-  JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
+  JWT_PUBLIC_KEY: KEYS.publicKey,
 };
 
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định', () => {
     const c = loadConfig(env);
-    expect(c).toMatchObject({ port: 3002, eventQueue: 'affiliate.commission', relayEnabled: true });
+    expect(c).toMatchObject({ eventQueue: 'affiliate.commission', relayEnabled: true });
     expect(c.jwt.accessTtlSeconds).toBe(900);
   });
 
   it('báo tất cả lỗi một lượt', () => {
-    expect(() => loadConfig({ JWT_ACCESS_SECRET: 'ngan', INTERNAL_API_KEY: 'x', PORT: '0' })).toThrowError(
-      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*JWT_PUBLIC_KEY/,
+    expect(() => loadConfig({ JWT_ACCESS_SECRET: 'ngan' })).toThrowError(
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

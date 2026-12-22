@@ -12,13 +12,12 @@ Các service (kể cả gateway) không có `ports` trong compose: chỉ nói ch
 
 ## 1. Chạy
 
-Cần Docker và file `.env` ở gốc repo có đủ ba giá trị (xem `.env.example`; **đều phải có**, nếu thiếu service tự dừng và báo lỗi cấu hình trong log):
+Cần Docker và file `.env` ở gốc repo có đủ hai giá trị (xem `.env.example`; **đều phải có**, nếu thiếu service tự dừng và báo lỗi cấu hình trong log):
 
 | Biến | Yêu cầu | Sinh nhanh |
 |---|---|---|
 | `JWT_PRIVATE_KEY` | khóa riêng RSA 2048; **chỉ user service nhận** | `pnpm jwt:keygen` (in cả hai khóa) |
 | `JWT_PUBLIC_KEY` | khóa công khai tương ứng; mọi service nhận để kiểm tra token | cùng lệnh trên |
-| `INTERNAL_API_KEY` | từ 24 ký tự | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 
 ```powershell
 pnpm stack:up        # build image (lần đầu khoảng 3 phút) rồi bật toàn bộ
@@ -66,8 +65,8 @@ Biến của từng service (cổng, địa chỉ database, địa chỉ service
 - **Thư**: các service gửi thư qua SMTP (`MAIL_TRANSPORT`, `SMTP_*`, `MAIL_FROM`, `PUBLIC_BASE_URL` trong `.env`). Mặc định trong compose là Mailpit (xem thư ở http://localhost:8025, không gửi ra ngoài); dùng SMTP thật (Gmail, SendGrid...) thì đặt các biến này. Không đặt `MAIL_TRANSPORT` khi chạy service ngoài Docker thì thư chỉ được in ra log.
 - **Thanh toán VNPay**: tùy chọn, bật bằng `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` (kèm `VNPAY_URL`, `VNPAY_RETURN_URL` nếu cần). Dùng khóa sandbox khi thử; chạy thật đổi sang khóa và địa chỉ cổng do VNPay cấp cho website. Trên VPS có tên miền công khai, đăng ký địa chỉ IPN `https://<tên-miền>/api/public/payments/vnpay/ipn` trong trang quản trị VNPay để đơn được ghi nhận kể cả khi khách đóng trình duyệt trước khi về lại cửa hàng; chạy ở máy cá nhân thì không có IPN, đơn chỉ được ghi nhận khi khách về trang kết quả.
 - **Ảnh sản phẩm tải lên** nằm trong volume `phucvi-uploads` (catalog, `UPLOAD_DIR=/data/uploads`): giữ khi tạo lại container, nhưng cần sao lưu cùng database. Ảnh tối đa 1 MiB nên không cần nới giới hạn của Caddy và gateway; ảnh không còn dùng (đã thay hoặc gỡ) vẫn nằm trên đĩa, chưa có việc dọn.
-- **Giới hạn kích thước**: `request_body max_size` của Caddy phải bằng `MAX_BODY_BYTES` của gateway (cùng 1 MiB). Nếu Caddy cho qua mà gateway từ chối và đóng kết nối khi Caddy đang gửi dở, Caddy trả 502 thay vì 413. Đổi một chỗ thì đổi cả chỗ kia.
-- **Bí mật** truyền qua biến môi trường từ `.env`; gateway không nhận khóa JWT hay khóa nội bộ. Khóa riêng JWT chỉ đưa vào user service (compose đặt riêng cho service đó), các service khác chỉ có khóa công khai nên một service bị chiếm quyền không ký giả token được.
+- **Giới hạn kích thước**: `request_body max_size` của Caddy là 1 MiB, bằng giới hạn ảnh tải lên (`MAX_IMAGE_BYTES`). Nới ảnh thì nới cả Caddy.
+- **Bí mật** truyền qua biến môi trường từ `.env`. Khóa riêng JWT chỉ đưa vào user service (compose đặt riêng cho service đó), các service khác chỉ có khóa công khai nên một service bị chiếm quyền không ký giả token được.
 
 ## 4. Đã kiểm tra
 
@@ -86,7 +85,7 @@ Build đủ 7 image; cả stack lên healthy; 6 bộ Postman (gateway, catalog, 
 
 ### Chuẩn bị `.env`
 
-Chép `.env.production.example` thành `.env` trên máy chạy thật rồi điền: tên miền (`SITE_ADDRESS`, `PUBLIC_BASE_URL`, `CORS_ORIGINS`), bí mật sinh mới (`pnpm jwt:keygen`, `INTERNAL_API_KEY`), mật khẩu Postgres và RabbitMQ mạnh, SMTP thật, VNPay (tùy chọn), `ALERT_EMAIL`. Sau đó `pnpm stack:up` và kiểm tra:
+Chép `.env.production.example` thành `.env` trên máy chạy thật rồi điền: tên miền (`SITE_ADDRESS`, `PUBLIC_BASE_URL`, `CORS_ORIGINS`), bí mật sinh mới (`pnpm jwt:keygen`), mật khẩu Postgres và RabbitMQ mạnh, SMTP thật, VNPay (tùy chọn), `ALERT_EMAIL`. Sau đó `pnpm stack:up` và kiểm tra:
 
 ```powershell
 pnpm stack:check    # liệt kê mục đã ổn, nên làm, và PHẢI sửa (mã thoát 1 nếu còn mục phải sửa); không in bí mật

@@ -14,14 +14,13 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 const KEYS = generateJwtKeyPair();
 
 const env = {
-  DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
+  DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey,
 };
 
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định', () => {
     expect(loadConfig(env)).toMatchObject({
-      port: 3004, catalogUrl: 'http://localhost:3003/api', affiliateUrl: 'http://localhost:3002/api',
-      customerUrl: 'http://localhost:3005/api', downstreamTimeoutMs: 5000, relayEnabled: true,
+      relayEnabled: true,
       orderExpiryEnabled: true, orderExpiryIntervalMs: 1_800_000,
     });
   });
@@ -29,10 +28,9 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...env, ORDER_EXPIRY_ENABLED: 'false', ORDER_EXPIRY_INTERVAL_MS: '5000' })).toMatchObject({ orderExpiryEnabled: false, orderExpiryIntervalMs: 5000 });
     expect(() => loadConfig({ ...env, ORDER_EXPIRY_INTERVAL_MS: '10' })).toThrowError(/ORDER_EXPIRY_INTERVAL_MS/);
   });
-  it('bỏ dấu / cuối địa chỉ; báo tất cả lỗi một lượt', () => {
-    expect(loadConfig({ ...env, CATALOG_URL: 'http://c:1/api///' }).catalogUrl).toBe('http://c:1/api');
-    expect(() => loadConfig({ INTERNAL_API_KEY: 'x', CATALOG_URL: 'khong-phai-url', DOWNSTREAM_TIMEOUT_MS: '5' })).toThrowError(
-      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*DOWNSTREAM_TIMEOUT_MS[\s\S]*CATALOG_URL[\s\S]*JWT_PUBLIC_KEY/,
+  it('báo tất cả lỗi một lượt', () => {
+    expect(() => loadConfig({ ORDER_EXPIRY_INTERVAL_MS: '5' })).toThrowError(
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*ORDER_EXPIRY_INTERVAL_MS[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

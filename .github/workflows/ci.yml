@@ -62,7 +62,6 @@ jobs:
         env:
           JWT_PRIVATE_KEY: x
           JWT_PUBLIC_KEY: x
-          INTERNAL_API_KEY: xxxxxxxxxxxxxxxxxxxxxxxxx
 
   # ───────── Test tích hợp với MariaDB 11.4 và RabbitMQ thật ─────────
   integration:

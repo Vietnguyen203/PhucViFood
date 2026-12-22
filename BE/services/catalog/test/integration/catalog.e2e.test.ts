@@ -142,13 +142,12 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
-      JWT_ISSUER: 'phucvi-it', INTERNAL_API_KEY: INTERNAL_KEY, CATALOG_EVENT_QUEUE: `catalog.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
-      ORDERING_URL: `${ordering.url}/api`, ORPHAN_SWEEP_ENABLED: 'false', // test gọi runOnce() trực tiếp
+      JWT_ISSUER: 'phucvi-it', CATALOG_EVENT_QUEUE: `catalog.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
+      ORPHAN_SWEEP_ENABLED: 'false', // test gọi runOnce() trực tiếp
       PUBLIC_BASE_URL: 'https://shop.example.vn', SEO_INDEX: 'true',
       UPLOAD_DIR,
-      DOWNSTREAM_TIMEOUT_MS: '1500', DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '2', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: config.orderingUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: `${ordering.url}/api` }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 2, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;

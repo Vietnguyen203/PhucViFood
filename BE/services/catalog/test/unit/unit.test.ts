@@ -14,23 +14,22 @@ const KEYS = generateJwtKeyPair();
 
 const env = {
   DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x',
-  JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24),
+  JWT_PUBLIC_KEY: KEYS.publicKey,
 };
 
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định', () => {
     expect(loadConfig(env)).toMatchObject({
-      port: 3003, eventQueue: 'catalog.stock', relayEnabled: true, orderingUrl: 'http://localhost:3004/api', downstreamTimeoutMs: 5000,
-      orphanSweepEnabled: true, orphanSweepIntervalMs: 1_800_000, orphanMinAgeMinutes: 10, orphanLookbackHours: 24,
+      eventQueue: 'catalog.stock', relayEnabled: true, orphanSweepEnabled: true, orphanSweepIntervalMs: 1_800_000, orphanMinAgeMinutes: 10, orphanLookbackHours: 24,
     });
   });
   it('cấu hình job dọn hàng giữ mồ côi: tắt được, giá trị sai bị báo', () => {
     expect(loadConfig({ ...env, ORPHAN_SWEEP_ENABLED: 'false', ORPHAN_MIN_AGE_MINUTES: '30' })).toMatchObject({ orphanSweepEnabled: false, orphanMinAgeMinutes: 30 });
-    expect(() => loadConfig({ ...env, ORPHAN_MIN_AGE_MINUTES: '0', ORDERING_URL: 'khong-phai-url' })).toThrowError(/ORPHAN_MIN_AGE_MINUTES[\s\S]*ORDERING_URL/);
+    expect(() => loadConfig({ ...env, ORPHAN_MIN_AGE_MINUTES: '0', PUBLIC_BASE_URL: 'khong-phai-url' })).toThrowError(/ORPHAN_MIN_AGE_MINUTES[\s\S]*PUBLIC_BASE_URL/);
   });
   it('báo tất cả lỗi một lượt', () => {
-    expect(() => loadConfig({ INTERNAL_API_KEY: 'x', PORT: 'abc' })).toThrowError(
-      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*JWT_PUBLIC_KEY/,
+    expect(() => loadConfig({})).toThrowError(
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

@@ -4,7 +4,6 @@ import { readMailConfig, type MailConfig } from '@phucvi/shared-library/mail';
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 export interface AppConfig {
-  port: number;
   rabbitUrl: string;
   corsOrigins: string[];
   jwt: JwtConfig;
@@ -46,7 +45,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
   if (!env.RABBITMQ_URL) problems.push('Thiếu RABBITMQ_URL');
 
   const config: AppConfig = {
-    port: int(env, 'PORT', 3001, problems, 1, 65535),
     rabbitUrl: env.RABBITMQ_URL ?? '',
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
     // User service là nơi duy nhất ký token: cần khóa riêng (khóa công khai suy ra từ đó).

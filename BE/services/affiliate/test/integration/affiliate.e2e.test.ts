@@ -168,12 +168,10 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
       JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
-      INTERNAL_API_KEY: INTERNAL_KEY, AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
+      AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       PRIVATE_DIR,
-      ORDERING_URL: orderingUrl, DOWNSTREAM_TIMEOUT_MS: '1500',
-      DOWNSTREAM_BREAKER_THRESHOLD: '1000', DOWNSTREAM_RETRY_ATTEMPTS: '1', DOWNSTREAM_RETRY_BASE_MS: '10',
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: config.orderingUrl }, internalKey: config.internalApiKey, timeoutMs: config.downstreamTimeoutMs, resilience: config.downstreamResilience }), { logger: false });
+    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: orderingUrl }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 1, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;

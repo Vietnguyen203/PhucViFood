@@ -52,7 +52,7 @@ describe('Meta Conversions API', () => {
   });
 
   it('cấu hình: chỉ có Pixel ID thì tắt CAPI (không lỗi), có mã mà thiếu Pixel ID thì báo lỗi', () => {
-    const base = { ORDERING_DATABASE_URL: 'postgres://x', RABBITMQ_URL: 'memory://', INTERNAL_API_KEY: 'k'.repeat(24), JWT_PUBLIC_KEY: process.env.JWT_PUBLIC_KEY };
+    const base = { ORDERING_DATABASE_URL: 'postgres://x', RABBITMQ_URL: 'memory://', JWT_PUBLIC_KEY: process.env.JWT_PUBLIC_KEY };
     const ok = (env: Record<string, string | undefined>) => { try { return loadConfig({ ...process.env, ...base, ...env }); } catch (e) { return (e as Error).message; } };
     const off = ok({ META_PIXEL_ID: '', META_CAPI_TOKEN: '' });
     if (typeof off !== 'string') expect(off.metaCapi).toBeNull();

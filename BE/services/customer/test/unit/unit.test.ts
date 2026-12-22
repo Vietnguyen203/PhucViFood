@@ -14,15 +14,15 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
 const KEYS = generateJwtKeyPair();
 
-const env = { DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24) };
+const env = { DATABASE_URL: 'mysql://x', RABBITMQ_URL: 'amqp://x', JWT_PUBLIC_KEY: KEYS.publicKey };
 
 describe('loadConfig', () => {
   it('đọc cấu hình hợp lệ với giá trị mặc định', () => {
-    expect(loadConfig(env)).toMatchObject({ port: 3005, orderingUrl: 'http://localhost:3004/api', downstreamTimeoutMs: 5000, relayEnabled: true });
+    expect(loadConfig(env)).toMatchObject({ relayEnabled: true });
   });
   it('báo tất cả lỗi một lượt', () => {
-    expect(() => loadConfig({ INTERNAL_API_KEY: 'x', ORDERING_URL: 'khong-phai-url', PORT: '0' })).toThrowError(
-      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*ORDERING_URL[\s\S]*JWT_PUBLIC_KEY/,
+    expect(() => loadConfig({})).toThrowError(
+      /DATABASE_URL[\s\S]*RABBITMQ_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

@@ -10,18 +10,15 @@ import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 /** Cặp khóa riêng của file test: service chỉ nhận khóa công khai, test giữ khóa riêng để ký token thay cho user service. */
 const KEYS = generateJwtKeyPair();
 
-const env = { DATABASE_URL: 'mysql://x', JWT_PUBLIC_KEY: KEYS.publicKey, INTERNAL_API_KEY: 'k'.repeat(24) };
+const env = { DATABASE_URL: 'mysql://x', JWT_PUBLIC_KEY: KEYS.publicKey };
 
 describe('loadConfig', () => {
-  it('đọc cấu hình hợp lệ với giá trị mặc định (cổng 3006, affiliate ở 3002)', () => {
-    expect(loadConfig(env)).toMatchObject({ port: 3006, affiliateUrl: 'http://localhost:3002/api', downstreamTimeoutMs: 5000 });
-  });
   it('không cần RabbitMQ (tracking không phát hay nhận sự kiện)', () => {
     expect(() => loadConfig(env)).not.toThrow();
   });
   it('báo tất cả lỗi một lượt', () => {
-    expect(() => loadConfig({ INTERNAL_API_KEY: 'x', AFFILIATE_URL: 'khong-phai-url', PORT: '0' })).toThrowError(
-      /DATABASE_URL[\s\S]*INTERNAL_API_KEY[\s\S]*PORT[\s\S]*AFFILIATE_URL[\s\S]*JWT_PUBLIC_KEY/,
+    expect(() => loadConfig({})).toThrowError(
+      /DATABASE_URL[\s\S]*JWT_PUBLIC_KEY/,
     );
   });
 });

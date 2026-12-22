@@ -74,8 +74,6 @@ Service nào cũng import `AuthGuardsModule.forRoot({ secret, issuer, accessTtlS
 @Roles('ADMIN') @Get('orders') list(@CurrentUser() user: AuthUser) { ... }
 @Public() @Get('products') catalog() { ... }
 ```
-`InternalKeyGuard` bảo vệ API nội bộ giữa các service (header `x-internal-key`, so sánh an toàn thời gian). Dùng cùng `@Public()` và `@UseGuards(InternalKeyGuard)`; service đăng ký khóa bằng provider `INTERNAL_API_KEY`.
-
 `verifyAccessToken` chỉ chấp nhận RS256 và đúng issuer, từ chối `alg: none`, HS256 ký bằng khóa công khai (tấn công đổi thuật toán), token hết hạn, giả mạo, thiếu trường hoặc sai vai trò. Chỉ service `user` có khóa riêng để ký (`signAccessToken`); các service khác chỉ có khóa công khai. `readJwtConfig(env, 'verify' | 'sign', ttl, problems)` đọc `JWT_PUBLIC_KEY` / `JWT_PRIVATE_KEY` (PEM, PEM một dòng với `\n`, hoặc PEM mã hóa base64), kiểm tra khóa RSA từ 2048 bit và khóa riêng khớp khóa công khai; `generateJwtKeyPair()` sinh cặp khóa cho test. Xem `user-service.md`.
 
 ## 2. CRUD tự sinh (`/crud`)
@@ -207,6 +205,8 @@ Cùng các hàm `listDeadLetters`, `requeueDeadLetters`, `discardDeadLetters`, `
 
 ## 3b. Gọi service khác: retry và ngắt mạch (`/http`)
 
+> App monolith gọi giữa các miền trong tiến trình qua `/ports`, không dùng `/http`. Phần này chỉ còn phục vụ test e2e từng miền (`ports/testing.ts`: máy chủ HTTP giả để giả lập miền khác lỗi, treo, sập).
+
 `callDownstream(target, method, path, body?, { idempotent? })` gọi API nội bộ (`x-internal-key`), trả `data` của phong bì chuẩn, mọi lỗi là `DownstreamError`. `createDownstreamTarget(...)` tạo đích **cho một service** kèm retry và circuit breaker; mỗi service một đích (một breaker), dùng chung cho mọi lời gọi tới service đó trong tiến trình.
 
 **Retry** (tối đa `DOWNSTREAM_RETRY_ATTEMPTS` lần, chờ tăng gấp đôi có ngẫu nhiên hóa từ `DOWNSTREAM_RETRY_BASE_MS`, trần 2 giây):
@@ -225,7 +225,7 @@ Cùng các hàm `listDeadLetters`, `requeueDeadLetters`, `discardDeadLetters`, `
 | `DOWNSTREAM_BREAKER_THRESHOLD` | 5 | |
 | `DOWNSTREAM_BREAKER_OPEN_MS` | 10000 | |
 
-Hiện dùng ở ordering (catalog, affiliate, customer) và customer (ordering). Trạng thái breaker nằm trong bộ nhớ từng tiến trình; chuyển trạng thái được ghi log (`Mạch tới catalog: CLOSED -> OPEN`).
+Trạng thái breaker nằm trong bộ nhớ từng tiến trình; chuyển trạng thái được ghi log (`Mạch tới catalog: CLOSED -> OPEN`).
 
 ## 4. Quy tắc nghiệp vụ dùng chung (`/utils`)
 

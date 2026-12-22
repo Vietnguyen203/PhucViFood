@@ -1,74 +1,27 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config/app-config';
 import { clientIp } from '../../src/proxy/client-ip';
-import { buildUpstreamHeaders, parseUpstream } from '../../src/proxy/proxy';
-import { isSafePath, resolveService, ROUTE_PREFIXES } from '../../src/proxy/routes';
+import { isSafePath } from '../../src/proxy/routes';
 import { buildRules, RateLimiter } from '../../src/rate-limit/rate-limiter';
 
 describe('loadConfig', () => {
-  it('mặc định: cổng 3000, 5 service ở 3001..3005, giới hạn tốc độ bật', () => {
+  it('mặc định: cổng 3000, giới hạn tốc độ bật', () => {
     const c = loadConfig({});
     expect(c.port).toBe(3000);
-    expect(c.upstreams).toEqual({
-      user: 'http://localhost:3001/api', affiliate: 'http://localhost:3002/api', tracking: 'http://localhost:3006/api', catalog: 'http://localhost:3003/api',
-      ordering: 'http://localhost:3004/api', customer: 'http://localhost:3005/api',
-    });
     expect(c.trustProxyHops).toBe(0);
     expect(c.rateLimit.enabled).toBe(true);
   });
-  it('đọc địa chỉ service từ môi trường và bỏ dấu / cuối', () => {
-    expect(loadConfig({ CATALOG_URL: 'http://catalog:3003/api/' }).upstreams.catalog).toBe('http://catalog:3003/api');
-  });
   it('báo mọi lỗi một lượt', () => {
-    expect(() => loadConfig({ GATEWAY_PORT: '0', USER_URL: 'khong-phai-url', MAX_BODY_BYTES: '5', TRUST_PROXY_HOPS: '-1' })).toThrowError(
-      /USER_URL[\s\S]*GATEWAY_PORT[\s\S]*MAX_BODY_BYTES[\s\S]*TRUST_PROXY_HOPS/,
+    expect(() => loadConfig({ GATEWAY_PORT: '0', TRUST_PROXY_HOPS: '-1' })).toThrowError(
+      /GATEWAY_PORT[\s\S]*TRUST_PROXY_HOPS/,
     );
   });
-  it('không đọc PORT chung của .env (tránh đè cổng service user)', () => {
+  it('không đọc PORT chung của .env', () => {
     expect(loadConfig({ PORT: '3001' }).port).toBe(3000);
     expect(loadConfig({ GATEWAY_PORT: '8080' }).port).toBe(8080);
   });
   it('RATE_LIMIT_ENABLED=false tắt giới hạn', () => {
     expect(loadConfig({ RATE_LIMIT_ENABLED: 'false' }).rateLimit.enabled).toBe(false);
-  });
-});
-
-describe('resolveService', () => {
-  it.each([
-    ['/auth/login', 'user'], ['/users', 'user'], ['/users/abc', 'user'],
-    ['/me/affiliate', 'affiliate'], ['/me/commissions/summary', 'affiliate'], ['/payouts', 'affiliate'], ['/me/payout-requests', 'affiliate'], ['/me/payout-requests/balance', 'affiliate'], ['/me/payout-requests/abc/cancel', 'affiliate'], ['/payout-requests', 'affiliate'], ['/payout-requests/abc/approve', 'affiliate'], ['/adjustments/abc/waive', 'affiliate'], ['/me/adjustments', 'affiliate'], ['/public/referrals/abc', 'affiliate'],
-    ['/public/tracking/events', 'tracking'], ['/me/stats', 'tracking'],
-    ['/public/products/khô-cá', 'catalog'], ['/public/categories', 'catalog'], ['/products/1/stock-adjustments', 'catalog'], ['/categories', 'catalog'],
-    ['/public/orders', 'ordering'], ['/public/payments/options', 'ordering'], ['/public/vouchers/check', 'ordering'], ['/vouchers', 'ordering'], ['/vouchers/abc', 'ordering'], ['/public/payments/vnpay/ipn', 'ordering'], ['/public/orders/PV-1/cancel', 'ordering'], ['/orders/cskh-queue', 'ordering'], ['/me/orders', 'ordering'], ['/my-orders', 'ordering'], ['/public/uploads/abc.webp', 'catalog'], ['/products/images', 'catalog'], ['/public/banners', 'catalog'], ['/banners', 'catalog'], ['/banners/abc', 'catalog'], ['/public/creators', 'catalog'], ['/creators', 'catalog'], ['/creators/abc', 'catalog'], ['/public/videos', 'catalog'], ['/videos', 'catalog'], ['/videos/abc', 'catalog'], ['/public/shortcuts', 'catalog'], ['/shortcuts', 'catalog'], ['/shortcuts/abc', 'catalog'], ['/public/articles', 'catalog'], ['/public/seo/sitemap.xml', 'catalog'], ['/public/seo/robots.txt', 'catalog'], ['/public/articles/bai-1', 'catalog'], ['/articles', 'catalog'], ['/articles/abc', 'catalog'], ['/my-orders/PV-1', 'ordering'],
-    ['/customers/export', 'customer'], ['/customer-settings/segment.vip_min_orders', 'customer'],
-  ])('%s -> %s', (path, service) => {
-    expect(resolveService(path)).toBe(service);
-  });
-
-  it('/public/referrals có hai chủ: POST click là tracking, các yêu cầu khác (kiểm tra mã) là affiliate', () => {
-    expect(resolveService('/public/referrals/click', 'POST')).toBe('tracking');
-    expect(resolveService('/public/referrals/click', 'GET')).toBe('affiliate'); // mã giới thiệu tình cờ là "click"
-    expect(resolveService('/public/referrals/abc', 'POST')).toBe('affiliate');
-    expect(resolveService('/public/referrals/click/x', 'POST')).toBe('affiliate');
-  });
-
-  it('khớp theo từng đoạn, không khớp phần đầu của từ', () => {
-    expect(resolveService('/orders-secret')).toBeNull();
-    expect(resolveService('/customersX')).toBeNull();
-  });
-  it('không bao giờ chuyển tiếp /internal hay đường dẫn lạ', () => {
-    for (const p of ['/internal/stock/reserve', '/internal/customers/upsert', '/internal/attribution/resolve', '/me', '/', '/admin']) expect(resolveService(p)).toBeNull();
-  });
-  it('API cấu hình quản trị đi đúng service', () => {
-    expect(resolveService('/order-settings')).toBe('ordering');
-    expect(resolveService('/order-settings/payment.bank_name')).toBe('ordering');
-    expect(resolveService('/orders/stats')).toBe('ordering');
-    expect(resolveService('/affiliate-settings')).toBe('affiliate');
-    expect(resolveService('/customer-settings')).toBe('customer');
-  });
-  it('mỗi tiền tố chỉ thuộc một service', () => {
-    const all = Object.values(ROUTE_PREFIXES).flat();
-    expect(new Set(all).size).toBe(all.length);
   });
 });
 
@@ -151,36 +104,5 @@ describe('RateLimiter', () => {
     expect(limiter.check('1.1.1.1', 'GET', '/public/orders/PV-3').allowed).toBe(false);
     for (let i = 0; i < 3; i++) expect(limiter.check('2.2.2.2', 'POST', '/public/orders').allowed).toBe(true);
     expect(limiter.check('2.2.2.2', 'POST', '/public/orders').allowed).toBe(false);
-  });
-});
-
-describe('buildUpstreamHeaders', () => {
-  const upstream = parseUpstream('catalog', 'http://catalog.internal:3003/api');
-  const req = (headers: Record<string, string>) => ({ headers, socket: {} }) as never;
-
-  it('parseUpstream tách địa chỉ và đường dẫn gốc', () => {
-    expect(upstream).toMatchObject({ hostname: 'catalog.internal', port: 3003, basePath: '/api', protocol: 'http:' });
-  });
-  it('bỏ khóa nội bộ và header chuyển tiếp do client tự khai, đặt lại theo gateway', () => {
-    const h = buildUpstreamHeaders(
-      req({ host: 'shop.example', authorization: 'Bearer t', 'x-internal-key': 'ke-gian', 'x-forwarded-for': '6.6.6.6', 'x-request-id': 'gia-mao', 'x-real-ip': '6.6.6.6', 'content-type': 'application/json' }),
-      upstream, { clientIp: '203.0.113.5', requestId: 'req-12345678' },
-    );
-    expect(h['x-internal-key']).toBeUndefined();
-    expect(h['x-real-ip']).toBeUndefined();
-    expect(h['x-forwarded-for']).toBe('203.0.113.5');
-    expect(h['x-forwarded-host']).toBe('shop.example');
-    expect(h['x-request-id']).toBe('req-12345678');
-    expect(h.host).toBe('catalog.internal:3003');
-    expect(h.authorization).toBe('Bearer t');
-    expect(h['content-type']).toBe('application/json');
-  });
-  it('bỏ header hop-by-hop và header nêu trong Connection', () => {
-    const h = buildUpstreamHeaders(req({ connection: 'keep-alive, x-secret-hop', 'keep-alive': 'timeout=5', 'x-secret-hop': '1', te: 'trailers', accept: '*/*' }), upstream, { clientIp: '1.1.1.1', requestId: 'req-12345678' });
-    expect(h).not.toHaveProperty('connection');
-    expect(h).not.toHaveProperty('keep-alive');
-    expect(h).not.toHaveProperty('x-secret-hop');
-    expect(h).not.toHaveProperty('te');
-    expect(h.accept).toBe('*/*');
   });
 });
