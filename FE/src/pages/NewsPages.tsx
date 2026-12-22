@@ -71,7 +71,7 @@ export function NewsDetailPage() {
     <div className="home-page">
       <HomeHeader />
       <main className="shop-page shop-article">
-        <p className="shop-muted"><Link to="/">Trang chủ</Link> / <Link to="/news">Tin tức</Link> / <span>{article.title}</span></p>
+        <nav className="shop-crumbs" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link> / <Link to="/news">Tin tức</Link> / <span>{article.title}</span></nav>
         <div className="home-article-meta"><span>{article.category}</span><i /><time>{formatArticleDate(article.publishedAt)}</time></div>
         <h1 className="shop-title">{article.title}</h1>
         <img className="shop-article-cover" src={article.coverImageUrl} alt={article.title} />

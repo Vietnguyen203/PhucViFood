@@ -26,7 +26,7 @@ export function InfoPage() {
       <main className="shop-page shop-info">
         {info ? (
           <>
-            <p className="shop-muted"><Link to="/">Trang chủ</Link> / <span>{info.title}</span></p>
+            <nav className="shop-crumbs" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link> / <span>{info.title}</span></nav>
             <h1 className="shop-title">{info.title}</h1>
             <div className="shop-card shop-info-body"><RichText blocks={blocks} /></div>
           </>

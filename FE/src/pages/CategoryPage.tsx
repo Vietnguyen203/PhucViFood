@@ -56,7 +56,7 @@ export default function CategoryPage() {
     <div className="home-page">
       <HomeHeader />
       <main className="shop-page">
-        <p className="shop-muted"><Link to="/">Trang chủ</Link> / <span>{category?.name ?? "Danh mục"}</span></p>
+        <nav className="shop-crumbs" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link> / <span>{category?.name ?? "Danh mục"}</span></nav>
 
         {!!categories.error && (
           <div className="shop-error" role="alert"><p>{describeError(categories.error)}</p><button className="shop-btn" onClick={categories.reload}>Thử lại</button></div>

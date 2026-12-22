@@ -240,7 +240,7 @@ export default function OrderPage() {
   return (
     <div className="home-page">
       <HomeHeader />
-      <main className="shop-page">
+      <main className={`shop-page shop-orders${order ? "" : " is-lookup"}`}>
         {justPlaced && order && order.status === "PLACED" && (
           <div className="shop-success" role="status">
             <strong>Đặt hàng thành công!</strong>

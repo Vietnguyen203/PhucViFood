@@ -1,8 +1,8 @@
 # Service catalog (danh mục, sản phẩm, tồn kho)
 
-Thư mục: `BE/services/catalog` (gói `@phucvi/catalog`). Database `catalog_db`, schema `catalog`. Cổng mặc định 3003.
+Thư mục: `BE/services/catalog` (gói `@phucvi/catalog`). Chạy trong app monolith `BE/services/standalone` (một tiến trình, một cổng); bảng nằm trong database MariaDB chung, schema Prisma ở `BE/packages/database/prisma/schema/catalog.prisma`.
 
-**Tìm kiếm không dấu:** cột `products.search_text` (tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường) do trigger `products_search_text_trg` giữ, nên mọi đường ghi (admin, seed, SQL tay) đều đúng; hàm SQL `catalog.fold_vi` phải khớp `foldVietnamese()` ở shared-library (test tích hợp kiểm tra mọi chữ cái tiếng Việt). Tìm bằng `contains` trên cột này (chưa có chỉ mục trigram: đủ cho vài nghìn sản phẩm, cần thì thêm `pg_trgm`).
+**Tìm kiếm không dấu:** cột `products.search_text` (tên, SKU, slug, quy cách, mô tả đã bỏ dấu và viết thường) do app tính mỗi lần tạo hoặc sửa sản phẩm (`src/products/search-text.ts`, dùng `foldVietnamese()` của shared-library); mọi đường ghi sản phẩm đi qua đây, còn SQL tay phải tự cập nhật cột này. Tìm bằng `contains` trên cột này (không có chỉ mục toàn văn: đủ cho vài nghìn sản phẩm).
 
 ## 1. API
 
@@ -40,12 +40,12 @@ Khách chỉ thấy sản phẩm đang hiển thị, chưa xóa, thuộc danh m�
 | POST | `/products/:id/stock-adjustments` | Điều chỉnh tồn kho `{delta, note}`; `note` bắt buộc; không cho âm |
 | GET | `/products/:id/stock-movements` | Sổ cái tồn kho của sản phẩm |
 
-**Nội bộ (header `x-internal-key`)**
+**Cổng cho module khác (`STOCK_PORT`, gọi trong tiến trình, không qua HTTP)**
 
-| Method | Đường dẫn | Mô tả |
-|---|---|---|
-| POST | `/internal/stock/reserve` | Ordering giữ hàng cho một đơn: trừ tồn, trả snapshot sản phẩm |
-| POST | `/internal/stock/release` | Trả hàng (bồi hoàn khi tạo đơn thất bại). Idempotent |
+| Hàm | Mô tả |
+|---|---|
+| `reserve({orderId, items})` | Ordering giữ hàng cho một đơn: trừ tồn, trả snapshot sản phẩm |
+| `release({orderId})` | Trả hàng (bồi hoàn khi tạo đơn thất bại). Idempotent |
 
 ## 2. Quy tắc tồn kho
 
@@ -59,8 +59,8 @@ Khách chỉ thấy sản phẩm đang hiển thị, chưa xóa, thuộc danh m�
 
 Khi đặt hàng, ordering làm theo thứ tự:
 1. Sinh `orderId`.
-2. `POST /internal/stock/reserve` với `{orderId, items:[{productId, quantity}]}`. Nhận về tên, SKU, quy cách, `unitPrice`, `lineTotal` và `subtotal` để lưu snapshot vào đơn (không cần hỏi giá ở chỗ khác).
-3. Tạo đơn trong database của ordering. Nếu bước này lỗi, gọi `POST /internal/stock/release` với cùng `orderId` để trả hàng.
+2. `STOCK_PORT.reserve` với `{orderId, items:[{productId, variantId?, quantity}]}`. Nhận về tên, SKU, quy cách, `unitPrice`, `lineTotal` và `subtotal` để lưu snapshot vào đơn (không cần hỏi giá ở chỗ khác).
+3. Tạo đơn trong database của ordering. Nếu bước này lỗi, gọi `STOCK_PORT.release` với cùng `orderId` để trả hàng.
 
 Lỗi của bước 2: `409` thiếu tồn kho (`details: [{productId, requested, available}]`); `422` có sản phẩm không còn bán (`details: [{productId, reason}]`).
 
@@ -70,47 +70,45 @@ Giá trong snapshot là giá **tại lúc giữ hàng**. Nếu phát lại (`rep
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
-| `CATALOG_DATABASE_URL`, `RABBITMQ_URL` | bắt buộc | |
+| `DATABASE_URL` | bắt buộc | Database MariaDB chung của cả app (một biến cho mọi module) |
+| `RABBITMQ_URL` | bắt buộc | `memory://` = bus sự kiện trong tiến trình (hosting); `amqp://...` = RabbitMQ |
 | `JWT_PUBLIC_KEY` | bắt buộc | Khóa công khai RSA (PEM hoặc base64) của cặp khóa do `pnpm jwt:keygen` sinh; service này chỉ kiểm tra token |
-| `INTERNAL_API_KEY` | bắt buộc, từ 24 ký tự | Khóa gọi API nội bộ |
-| `PORT` | 3003 | |
 | `CATALOG_EVENT_QUEUE` | `catalog.stock` | |
 | `OUTBOX_RELAY_ENABLED` | `true` | |
+| `UPLOAD_DIR` | | Thư mục lưu ảnh tải lên (phục vụ ở `/api/public/uploads`) |
+| `PUBLIC_BASE_URL`, `SEO_INDEX` | | Địa chỉ tuyệt đối trong sitemap; `SEO_INDEX=true` mới cho Google lập chỉ mục |
 
 ## 4b. Dọn hàng giữ cho đơn không tồn tại
 
-Ordering giữ hàng ở catalog **trước** khi tạo đơn. Nếu ordering sập (hoặc việc trả hàng bồi hoàn thất bại) đúng giữa hai bước đó thì hàng bị trừ mà không có đơn nào để hủy hay trả. Job `OrphanReservationsService` xử lý phần hàng bị sót này:
+Ordering giữ hàng ở catalog **trước** khi tạo đơn. Nếu tiến trình dừng (hoặc việc trả hàng bồi hoàn thất bại) đúng giữa hai bước đó thì hàng bị trừ mà không có đơn nào để hủy hay trả. Job `OrphanReservationsService` xử lý phần hàng bị sót này:
 
 1. Mỗi `ORPHAN_SWEEP_INTERVAL_MS` (mặc định 5 phút) lấy các lần giữ hàng **chưa được trả**, cũ hơn `ORPHAN_MIN_AGE_MINUTES` (mặc định 10 phút, đủ chắc chắn ordering đã tạo xong đơn nếu có) và trong `ORPHAN_LOOKBACK_HOURS` (mặc định 24 giờ) gần nhất.
-2. Hỏi ordering (`POST /internal/orders/existence`) mã nào có đơn thật.
+2. Hỏi ordering (`ORDERS_PORT.existence`) mã nào có đơn thật.
 3. Trả hàng về kho cho các mã **không có đơn**; ghi cảnh báo kèm danh sách mã.
 
-**An toàn:** chỉ trả hàng khi ordering đã trả lời thành công. Ordering không trả lời (sập, treo, mạch ngắt) thì bỏ lượt và không đoán, vì trả nhầm hàng của đơn thật sẽ làm bán quá tồn kho. Duyệt phân trang theo thứ tự mới nhất trước, nên khối lượng lớn vẫn kiểm tra được lần giữ hàng mới.
+**An toàn:** chỉ trả hàng khi ordering đã trả lời thành công. Ordering báo lỗi (vd database lỗi) thì bỏ lượt và không đoán, vì trả nhầm hàng của đơn thật sẽ làm bán quá tồn kho. Duyệt phân trang theo thứ tự mới nhất trước, nên khối lượng lớn vẫn kiểm tra được lần giữ hàng mới.
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `ORDERING_URL` | `http://localhost:3004/api` | Địa chỉ ordering (dùng chung biến với customer) |
 | `ORPHAN_SWEEP_ENABLED` | `true` | Bật job |
 | `ORPHAN_SWEEP_INTERVAL_MS` | 300000 | Khoảng giữa hai lượt |
 | `ORPHAN_MIN_AGE_MINUTES` | 10 | Chỉ xét lần giữ hàng cũ hơn |
 | `ORPHAN_LOOKBACK_HOURS` | 24 | Chỉ xét trong khoảng gần đây |
-| `DOWNSTREAM_TIMEOUT_MS`, `DOWNSTREAM_RETRY_*`, `DOWNSTREAM_BREAKER_*` | xem `shared-library.md` | Retry và ngắt mạch khi gọi ordering |
 
 ## 5. Chạy và kiểm thử
 
 ```powershell
-pnpm --filter @phucvi/catalog dev                 # cần .env có JWT_PUBLIC_KEY và INTERNAL_API_KEY
+pnpm db:up; pnpm db:migrate; pnpm db:seed          # MariaDB Docker (127.0.0.1:3307), bảng, dữ liệu mẫu
+pnpm --filter @phucvi/standalone start             # cả app (6 miền) tại http://localhost:3000/api
 pnpm --filter @phucvi/catalog test                # unit
-pnpm --filter @phucvi/catalog test:integration    # cần Postgres + RabbitMQ (pnpm db:up, db:migrate)
+pnpm --filter @phucvi/catalog test:integration    # cần MariaDB Docker; database phucvi_test đã migrate
 ```
 
 Test tích hợp tạo dữ liệu riêng (slug bắt đầu bằng `it-`) rồi dọn, không đụng dữ liệu seed.
 
 ## 6. Giới hạn hiện tại
 
-- Chưa upload ảnh: `imageUrl` chỉ nhận đường dẫn http(s) có sẵn.
 - Một sản phẩm thuộc đúng một danh mục, danh mục phẳng (không có cấp cha con).
-- Chưa có biến thể (size, vị) hay nhiều ảnh cho một sản phẩm.
 - Chưa có cảnh báo sắp hết hàng; chưa phát sự kiện khi tồn kho hoặc giá thay đổi.
 - Giữ hàng có thời hạn chỉ ở mức dọn dẹp: đơn chuyển khoản quá hạn do ordering hủy (xem `ordering-service.md` mục 3b), hàng giữ cho đơn không tồn tại do job dưới đây trả lại. Chưa có hạn giữ hàng ở giỏ hàng (trước khi đặt).
-- API công khai được gateway giới hạn tốc độ theo IP; gọi thẳng vào service thì không có giới hạn (xem `gateway-service.md`).
+- API công khai được middleware gateway giới hạn tốc độ theo IP (xem `gateway-service.md`).

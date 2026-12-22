@@ -1,6 +1,6 @@
 # Service ordering (đơn hàng)
 
-Thư mục: `BE/services/ordering` (gói `@phucvi/ordering`). Database `ordering_db`, schema `ordering`. Cổng mặc định 3004.
+Thư mục: `BE/services/ordering` (gói `@phucvi/ordering`). Chạy trong app monolith `BE/services/standalone` (một tiến trình, một cổng); bảng nằm trong database MariaDB chung, schema Prisma ở `BE/packages/database/prisma/schema/ordering.prisma`.
 
 Ordering là service điều phối: khi khách đặt hàng nó gọi **affiliate** (ghi nhận CTV), **customer** (lấy khách) và **catalog** (giữ hàng), rồi tạo đơn và phát sự kiện cho các service còn lại.
 
@@ -38,8 +38,8 @@ Tra cứu và thao tác của khách yêu cầu khớp mã đơn và SĐT; sai m
 | GET | `/orders` | Danh sách: `filter[status]`, `filter[paymentMethod]`, `filter[paymentStatus]`, `filter[affiliateId]`, `filter[customerId]`, `filter[placedAt]`, `q` (mã, tên, SĐT), `sort`, phân trang |
 | GET | `/orders/stats` | Tổng quan: số đơn theo trạng thái, đơn chờ thanh toán (đang giữ hàng), đơn chờ CSKH, đơn và doanh thu hôm nay / 7 / 30 ngày, doanh thu 14 ngày gần nhất (đủ 14 ngày, ngày không có đơn là 0). Doanh thu = tổng tiền gồm phí ship của đơn hợp lệ (không CANCELLED, RETURNED), tính theo ngày đặt, ngày theo giờ Việt Nam |
 | GET | `/orders/report?from=yyyy-mm-dd&to=yyyy-mm-dd` | ADMIN. Báo cáo theo khoảng ngày (hai đầu đều tính, giờ Việt Nam, tối đa 366 ngày; sai ngày hoặc `from` > `to` trả 400): tổng đơn, doanh thu, giá trị đơn trung bình, doanh thu phí ship, đơn và doanh thu qua CTV; đơn theo trạng thái (gồm cả đơn hủy, hoàn đặt trong khoảng); theo hình thức thanh toán; doanh thu theo ngày (đủ ngày liên tiếp); 10 sản phẩm bán chạy theo doanh thu. Cùng định nghĩa doanh thu với `/orders/stats` |
-| GET | `/order-settings` | Cấu hình bán hàng sửa được: `shipping.flat_fee`, `shipping.free_threshold`, `payment.hold_minutes`, `payment.bank_name`, `payment.bank_account_no`, `payment.bank_account_holder` (chưa có trong DB thì `value` null: đang dùng mặc định, riêng tài khoản ngân hàng là chưa cấu hình nên đơn chuyển khoản chưa có hướng dẫn) |
-| PATCH | `/order-settings/:key` | Đổi một cấu hình `{value}`: số nguyên trong giới hạn của khóa (phí 0-10 triệu, hạn giữ 1-43.200 phút), hoặc chuỗi (tên ngân hàng, chủ tài khoản; số tài khoản 6-30 chữ số). Lưu người sửa; áp dụng ngay ở bản đang trả lời (các bản khác trong tối đa 60 giây do cache) |
+| GET | `/order-settings` | Cấu hình bán hàng sửa được: `shipping.flat_fee`, `shipping.free_threshold`, `payment.hold_minutes`, `payment.bank_name`, `payment.bank_account_no`, `payment.bank_account_holder` (chưa có trong bảng `ordering_settings` thì `value` null: đang dùng mặc định, riêng tài khoản ngân hàng là chưa cấu hình nên đơn chuyển khoản chưa có hướng dẫn) |
+| PATCH | `/order-settings/:key` | Đổi một cấu hình `{value}`: số nguyên trong giới hạn của khóa (phí 0-10 triệu, hạn giữ 1-43.200 phút), hoặc chuỗi (tên ngân hàng, chủ tài khoản; số tài khoản 6-30 chữ số). Lưu người sửa; áp dụng ngay (cache tối đa 60 giây nếu chạy nhiều tiến trình) |
 | GET | `/orders/:id` | Chi tiết: sản phẩm, lịch sử trạng thái, ghi chú CSKH, ghi nhận CTV |
 | POST | `/orders/:id/confirm`, `ship`, `deliver`, `complete` | Chuyển trạng thái theo luồng |
 | POST | `/orders/:id/cancel`, `return` | Hủy (từ PLACED, CONFIRMED, SHIPPING) hoặc ghi nhận trả hàng (từ DELIVERED); bắt buộc `reason` |
@@ -66,7 +66,7 @@ Mỗi bước chỉ chạy khi bước trước thành công, nên lỗi sớm t
 3. **Catalog** `reserve`: trừ tồn kho, nhận snapshot tên, giá, quy cách.
 4. **Tạo đơn** (đơn, dòng hàng, lịch sử PLACED, sự kiện `order.placed`) trong **một transaction**. Bước này lỗi thì gọi catalog `release` để trả hàng.
 
-Tiền được tính lại ở ordering từ snapshot (không tin `lineTotal` hay `subtotal` của service khác). Phí ship theo `ordering.settings` (`shipping.flat_fee` 30.000đ; miễn phí từ `shipping.free_threshold` 500.000đ trên giá sản phẩm).
+Tiền được tính lại ở ordering từ snapshot (không tin `lineTotal` hay `subtotal` của module khác). Phí ship theo `ordering_settings` (`shipping.flat_fee` 30.000đ; miễn phí từ `shipping.free_threshold` 500.000đ trên giá sản phẩm).
 
 **Lỗi trả cho khách**
 
@@ -110,56 +110,54 @@ Bật khi đặt `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` (xem `.env.example`); 
 
 Chưa làm: gọi API truy vấn/hoàn tiền của VNPay; đối soát tự động cuối ngày.
 
-## 4. Hợp đồng với các service khác
+## 4. Hợp đồng với các module khác
 
-Ordering gọi API nội bộ (header `x-internal-key`):
+Gọi trong tiến trình qua cổng ở `@phucvi/shared-library/ports` (không còn HTTP nội bộ `/internal/*`). Lỗi của cổng được đổi thành `DownstreamError` mang mã HTTP như trước (409, 422, 404...), nên cách xử lý lỗi giữ nguyên.
 
-| Service | API | Ghi chú |
+| Ordering dùng | Hàm | Ghi chú |
 |---|---|---|
-| catalog | `POST /internal/stock/reserve`, `release` | Xem `catalog-service.md` |
-| affiliate | `POST /internal/attribution/resolve`, `GET /internal/affiliates/by-user/:userId` | Xem `affiliate-service.md` |
-| customer | `POST /internal/customers/upsert` | Xem `customer-service.md` |
+| catalog (`STOCK_PORT`) | `reserve`, `release` | Xem `catalog-service.md` |
+| affiliate (`AFFILIATE_PORT`) | `resolveAttribution`, `byUser` | Xem `affiliate-service.md` |
+| customer (`CUSTOMER_PORT`) | `upsert`, `contact` | Xem `customer-service.md` |
 
-`POST /internal/customers/upsert`: body `{phone (+84...), fullName, email?, province?, ward?, addressLine?, marketingConsent?, firstAffiliateId?, firstChannelCode?}`, trả `{id, phone, isNew}`. Tìm khách theo SĐT chuẩn hóa; chưa có thì tạo (lưu nguồn đầu tiên, và thời điểm đồng ý nếu `marketingConsent`); đã có thì cập nhật tên và địa chỉ gần nhất, không ghi đè nguồn đầu tiên.
+`CUSTOMER_PORT.upsert`: body `{phone (+84...), fullName, email?, province?, ward?, addressLine?, marketingConsent?, firstAffiliateId?, firstChannelCode?}`, trả `{id, phone, isNew}`. Tìm khách theo SĐT chuẩn hóa; chưa có thì tạo (lưu nguồn đầu tiên, và thời điểm đồng ý nếu `marketingConsent`); đã có thì cập nhật tên và địa chỉ gần nhất, không ghi đè nguồn đầu tiên.
 
-Ordering cũng **cung cấp** API nội bộ (`x-internal-key`) cho catalog: `POST /internal/orders/existence` (`{orderIds[≤500]}` → `{existing: [...]}`, những mã có đơn thật), và cho customer: `POST /internal/customers/order-stats` (`{customerIds[≤500]}` → số đơn hợp lệ, tổng chi, ngày đặt gần nhất; đơn `CANCELLED`/`RETURNED` không tính; khách chưa có đơn bị bỏ qua) và `GET /internal/customers/:customerId/orders?limit=` (1..50, mặc định 10).
+Ordering cũng **cung cấp** `ORDERS_PORT` (`src/stats/orders.port.ts`): `existence({orderIds[≤500]})` → `{existing: [...]}` cho catalog; `customerOrderStats({customerIds[≤500]})` → số đơn hợp lệ, tổng chi, ngày đặt gần nhất (đơn `CANCELLED`/`RETURNED` không tính; khách chưa có đơn bị bỏ qua) và `recentOrders(customerId, limit)` (1..50) cho customer; `teamRevenue` cho affiliate (doanh thu kỳ của team).
 
-Sự kiện ordering phát ra: `ordering.order.placed` (kèm `commissionRateBps` để affiliate tạo hoa hồng; `items` để các service khác dùng) và `ordering.order.status_changed`.
+Sự kiện ordering phát ra: `ordering.order.placed` (kèm `commissionRateBps` để affiliate tạo hoa hồng; `items` để các module khác dùng) và `ordering.order.status_changed`.
 
 ## 5. Cấu hình
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
-| `ORDERING_DATABASE_URL`, `RABBITMQ_URL` | bắt buộc | |
+| `DATABASE_URL` | bắt buộc | Database MariaDB chung của cả app (một biến cho mọi module) |
+| `RABBITMQ_URL` | bắt buộc | `memory://` = bus sự kiện trong tiến trình (hosting); `amqp://...` = RabbitMQ |
 | `JWT_PUBLIC_KEY` | bắt buộc | Khóa công khai RSA (PEM hoặc base64) của cặp khóa do `pnpm jwt:keygen` sinh; service này chỉ kiểm tra token |
-| `INTERNAL_API_KEY` | bắt buộc, từ 24 ký tự | Khóa gọi API nội bộ của catalog, affiliate, customer |
-| `CATALOG_URL`, `AFFILIATE_URL`, `CUSTOMER_URL` | `http://localhost:3003/api`, `3002`, `3005` | |
-| `DOWNSTREAM_TIMEOUT_MS` | 5000 | Thời gian chờ mỗi lần gọi service khác |
-| `DOWNSTREAM_RETRY_ATTEMPTS`, `DOWNSTREAM_RETRY_BASE_MS`, `DOWNSTREAM_BREAKER_THRESHOLD`, `DOWNSTREAM_BREAKER_OPEN_MS` | 3, 100, 5, 10000 | Retry và ngắt mạch khi gọi service khác (xem `shared-library.md` mục 3b) |
-| `PORT` | 3004 | |
 | `OUTBOX_RELAY_ENABLED` | `true` | |
 | `ORDER_EXPIRY_ENABLED` | `true` | Bật job tự hủy đơn chuyển khoản và VNPay quá hạn thanh toán |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | (trống = tắt VNPay) | Mã website và khóa bí mật VNPay; phải đặt cả hai |
 | `VNPAY_URL` | sandbox VNPay | Cổng thanh toán |
 | `VNPAY_RETURN_URL` | `${PUBLIC_BASE_URL}/checkout/vnpay` | Trang cửa hàng VNPay đưa khách về |
 | `ORDER_EXPIRY_INTERVAL_MS` | 60000 | Khoảng giữa hai lượt chạy của job |
+| `SEPAY_WEBHOOK_KEY` | (trống = tắt) | Khóa xác thực webhook SePay báo chuyển khoản (ghi vào `bank_transactions`) |
 
-Cấu hình trong DB (`ordering.settings`): `shipping.flat_fee`, `shipping.free_threshold`, `payment.hold_minutes` (số phút giữ hàng cho đơn chuyển khoản chưa trả, mặc định 1440 = 24 giờ), `payment.bank_name`, `payment.bank_account_no`, `payment.bank_account_holder` (giá trị mẫu, cần thay bằng tài khoản thật của công ty).
+Cấu hình trong DB (bảng `ordering_settings`): `shipping.flat_fee`, `shipping.free_threshold`, `payment.hold_minutes` (số phút giữ hàng cho đơn chuyển khoản chưa trả, mặc định 1440 = 24 giờ), `payment.bank_name`, `payment.bank_account_no`, `payment.bank_account_holder` (giá trị mẫu, cần thay bằng tài khoản thật của công ty).
 
 ## 6. Chạy và kiểm thử
 
 ```powershell
-pnpm --filter @phucvi/ordering dev                 # cần .env có JWT_PUBLIC_KEY và INTERNAL_API_KEY; cần catalog, affiliate, customer đang chạy
+pnpm db:up; pnpm db:migrate; pnpm db:seed          # MariaDB Docker (127.0.0.1:3307), bảng, dữ liệu mẫu
+pnpm --filter @phucvi/standalone start             # cả app (6 miền) tại http://localhost:3000/api
 pnpm --filter @phucvi/ordering test                # unit
-pnpm --filter @phucvi/ordering test:integration    # cần Postgres + RabbitMQ; catalog, affiliate, customer được giả bằng máy chủ HTTP
+pnpm --filter @phucvi/ordering test:integration    # cần MariaDB Docker; database phucvi_test đã migrate
 ```
 
-Test tích hợp dùng máy chủ HTTP giả (`test/integration/fake-downstream.ts`) để kiểm tra cả các nhánh lỗi: service phụ thuộc sập, treo, hết hàng, tạo đơn lỗi sau khi giữ hàng. Luồng đầu cuối với catalog, affiliate và customer **thật** đã được chạy tay (đặt hàng, giữ hàng, hoa hồng qua RabbitMQ, upsert khách, hủy đơn trả hàng).
+Test tích hợp thay catalog, affiliate, customer bằng cổng giả gọi máy chủ HTTP trong tiến trình (`test/integration/fake-downstream.ts` + `withHttpPorts`) để kiểm tra cả các nhánh lỗi: module phụ thuộc lỗi, treo, hết hàng, tạo đơn lỗi sau khi giữ hàng. Luồng thật xuyên module (đặt hàng, giữ hàng, tạo khách, hủy đơn trả hàng qua outbox) ở `BE/services/standalone/test/monolith.int.test.ts`.
 
 ## 7. Giới hạn hiện tại
 
-- Bồi hoàn tức thì sau lỗi tạo đơn vẫn là cố gắng tối đa; phần hàng bị sót (catalog sập đúng lúc, hoặc ordering sập giữa lúc giữ hàng và tạo đơn) được catalog tự dọn bằng job (xem `catalog-service.md`, mục 4b).
-- Khách tra cứu và hủy bằng mã đơn + SĐT; gateway giới hạn tra cứu theo IP (mặc định 30 lần/phút) để chống dò mã (xem `gateway-service.md`).
+- Bồi hoàn tức thì sau lỗi tạo đơn vẫn là cố gắng tối đa; phần hàng bị sót (tiến trình dừng giữa lúc giữ hàng và tạo đơn) được catalog tự dọn bằng job (xem `catalog-service.md`, mục 4b).
+- Khách tra cứu và hủy bằng mã đơn + SĐT; middleware gateway giới hạn tra cứu theo IP (mặc định 30 lần/phút) để chống dò mã (xem `gateway-service.md`).
 - Mã QR thanh toán chưa sinh ảnh (VietQR); mới trả thông tin chuyển khoản.
-- Chưa tách đơn nhiều kiện, chưa có mã giảm giá, chưa tích hợp đơn vị vận chuyển.
+- Chưa tách đơn nhiều kiện, chưa tích hợp đơn vị vận chuyển.
 - Hủy đơn đã thanh toán không tự hoàn tiền: admin ghi nhận `REFUNDED` bằng tay.

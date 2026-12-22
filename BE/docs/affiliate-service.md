@@ -1,6 +1,6 @@
 # Service affiliate (CTV, link giới thiệu, hoa hồng)
 
-Thư mục: `BE/services/affiliate` (gói `@phucvi/affiliate`). Database `affiliate_db`, gồm 2 miền: `affiliate` (hồ sơ, link), `commission` (hoa hồng, chi trả). Cổng mặc định 3002. Lượt bấm link, tương tác và thống kê của CTV đã tách sang service tracking (`tracking-service.md`); affiliate vẫn là chủ của mã giới thiệu, link, thời hạn cookie và việc quyết định ghi nhận CTV cho đơn.
+Thư mục: `BE/services/affiliate` (gói `@phucvi/affiliate`). Chạy trong app monolith `BE/services/standalone` (một tiến trình, một cổng); bảng nằm trong database MariaDB chung, schema Prisma ở `BE/packages/database/prisma/schema/affiliate.prisma`. Gồm 2 phần: `affiliate` (hồ sơ, link) và `commission` (hoa hồng, chi trả). Lượt bấm link, tương tác và thống kê của CTV thuộc module tracking (`tracking-service.md`); affiliate vẫn là chủ của mã giới thiệu, link, thời hạn cookie và việc quyết định ghi nhận CTV cho đơn.
 
 ## 1. API
 
@@ -12,13 +12,13 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 |---|---|---|
 | GET | `/public/referrals/:code` | Kiểm tra mã khách nhập ở thanh toán còn hiệu lực |
 
-**Nội bộ (header `x-internal-key`)**
+**Cổng cho module khác (`AFFILIATE_PORT`, gọi trong tiến trình, không qua HTTP)**
 
-| Method | Đường dẫn | Mô tả |
-|---|---|---|
-| POST | `/internal/attribution/resolve` | Ordering hỏi lúc đặt hàng: đơn gắn CTV nào, có hoa hồng không, tỷ lệ bao nhiêu |
-| POST | `/internal/referrals/context` | Tracking hỏi: mã (và kênh) có dùng được không. Trả `{valid:false}` hoặc `{valid:true, affiliateId, referralCode, linkId, cookieDays}`. Chỉ đọc; luôn 200 |
-| GET | `/internal/affiliates/by-user/:userId` | Tra hồ sơ CTV theo tài khoản đăng nhập (ordering dùng cho màn hình đơn của CTV); 404 nếu chưa có hồ sơ |
+| Hàm | Mô tả |
+|---|---|
+| `resolveAttribution(body)` | Ordering hỏi lúc đặt hàng: đơn gắn CTV nào, có hoa hồng không, tỷ lệ bao nhiêu |
+| `referralContext({code, channel?})` | Tracking hỏi: mã (và kênh) có dùng được không. Trả `{valid:false}` hoặc `{valid:true, affiliateId, referralCode, linkId, cookieDays}`. Chỉ đọc |
+| `byUser(userId)` | Tra hồ sơ CTV theo tài khoản đăng nhập (ordering, tracking dùng); lỗi 404 nếu chưa có hồ sơ |
 
 **CTV (vai trò AFFILIATE)**: riêng `/me/affiliate` (và ảnh CCCD `/me/affiliate/id-card/:side`) mở cho cả vai trò `CUSTOMER`, vì người đăng ký CTV dùng tài khoản khách cho tới khi được duyệt.
 
@@ -51,7 +51,7 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 | GET | `/payouts`, `/payouts/:id` | Các đợt chi trả |
 | GET | `/adjustments`, `/adjustments/:id` | Danh sách và chi tiết khoản trừ (lọc `filter[status]`, `filter[affiliateId]`, tìm theo mã đơn) |
 | GET | `/affiliate-settings` | Cấu hình chương trình CTV sửa được: `cookie_days` (số ngày cookie ghi nhận link) và `min_payout_amount` (0-100.000.000 VND, mặc định 100.000: số dư tối thiểu để CTV gửi yêu cầu rút) và `default_rate_bps` (0-5000; tỷ lệ hoa hồng mặc định, gán cho CTV mới đăng ký và khi duyệt mà không nhập tỷ lệ riêng; mặc định 1000 = 10%) |
-| PATCH | `/affiliate-settings/:key` | Đổi `cookie_days` `{value}` (số nguyên 1-365); lưu người sửa, áp dụng ngay ở bản đang trả lời (các bản khác trong tối đa 60 giây) |
+| PATCH | `/affiliate-settings/:key` | Đổi `cookie_days` `{value}` (số nguyên 1-365); lưu người sửa, áp dụng ngay (cache tối đa 60 giây nếu chạy nhiều tiến trình) |
 | POST | `/adjustments/:id/waive` | Miễn trừ một khoản đang chờ, bắt buộc `reason` |
 
 **Chuông thông báo theo thời gian thực (ADMIN, AFFILIATE, TEAM)**
@@ -75,14 +75,14 @@ Tiền tố `/api`. JWT do service `user` ký bằng khóa riêng; service này 
 
 ## 3. Tích hợp với ordering
 
-**Lúc đặt hàng**, ordering gọi `POST /internal/attribution/resolve` (kèm `x-internal-key`):
+**Lúc đặt hàng**, ordering gọi `AFFILIATE_PORT.resolveAttribution`:
 ```json
 { "referralCode": "linh01", "cookie": { "code": "linh01", "channelCode": "facebook", "clickedAt": "...", "maxAgeDays": 30 },
   "customerPhone": "0912345678", "orderedAt": "2026-11-25T10:00:00+07:00" }
 ```
 Trả về `affiliateId`, `linkId`, `channelCode`, `referralCodeUsed`, `attributionSource` (LINK hoặc CODE), `isSelfPurchase`, `commissionEligible`, `commissionRateBps`, `reason`. Ordering lưu kết quả này vào đơn (snapshot) và đưa `commissionRateBps` vào sự kiện.
 
-**Sau đó**, affiliate nhận sự kiện từ RabbitMQ (queue `affiliate.commission`):
+**Sau đó**, affiliate nhận sự kiện qua bus (queue `affiliate.commission`; trên hosting là bus trong tiến trình):
 
 | Sự kiện | Xử lý |
 |---|---|
@@ -96,30 +96,30 @@ Xử lý **idempotent** (inbox + `order_id` UNIQUE) nên sự kiện gửi lặp
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
-| `AFFILIATE_DATABASE_URL`, `RABBITMQ_URL` | bắt buộc | |
+| `DATABASE_URL` | bắt buộc | Database MariaDB chung của cả app (một biến cho mọi module) |
+| `RABBITMQ_URL` | bắt buộc | `memory://` = bus sự kiện trong tiến trình (hosting); `amqp://...` = RabbitMQ |
 | `JWT_PUBLIC_KEY` | bắt buộc | Khóa công khai RSA (PEM hoặc base64) của cặp khóa do `pnpm jwt:keygen` sinh; service này chỉ kiểm tra token |
-| `INTERNAL_API_KEY` | bắt buộc, từ 24 ký tự | Khóa gọi API nội bộ |
-| `PORT` | 3002 | |
 | `AFFILIATE_EVENT_QUEUE` | `affiliate.commission` | |
 | `OUTBOX_RELAY_ENABLED` | `true` | |
+| `PRIVATE_DIR` | | Thư mục lưu ảnh CCCD (riêng tư, không phục vụ công khai) |
 
-Số ngày cookie và tỷ lệ mặc định đọc từ bảng `affiliate.settings` (`cookie_days`, cache 60 giây).
+Số ngày cookie và tỷ lệ mặc định đọc từ bảng `affiliate_settings` (`cookie_days`, cache 60 giây).
 
 ## 5. Chạy và kiểm thử
 
 ```powershell
-pnpm --filter @phucvi/affiliate dev                # cần .env có JWT_PUBLIC_KEY và INTERNAL_API_KEY
-pnpm --filter @phucvi/affiliate test               # unit
-pnpm --filter @phucvi/affiliate test:integration   # cần Postgres + RabbitMQ (pnpm db:up, db:migrate)
+pnpm db:up; pnpm db:migrate; pnpm db:seed          # MariaDB Docker (127.0.0.1:3307), bảng, dữ liệu mẫu
+pnpm --filter @phucvi/standalone start             # cả app (6 miền) tại http://localhost:3000/api
+pnpm --filter @phucvi/affiliate test                # unit
+pnpm --filter @phucvi/affiliate test:integration    # cần MariaDB Docker; database phucvi_test đã migrate
 ```
 
 Test tích hợp tạo dữ liệu riêng (CTV `IT-*`, đơn `IT-*`) rồi dọn, không đụng dữ liệu seed.
 
 ## 6. Giới hạn hiện tại
 
-- API công khai kiểm tra mã (`GET /public/referrals/:code`) được gateway giới hạn tốc độ theo IP (xem `gateway-service.md`).
-- Mỗi lượt bấm và sự kiện mới của một mã chưa được nhớ tạm sẽ gọi `POST /internal/referrals/context` từ tracking (tracking nhớ kết quả 60 giây, mã sai 10 giây).
-- Khóa nội bộ dùng chung một giá trị; chưa xoay vòng.
-- Nếu xử lý một sự kiện lỗi và phải thử lại, thứ tự giữa các sự kiện của cùng đơn không còn được bảo đảm (retry đưa tin về cuối queue).
+- API công khai kiểm tra mã (`GET /public/referrals/:code`) được middleware gateway giới hạn tốc độ theo IP (xem `gateway-service.md`).
+- Mỗi lượt bấm và sự kiện mới của một mã chưa được nhớ tạm sẽ gọi `AFFILIATE_PORT.referralContext` từ tracking (tracking nhớ kết quả 60 giây, mã sai 10 giây).
+- Nếu xử lý một sự kiện lỗi và phải thử lại, thứ tự giữa các sự kiện của cùng đơn không còn được bảo đảm (retry đưa tin về cuối hàng đợi).
 - Khoản trừ chỉ trừ vào đợt chi kế tiếp, không thu hồi tiền mặt; CTV ngừng hoạt động sau khi bị hoàn đơn thì khoản trừ nằm chờ (admin có thể miễn trừ).
-- Luồng thông báo SSE giữ trong bộ nhớ của một tiến trình affiliate: chạy nhiều bản affiliate thì mỗi bản chỉ báo thay đổi do chính nó xử lý (chuông vẫn hỏi lại mỗi 60 giây để phòng sót). Luồng đứt hoặc hosting giữ phản hồi lại thì chuông quay về hỏi mỗi 15 giây.
+- Luồng thông báo SSE giữ trong bộ nhớ của tiến trình: chạy nhiều tiến trình app thì mỗi bản chỉ báo thay đổi do chính nó xử lý (chuông vẫn hỏi lại mỗi 60 giây để phòng sót). Luồng đứt hoặc hosting giữ phản hồi lại thì chuông quay về hỏi mỗi 15 giây.

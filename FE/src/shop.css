@@ -68,7 +68,10 @@
 
 /* ───────── Trang thanh toán, tra cứu ───────── */
 .shop-page { max-width: 1120px; margin: 0 auto; padding: 36px 18px 70px; font-size: 14px; }
-.shop-title { margin: 0 0 22px; color: var(--color-primary-dark); font: 700 32px/1.2 "Be Vietnam Pro", sans-serif; }
+/* Tiêu đề trang: to, đỏ đậm, gạch vàng ngắn bên dưới để nổi khỏi nền kem. */
+.shop-title { position: relative; margin: 0 0 26px; padding-bottom: 14px; color: var(--color-primary-dark); font: 800 36px/1.2 "Be Vietnam Pro", sans-serif; }
+.shop-title::after { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 4px; border-radius: 2px; background: var(--color-accent); }
+@media (max-width: 640px) { .shop-title { margin-bottom: 20px; padding-bottom: 12px; font-size: 28px; } }
 .shop-card { padding: 22px; border: 1px solid var(--color-line); border-radius: 16px; background: #fff; box-shadow: 0 8px 26px color-mix(in srgb, var(--color-primary-dark) 5.1%, transparent); }
 .shop-card h2 { margin: 26px 0 12px; color: var(--color-primary-dark); font-size: 16px; }
 .shop-card h2:first-child { margin-top: 0; }
@@ -117,7 +120,10 @@
 .shop-summary .shop-btn { width: 100%; }
 .shop-summary .shop-link { display: block; margin-top: 12px; text-align: center; }
 
-.shop-lookup { max-width: 460px; display: grid; gap: 14px; }
+/* Trang tra cứu đơn: một cột ở giữa; khung nhập hẹp, chi tiết đơn rộng hơn để bảng sản phẩm đủ chỗ. */
+.shop-orders { max-width: 880px; }
+.shop-orders.is-lookup { max-width: 560px; }
+.shop-lookup { display: grid; gap: 14px; padding: 28px; }
 
 /* ───────── Chi tiết đơn ───────── */
 .shop-order > header { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-start; }
@@ -183,8 +189,9 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-card-link { color: inherit; text-decoration: none; }
 .shop-card-link:hover { color: var(--color-primary); }
 .home-product-image a { display: block; }
-.shop-crumbs { margin: 0 0 16px; font-size: 13px; color: var(--color-muted); }
-.shop-crumbs a { color: var(--color-primary); text-decoration: none; }
+.shop-crumbs { margin: 0 0 12px; font-size: 14px; font-weight: 500; color: var(--color-muted); }
+.shop-crumbs a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
+.shop-crumbs a:hover, .shop-crumbs a:focus-visible { text-decoration: underline; }
 .shop-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 /* Ảnh dính dưới đầu trang khi cuộn cột thông tin (máy tính). */
 .shop-detail-media { position: sticky; top: 100px; }
@@ -353,16 +360,24 @@ body.store-scale .home-page { min-height: calc(100vh / var(--store-zoom)); }
 }
 
 /* ───────── Trang thông tin ───────── */
-.shop-info-body { max-width: 760px; line-height: 1.7; }
-.shop-info-body p { margin: 0 0 12px; }
-.shop-info-body ul, .shop-info-body ol { margin: 0 0 12px; padding-left: 22px; }
+/* Cột đọc ở giữa trang (tiêu đề, đường dẫn, nội dung thẳng một trục), chữ 17px cho dễ đọc bài dài. */
+.shop-info { max-width: 900px; }
+.shop-info-body { padding: 36px 44px; font-size: 17px; line-height: 1.75; }
+.shop-info-body p { margin: 0 0 14px; }
+.shop-info-body ul, .shop-info-body ol { margin: 0 0 14px; padding-left: 24px; }
+.shop-info-body > :first-child { margin-top: 0; }
+.shop-info-body .rt-heading:not(.rt-subheading) { margin: 32px 0 12px; font-size: 22px; color: var(--color-primary-dark); }
+@media (max-width: 640px) {
+  .shop-info-body { padding: 22px 18px; font-size: 16px; }
+  .shop-info-body .rt-heading:not(.rt-subheading) { margin-top: 26px; font-size: 19px; }
+}
 .shop-info-body ul { list-style: disc; }
 .shop-info-body ol { list-style: decimal; }
-.shop-info-body li { margin-bottom: 4px; }
+.shop-info-body li { margin-bottom: 6px; }
 .shop-info-body li::marker { color: var(--color-primary); }
 .shop-info-body a { color: var(--color-primary); }
-/* Tiêu đề phụ ("### ") trong thân trang thông tin: nhỏ hơn tiêu đề "## " (16px), màu đỏ để tách khỏi chữ thường. */
-.shop-info-body .rt-subheading { margin: 18px 0 8px; font-size: 15px; color: var(--color-primary); }
+/* Tiêu đề phụ ("### ") trong thân trang thông tin: nhỏ hơn tiêu đề "## " (22px), màu đỏ để tách khỏi chữ thường. */
+.shop-info-body .rt-subheading { margin: 22px 0 8px; font-size: 18px; color: var(--color-primary); }
 .shop-info-dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 14px; margin: 0 0 14px; }
 .shop-info-dl dt { color: var(--color-muted); }
 .shop-info-dl dd { margin: 0; }
@@ -377,6 +392,7 @@ body.store-scale .home-page { min-height: calc(100vh / var(--store-zoom)); }
 .shop-auth-logo-link { display: block; width: fit-content; margin: 0 auto; }
 .shop-auth-logo { display: block; width: 120px; }
 .shop-auth-card .shop-title { margin: 0; font-size: 28px; text-align: center; }
+.shop-auth-card .shop-title::after { left: 50%; transform: translateX(-50%); }
 .shop-auth-card > .shop-muted { margin: 0; text-align: center; }
 .shop-auth-card .shop-btn { width: 100%; }
 .shop-auth-card .shop-remember { margin-top: 0; font-size: 14px; }
