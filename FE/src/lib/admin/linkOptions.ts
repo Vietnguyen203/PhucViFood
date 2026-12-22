@@ -20,7 +20,7 @@ export const STATIC_LINKS: LinkOption[] = [
   { value: '/search', label: 'Tìm kiếm sản phẩm', group: 'Trang' },
   { value: '/news', label: 'Tin tức', group: 'Trang' },
   { value: '/affiliate', label: 'Chương trình CTV', group: 'Trang' },
-  { value: '/orders', label: 'Tra cứu đơn', group: 'Trang' },
+  { value: '/account', label: 'Đơn hàng của tôi (tài khoản khách)', group: 'Trang' },
   { value: '/cart', label: 'Giỏ hàng', group: 'Trang' },
   { value: '/wishlist', label: 'Yêu thích', group: 'Trang' },
   ...INFO_PAGES.map((p) => ({ value: `/info/${p.slug}`, label: p.label, group: 'Trang' as const })),

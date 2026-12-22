@@ -6,7 +6,7 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { OutboxService } from '@phucvi/shared-library/messaging';
-import { daysBetween, normalizeVnPhone } from '@phucvi/shared-library/utils';
+import { daysBetween } from '@phucvi/shared-library/utils';
 import type { Order, Prisma } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -200,33 +200,29 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
   // ───────── Khách tự thao tác (xác minh bằng mã đơn + SĐT) ─────────
 
   /** Tìm đơn theo mã và SĐT đặt hàng. Sai SĐT cũng trả 404 để không lộ mã đơn nào tồn tại. */
-  async findForCustomer(code: string, phone: string): Promise<OrderFull> {
-    const normalized = normalizeVnPhone(phone);
-    const o = normalized ? await this.prisma.order.findUnique({ where: { code: code.toUpperCase() }, include: { items: true, history: true } }) : null;
-    if (!o || o.shipPhone !== normalized) throw AppException.notFound('Không tìm thấy đơn hàng với mã và số điện thoại này');
+  /** Đơn của chính khách đã đăng nhập theo mã đơn; đơn của người khác hoặc đơn khách vãng lai: 404. */
+  async findForUser(code: string, userId: string): Promise<OrderFull> {
+    const o = await this.prisma.order.findFirst({ where: { code: code.toUpperCase(), userId }, include: { items: true, history: true } });
+    if (!o) throw AppException.notFound('Không tìm thấy đơn hàng');
     return o;
   }
 
-  async publicView(code: string, phone: string) {
-    return toPublicView(await this.findForCustomer(code, phone), await this.settings.bankAccount());
-  }
-
   /** Khách xác nhận đã nhận hàng: DELIVERED -> COMPLETED (receivedBy CUSTOMER); hoa hồng của CTV được xác nhận theo. */
-  async confirmReceived(code: string, phone: string) {
-    const order = await this.findForCustomer(code, phone);
+  async confirmReceived(code: string, userId: string) {
+    const order = await this.findForUser(code, userId);
     if (OrderStatusCodec.toName(order.status) !== 'DELIVERED') throw AppException.businessRule('Chỉ xác nhận nhận hàng được khi đơn đã giao');
-    const updated = await this.transition(order, 'COMPLETED', { type: 'CUSTOMER', id: null }, { receivedBy: 'CUSTOMER' });
+    const updated = await this.transition(order, 'COMPLETED', { type: 'CUSTOMER', id: userId }, { receivedBy: 'CUSTOMER' });
     return toPublicView(updated, null);
   }
 
   /** Khách tự hủy khi đơn chưa giao cho đơn vị vận chuyển (PLACED hoặc CONFIRMED). */
-  async cancelByCustomer(code: string, phone: string, reason?: string) {
-    const order = await this.findForCustomer(code, phone);
+  async cancelByCustomer(code: string, userId: string, reason?: string) {
+    const order = await this.findForUser(code, userId);
     const status = OrderStatusCodec.toName(order.status);
     if (status !== 'PLACED' && status !== 'CONFIRMED') {
       throw AppException.businessRule('Đơn đã được giao cho đơn vị vận chuyển, vui lòng liên hệ cửa hàng để hủy');
     }
-    const updated = await this.transition(order, 'CANCELLED', { type: 'CUSTOMER', id: null }, { reason: reason || 'Khách hủy đơn' });
+    const updated = await this.transition(order, 'CANCELLED', { type: 'CUSTOMER', id: userId }, { reason: reason || 'Khách hủy đơn' });
     return toPublicView(updated, null);
   }
 }
@@ -295,7 +291,7 @@ export class MyOrdersService extends PrismaCrudService<OrderFull> {
 
   /** Chi tiết một đơn của mình theo mã đơn, kèm lịch sử trạng thái và hướng dẫn chuyển khoản. Đơn của người khác: 404. */
   async detail(userId: string, code: string) {
-    const order = await this.db.order.findFirst({ where: { code, userId }, include: { items: true, history: true } });
+    const order = await this.db.order.findFirst({ where: { code: code.toUpperCase(), userId }, include: { items: true, history: true } });
     if (!order) throw AppException.notFound('Không tìm thấy đơn hàng');
     return toPublicView(order as OrderFull, await this.settings.bankAccount());
   }

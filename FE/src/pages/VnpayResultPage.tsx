@@ -15,7 +15,7 @@ export default function VnpayResultPage() {
   const valid = hasVnpayParams(search);
   const { data, loading, error } = useAsync((signal) => (valid ? confirmVnpay(search, signal) : Promise.resolve(null)), [search], { revalidateOnFocus: false });
   const code = data?.orderCode ?? null;
-  const orderLink = code ? `/orders/${encodeURIComponent(code)}` : "/orders";
+  const orderLink = code ? `/orders/${encodeURIComponent(code)}` : "/account";
 
   return (
     <div className="home-page">
@@ -25,15 +25,15 @@ export default function VnpayResultPage() {
         <div className="shop-card shop-empty-page" role="status" aria-live="polite">
           {!valid ? (
             <>
-              <p>Không tìm thấy thông tin thanh toán. Nếu bạn vừa thanh toán, hãy tra cứu đơn hàng để kiểm tra.</p>
-              <Link className="shop-btn primary" to="/orders">Tra cứu đơn hàng</Link>
+              <p>Không tìm thấy thông tin thanh toán. Nếu bạn vừa thanh toán, hãy xem đơn hàng trong tài khoản để kiểm tra.</p>
+              <Link className="shop-btn primary" to="/account">Đơn hàng của tôi</Link>
             </>
           ) : loading ? (
             <p>Đang xác nhận thanh toán...</p>
           ) : error ? (
             <>
-              <p>{describeError(error, "Chưa xác nhận được kết quả thanh toán.")} Nếu tài khoản ngân hàng đã bị trừ tiền, đơn sẽ được cập nhật trong ít phút; bạn có thể tra cứu đơn để kiểm tra.</p>
-              <Link className="shop-btn primary" to="/orders">Tra cứu đơn hàng</Link>
+              <p>{describeError(error, "Chưa xác nhận được kết quả thanh toán.")} Nếu tài khoản ngân hàng đã bị trừ tiền, đơn sẽ được cập nhật trong ít phút; bạn có thể xem đơn trong tài khoản để kiểm tra.</p>
+              <Link className="shop-btn primary" to="/account">Đơn hàng của tôi</Link>
             </>
           ) : data?.success ? (
             <>
@@ -45,7 +45,7 @@ export default function VnpayResultPage() {
             <>
               <h2>{data?.valid === false ? "Không xác thực được thanh toán" : "Thanh toán chưa thành công"}</h2>
               <p>{data?.message ?? "Thanh toán chưa thành công."}{code && " Đơn vẫn được giữ cho bạn đến hết hạn thanh toán, bạn có thể thanh toán lại."}</p>
-              <Link className="shop-btn primary" to={orderLink}>{code ? "Xem đơn và thanh toán lại" : "Tra cứu đơn hàng"}</Link>
+              <Link className="shop-btn primary" to={orderLink}>{code ? "Xem đơn và thanh toán lại" : "Đơn hàng của tôi"}</Link>
             </>
           )}
         </div>

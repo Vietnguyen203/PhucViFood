@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { ApiError, describeError } from "../lib/api";
 import { formatVnd } from "../lib/money";
-import { cancelOrder, confirmReceived, lookupOrder, requestPayUrl } from "../lib/orders";
+import { returnState } from "../lib/account";
+import { customerAuth } from "../lib/customerAuth";
+import { cancelOrder, confirmReceived, fetchMyOrder, requestPayUrl } from "../lib/orders";
 import { isPaymentGatewayUrl, paymentStatusLabel, transferQrUrl } from "../lib/payment";
 import type { OrderStatus, PaymentStatus, PublicOrder } from "../lib/types";
-import { LAST_ORDER_KEY } from "./CheckoutPage";
+import { useAsync } from "../lib/useAsync";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
 
@@ -24,21 +26,12 @@ const STEPS: OrderStatus[] = ["PLACED", "CONFIRMED", "SHIPPING", "DELIVERED", "C
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour12: false });
 
-function readLastOrder(code: string | undefined): { code: string; phone: string } | null {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(LAST_ORDER_KEY) ?? "null") as { code?: string; phone?: string } | null;
-    if (v?.code && v.phone && (!code || v.code.toUpperCase() === code.toUpperCase())) return { code: v.code, phone: v.phone };
-  } catch { /* bỏ qua */ }
-  return null;
-}
-
-function lookupMessage(e: unknown): string {
-  if (e instanceof ApiError && e.status === 404) return "Không tìm thấy đơn hàng. Vui lòng kiểm tra lại mã đơn và số điện thoại đã dùng khi đặt hàng.";
-  if (e instanceof ApiError && e.status === 429) return "Bạn tra cứu quá nhanh, vui lòng đợi một chút rồi thử lại.";
+function loadMessage(e: unknown): string {
+  if (e instanceof ApiError && e.status === 404) return "Không tìm thấy đơn hàng này trong tài khoản của bạn.";
   return describeError(e);
 }
 
-function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange: (o: PublicOrder) => void; phone: string }) {
+function OrderDetail({ order, onChange }: { order: PublicOrder; onChange: (o: PublicOrder) => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -57,21 +50,21 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
     let stopped = false;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      void lookupOrder(order.code, phone).then((fresh) => {
+      void fetchMyOrder(order.code).then((fresh) => {
         if (stopped || fresh.paymentStatus === order.paymentStatus) return;
         if (fresh.paymentStatus === "PAID") setJustPaid(true);
         onChange(fresh);
       }).catch(() => { /* lỗi mạng tạm thời: lần sau hỏi lại */ });
     }, 5000);
     return () => { stopped = true; window.clearInterval(timer); };
-  }, [t, canCancel, order.code, order.paymentStatus, phone, onChange]);
+  }, [t, canCancel, order.code, order.paymentStatus, onChange]);
 
   /** Lấy link mới (có chữ ký, hết hạn theo đơn) rồi đưa khách sang cổng thanh toán. */
   async function payNow() {
     setBusy(true);
     setMessage(null);
     try {
-      const url = await requestPayUrl(order.code, phone);
+      const url = await requestPayUrl(order.code);
       if (!isPaymentGatewayUrl(url)) throw new Error("Không mở được cổng thanh toán, vui lòng thử lại sau.");
       window.location.assign(url);
     } catch (e) {
@@ -171,13 +164,13 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
 
       {(canCancel || canConfirm) && (
         <section className="shop-actions">
-          {canConfirm && <button className="shop-btn primary" disabled={busy} onClick={() => act(() => confirmReceived(order.code, phone))}>Tôi đã nhận được hàng</button>}
+          {canConfirm && <button className="shop-btn primary" disabled={busy} onClick={() => act(() => confirmReceived(order.code))}>Tôi đã nhận được hàng</button>}
           {canCancel && !cancelling && <button className="shop-btn" disabled={busy} onClick={() => setCancelling(true)}>Hủy đơn hàng</button>}
           {canCancel && cancelling && (
             <div className="shop-cancel">
               <label className="shop-field"><span>Lý do hủy (không bắt buộc)</span><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} /></label>
               <div>
-                <button className="shop-btn danger" disabled={busy} onClick={() => act(() => cancelOrder(order.code, phone, reason))}>{busy ? "Đang hủy..." : "Xác nhận hủy đơn"}</button>
+                <button className="shop-btn danger" disabled={busy} onClick={() => act(() => cancelOrder(order.code, reason))}>{busy ? "Đang hủy..." : "Xác nhận hủy đơn"}</button>
                 <button className="shop-btn" disabled={busy} onClick={() => setCancelling(false)}>Không hủy</button>
               </div>
             </div>
@@ -189,85 +182,45 @@ function OrderDetail({ order, onChange, phone }: { order: PublicOrder; onChange:
   );
 }
 
+/** Chi tiết một đơn của khách đã đăng nhập (đặt xong, từ thư báo, từ trang tài khoản). Danh sách đơn ở trang tài khoản. */
 export default function OrderPage() {
-  useDocumentTitle("Tra cứu đơn hàng");
-  const { code: codeParam } = useParams();
+  const { code } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
+  if (!customerAuth.session()) return <Navigate to="/login" replace state={returnState(location)} />;
+  if (!code) return <Navigate to="/account" replace />;
   const justPlaced = Boolean((location.state as { justPlaced?: boolean } | null)?.justPlaced);
-  const remembered = readLastOrder(codeParam);
-  const [code, setCode] = useState(codeParam ?? "");
-  const [phone, setPhone] = useState(remembered?.phone ?? "");
-  const [order, setOrder] = useState<PublicOrder | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const controller = useRef<AbortController | null>(null);
+  return <MyOrder key={code} code={code} justPlaced={justPlaced} />;
+}
 
-  async function search(c: string, p: string) {
-    controller.current?.abort();
-    const ctl = new AbortController();
-    controller.current = ctl;
-    setLoading(true);
-    setError(null);
-    try {
-      const found = await lookupOrder(c, p, ctl.signal);
-      if (ctl.signal.aborted) return;
-      setOrder(found);
-      try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: found.code, phone: p.trim() })); } catch { /* bỏ qua */ }
-      if (!codeParam || codeParam.toUpperCase() !== found.code) navigate(`/orders/${found.code}`, { replace: true });
-    } catch (e) {
-      if (ctl.signal.aborted) return;
-      setOrder(null);
-      setError(lookupMessage(e));
-    } finally {
-      if (!ctl.signal.aborted) setLoading(false);
-    }
-  }
-
-  // Vừa đặt xong, hoặc tải lại trang trong cùng phiên: tự tra cứu bằng SĐT đã nhớ.
-  useEffect(() => {
-    if (codeParam && remembered) void search(codeParam, remembered.phone);
-    return () => controller.current?.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codeParam]);
-
-  function onSubmit(ev: FormEvent) {
-    ev.preventDefault();
-    if (!code.trim() || !phone.trim()) { setError("Vui lòng nhập mã đơn hàng và số điện thoại đặt hàng."); return; }
-    void search(code, phone);
-  }
+function MyOrder({ code, justPlaced }: { code: string; justPlaced: boolean }) {
+  useDocumentTitle(`Đơn hàng ${code.toUpperCase()}`);
+  const location = useLocation();
+  const { data, error, loading, reload } = useAsync((signal) => fetchMyOrder(code, signal), [code]);
+  // Sau khi hủy, xác nhận hoặc nhận tiền: dùng bản mới API trả về, không tải lại cả trang.
+  const [fresh, setFresh] = useState<PublicOrder | null>(null);
+  useEffect(() => setFresh(null), [data]);
+  const order = fresh ?? data ?? null;
+  if (error instanceof ApiError && error.status === 401) return <Navigate to="/login" replace state={returnState(location)} />;
 
   return (
     <div className="home-page">
       <HomeHeader />
-      <main className={`shop-page shop-orders${order ? "" : " is-lookup"}`}>
+      <main className="shop-page shop-orders">
         {justPlaced && order && order.status === "PLACED" && (
           <div className="shop-success" role="status">
             <strong>Đặt hàng thành công!</strong>
-            <span>Cảm ơn bạn. Hãy lưu lại mã đơn <b>{order.code}</b> để tra cứu khi cần.</span>
+            <span>Cảm ơn bạn. Phúc Vị đã gửi thư xác nhận và sẽ báo qua email mỗi khi đơn đổi trạng thái.</span>
           </div>
         )}
-        <h1 className="shop-title">Tra cứu đơn hàng</h1>
-
-        {!order && (
-          <form className="shop-card shop-lookup" onSubmit={onSubmit} noValidate>
-            <label className="shop-field"><span>Mã đơn hàng</span><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="PV-261126-ABCD" autoCapitalize="characters" /></label>
-            <label className="shop-field"><span>Số điện thoại đặt hàng</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0912 345 678" /></label>
-            <button className="shop-btn primary" type="submit" disabled={loading}>{loading ? "Đang tìm..." : "Tra cứu"}</button>
-          </form>
+        <h1 className="shop-title">Đơn hàng {code.toUpperCase()}</h1>
+        {loading && !order && <p className="shop-note">Đang tải đơn hàng...</p>}
+        {!!error && !order && (
+          <div className="shop-error" role="alert"><p>{loadMessage(error)}</p>{!(error instanceof ApiError && error.status === 404) && <button className="shop-btn" onClick={reload}>Thử lại</button>}</div>
         )}
-        {loading && order === null && codeParam && <p className="shop-note">Đang tải đơn hàng...</p>}
-        {error && <p className="shop-error" role="alert">{error}</p>}
-
-        {order && (
-          <>
-            <OrderDetail order={order} phone={phone || remembered?.phone || ""} onChange={setOrder} />
-            <p><button className="shop-link" onClick={() => { setOrder(null); setCode(""); navigate("/orders"); }}>Tra cứu đơn khác</button> · <Link className="shop-link" to="/">Về trang chủ</Link></p>
-          </>
-        )}
+        {order && <OrderDetail order={order} onChange={setFresh} />}
+        <p><Link className="shop-link" to="/account">Xem tất cả đơn hàng của tôi</Link> · <Link className="shop-link" to="/">Về trang chủ</Link></p>
       </main>
       <HomeFooter />
     </div>
   );
 }
-

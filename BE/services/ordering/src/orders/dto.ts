@@ -24,8 +24,9 @@ export class CustomerInfoDto {
   @IsString() @IsVnPhone()
   phone!: string;
 
-  @IsOptional() @Transform(trim) @IsEmail() @MaxLength(254)
-  email?: string;
+  /** Bắt buộc: thư xác nhận và thư báo mỗi lần đơn đổi trạng thái gửi vào đây. */
+  @Transform(trim) @IsEmail() @MaxLength(254)
+  email!: string;
 
   @Transform(trim) @IsString() @Length(1, 100)
   province!: string;
@@ -87,15 +88,7 @@ export class PlaceOrderDto {
 }
 
 /** Khách xác minh bằng SĐT đã dùng khi đặt hàng. */
-export class PhoneDto {
-  @IsString() @IsVnPhone()
-  phone!: string;
-}
-
 export class CustomerCancelDto {
-  @IsString() @IsVnPhone()
-  phone!: string;
-
   @IsOptional() @Transform(trim) @IsString() @MaxLength(255)
   reason?: string;
 }

@@ -36,6 +36,24 @@
         "PORT": "8451"
       },
       "port": 8451
+    },
+    {
+      "name": "fe-local-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "FE",
+        "exec",
+        "vite",
+        "--port",
+        "8452",
+        "--strictPort"
+      ],
+      "env": {
+        "GATEWAY_URL": "http://localhost:3000",
+        "PORT": "8452"
+      },
+      "port": 8452
     }
   ]
 }

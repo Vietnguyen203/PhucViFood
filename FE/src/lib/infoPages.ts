@@ -41,7 +41,7 @@ Bạn có thể chia sẻ sản phẩm Phúc Vị và nhận hoa hồng khi khá
 - **Điện thoại:** [097 265 82 93](tel:0972658293)
 - **Email:** [hwingroup.hn@gmail.com](mailto:hwingroup.hn@gmail.com)
 
-Khi hỏi về đơn hàng, vui lòng cung cấp mã đơn và số điện thoại đặt hàng để chúng tôi hỗ trợ nhanh hơn. Bạn cũng có thể tự [tra cứu đơn hàng](/orders).`,
+Khi hỏi về đơn hàng, vui lòng cung cấp mã đơn và số điện thoại đặt hàng để chúng tôi hỗ trợ nhanh hơn. Bạn cũng có thể tự xem đơn ở [tài khoản của bạn](/account).`,
   },
   shipping: {
     title: 'Chính sách giao hàng',
@@ -53,7 +53,7 @@ Sau khi đặt hàng, bạn nhận mã đơn. Dùng mã đơn và số điện t
 
 ## Lưu ý
 - Vui lòng nhập đúng địa chỉ và số điện thoại để nhân viên giao hàng liên hệ.
-- Đơn ở trạng thái đã đặt hoặc đã xác nhận có thể tự hủy tại trang tra cứu đơn; đơn đang giao thì vui lòng liên hệ hỗ trợ.`,
+- Đơn ở trạng thái đã đặt hoặc đã xác nhận có thể tự hủy ở trang chi tiết đơn trong tài khoản; đơn đang giao thì vui lòng liên hệ hỗ trợ.`,
   },
   returns: {
     title: 'Chính sách đổi trả',
@@ -101,9 +101,9 @@ Bạn trả tiền mặt cho nhân viên giao hàng khi nhận sản phẩm.
 2. Bạn được chuyển sang cổng VNPay để trả bằng thẻ ATM nội địa, thẻ quốc tế hoặc quét mã QR qua ứng dụng ngân hàng.
 3. Thanh toán xong, bạn được đưa về Phúc Vị và đơn hàng tự cập nhật là đã thanh toán.
 
-Chưa thanh toán xong hoặc thoát giữa chừng thì vào [Tra cứu đơn hàng](/orders) và bấm "Thanh toán qua VNPay" để thanh toán lại, trước khi đơn hết hạn.
+Chưa thanh toán xong hoặc thoát giữa chừng thì vào [đơn hàng của bạn](/account), mở đơn và bấm "Thanh toán qua VNPay" để thanh toán lại, trước khi đơn hết hạn.
 
-Đơn chuyển khoản và đơn VNPay được giữ hàng trong một thời hạn nhất định (hiện tại 24 giờ). Quá hạn mà chưa nhận được tiền, đơn tự hủy và hàng được trả về kho. [Tra cứu đơn hàng](/orders) để xem hạn thanh toán.`,
+Đơn chuyển khoản và đơn VNPay được giữ hàng trong một thời hạn nhất định (hiện tại 24 giờ). Quá hạn mà chưa nhận được tiền, đơn tự hủy và hàng được trả về kho. Xem hạn thanh toán ở [đơn hàng của bạn](/account).`,
   },
 };
 

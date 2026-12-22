@@ -1012,7 +1012,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"paymentMethod\": \"COD\",\n  \"customer\": {\n    \"fullName\": \"Postman Khách {{rid}}\",\n    \"phone\": \"{{phone}}\",\n    \"province\": \"Thành phố Hồ Chí Minh\",\n    \"ward\": \"Phường Bến Nghé\",\n    \"addressLine\": \"45 Lê Thánh Tôn\"\n  }\n}",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"paymentMethod\": \"COD\",\n  \"customer\": {\n    \"fullName\": \"Postman Khách {{rid}}\",\n    \"phone\": \"{{phone}}\",\n    \"email\": \"postman-order@example.com\",\n    \"province\": \"Thành phố Hồ Chí Minh\",\n    \"ward\": \"Phường Bến Nghé\",\n    \"addressLine\": \"45 Lê Thánh Tôn\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

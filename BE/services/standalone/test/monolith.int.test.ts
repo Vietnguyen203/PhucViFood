@@ -91,7 +91,7 @@ describe.skipIf(!enabled)('app monolith: luồng xuyên module (MariaDB + bus tr
     const r = await api('POST', '/public/orders', {
       body: {
         items: [{ productId, quantity: 2 }], paymentMethod: 'COD',
-        customer: { fullName: `IT Khách ${key}`, phone, province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' },
+        customer: { fullName: `IT Khách ${key}`, phone, email: `it-${key}@example.com`, province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' },
       },
     });
     expect(r.status).toBe(201);

@@ -30,7 +30,7 @@ export const DEFAULT_SIDE_RAILS: SideRails = {
     ctaLabel: HOTLINE.display,
     ctaUrl: HOTLINE.tel,
     links: [
-      { label: 'Tra cứu đơn hàng', url: '/orders' },
+      { label: 'Đơn hàng của tôi', url: '/account' },
       { label: 'Chính sách giao hàng', url: '/info/shipping' },
       { label: 'Đổi trả hàng', url: '/info/returns' },
       { label: 'Hình thức thanh toán', url: '/info/payment' },

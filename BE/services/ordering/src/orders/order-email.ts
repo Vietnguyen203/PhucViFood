@@ -56,7 +56,7 @@ ${transferHtml}
 <p style="margin:14px 0 4px;font-size:14px"><b>Giao tới:</b> ${escapeHtml(o.shipping.name)}, ${escapeHtml(o.shipping.phone)}<br>${escapeHtml(addr)}</p>
 <p style="margin:4px 0;font-size:14px"><b>Thanh toán:</b> ${paymentLabel(o.paymentMethod)}</p>${onlineHtml}
 ${emailButton(trackUrl, 'Theo dõi đơn hàng')}
-<p style="margin:0;font-size:12px;color:#826d69">Tra cứu đơn bằng mã đơn và số điện thoại đã dùng khi đặt hàng.</p>`;
+<p style="margin:0;font-size:12px;color:#826d69">Đăng nhập tài khoản Phúc Vị của bạn để xem đơn và lịch sử đặt hàng.</p>`;
 
   const text = [
     `Chào ${o.shipping.name}, Phúc Vị đã nhận được đơn hàng của bạn. Mã đơn: ${o.code}.`,

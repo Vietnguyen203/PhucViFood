@@ -1708,3 +1708,6 @@ footer {
   .mini-chart[data-reveal="wait"] svg, .dashboard-chart[data-reveal="wait"] svg { clip-path: inset(0 100% 0 0); }
   .mini-chart[data-reveal="in"] svg, .dashboard-chart[data-reveal="in"] svg { animation: chart-wipe 1.2s ease-out backwards; }
 }
+
+/* Mục Sự kiện trên menu mang tên landing page (tối đa 200 ký tự): ở menu ngang tên dài thì cắt bằng "…", tên đầy đủ ở title. */
+@media (min-width: 900px) { .nav-event { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

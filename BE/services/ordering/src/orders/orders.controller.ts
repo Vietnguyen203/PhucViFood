@@ -10,7 +10,7 @@ import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { VnpayService } from '../payments/vnpay.service';
 import { SettingsService } from '../settings/settings.service';
 import { AdminStatsService } from '../stats/admin-stats.service';
-import { AdminReasonDto, CareNoteDto, CustomerCancelDto, PaymentDto, PhoneDto, PlaceOrderDto } from './dto';
+import { AdminReasonDto, CareNoteDto, CustomerCancelDto, PaymentDto, PlaceOrderDto } from './dto';
 import { OrderPlacementService } from './order-placement.service';
 import { CustomerOrderHub, MAX_CUSTOMER_STREAMS } from './customer-order-hub';
 import { buildOrderConfirmation } from './order-email';
@@ -57,8 +57,8 @@ export class PublicOrdersController {
     const { order, replayed } = await this.placement.place(dto, idempotencyKey, customerUserIdFrom(authorization, this.config.jwt));
     res.status(replayed ? 200 : 201);
     const view = toPublicView(order, await this.settings.bankAccount());
-    // Thư xác nhận chỉ cho đơn mới (không gửi lại khi bấm đúp/thử lại) và khi khách có nhập email. Gửi nền: lỗi thư không làm hỏng đơn.
-    if (!replayed && dto.customer.email) {
+    // Thư xác nhận chỉ cho đơn mới (không gửi lại khi bấm đúp/thử lại). Gửi nền: lỗi thư không làm hỏng đơn.
+    if (!replayed) {
       void sendSafely(this.mailer, buildOrderConfirmation(view, dto.customer.email, this.config.mail.publicBaseUrl), (e) => this.logger.error(`Không gửi được thư xác nhận đơn ${order.code}: ${e instanceof Error ? e.message : e}`));
     }
     // Báo đơn mới cho quảng cáo Facebook (chỉ khi đã cấu hình và khách đồng ý cookie quảng cáo). Gửi nền.
@@ -72,28 +72,6 @@ export class PublicOrdersController {
     const paymentUrl = view.onlinePayment ? this.vnpay.paymentUrl(order, req.ip ?? '') : undefined;
     return { ...view, paymentUrl, replayed };
   }
-
-  /** Tra cứu đơn bằng mã đơn và SĐT đã dùng khi đặt hàng. */
-  @Get(':code') @ParamTypes(String, String)
-  track(@Param('code') code: string, @Query('phone') phone: string) {
-    return this.orders.publicView(code, phone ?? '');
-  }
-
-  /** Khách thanh toán (hoặc thanh toán lại) đơn VNPay chưa trả, còn hạn: trả link sang cổng VNPay. Xác thực bằng SĐT như tra cứu đơn. */
-  @Post(':code/pay-url') @HttpCode(200) @ParamTypes(String, Object, Object)
-  async payUrl(@Param('code') code: string, @ValidBody(PhoneDto) dto: PhoneDto, @Req() req: Request) {
-    return { url: this.vnpay.paymentUrl(await this.orders.findForCustomer(code, dto.phone), req.ip ?? '') };
-  }
-
-  @Post(':code/confirm-received') @HttpCode(200) @ParamTypes(String, Object)
-  confirmReceived(@Param('code') code: string, @ValidBody(PhoneDto) dto: PhoneDto) {
-    return this.orders.confirmReceived(code, dto.phone);
-  }
-
-  @Post(':code/cancel') @HttpCode(200) @ParamTypes(String, Object)
-  cancel(@Param('code') code: string, @ValidBody(CustomerCancelDto) dto: CustomerCancelDto) {
-    return this.orders.cancelByCustomer(code, dto.phone, dto.reason);
-  }
 }
 
 /** Khách đã đăng nhập xem lịch sử đơn của mình. */
@@ -102,6 +80,8 @@ export class PublicOrdersController {
 export class MyOrdersController {
   constructor(
     @Inject(MyOrdersService) private readonly orders: MyOrdersService,
+    @Inject(OrdersService) private readonly actions: OrdersService,
+    @Inject(VnpayService) private readonly vnpay: VnpayService,
     @Inject(CustomerOrderHub) private readonly hub: CustomerOrderHub,
   ) {}
 
@@ -119,6 +99,22 @@ export class MyOrdersController {
   @Get(':code') @ParamTypes(Object, String)
   detail(@CurrentUser() user: AuthUser, @Param('code') code: string) {
     return this.orders.detail(user.id, code);
+  }
+
+  /** Thanh toán (hoặc thanh toán lại) đơn VNPay chưa trả, còn hạn: trả link sang cổng VNPay. */
+  @Post(':code/pay-url') @HttpCode(200) @ParamTypes(Object, String, Object)
+  async payUrl(@CurrentUser() user: AuthUser, @Param('code') code: string, @Req() req: Request) {
+    return { url: this.vnpay.paymentUrl(await this.actions.findForUser(code, user.id), req.ip ?? '') };
+  }
+
+  @Post(':code/confirm-received') @HttpCode(200) @ParamTypes(Object, String)
+  confirmReceived(@CurrentUser() user: AuthUser, @Param('code') code: string) {
+    return this.actions.confirmReceived(code, user.id);
+  }
+
+  @Post(':code/cancel') @HttpCode(200) @ParamTypes(Object, String, Object)
+  cancel(@CurrentUser() user: AuthUser, @Param('code') code: string, @ValidBody(CustomerCancelDto) dto: CustomerCancelDto) {
+    return this.actions.cancelByCustomer(code, user.id, dto.reason);
   }
 }
 

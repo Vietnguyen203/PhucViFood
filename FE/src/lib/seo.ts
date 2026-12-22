@@ -46,7 +46,7 @@ export function productDescription(p: { name: string; unit: string | null; price
 
 const PRIVATE_PREFIXES = ['/admin', '/affiliate/account', '/cart', '/checkout', '/account', '/orders', '/login', '/register', '/forgot-password', '/reset-password', '/wishlist', '/search', '/landing-preview'];
 
-/** Trang không nên xuất hiện trên Google: khu quản trị, tài khoản, giỏ hàng, thanh toán, tra cứu đơn, đăng nhập, tìm kiếm. */
+/** Trang không nên xuất hiện trên Google: khu quản trị, tài khoản, giỏ hàng, thanh toán, đơn hàng, đăng nhập, tìm kiếm. */
 export function isPrivatePath(pathname: string): boolean {
   const p = pathname.replace(/\/+$/, '') || '/';
   return PRIVATE_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`)) || p === '/affiliate/register';

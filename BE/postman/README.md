@@ -7,7 +7,7 @@ Mỗi miền một collection, tất cả gọi vào **app monolith** (một ti�
 | `phucvi-user.postman_collection.json` | 38 | 73 | Đăng ký, đăng nhập JWT, refresh token xoay vòng, đổi mật khẩu, quản trị người dùng |
 | `phucvi-gateway.postman_collection.json` | 23 | 49 | Sức khỏe, mã yêu cầu, CORS, chặn `/internal/*`, giới hạn kích thước, mỗi nhóm đường dẫn trả đúng |
 | `phucvi-catalog.postman_collection.json` | 31 | 59 | Danh mục, sản phẩm, API công khai, ẩn/hiện, sổ cái tồn kho |
-| `phucvi-ordering.postman_collection.json` | 43 | 79 | Đặt hàng (giá lấy từ catalog, ship, idempotency), tra cứu, luồng trạng thái, CSKH, thanh toán, kho theo đơn |
+| `phucvi-ordering.postman_collection.json` | 44 | 81 | Đặt hàng (giá lấy từ catalog, ship, idempotency), đơn của tôi (/my-orders: xem, hủy, xác nhận đã nhận), luồng trạng thái, CSKH, thanh toán, kho theo đơn |
 | `phucvi-customer.postman_collection.json` | 35 | 70 | Hồ sơ khách, phân loại, đồng ý tư vấn, xuất Excel và nhật ký, ngưỡng, CTV không xem được khách |
 | `phucvi-affiliate.postman_collection.json` | 56 | 102 | Hồ sơ CTV, duyệt/khóa, link theo kênh, hoa hồng theo đơn, xác nhận, chi trả, đơn hoàn sau khi chi (khoản trừ) |
 | `phucvi-tracking.postman_collection.json` | 28 | 51 | Bấm link, tương tác, thống kê, cookie dùng được khi đặt hàng |

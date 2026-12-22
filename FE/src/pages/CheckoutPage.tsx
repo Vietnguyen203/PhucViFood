@@ -30,7 +30,6 @@ import "../home.css";
 
 const store = safeStorage();
 /** Mã đơn và SĐT vừa đặt, giữ trong phiên để trang đơn hàng tự tra cứu mà khách không phải nhập lại. */
-export const LAST_ORDER_KEY = "pv.lastOrder";
 
 function Field({ label, error, children, hint }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -176,7 +175,6 @@ export default function CheckoutPage() {
     setSubmitting(true);
     try {
       const order = await placeOrder(buildOrderPayload(form, lines, referral, voucher?.code, currentSource(store)), idempotencyKey.current);
-      try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: form.phone.trim() })); } catch { /* không lưu được thì khách tự nhập SĐT */ }
       trackPurchase(order.code, lines.lines.map(toTrackItem), order.totalAmount, order.shippingFee);
       removeOrdered(lines.lines);
       saveDraft(null);
@@ -230,7 +228,7 @@ export default function CheckoutPage() {
                 <Field label="Số điện thoại *" error={errors.phone}>
                   <input value={form.phone} onChange={(e) => set("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0912 345 678" />
                 </Field>
-                <Field label="Email (không bắt buộc)" error={errors.email} hint="Để nhận thông tin đơn hàng.">
+                <Field label="Email *" error={errors.email} hint="Nhận thư xác nhận và thông báo mỗi khi đơn đổi trạng thái.">
                   <input value={form.email} onChange={(e) => set("email", e.target.value)} type="email" autoComplete="email" />
                 </Field>
                 <Field label="Tỉnh / Thành phố *" error={errors.province}>

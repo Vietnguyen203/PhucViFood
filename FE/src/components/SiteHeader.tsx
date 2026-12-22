@@ -32,7 +32,7 @@ export function HomeHeader() {
   const loginState = returnState(useLocation());
   // Chuông cho khách mua hàng: có phiên khách là hiện, kể cả khi trình duyệt đang đăng nhập thêm admin hoặc CTV.
   const customer = customerAuth.session();
-  // Mục Sự kiện: landing page đang hiện vừa lưu gần nhất; không có trang nào đang hiện thì ẩn (Tin tức vẫn ở chân trang).
+  // Mục Sự kiện (mang tên landing page, vd "Quà Tết"): landing page đang hiện vừa lưu gần nhất; không có trang nào đang hiện thì ẩn (Tin tức vẫn ở chân trang).
   const eventPage = useEventPage();
 
   return (
@@ -61,13 +61,10 @@ export function HomeHeader() {
             Về Phúc Vị
           </Link>
           {eventPage && (
-            <Link to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
-              Sự kiện
+            <Link className="nav-event" to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
+              {eventPage.title || "Sự kiện"}
             </Link>
           )}
-          <Link to="/orders" onClick={() => setOpen(false)}>
-            Tra cứu đơn
-          </Link>
           <Link className="partner-nav-link" to="/affiliate" onClick={() => setOpen(false)}>
             Cộng tác viên
           </Link>

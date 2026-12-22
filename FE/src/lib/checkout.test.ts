@@ -7,7 +7,7 @@ import {
 
 const cart = addToCart(addToCart(EMPTY_CART, { id: 'p1', name: 'Khô gà', slug: 'kho-ga', imageUrl: null, unit: null, price: 145_000 }, 2), { id: 'p2', name: 'Lạp xưởng', slug: 'lx', imageUrl: null, unit: null, price: 189_000 });
 const good: CheckoutForm = {
-  ...EMPTY_CHECKOUT, fullName: ' Nguyễn Văn An ', phone: '0912 345 678', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông',
+  ...EMPTY_CHECKOUT, fullName: ' Nguyễn Văn An ', phone: '0912 345 678', email: ' an@example.com ', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông',
 };
 
 describe('normalizeVnPhone (khớp backend)', () => {
@@ -27,8 +27,9 @@ describe('validateCheckout', () => {
     expect(Object.keys(e).sort()).toEqual(['addressLine', 'email', 'fullName', 'items', 'phone', 'province', 'referralCode', 'ward']);
   });
 
-  it('email bỏ trống là được; mã giới thiệu không phân biệt hoa thường; ghi chú tối đa 500 ký tự', () => {
-    expect(validateCheckout({ ...good, email: '', referralCode: 'LINH01' }, cart)).toEqual({});
+  it('email bắt buộc; mã giới thiệu không phân biệt hoa thường; ghi chú tối đa 500 ký tự', () => {
+    expect(validateCheckout({ ...good, email: '  ' }, cart).email).toBe('Vui lòng nhập email để nhận thông báo đơn hàng.');
+    expect(validateCheckout({ ...good, referralCode: 'LINH01' }, cart)).toEqual({});
     expect(validateCheckout({ ...good, note: 'x'.repeat(501) }, cart).note).toBeDefined();
     expect(validateCheckout({ ...good, note: 'x'.repeat(500) }, cart).note).toBeUndefined();
   });
@@ -44,7 +45,7 @@ describe('buildOrderPayload', () => {
     expect(p).toEqual({
       items: [{ productId: 'p1', quantity: 2 }, { productId: 'p2', quantity: 1 }],
       paymentMethod: 'COD',
-      customer: { fullName: 'Nguyễn Văn An', phone: '0912 345 678', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông', marketingConsent: false },
+      customer: { fullName: 'Nguyễn Văn An', phone: '0912 345 678', email: 'an@example.com', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông', marketingConsent: false },
     });
     expect(JSON.stringify(p)).not.toMatch(/"(price|unitPrice|totalAmount|subtotalAmount|shippingFee|productName)"/);
   });

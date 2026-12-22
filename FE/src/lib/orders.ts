@@ -10,23 +10,24 @@ export function newIdempotencyKey(): string {
 }
 
 export async function placeOrder(payload: PlaceOrderPayload, idempotencyKey: string, signal?: AbortSignal): Promise<PublicOrder> {
-  // Khách đã đăng nhập: gửi kèm token để đơn gắn với tài khoản (xem lại ở trang tài khoản). Không có token thì đặt như khách vãng lai.
+  // Khách phải đăng nhập (trang thanh toán bắt đăng nhập): gửi kèm token để đơn gắn với tài khoản, xem và theo dõi ở trang tài khoản.
   const token = (await customerAuth.freshAccessToken()) ?? undefined;
   return (await api<PublicOrder>('/public/orders', { method: 'POST', body: payload, headers: { 'idempotency-key': idempotencyKey }, token, signal })).data;
 }
 
-/** Tra cứu bằng mã đơn và SĐT đã dùng khi đặt (sai một trong hai đều báo không tìm thấy). */
-export async function lookupOrder(code: string, phone: string, signal?: AbortSignal): Promise<PublicOrder> {
-  const path = `/public/orders/${encodeURIComponent(code.trim().toUpperCase())}?phone=${encodeURIComponent(phone.trim())}`;
-  return (await api<PublicOrder>(path, { signal })).data;
+// Đơn của chính khách đã đăng nhập (mã đơn của người khác: 404). Không còn tra cứu bằng mã đơn + SĐT.
+const myOrder = (code: string) => `/my-orders/${encodeURIComponent(code.trim().toUpperCase())}`;
+
+export async function fetchMyOrder(code: string, signal?: AbortSignal): Promise<PublicOrder> {
+  return (await customerAuth.authed<PublicOrder>(myOrder(code), { signal })).data;
 }
 
-export async function cancelOrder(code: string, phone: string, reason?: string): Promise<PublicOrder> {
-  return (await api<PublicOrder>(`/public/orders/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: { phone: phone.trim(), ...(reason?.trim() ? { reason: reason.trim() } : {}) } })).data;
+export async function cancelOrder(code: string, reason?: string): Promise<PublicOrder> {
+  return (await customerAuth.authed<PublicOrder>(`${myOrder(code)}/cancel`, { method: 'POST', body: reason?.trim() ? { reason: reason.trim() } : {} })).data;
 }
 
-export async function confirmReceived(code: string, phone: string): Promise<PublicOrder> {
-  return (await api<PublicOrder>(`/public/orders/${encodeURIComponent(code)}/confirm-received`, { method: 'POST', body: { phone: phone.trim() } })).data;
+export async function confirmReceived(code: string): Promise<PublicOrder> {
+  return (await customerAuth.authed<PublicOrder>(`${myOrder(code)}/confirm-received`, { method: 'POST' })).data;
 }
 
 /** Cách thanh toán cửa hàng đang bật: VNPay (có cấu hình ở máy chủ), chuyển khoản (admin bật trong cấu hình bán hàng). */
@@ -35,8 +36,8 @@ export async function fetchPaymentOptions(signal?: AbortSignal): Promise<{ vnpay
 }
 
 /** Khách thanh toán (lại) đơn VNPay chưa trả: lấy link sang cổng thanh toán. */
-export async function requestPayUrl(code: string, phone: string): Promise<string> {
-  return (await api<{ url: string }>(`/public/orders/${encodeURIComponent(code)}/pay-url`, { method: 'POST', body: { phone: phone.trim() } })).data.url;
+export async function requestPayUrl(code: string): Promise<string> {
+  return (await customerAuth.authed<{ url: string }>(`${myOrder(code)}/pay-url`, { method: 'POST' })).data.url;
 }
 
 export interface VnpayResult { success: boolean; valid: boolean; orderCode: string | null; message: string }

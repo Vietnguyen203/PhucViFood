@@ -60,7 +60,7 @@ const router = createBrowserRouter([
       { path: "/checkout", Component: CheckoutPage },
       // Cổng VNPay đưa khách về đây sau khi thanh toán.
       { path: "/checkout/vnpay", Component: VnpayResultPage },
-      // Tra cứu đơn bằng mã đơn + SĐT; có mã trên đường dẫn thì tự tra cứu khi vừa đặt hàng xong.
+      // Chi tiết đơn của khách đã đăng nhập; /orders (không mã) về trang tài khoản (danh sách đơn).
       { path: "/orders/:code?", Component: OrderPage },
       // Link giới thiệu của cộng tác viên: /r/{mã}?c={kênh}
       { path: "/r/:code", Component: ReferralLanding },

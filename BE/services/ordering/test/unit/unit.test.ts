@@ -65,7 +65,7 @@ describe('Idempotency-Key', () => {
 
 const base = {
   items: [{ productId: '01930000-0000-7000-8000-000000005001', quantity: 2 }],
-  customer: { fullName: ' Nguyễn Thị Test ', phone: '0912 345 678', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' },
+  customer: { fullName: ' Nguyễn Thị Test ', phone: '0912 345 678', email: 'khach@example.com', province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' },
   paymentMethod: 'COD',
 };
 const errors = async (plain: object) => (await validate(plainToInstance(PlaceOrderDto, plain), { whitelist: true, forbidNonWhitelisted: true })).map((e) => e.property).sort();
@@ -79,6 +79,7 @@ describe('DTO đặt hàng', () => {
     ['productId sai', { items: [{ productId: 'abc', quantity: 1 }] }, 'items'],
     ['SĐT sai', { customer: { ...base.customer, phone: '123' } }, 'customer'],
     ['thiếu địa chỉ', { customer: { ...base.customer, addressLine: '' } }, 'customer'],
+    ['thiếu email', { customer: { ...base.customer, email: undefined } }, 'customer'],
     ['thanh toán lạ', { paymentMethod: 'BITCOIN' }, 'paymentMethod'],
     ['cookie sai ngày', { cookie: { code: 'abc', clickedAt: 'hôm qua' } }, 'cookie'],
     ['gửi giá lên (không được tin client)', { price: 1 }, 'price'],

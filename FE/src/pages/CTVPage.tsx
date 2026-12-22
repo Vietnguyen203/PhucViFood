@@ -199,7 +199,7 @@ const faqs = [
 function Header() {
   const [open, setOpen] = useState(false);
   const { count, openCart } = useCart();
-  // Mục Sự kiện giống menu cửa hàng: landing page đang hiện mới nhất, ai cũng thấy (không cần đăng nhập); không có thì ẩn.
+  // Mục Sự kiện (mang tên landing page) giống menu cửa hàng: landing page đang hiện mới nhất, ai cũng thấy (không cần đăng nhập); không có thì ẩn.
   const eventPage = useEventPage();
   return (
     <header className="site-header">
@@ -223,8 +223,8 @@ function Header() {
           Hỏi đáp
         </a>
         {eventPage && (
-          <Link to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
-            Sự kiện
+          <Link className="nav-event" to={`/landing/${eventPage.slug}`} onClick={() => setOpen(false)} title={eventPage.title}>
+            {eventPage.title || "Sự kiện"}
           </Link>
         )}
       </nav>

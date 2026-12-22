@@ -106,7 +106,8 @@ export function validateCheckout(form: CheckoutForm, cart: CartState): CheckoutE
   const name = form.fullName.trim();
   if (name.length < 2 || name.length > 100) errors.fullName = 'Vui lòng nhập họ tên (2 đến 100 ký tự).';
   if (!normalizeVnPhone(form.phone)) errors.phone = 'Số điện thoại chưa đúng (ví dụ 0912 345 678).';
-  if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) errors.email = 'Email chưa đúng định dạng.';
+  if (!form.email.trim()) errors.email = 'Vui lòng nhập email để nhận thông báo đơn hàng.';
+  else if (!EMAIL_RE.test(form.email.trim())) errors.email = 'Email chưa đúng định dạng.';
   if (!form.province.trim()) errors.province = 'Vui lòng nhập tỉnh, thành phố.';
   if (!form.ward.trim()) errors.ward = 'Vui lòng nhập phường, xã.';
   if (!form.addressLine.trim()) errors.addressLine = 'Vui lòng nhập số nhà, tên đường.';
@@ -121,7 +122,7 @@ export interface PlaceOrderPayload {
   items: Array<{ productId: string; variantId?: string; quantity: number }>;
   paymentMethod: PaymentMethod;
   customer: {
-    fullName: string; phone: string; email?: string; province: string; ward: string; addressLine: string; marketingConsent: boolean;
+    fullName: string; phone: string; email: string; province: string; ward: string; addressLine: string; marketingConsent: boolean;
   };
   referralCode?: string;
   /** Mã giảm giá khách đã áp; máy chủ kiểm tra lại với giá thật. */
@@ -144,7 +145,7 @@ export function buildOrderPayload(form: CheckoutForm, cart: CartState, referral:
     customer: {
       fullName: form.fullName.trim(),
       phone: form.phone.trim(),
-      ...(email ? { email } : {}),
+      email,
       province: form.province.trim(),
       ward: form.ward.trim(),
       addressLine: form.addressLine.trim(),

@@ -11,7 +11,7 @@ const ROWS: Record<FormatKind, { code: string; result: ReactNode }> = {
   bold: { code: "**097 265 82 93**", result: <b>097 265 82 93</b> },
   italic: { code: "*thơm ngon*", result: <i>thơm ngon</i> },
   underline: { code: "__miễn phí__", result: <u>miễn phí</u> },
-  link: { code: "[Tra cứu đơn](/orders)", result: <span className="ad-format-help-link">Tra cứu đơn</span> },
+  link: { code: "[Đơn hàng của tôi](/account)", result: <span className="ad-format-help-link">Đơn hàng của tôi</span> },
   image: { code: "![Chú thích](link ảnh)", result: <span className="ad-format-help-image">Ảnh (nút Chèn ảnh)</span> },
 };
 

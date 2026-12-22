@@ -38,7 +38,7 @@ export function buildOrderStatusMail(o: StatusMailOrder, e: OrderMailEvent, to: 
   const bodyHtml = `<p style="margin:0 0 12px">${escapeHtml(greeting)}</p>
 ${c.lines.map((l) => `<p style="margin:0 0 10px">${escapeHtml(l)}</p>`).join('\n')}
 ${emailButton(trackUrl, 'Xem đơn hàng')}
-<p style="margin:0;font-size:12px;color:#826d69">Tra cứu đơn bằng mã đơn và số điện thoại đã dùng khi đặt hàng.</p>`;
+<p style="margin:0;font-size:12px;color:#826d69">Đăng nhập tài khoản Phúc Vị của bạn để xem đơn và lịch sử đặt hàng.</p>`;
   const text = [greeting, '', ...c.lines, '', `Xem đơn: ${trackUrl}`].join('\n');
   return { to, subject: c.subject, text, html: emailLayout({ title: c.title, bodyHtml }) };
 }

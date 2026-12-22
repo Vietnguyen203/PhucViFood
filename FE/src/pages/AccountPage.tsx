@@ -155,7 +155,7 @@ function OrderDetail({ code }: { code: string }) {
           {o.history.map((h, i) => <li key={i}><span>{ORDER_STATUS_LABEL[h.status as OrderStatus] ?? h.status}</span><time>{fmtDate(h.at)}</time></li>)}
         </ol>
       )}
-      <p><Link to={`/orders/${encodeURIComponent(o.code)}`}>Mở trang theo dõi đơn (hủy đơn, xác nhận đã nhận hàng)</Link></p>
+      <p><Link to={`/orders/${encodeURIComponent(o.code)}`}>Xem chi tiết đơn (thanh toán, hủy đơn, xác nhận đã nhận hàng)</Link></p>
     </div>
   );
 }
@@ -189,7 +189,7 @@ function OrdersCard({ onUnauthorized }: { onUnauthorized: () => void }) {
       )}
       {loading && !data && <p className="shop-muted">Đang tải...</p>}
       {data && data.items.length === 0 && (
-        <p className="shop-muted">Bạn chưa có đơn nào. Đơn đặt khi đã đăng nhập sẽ hiện ở đây. <Link to="/products">Xem sản phẩm</Link></p>
+        <p className="shop-muted">Bạn chưa có đơn nào. <Link to="/products">Xem sản phẩm</Link></p>
       )}
       {data && data.items.length > 0 && (
         <ul className="shop-account-orders">

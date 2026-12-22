@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchCategories, fetchProductBySlug, fetchProducts, fetchRelated, normalizeSearch } from './catalog';
-import { cancelOrder, confirmReceived, lookupOrder, newIdempotencyKey, placeOrder } from './orders';
+import { cancelOrder, confirmReceived, fetchMyOrder, newIdempotencyKey, placeOrder } from './orders';
+import { customerAuth } from './customerAuth';
 import { formatDiscount, formatVnd } from './money';
 import { MemoryStore } from './storage';
 import { loadReferral } from './referral';
@@ -107,27 +108,23 @@ describe('orders', () => {
 
   it('đặt hàng: POST /public/orders kèm header Idempotency-Key', async () => {
     fetchMock.mockImplementation(async () => ok({ code: 'PV-261126-ABCD', status: 'PLACED' }));
-    const order = await placeOrder({ items: [{ productId: 'p1', quantity: 1 }], paymentMethod: 'COD', customer: { fullName: 'A', phone: '0912345678', province: 'x', ward: 'y', addressLine: 'z', marketingConsent: false } }, 'key-12345678');
+    const order = await placeOrder({ items: [{ productId: 'p1', quantity: 1 }], paymentMethod: 'COD', customer: { fullName: 'A', phone: '0912345678', email: 'a@b.vn', province: 'x', ward: 'y', addressLine: 'z', marketingConsent: false } }, 'key-12345678');
     expect(order.code).toBe('PV-261126-ABCD');
     expect(calls()[0].url).toBe('/api/public/orders');
     expect(calls()[0].init.method).toBe('POST');
     expect(calls()[0].init.headers).toMatchObject({ 'idempotency-key': 'key-12345678' });
   });
 
-  it('tra cứu: mã in hoa, SĐT được mã hóa trong query', async () => {
-    fetchMock.mockImplementation(async () => ok({ code: 'PV-1' }));
-    await lookupOrder(' pv-261126-abcd ', '+84 912 345 678');
-    expect(calls()[0].url).toBe('/api/public/orders/PV-261126-ABCD?phone=%2B84%20912%20345%20678');
-  });
-
-  it('hủy và xác nhận đã nhận hàng gửi SĐT trong body; lý do trống thì bỏ', async () => {
-    fetchMock.mockImplementation(async () => ok({ code: 'PV-1' }));
-    await cancelOrder('PV-1', ' 0912345678 ', '  ');
-    await cancelOrder('PV-1', '0912345678', ' Đặt nhầm ');
-    await confirmReceived('PV-1', '0912345678');
-    expect(bodyOf(0)).toEqual({ phone: '0912345678' });
-    expect(bodyOf(1)).toEqual({ phone: '0912345678', reason: 'Đặt nhầm' });
-    expect(calls()[2].url).toBe('/api/public/orders/PV-1/confirm-received');
+  it('đơn của tôi: mã in hoa, gọi /my-orders bằng phiên khách; hủy gửi lý do (trống thì bỏ), xác nhận đã nhận hàng', async () => {
+    const authed = vi.spyOn(customerAuth, 'authed').mockResolvedValue({ data: { code: 'PV-1' } } as never);
+    await fetchMyOrder(' pv-261126-abcd ');
+    await cancelOrder('PV-1', '  ');
+    await cancelOrder('PV-1', ' Đặt nhầm ');
+    await confirmReceived('PV-1');
+    expect(authed.mock.calls.map((c) => c[0])).toEqual(['/my-orders/PV-261126-ABCD', '/my-orders/PV-1/cancel', '/my-orders/PV-1/cancel', '/my-orders/PV-1/confirm-received']);
+    expect(authed.mock.calls[1][1]).toMatchObject({ method: 'POST', body: {} });
+    expect(authed.mock.calls[2][1]).toMatchObject({ method: 'POST', body: { reason: 'Đặt nhầm' } });
+    authed.mockRestore();
   });
 });
 

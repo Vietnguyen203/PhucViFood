@@ -54,25 +54,26 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     return { status: res.status, body: (await res.json()) as any };
   }
 
-  const toE164Phone = (e164: string) => `0${e164.replace(/^\+84/, '')}`;
   const newPhone = () => `09${digits(8)}`;
   const toE164 = (p: string) => `+84${p.slice(1)}`;
   const product = (over: Partial<FakeProduct> & { price?: number; stock?: number } = {}) => fake.addProduct({ price: 100_000, stock: 50, ...over });
 
-  interface PlaceOpts { items?: Array<{ productId: string; variantId?: string; quantity: number }>; phone?: string; payment?: 'COD' | 'BANK_QR' | 'VNPAY'; referralCode?: string; cookie?: object; key?: string; extra?: object; marketingConsent?: boolean; token?: string }
+  interface PlaceOpts { items?: Array<{ productId: string; variantId?: string; quantity: number }>; phone?: string; payment?: 'COD' | 'BANK_QR' | 'VNPAY'; referralCode?: string; cookie?: object; key?: string; extra?: object; marketingConsent?: boolean; token?: string | null }
   async function place(o: PlaceOpts = {}) {
     const p = o.items ?? [{ productId: product().id, quantity: 1 }];
     const phone = o.phone ?? newPhone();
+    // Mặc định đặt bằng một tài khoản khách mới (xem và thao tác đơn qua /my-orders); token null = khách vãng lai.
+    const tk = o.token === undefined ? token('CUSTOMER') : o.token ?? undefined;
     const res = await api('POST', '/public/orders', {
-      token: o.token,
+      token: tk,
       headers: o.key ? { 'idempotency-key': o.key } : {},
       body: {
         items: p, paymentMethod: o.payment ?? 'COD', referralCode: o.referralCode, cookie: o.cookie,
-        customer: { fullName: `IT Khách ${rand(4)}`, phone, province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông', marketingConsent: o.marketingConsent },
+        customer: { fullName: `IT Khách ${rand(4)}`, phone, email: `it-${rand(6)}@example.com`, province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông', marketingConsent: o.marketingConsent },
         ...o.extra,
       },
     });
-    return { ...res, phone };
+    return { ...res, phone, token: tk ?? '' };
   }
   const dbOrder = (code: string) => prisma.order.findUniqueOrThrow({ where: { code }, include: { items: true, history: true } });
   // MariaDB trả cột JSON dạng chuỗi nên tự parse.
@@ -233,7 +234,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     it('không tin dữ liệu giá, tên, tổng tiền từ client; gộp dòng trùng sản phẩm; kiểm tra đầu vào', async () => {
       const p = product({ price: 50_000, stock: 5000 });
       expect((await place({ items: [{ productId: p.id, quantity: 1 }], extra: { totalAmount: 1 } })).status).toBe(400);
-      expect((await api('POST', '/public/orders', { body: { items: [{ productId: p.id, quantity: 1, unitPrice: 1 }], paymentMethod: 'COD', customer: { fullName: 'IT x', phone: newPhone(), province: 'a', ward: 'b', addressLine: 'c' } } })).status).toBe(400);
+      expect((await api('POST', '/public/orders', { body: { items: [{ productId: p.id, quantity: 1, unitPrice: 1 }], paymentMethod: 'COD', customer: { fullName: 'IT x', phone: newPhone(), email: 'itx@example.com', province: 'a', ward: 'b', addressLine: 'c' } } })).status).toBe(400);
 
       const merged = await place({ items: [{ productId: p.id, quantity: 2 }, { productId: p.id, quantity: 3 }] });
       expect(merged.body.data.items).toEqual([expect.objectContaining({ productId: p.id, quantity: 5, lineTotal: 250_000 })]);
@@ -467,29 +468,25 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   });
 
   describe('khách tra cứu và tự thao tác', () => {
-    it('tra cứu bằng mã + SĐT (nhiều cách viết); sai SĐT hoặc sai mã đều 404; không lộ ghi nhận CTV', async () => {
+    it('chỉ chủ đơn xem được đơn ở /my-orders; người khác 404, chưa đăng nhập 401; không lộ ghi nhận CTV; API tra cứu bằng SĐT đã bỏ', async () => {
       const aff = fake.addAffiliate({ code: `it${rand(6)}` });
       const placed = await place({ referralCode: aff.code });
       const code = placed.body.data.code;
-      const e164 = toE164(placed.phone);
 
-      for (const phone of [placed.phone, e164, `84${placed.phone.slice(1)}`]) {
-        const r = await api('GET', `/public/orders/${code.toLowerCase()}?phone=${encodeURIComponent(phone)}`);
-        expect(r.status).toBe(200);
-        expect(r.body.data).toMatchObject({ code, status: 'PLACED' });
-      }
-      const v = (await api('GET', `/public/orders/${code}?phone=${placed.phone}`)).body.data;
-      expect(JSON.stringify(v)).not.toMatch(new RegExp(`${aff.code}|affiliateId|customerId`));
-      expect(v.history).toEqual([{ status: 'PLACED', at: expect.any(String) }]);
+      const r = await api('GET', `/my-orders/${code}`, { token: placed.token });
+      expect(r.status).toBe(200);
+      expect(r.body.data).toMatchObject({ code, status: 'PLACED' });
+      expect(JSON.stringify(r.body.data)).not.toMatch(new RegExp(`${aff.code}|affiliateId|customerId`));
+      expect(r.body.data.history).toEqual([{ status: 'PLACED', at: expect.any(String) }]);
 
-      expect((await api('GET', `/public/orders/${code}?phone=${newPhone()}`)).status).toBe(404);
-      expect((await api('GET', `/public/orders/${code}`)).status).toBe(404);
-      expect((await api('GET', `/public/orders/PV-000000-ZZZZ?phone=${placed.phone}`)).status).toBe(404);
+      expect((await api('GET', `/my-orders/${code}`, { token: token('CUSTOMER') })).status).toBe(404);
+      expect((await api('GET', `/my-orders/${code}`)).status).toBe(401);
+      expect((await api('GET', `/public/orders/${code}?phone=${placed.phone}`)).status).toBe(404);
     });
 
     it('khách tự hủy khi chưa giao: CANCELLED, phát sự kiện (catalog sẽ trả hàng); đã giao vận chuyển thì không hủy được', async () => {
       const a = await place();
-      const cancelled = await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone, reason: 'Đổi ý' } });
+      const cancelled = await api('POST', `/my-orders/${a.body.data.code}/cancel`, { token: a.token, body: { reason: 'Đổi ý' } });
       expect(cancelled.status).toBe(200);
       expect(cancelled.body.data.status).toBe('CANCELLED');
       const o = await dbOrder(a.body.data.code);
@@ -497,23 +494,23 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(o.cancelledAt).toBeTruthy();
       const ev = (await outbox(o.id)).find((e) => e.event_type === 'ordering.order.status_changed')!;
       expect(ev.payload).toMatchObject({ orderId: o.id, fromStatus: 'PLACED', toStatus: 'CANCELLED', actorType: 'CUSTOMER', receivedBy: null });
-      expect((await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone } })).status).toBe(422); // đã hủy
+      expect((await api('POST', `/my-orders/${a.body.data.code}/cancel`, { token: a.token, body: {} })).status).toBe(422); // đã hủy
 
       const b = await place();
       await advance((await dbOrder(b.body.data.code)).id, ['confirm', 'ship']);
-      expect((await api('POST', `/public/orders/${b.body.data.code}/cancel`, { body: { phone: b.phone } })).status).toBe(422);
-      expect((await api('POST', `/public/orders/${b.body.data.code}/cancel`, { body: { phone: newPhone() } })).status).toBe(404);
+      expect((await api('POST', `/my-orders/${b.body.data.code}/cancel`, { token: b.token, body: {} })).status).toBe(422);
+      expect((await api('POST', `/my-orders/${b.body.data.code}/cancel`, { token: token('CUSTOMER'), body: {} })).status).toBe(404);
     });
 
     it('khách xác nhận đã nhận hàng: chỉ khi đã giao; COMPLETED, ghi receivedBy CUSTOMER và phát sự kiện cho affiliate', async () => {
       const r = await place();
       const code = r.body.data.code;
       const id = (await dbOrder(code)).id;
-      expect((await api('POST', `/public/orders/${code}/confirm-received`, { body: { phone: r.phone } })).status).toBe(422); // chưa giao
+      expect((await api('POST', `/my-orders/${code}/confirm-received`, { token: r.token })).status).toBe(422); // chưa giao
       await advance(id, ['confirm', 'ship', 'deliver']);
-      expect((await api('POST', `/public/orders/${code}/confirm-received`, { body: { phone: newPhone() } })).status).toBe(404);
+      expect((await api('POST', `/my-orders/${code}/confirm-received`, { token: token('CUSTOMER') })).status).toBe(404); // đơn của người khác
 
-      const done = await api('POST', `/public/orders/${code}/confirm-received`, { body: { phone: r.phone } });
+      const done = await api('POST', `/my-orders/${code}/confirm-received`, { token: r.token });
       expect(done.status).toBe(200);
       expect(done.body.data.status).toBe('COMPLETED');
       const o = await dbOrder(code);
@@ -521,7 +518,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(o.completedAt).toBeTruthy();
       const last = (await outbox(id)).filter((e) => e.event_type === 'ordering.order.status_changed').pop()!;
       expect(last.payload).toMatchObject({ toStatus: 'COMPLETED', actorType: 'CUSTOMER', receivedBy: 'CUSTOMER' });
-      expect((await api('POST', `/public/orders/${code}/confirm-received`, { body: { phone: r.phone } })).status).toBe(422); // đã hoàn tất
+      expect((await api('POST', `/my-orders/${code}/confirm-received`, { token: r.token })).status).toBe(422); // đã hoàn tất
     });
   });
 
@@ -876,11 +873,10 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(mails[0].text).toContain('Khách Có Thư');
     });
 
-    it('không có email thì không gửi; gửi lặp cùng Idempotency-Key không gửi thư thứ hai', async () => {
-      const before = mailer().sent.length;
-      expect((await place()).status).toBe(201);
-      await new Promise((r) => setTimeout(r, 300));
-      expect(mailer().sent.length).toBe(before);
+    it('thiếu email thì không đặt được (400); gửi lặp cùng Idempotency-Key không gửi thư thứ hai', async () => {
+      const noEmail = await place({ extra: { customer: { fullName: 'Khách Không Thư', phone: newPhone(), province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' } } });
+      expect(noEmail.status).toBe(400);
+      expect(JSON.stringify(noEmail.body.error.details)).toContain('email');
 
       const email = `lap-${rand(6)}@example.com`;
       const key = `it-mail-${rand(8)}`;
@@ -917,7 +913,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const self = `tuhuy-${rand(6)}@example.com`;
       const s = await withEmail(self);
       await waitCount(self, 1);
-      expect((await api('POST', `/public/orders/${s.body.data.code}/cancel`, { body: { phone: s.phone } })).status).toBe(200);
+      expect((await api('POST', `/my-orders/${s.body.data.code}/cancel`, { token: s.token, body: {} })).status).toBe(200);
       await new Promise((r) => setTimeout(r, 300));
       expect(mailer().to(self)).toHaveLength(1);
     });
@@ -929,7 +925,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const mine = await place({ token: token('CUSTOMER', userId) });
       expect(mine.status).toBe(201);
       expect((await dbOrder(mine.body.data.code)).userId).toBe(userId);
-      const guest = await place();
+      const guest = await place({ token: null });
       expect(guest.status).toBe(201);
       expect((await dbOrder(guest.body.data.code)).userId).toBeNull();
       const asAdmin = await place({ token: token('ADMIN') });
@@ -986,7 +982,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const a = await place({ payment: 'BANK_QR' });
       const b = await place({ payment: 'COD' });
       const cancelled = await place({ payment: 'COD' });
-      expect((await api('POST', `/public/orders/${cancelled.body.data.code}/cancel`, { body: { phone: cancelled.phone, reason: 'test tổng quan' } })).status).toBe(200);
+      expect((await api('POST', `/my-orders/${cancelled.body.data.code}/cancel`, { token: cancelled.token, body: { reason: 'test tổng quan' } })).status).toBe(200);
 
       const after = (await api('GET', '/orders/stats', { token: admin() })).body.data;
       const valid = a.body.data.totalAmount + b.body.data.totalAmount;
@@ -1020,7 +1016,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const a = await place({ payment: 'BANK_QR' });
       const b = await place({ payment: 'COD' });
       const cancelled = await place({ payment: 'COD' });
-      expect((await api('POST', `/public/orders/${cancelled.body.data.code}/cancel`, { body: { phone: cancelled.phone, reason: 'test báo cáo' } })).status).toBe(200);
+      expect((await api('POST', `/my-orders/${cancelled.body.data.code}/cancel`, { token: cancelled.token, body: { reason: 'test báo cáo' } })).status).toBe(200);
       const after = (await report(today, today)).body.data;
 
       const valid = a.body.data.totalAmount + b.body.data.totalAmount;
@@ -1223,8 +1219,8 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     });
 
     it('khách trả tiền sau khi đơn đã hủy: ghi nhận PAID kèm ghi chú cần hoàn tiền, admin hoàn tiền được', async () => {
-      const { o, total } = await placeVnpay();
-      expect((await api('POST', `/public/orders/${o.code}/cancel`, { body: { phone: toE164Phone(o.shipPhone) } })).status).toBe(200);
+      const { r, o, total } = await placeVnpay();
+      expect((await api('POST', `/my-orders/${o.code}/cancel`, { token: r.token, body: {} })).status).toBe(200);
       await api('GET', `/public/payments/vnpay/return${vnpQuery(o.code, total)}`);
       const after = await dbOrder(o.code);
       expect(PaymentStatusCodec.toName(after.paymentStatus)).toBe('PAID');
@@ -1232,26 +1228,26 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect((await api('POST', `/orders/${o.id}/payment`, { token: admin(), body: { status: 'REFUNDED' } })).status).toBe(200);
     });
 
-    it('thanh toán lại: cần đúng SĐT, chỉ khi còn chờ thanh toán và còn hạn', async () => {
+    it('thanh toán lại: chỉ chủ đơn, chỉ khi còn chờ thanh toán và còn hạn', async () => {
       const { r, o, total } = await placeVnpay();
-      const phone = r.phone;
-      expect((await api('POST', `/public/orders/${o.code}/pay-url`, { body: { phone: newPhone() } })).status).toBe(404); // sai SĐT: như không có đơn
-      const ok = await api('POST', `/public/orders/${o.code}/pay-url`, { body: { phone } });
+      const tk = r.token;
+      expect((await api('POST', `/my-orders/${o.code}/pay-url`, { token: token('CUSTOMER') })).status).toBe(404); // đơn của người khác
+      const ok = await api('POST', `/my-orders/${o.code}/pay-url`, { token: tk });
       expect(ok.status).toBe(200);
       expect(verifySignature(Object.fromEntries(new URL(ok.body.data.url).searchParams.entries()), VNPAY_SECRET)).toBe(true);
       // tra cứu cho thấy đơn đang chờ thanh toán online
-      expect((await api('GET', `/public/orders/${o.code}?phone=${phone}`)).body.data.onlinePayment).toMatchObject({ provider: 'VNPAY' });
+      expect((await api('GET', `/my-orders/${o.code}`, { token: tk })).body.data.onlinePayment).toMatchObject({ provider: 'VNPAY' });
       // quá hạn
       await prisma.order.update({ where: { id: o.id }, data: { paymentDueAt: new Date(Date.now() - 60_000) } });
-      expect((await api('POST', `/public/orders/${o.code}/pay-url`, { body: { phone } })).status).toBe(422);
+      expect((await api('POST', `/my-orders/${o.code}/pay-url`, { token: tk })).status).toBe(422);
       await prisma.order.update({ where: { id: o.id }, data: { paymentDueAt: new Date(Date.now() + 3_600_000) } });
       // đã thanh toán
       await api('GET', `/public/payments/vnpay/return${vnpQuery(o.code, total)}`);
-      expect((await api('POST', `/public/orders/${o.code}/pay-url`, { body: { phone } })).status).toBe(422);
-      expect((await api('GET', `/public/orders/${o.code}?phone=${phone}`)).body.data.onlinePayment).toBeUndefined();
+      expect((await api('POST', `/my-orders/${o.code}/pay-url`, { token: tk })).status).toBe(422);
+      expect((await api('GET', `/my-orders/${o.code}`, { token: tk })).body.data.onlinePayment).toBeUndefined();
       // đơn COD không có link
       const cod = await place();
-      expect((await api('POST', `/public/orders/${cod.body.data.code}/pay-url`, { body: { phone: cod.phone } })).status).toBe(422);
+      expect((await api('POST', `/my-orders/${cod.body.data.code}/pay-url`, { token: cod.token })).status).toBe(422);
     });
 
     it('tùy chọn thanh toán cho giao diện: VNPay đang bật', async () => {
@@ -1335,7 +1331,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const ev = (await outbox(o.id)).find((e) => e.event_type === 'ordering.order.placed')!;
       expect(ev.payload).toMatchObject({ subtotalAmount: 200_000, discountAmount: 20_000 });
       // khách tra cứu và admin đều thấy số tiền giảm
-      const track = await api('GET', `/public/orders/${o.code}?phone=${r.phone}`);
+      const track = await api('GET', `/my-orders/${o.code}`, { token: r.token });
       expect(track.body.data).toMatchObject({ voucherCode: v.code, discountAmount: 20_000 });
       expect((await api('GET', `/orders/${o.id}`, { token: admin() })).body.data).toMatchObject({ voucherCode: v.code, discountAmount: 20_000 });
       await cleanup();
@@ -1382,10 +1378,10 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const v = await create({ usageLimit: 2 });
       const a = await place({ items: item(), extra: { voucherCode: v.code } });
       expect(await used(v.code)).toBe(1);
-      expect((await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone } })).status).toBe(200);
+      expect((await api('POST', `/my-orders/${a.body.data.code}/cancel`, { token: a.token, body: {} })).status).toBe(200);
       expect(await used(v.code)).toBe(0);
       // hủy lần nữa (đã hủy) không làm lượt dùng âm
-      await api('POST', `/public/orders/${a.body.data.code}/cancel`, { body: { phone: a.phone } });
+      await api('POST', `/my-orders/${a.body.data.code}/cancel`, { token: a.token, body: {} });
       expect(await used(v.code)).toBe(0);
       // quá hạn thanh toán
       const b = await place({ payment: 'BANK_QR', items: item(), extra: { voucherCode: v.code } });
