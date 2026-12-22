@@ -34,7 +34,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"trả phong bì chuẩn\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(true); pm.expect(j.data.service).to.eql('user'); });"
+                  "pm.test(\"trả phong bì chuẩn\", function () { const j = pm.response.json(); pm.expect(j.success).to.eql(true); pm.expect(j.data.service).to.eql('monolith'); });"
                 ]
               }
             }
@@ -78,7 +78,7 @@
                 }
               }
             },
-            "description": "Tạo tài khoản vai trò AFFILIATE và trả luôn cặp token. Lưu accessToken, refreshToken vào biến collection."
+            "description": "Tạo tài khoản vai trò CUSTOMER (thành CTV khi admin duyệt hồ sơ CTV) và trả luôn cặp token. Lưu accessToken, refreshToken vào biến collection."
           },
           "event": [
             {
@@ -99,7 +99,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"user là AFFILIATE, ACTIVE; role trả bằng tên chuỗi\", function () { const u = pm.response.json().data.user; pm.expect(u.role).to.eql('AFFILIATE'); pm.expect(u.status).to.eql('ACTIVE'); pm.expect(u.email).to.eql(pm.collectionVariables.get('email')); });",
+                  "pm.test(\"user là CUSTOMER (thành CTV khi admin duyệt hồ sơ), ACTIVE; role trả bằng tên chuỗi\", function () { const u = pm.response.json().data.user; pm.expect(u.role).to.eql('CUSTOMER'); pm.expect(u.status).to.eql('ACTIVE'); pm.expect(u.email).to.eql(pm.collectionVariables.get('email')); });",
                   "pm.test(\"không lộ băm mật khẩu\", function () { pm.expect(pm.response.text()).to.not.match(/passwordHash|password_hash|\\$2[aby]\\$/); });",
                   "pm.test(\"accessToken là JWT 3 phần, tokenType Bearer\", function () { const d = pm.response.json().data; pm.expect(d.accessToken.split('.')).to.have.lengthOf(3); pm.expect(d.tokenType).to.eql('Bearer'); });",
                   "const d = pm.response.json().data;",
@@ -434,7 +434,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"đúng người dùng\", function () { const d = pm.response.json().data; pm.expect(d.email).to.eql(pm.collectionVariables.get('email')); pm.expect(d.role).to.eql('AFFILIATE'); });"
+                  "pm.test(\"đúng người dùng\", function () { const d = pm.response.json().data; pm.expect(d.email).to.eql(pm.collectionVariables.get('email')); pm.expect(d.role).to.eql('CUSTOMER'); });"
                 ]
               }
             }
@@ -1219,7 +1219,7 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"có phân trang\", function () { const m = pm.response.json().meta.pagination; pm.expect(m.pageSize).to.eql(5); pm.expect(m.total).to.be.above(0); });",
-                  "pm.test(\"role/status trả bằng TÊN, không lộ băm mật khẩu\", function () { pm.expect(pm.response.text()).to.not.match(/passwordHash|\\$2[aby]\\$/); pm.response.json().data.forEach(u => { pm.expect(u.role).to.be.oneOf(['ADMIN','AFFILIATE']); pm.expect(u.status).to.be.oneOf(['ACTIVE','DISABLED']); }); });"
+                  "pm.test(\"role/status trả bằng TÊN, không lộ băm mật khẩu\", function () { pm.expect(pm.response.text()).to.not.match(/passwordHash|\\$2[aby]\\$/); pm.response.json().data.forEach(u => { pm.expect(u.role).to.be.oneOf(['ADMIN','AFFILIATE','CUSTOMER']); pm.expect(u.status).to.be.oneOf(['ACTIVE','DISABLED']); }); });"
                 ]
               }
             }
@@ -1231,7 +1231,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users?q={{email}}&filter[role]=AFFILIATE",
+              "raw": "{{baseUrl}}/users?q={{email}}&filter[role]=CUSTOMER",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1245,7 +1245,7 @@
                 },
                 {
                   "key": "filter[role]",
-                  "value": "AFFILIATE"
+                  "value": "CUSTOMER"
                 }
               ]
             },
@@ -1267,7 +1267,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"đúng 1 kết quả là CTV vừa tạo\", function () { const d = pm.response.json().data; pm.expect(d).to.have.lengthOf(1); pm.expect(d[0].email).to.eql(pm.collectionVariables.get('email')); });"
+                  "pm.test(\"đúng 1 kết quả là tài khoản vừa đăng ký\", function () { const d = pm.response.json().data; pm.expect(d).to.have.lengthOf(1); pm.expect(d[0].email).to.eql(pm.collectionVariables.get('email')); });"
                 ]
               }
             }

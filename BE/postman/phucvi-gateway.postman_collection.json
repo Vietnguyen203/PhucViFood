@@ -34,7 +34,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"service gateway, trạng thái ok\", function () { const d = pm.response.json().data; pm.expect(d.service).to.eql('gateway'); pm.expect(d.status).to.eql('ok'); });",
+                  "pm.test(\"service monolith, trạng thái ok\", function () { const d = pm.response.json().data; pm.expect(d.service).to.eql('monolith'); pm.expect(d.status).to.eql('ok'); });",
                   "pm.test(\"có x-request-id hợp lệ\", function () { pm.expect(pm.response.headers.get('x-request-id')).to.match(/^[\\w.-]{8,64}$/); });",
                   "pm.test(\"không lộ X-Powered-By\", function () { pm.expect(pm.response.headers.has('x-powered-by')).to.eql(false); });"
                 ]

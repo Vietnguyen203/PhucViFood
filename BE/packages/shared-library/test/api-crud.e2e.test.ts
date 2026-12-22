@@ -157,7 +157,7 @@ describe('API chuẩn + CRUD tự sinh (HTTP thật)', () => {
     const send = (raw: string) => fetch(`${base}/products`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw });
     const broken = await send('{"name": ');
     expect(broken.status).toBe(400);
-    expect(((await broken.json()) as any).error.code).toBe('VALIDATION_FAILED');
+    expect(((await broken.json()) as any).error).toMatchObject({ code: 'VALIDATION_FAILED', message: 'Nội dung gửi lên không đúng định dạng JSON' });
     const huge = await send(JSON.stringify({ name: 'a'.repeat(200_000), price: 1 }));
     expect(huge.status).toBe(413);
     expect(((await huge.json()) as any).error).toMatchObject({ code: 'VALIDATION_FAILED', message: 'Nội dung gửi lên quá lớn' });

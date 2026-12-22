@@ -199,7 +199,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);",
-                  "pm.collectionVariables.set(\"ctvEmail\", `postman-${id}@example.com`);"
+                  "pm.collectionVariables.set(\"ctvEmail\", `postman-${id}@example.com`);",
+                  "pm.collectionVariables.set(\"ctvIdNumber\", String(Math.floor(1e11 + Math.random() * 9e11)));"
                 ]
               }
             },
@@ -209,7 +210,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"vai trò AFFILIATE\", function () { pm.expect(pm.response.json().data.user.role).to.eql('AFFILIATE'); });",
+                  "pm.test(\"vai trò CUSTOMER (thành CTV khi admin duyệt hồ sơ)\", function () { pm.expect(pm.response.json().data.user.role).to.eql('CUSTOMER'); });",
                   "pm.collectionVariables.set(\"ctvToken\", pm.response.json().data.accessToken);",
                   "pm.collectionVariables.set(\"ctvUserId\", pm.response.json().data.user.id);"
                 ]
@@ -378,6 +379,104 @@
           ]
         },
         {
+          "name": "1.2a Tải ảnh CCCD mặt trước (bắt buộc trước khi lập hồ sơ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ctvToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/webp"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "RIFF    WEBPVP8 postman"
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/me/affiliate/id-card/front",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "me",
+                "affiliate",
+                "id-card",
+                "front"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.2b Tải ảnh CCCD mặt sau (bắt buộc trước khi lập hồ sơ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ctvToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/webp"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "RIFF    WEBPVP8 postman"
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/me/affiliate/id-card/back",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "me",
+                "affiliate",
+                "id-card",
+                "back"
+              ]
+            }
+          }
+        },
+        {
           "name": "1.2 Đăng ký hồ sơ (PENDING)",
           "request": {
             "method": "POST",
@@ -409,7 +508,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Postman CTV {{rid}}\",\n  \"phone\": \"{{ctvPhone}}\",\n  \"referralCode\": \"{{refCode}}\"\n}",
+              "raw": "{\n  \"fullName\": \"Postman CTV {{rid}}\",\n  \"idNumber\": \"{{ctvIdNumber}}\",\n  \"phone\": \"{{ctvPhone}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -423,8 +522,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set(\"ctvPhone\", '09' + String(Math.floor(10000000 + Math.random() * 89999999)));",
-                  "pm.collectionVariables.set(\"refCode\", 'pm' + Math.random().toString(36).slice(2, 8));"
+                  "pm.collectionVariables.set(\"ctvPhone\", '09' + String(Math.floor(10000000 + Math.random() * 89999999)));"
                 ]
               }
             },
@@ -434,8 +532,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"PENDING, SĐT +84, mã chữ thường\", function () { const a = pm.response.json().data; pm.expect(a.status).to.eql('PENDING'); pm.expect(a.phone).to.match(/^\\+84\\d{9}$/); pm.expect(a.referralCode).to.eql(pm.collectionVariables.get('refCode')); });",
-                  "pm.collectionVariables.set(\"affiliateId\", pm.response.json().data.id);"
+                  "pm.test(\"PENDING, SĐT +84, mã do hệ thống sinh\", function () { const a = pm.response.json().data; pm.expect(a.status).to.eql('PENDING'); pm.expect(a.phone).to.match(/^\\+84\\d{9}$/); pm.expect(a.referralCode).to.match(/^[a-z0-9]{4,12}$/); });",
+                  "pm.collectionVariables.set(\"affiliateId\", pm.response.json().data.id);",
+                  "// Mã giới thiệu do hệ thống tự sinh: lưu lại cho các bước sau.",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"refCode\", pm.response.json().data.referralCode);"
                 ]
               }
             }
@@ -473,7 +573,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Lần hai\",\n  \"phone\": \"0911000111\",\n  \"referralCode\": \"{{refCode2}}\"\n}",
+              "raw": "{\n  \"fullName\": \"Lần hai\",\n  \"idNumber\": \"{{ctvIdNumber}}\",\n  \"phone\": \"0911000111\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -482,15 +582,6 @@
             }
           },
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set(\"refCode2\", 'pm' + Math.random().toString(36).slice(2, 8));"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
@@ -647,7 +738,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"ACTIVE\", function () { const a = pm.response.json().data; pm.expect(a.status).to.eql('ACTIVE'); pm.expect(a.commissionRateBps).to.eql(1000); });"
+                  "pm.test(\"ACTIVE\", function () { const a = pm.response.json().data; pm.expect(a.status).to.eql('ACTIVE'); pm.expect(a.commissionRateBps).to.eql(1000); });",
+                  "// Duyệt xong, tài khoản khách chuyển thành CTV qua sự kiện (bất đồng bộ): chờ rồi đăng nhập lại để token mang vai trò AFFILIATE.",
+                  "if (pm.response.code === 200) setTimeout(function () {",
+                  "  pm.sendRequest({ url: pm.variables.replaceIn(\"{{gatewayUrl}}/auth/login\"), method: \"POST\", header: { \"content-type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ email: pm.collectionVariables.get(\"ctvEmail\"), password: \"Matkhau2026\" }) } }, function (err, res) {",
+                  "    pm.test(\"đăng nhập lại: vai trò AFFILIATE\", function () { pm.expect(err).to.eql(null); pm.expect(res.json().data.user.role).to.eql(\"AFFILIATE\"); });",
+                  "    pm.collectionVariables.set(\"ctvToken\", res.json().data.accessToken);",
+                  "  });",
+                  "}, 2500);"
                 ]
               }
             }

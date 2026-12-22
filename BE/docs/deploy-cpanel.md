@@ -43,7 +43,15 @@ Kiểm tra: `https://<tên miền>/api/health/services` trả `status: ok` (data
 
   Tổng số luồng của tài khoản (con số hosting so với trần 100): `ps -L -u $(whoami) --no-headers | wc -l`.
 - Migration mới: `pnpm hosting:migrate` (áp migration của `@phucvi/database` lên `DATABASE_URL` trong `.env.hosting`), trước khi tải backend mới và restart.
-- Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), giải nén gói mới đè lên. Không ghi đè `.htaccess` nếu cPanel đã thêm dòng của Node.js App vào đó.
+- Giao diện: `pnpm hosting:fe` (cho Google lập chỉ mục; thêm `-- --noindex` để chặn), tải `phucvi-fe.zip` vào thư mục web rồi chạy
+  trong Terminal. Lệnh giải nén đè lên, xóa các tệp trong `assets/` không còn trong gói (bản build cũ), rồi xóa zip; web không gián đoạn
+  vì tệp mới có trước khi xóa tệp cũ:
+
+  ```bash
+  cd ~/phucvi.hwingroup.com && unzip -o -q phucvi-fe.zip && unzip -Z1 phucvi-fe.zip | grep '^assets/' | sort > /tmp/pv-keep && find assets -type f | sort | comm -23 - /tmp/pv-keep | xargs -r rm -v && rm phucvi-fe.zip /tmp/pv-keep && echo XONG
+  ```
+
+  Lệnh ghi đè cả `.htaccess`; nếu cPanel đã thêm dòng của Node.js App vào đó thì thêm `-x .htaccess` sau `phucvi-fe.zip` ở lệnh `unzip -o`.
 
 ## Đo lường và Google
 

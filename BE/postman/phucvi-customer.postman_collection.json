@@ -157,7 +157,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"vai trò AFFILIATE\", function () { pm.expect(pm.response.json().data.user.role).to.eql('AFFILIATE'); });",
+                  "pm.test(\"vai trò CUSTOMER (thành CTV khi admin duyệt hồ sơ)\", function () { pm.expect(pm.response.json().data.user.role).to.eql('CUSTOMER'); });",
                   "pm.collectionVariables.set(\"ctvToken\", pm.response.json().data.accessToken);",
                   "pm.collectionVariables.set(\"ctvUserId\", pm.response.json().data.user.id);"
                 ]

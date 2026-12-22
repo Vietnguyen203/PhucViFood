@@ -7,21 +7,20 @@ Mỗi miền một collection, tất cả gọi vào **app monolith** (một ti�
 | `phucvi-user.postman_collection.json` | 38 | 73 | Đăng ký, đăng nhập JWT, refresh token xoay vòng, đổi mật khẩu, quản trị người dùng |
 | `phucvi-gateway.postman_collection.json` | 23 | 49 | Sức khỏe, mã yêu cầu, CORS, chặn `/internal/*`, giới hạn kích thước, mỗi nhóm đường dẫn trả đúng |
 | `phucvi-catalog.postman_collection.json` | 31 | 59 | Danh mục, sản phẩm, API công khai, ẩn/hiện, sổ cái tồn kho |
-| `phucvi-ordering.postman_collection.json` | 38 | 74 | Đặt hàng (giá lấy từ catalog, ship, idempotency), tra cứu, luồng trạng thái, CSKH, thanh toán, kho theo đơn |
+| `phucvi-ordering.postman_collection.json` | 43 | 79 | Đặt hàng (giá lấy từ catalog, ship, idempotency), tra cứu, luồng trạng thái, CSKH, thanh toán, kho theo đơn |
 | `phucvi-customer.postman_collection.json` | 35 | 70 | Hồ sơ khách, phân loại, đồng ý tư vấn, xuất Excel và nhật ký, ngưỡng, CTV không xem được khách |
-| `phucvi-affiliate.postman_collection.json` | 53 | 99 | Hồ sơ CTV, duyệt/khóa, link theo kênh, hoa hồng theo đơn, xác nhận, chi trả, đơn hoàn sau khi chi (khoản trừ) |
-| `phucvi-tracking.postman_collection.json` | 25 | 48 | Bấm link, tương tác, thống kê, cookie dùng được khi đặt hàng |
+| `phucvi-affiliate.postman_collection.json` | 56 | 102 | Hồ sơ CTV, duyệt/khóa, link theo kênh, hoa hồng theo đơn, xác nhận, chi trả, đơn hoàn sau khi chi (khoản trừ) |
+| `phucvi-tracking.postman_collection.json` | 28 | 51 | Bấm link, tương tác, thống kê, cookie dùng được khi đặt hàng |
 | `phucvi-local.postman_environment.json` | | | `gatewayUrl`, `baseUrl`, `adminEmail`, `adminPassword` (admin của seed, chỉ dùng local) |
 | `cleanup-postman-data.ps1` | | | Xóa dữ liệu do các collection tạo ra (MariaDB trong Docker) |
 
-> Các collection được viết và chạy đạt khi hệ thống còn 7 service, **chưa chạy lại từ khi gộp thành monolith**. Phần lớn request không đổi (cùng đường dẫn, cùng hợp đồng API), nhưng vài bước của collection `gateway` kiểm tra hành vi của proxy cũ nên có thể không còn đúng:
-> - `0.2`: kết quả `/api/health/services` giờ có thêm mục `database`.
-> - `3.1`: app tự trả 413 khi nội dung JSON quá 100 KB (bộ đọc JSON mặc định); qua Caddy thì Caddy chặn từ 1 MB với nội dung ngắn gọn, không theo phong bì chuẩn.
-> - Nhóm `4` ("đến đúng service"): chỉ còn ý nghĩa là mỗi nhóm đường dẫn trả đúng mã (401, 200, 400).
+> Chạy đạt cả 7 collection trên app monolith ngày 2026-12-22 (database thử riêng, vừa migrate và seed). Nhóm `4` của `gateway` ("đến đúng service") giờ chỉ còn ý nghĩa là mỗi nhóm đường dẫn trả đúng mã (401, 200, 400).
 
 ## Chuẩn bị
 
-Cần database có **tài khoản admin của seed** (`admin@phucvifoods.vn` / `Dev@123456`). Seed **xóa dữ liệu hiện có** của từng miền: đừng chạy trên database đang giữ bản sao dữ liệu thật mà bạn còn cần.
+Cần database có **tài khoản admin của seed** (`admin@phucvifoods.vn` / `Dev@123456`). Seed **xóa dữ liệu hiện có** của từng miền: đừng chạy trên database đang giữ bản sao dữ liệu thật mà bạn còn cần. Nên tạo database thử riêng (vd `phucvi_postman` trong container `phucvi-mariadb`) rồi đặt `DATABASE_URL` trỏ vào nó **trong phiên terminal** (không sửa `.env`) trước khi migrate, seed và chạy app.
+
+Collection `ordering` **bật quản lý tồn kho và nhận chuyển khoản** (kèm tài khoản ngân hàng giả) ở các bước `0.1a`–`0.1e` và không tắt lại; collection `affiliate`, `tracking` tải "ảnh" CCCD giả (vài byte WebP) vào `PRIVATE_DIR`. Vì vậy chỉ chạy trên database và thư mục thử.
 
 Cách 1, app chạy trên máy:
 
@@ -71,6 +70,8 @@ Collection `customer` đổi ngưỡng phân loại tạm thời rồi khôi ph�
 ## Lưu ý khi đọc kết quả
 
 - Hoa hồng và việc trả hàng về kho phát sinh từ **sự kiện outbox** (bất đồng bộ, qua bus trong tiến trình): các bước liên quan chờ 2,5 giây. Máy chậm có thể cần tăng thời gian chờ trong request tương ứng (`4.3` của affiliate, `4.1` của ordering).
+- Đăng ký (`/auth/register`) tạo tài khoản **khách** (CUSTOMER); admin duyệt hồ sơ CTV thì tài khoản mới thành CTV (qua sự kiện). Bước duyệt của `affiliate` và `tracking` chờ 2,5 giây rồi đăng nhập lại để lấy token vai trò AFFILIATE.
+- Mã giới thiệu của CTV do hệ thống tự sinh; collection lưu mã từ phản hồi khi lập hồ sơ.
 
 ## Chưa có trong collection
 

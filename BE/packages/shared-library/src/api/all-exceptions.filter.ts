@@ -22,6 +22,8 @@ function mapPrismaError(e: { code: string; meta?: unknown }): Mapped | null {
   }
 }
 
+const JSON_PARSE_MESSAGE = 'Nội dung gửi lên không đúng định dạng JSON';
+
 export function mapException(exception: unknown): Mapped {
   if (exception instanceof AppException) {
     return { status: exception.status, code: exception.code, message: exception.message, details: exception.details };
@@ -36,13 +38,15 @@ export function mapException(exception: unknown): Mapped {
       if (Array.isArray(b.message)) { message = DEFAULT_ERROR_MESSAGES.VALIDATION_FAILED; details = b.message; }
       else if (typeof b.message === 'string') message = b.message;
     }
+    // Nest đổi SyntaxError của body-parser thành BadRequestException(câu tiếng Anh của JSON.parse), không giữ lỗi gốc.
+    if (status === 400 && /\bJSON\b/.test(message) && !/[À-ỹ]/.test(message)) message = JSON_PARSE_MESSAGE;
     return { status, code: codeForStatus(status), message, details };
   }
   // Lỗi của bộ đọc nội dung (body-parser): JSON hỏng (400) hoặc quá lớn (413). Là lỗi của client, không phải lỗi hệ thống.
   const parserError = exception as { type?: unknown; status?: unknown } | null;
   if (parserError && typeof parserError.type === 'string' && parserError.type.startsWith('entity.') && typeof parserError.status === 'number' && parserError.status >= 400 && parserError.status < 500) {
     const tooLarge = parserError.type === 'entity.too.large';
-    return { status: parserError.status, code: ErrorCode.VALIDATION_FAILED, message: tooLarge ? 'Nội dung gửi lên quá lớn' : 'Nội dung gửi lên không đúng định dạng JSON' };
+    return { status: parserError.status, code: ErrorCode.VALIDATION_FAILED, message: tooLarge ? 'Nội dung gửi lên quá lớn' : JSON_PARSE_MESSAGE };
   }
   if (isPrismaKnownError(exception)) {
     const mapped = mapPrismaError(exception);
