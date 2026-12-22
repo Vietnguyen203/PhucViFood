@@ -18,6 +18,13 @@ export function fitWithin(width: number, height: number, max: number): { width: 
 }
 
 /** Giữ nguyên tệp (không nén lại, bảo toàn nền trong suốt của PNG) khi đã là loại nhận được, đủ nhỏ và đủ kích thước. */
+/** Cảnh báo khi cạnh dài của ảnh dưới một nửa cỡ tối đa của ô ảnh: hiển thị lớn sẽ bị phóng to và mờ. Null nếu ảnh đủ nét. */
+export function lowResWarning(dims: { width: number; height: number }, maxSide: number = MAX_SIDE): string | null {
+  const min = Math.round(maxSide / 2);
+  if (!dims.width || !dims.height || Math.max(dims.width, dims.height) >= min) return null;
+  return `Ảnh chỉ ${dims.width}×${dims.height} px nên sẽ bị mờ khi hiển thị lớn. Nên dùng ảnh có cạnh dài từ ${min} px.`;
+}
+
 export function canUploadAsIs(file: { type: string; size: number }, dims: { width: number; height: number }, maxSide: number = MAX_SIDE): boolean {
   return (ACCEPTED_TYPES as readonly string[]).includes(file.type) && file.size <= MAX_UPLOAD_BYTES && Math.max(dims.width, dims.height) <= maxSide;
 }

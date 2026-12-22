@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { canUploadAsIs, fileProblem, fitWithin, MAX_SIDE, MAX_UPLOAD_BYTES } from './imageUpload';
+import { canUploadAsIs, fileProblem, fitWithin, MAX_SIDE, MAX_UPLOAD_BYTES, lowResWarning } from './imageUpload';
+
+describe('cảnh báo ảnh nhỏ', () => {
+  it('cạnh dài dưới nửa cỡ tối đa thì cảnh báo, đủ thì không', () => {
+    expect(lowResWarning({ width: 400, height: 400 }, 1600)).toContain('400×400');
+    expect(lowResWarning({ width: 400, height: 400 }, 1600)).toContain('800 px');
+    expect(lowResWarning({ width: 800, height: 550 }, 1600)).toBeNull();
+    expect(lowResWarning({ width: 500, height: 300 }, 900)).toBeNull();
+    expect(lowResWarning({ width: 0, height: 0 }, 1600)).toBeNull(); // chưa đọc được kích thước
+  });
+});
 
 describe('thu nhỏ ảnh', () => {
   it('ảnh nhỏ giữ nguyên, không phóng to', () => {

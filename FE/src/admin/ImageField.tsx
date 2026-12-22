@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { describeError } from "../lib/api";
 import { importErrorText, importImage, isExternalImage } from "../lib/imageImport";
 import type { AspectKey } from "../lib/imageEdit";
-import { ACCEPTED_TYPES, fileProblem, prepareImage } from "../lib/imageUpload";
+import { ACCEPTED_TYPES, fileProblem, lowResWarning, prepareImage } from "../lib/imageUpload";
 import { useAdmin } from "./AdminContext";
 import { ImageEditor } from "./ImageEditor";
 import { Field } from "./ui";
@@ -14,9 +14,10 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
+  const [lowRes, setLowRes] = useState<string | null>(null);
   const [asLink, setAsLink] = useState(false);
   const [editing, setEditing] = useState<{ file: File; fresh: boolean } | null>(null);
-  useEffect(() => setBroken(false), [value]);
+  useEffect(() => { setBroken(false); setLowRes(null); }, [value]);
 
   /** Chọn tệp: kiểm tra rồi mở trình chỉnh ảnh (chưa tải lên). */
   function pick(file: File | undefined) {
@@ -77,7 +78,7 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
       <div className="ad-image-body">
         <div className="ad-image-box">
           {has && !broken
-            ? <img src={value} alt="Ảnh sản phẩm" onError={() => setBroken(true)} />
+            ? <img src={value} alt="Ảnh sản phẩm" onError={() => setBroken(true)} onLoad={(e) => setLowRes(lowResWarning({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight }, maxSide))} />
             : <span>{busy ? "Đang tải..." : broken ? "Không tải được ảnh" : "Chưa có ảnh"}</span>}
         </div>
         <div className="ad-image-actions">
@@ -97,6 +98,7 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
           )}
         </div>
       </div>
+      {lowRes && has && !broken && <p className="ad-warn" role="status">{lowRes}</p>}
       {(problem || (error && !asLink)) && <p className="ad-error" role="alert">{problem ?? error}</p>}
       {editing && <ImageEditor file={editing.file} aspect={aspect} maxSide={maxSide} allowSkip={editing.fresh} onApply={(f) => void upload(f)} onSkip={() => void upload(editing.file)} onCancel={() => setEditing(null)} />}
     </div>
