@@ -189,7 +189,7 @@ function OrdersCard({ onUnauthorized }: { onUnauthorized: () => void }) {
       )}
       {loading && !data && <p className="shop-muted">Đang tải...</p>}
       {data && data.items.length === 0 && (
-        <p className="shop-muted">Bạn chưa có đơn nào. Đơn đặt khi đã đăng nhập sẽ hiện ở đây. <Link to="/#best-sellers">Xem sản phẩm</Link></p>
+        <p className="shop-muted">Bạn chưa có đơn nào. Đơn đặt khi đã đăng nhập sẽ hiện ở đây. <Link to="/products">Xem sản phẩm</Link></p>
       )}
       {data && data.items.length > 0 && (
         <ul className="shop-account-orders">

@@ -36,7 +36,7 @@ export default function WishlistPage() {
         {items.length === 0 ? (
           <div className="shop-card shop-empty-page">
             <p>Bạn chưa lưu sản phẩm nào. Bấm biểu tượng trái tim trên sản phẩm để lưu lại xem sau.</p>
-            <Link className="shop-btn primary" to="/#best-sellers">Xem sản phẩm</Link>
+            <Link className="shop-btn primary" to="/products">Xem sản phẩm</Link>
           </div>
         ) : (
           <>

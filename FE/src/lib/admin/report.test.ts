@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affiliatesCsv, csvCell, dailyCsv, periodOf, productsCsv, vnToday, type CommissionReport, type SalesReport } from './report';
+import { affiliatesCsv, csvCell, dailyCsv, periodOf, productsCsv, viewedProducts, viewedProductsCsv, vnToday, type CommissionReport, type SalesReport } from './report';
 
 // 2026-03-15 22:00 UTC = 2026-03-16 05:00 giờ Việt Nam
 const NOW = new Date('2026-03-15T22:00:00Z');
@@ -36,6 +36,22 @@ describe('xuất CSV', () => {
   });
   it('CSV sản phẩm bao tên có dấu phẩy', () => {
     expect(productsCsv(report).split('\r\n')[1]).toBe('"Khô cá, loại 1",4,400000');
+  });
+});
+
+describe('sản phẩm được xem nhiều nhất', () => {
+  const report = { range: { from: '2026-03-01', to: '2026-03-16' }, products: [
+    { productId: 'p1aaaaaaaa', views: 20, viewers: 2, addToCart: 1 },
+    { productId: 'p2bbbbbbbb', views: 3, viewers: 3, addToCart: 0 },
+  ] };
+  it('ghép tên theo mã; không tìm thấy thì ghi đã xóa kèm mã rút gọn', () => {
+    const rows = viewedProducts(report, new Map([['p1aaaaaaaa', 'Khô cá, loại 1']]));
+    expect(rows.map((r) => r.name)).toEqual(['Khô cá, loại 1', 'Sản phẩm đã xóa (p2bbbbbb)']);
+  });
+  it('CSV có BOM, tiêu đề và bao tên có dấu phẩy', () => {
+    const csv = viewedProductsCsv(viewedProducts(report, new Map([['p1aaaaaaaa', 'Khô cá, loại 1']])));
+    expect(csv.startsWith('\uFEFFSản phẩm,Lượt xem,Người xem,Thêm giỏ\r\n')).toBe(true);
+    expect(csv.split('\r\n')[1]).toBe('"Khô cá, loại 1",20,2,1');
   });
 });
 

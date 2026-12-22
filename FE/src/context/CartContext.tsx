@@ -63,7 +63,7 @@ interface CartApi {
 const CartContext = createContext<CartApi | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   // Người đang đăng nhập: đọc lại mỗi lần đổi trang (đăng nhập/đăng xuất diễn ra trong ứng dụng, không tải lại trang).
   const [userId, setUserId] = useState<string | null>(() => signedInUserId(authStorage()));
   const syncUser = useCallback(() => setUserId(signedInUserId(authStorage())), []);
@@ -72,8 +72,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const [cart, dispatch] = useReducer(reducer, undefined, () => parseCart(store.getItem(cartKey(userId))));
   const [isOpen, setOpen] = useState(false);
-  // Đổi trang thì đóng ngăn giỏ (vd "Mua ngay" thêm vào giỏ rồi sang thẳng trang thanh toán); chạy trước khi vẽ nên không nháy.
-  useLayoutEffect(() => { setOpen(false); }, [pathname]);
+  // Đổi trang thì đóng hộp thoại giỏ (vd bấm "Xác nhận đặt hàng" sang trang thanh toán); chạy trước khi vẽ nên không nháy.
+  // Link cũ /cart chuyển về trang chủ kèm state openCart: mở sẵn hộp thoại.
+  useLayoutEffect(() => { setOpen((state as { openCart?: boolean } | null)?.openCart === true); }, [pathname, state]);
   // Đổi người dùng: vừa đăng nhập thì gộp giỏ khách vào giỏ tài khoản (rồi xóa giỏ khách); đăng xuất hay đổi tài khoản thì nạp giỏ tương ứng.
   const loadedFor = useRef(userId);
   // Lượt vẽ vừa đổi người dùng vẫn cầm giỏ cũ: không lưu giỏ đó vào khóa của người mới (lượt sau mới lưu giỏ vừa nạp).

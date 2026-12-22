@@ -217,7 +217,7 @@ export default function CheckoutPage() {
         {cart.lines.length === 0 ? (
           <div className="shop-card shop-empty-page">
             <p>Giỏ hàng của bạn đang trống.</p>
-            <Link className="shop-btn primary" to="/#best-sellers">Xem sản phẩm</Link>
+            <Link className="shop-btn primary" to="/products">Xem sản phẩm</Link>
           </div>
         ) : (
           <form className="shop-checkout" onSubmit={onSubmit} noValidate>
@@ -325,7 +325,7 @@ export default function CheckoutPage() {
               {pending && (
                 <CheckoutAuthDialog fullName={form.fullName} email={form.email} onSignedIn={onSignedIn} onClose={() => setPending(null)} />
               )}
-              <Link className="shop-link" to="/#best-sellers">← Tiếp tục mua sắm</Link>
+              <Link className="shop-link" to="/products">← Tiếp tục mua sắm</Link>
             </aside>
           </form>
         )}

@@ -77,7 +77,7 @@ export default function ProductsPage() {
       <HomeHeader />
       <main className="shop-page shop-all">
         <nav className="shop-crumbs" aria-label="Đường dẫn">
-          <Link to="/">Trang chủ</Link> / {category ? <><Link to="/products">Tất cả sản phẩm</Link> / <span>{category.name}</span></> : <span>Tất cả sản phẩm</span>}
+          <Link to="/">Trang chủ</Link> / {category ? <><Link to="/products">Sản phẩm</Link> / <span>{category.name}</span></> : <span>Sản phẩm</span>}
         </nav>
         <h1 className="shop-title">{category ? category.name : "Tất cả sản phẩm"}</h1>
 

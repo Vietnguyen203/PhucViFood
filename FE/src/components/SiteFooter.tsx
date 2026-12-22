@@ -49,7 +49,7 @@ export function HomeFooter() {
           </div>
         </div>
         <FooterSection title="Khám phá" wide={wide}>
-          <a href="/#categories">Danh mục sản phẩm</a>
+          <a href="/products">Danh mục sản phẩm</a>
           <a href="/#best-sellers">Sản phẩm bán chạy</a>
           <Link to="/info/about">Câu chuyện Phúc Vị</Link>
           <Link to="/news">Tin tức & Blog</Link>

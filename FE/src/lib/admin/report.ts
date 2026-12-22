@@ -23,6 +23,23 @@ export interface CommissionReport {
   topAffiliates: Array<{ affiliateId: string; fullName: string | null; referralCode: string | null; commissions: number; baseAmount: number; amount: number }>;
 }
 
+/** Sản phẩm được xem nhiều nhất cả web (service tracking): chỉ là hoạt động, không phải đơn. */
+export interface ProductViewsReport {
+  range: { from: string; to: string };
+  products: Array<{ productId: string; views: number; viewers: number; addToCart: number }>;
+}
+
+/** Ghép tên sản phẩm (tra theo mã ở catalog) vào danh sách lượt xem; sản phẩm đã xóa hẳn thì hiện mã rút gọn. */
+export function viewedProducts(report: ProductViewsReport, names: ReadonlyMap<string, string>) {
+  return report.products.map((p) => ({ ...p, name: names.get(p.productId) ?? `Sản phẩm đã xóa (${p.productId.slice(0, 8)})` }));
+}
+
+/** CSV sản phẩm được xem nhiều nhất trong khoảng. */
+export function viewedProductsCsv(rows: ReturnType<typeof viewedProducts>): string {
+  const lines = [['Sản phẩm', 'Lượt xem', 'Người xem', 'Thêm giỏ'], ...rows.map((p) => [p.name, p.views, p.viewers, p.addToCart])];
+  return `\uFEFF${lines.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
 export interface DateRange { from: string; to: string }
 
 const VN_OFFSET_MS = 7 * 3_600_000;

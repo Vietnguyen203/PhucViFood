@@ -37,7 +37,7 @@
 }
 
 /* Số tiền và số liệu: chữ số cùng bề rộng để cột số thẳng hàng, giá không "nhảy" khi đổi. */
-.home-price, .price, .shop-detail-price, .shop-totals dd, .shop-summary dd, .shop-drawer dd,
+.home-price, .price, .shop-detail-price, .shop-totals dd, .shop-summary dd, .shop-cart-dialog dd,
 .ad-table .num, .ad-withdraw-amount {
   font-variant-numeric: tabular-nums;
 }

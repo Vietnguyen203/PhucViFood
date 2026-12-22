@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { compactVnd, formatVnd } from "../lib/money";
 import { useAsync } from "../lib/useAsync";
 import { chartBars, monthlyPoints } from "../lib/admin/dashboard";
-import { affiliatesCsv, dailyCsv, productsCsv, type CommissionReport, type SalesReport } from "../lib/admin/report";
+import { affiliatesCsv, dailyCsv, productsCsv, viewedProducts, viewedProductsCsv, type CommissionReport, type ProductViewsReport, type SalesReport } from "../lib/admin/report";
+import type { ProductSummary } from "../lib/partner";
 import { COMMISSION_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type CommissionStatus, type OrderStatus } from "../lib/admin/types";
 import { useAdmin } from "./AdminContext";
 import { ColumnChart } from "./ColumnChart";
@@ -39,8 +41,16 @@ export default function ReportPage() {
 
   const report = useAsync(async (signal) => (await adm<SalesReport>(`/orders/report?from=${applied.from}&to=${applied.to}`, { signal })).data, [applied.from, applied.to]);
   const commission = useAsync(async (signal) => (await adm<CommissionReport>(`/commissions/report?from=${applied.from}&to=${applied.to}`, { signal })).data, [applied.from, applied.to]);
+  const views = useAsync(async (signal) => {
+    const data = (await adm<ProductViewsReport>(`/traffic-sources/products?from=${applied.from}&to=${applied.to}`, { signal })).data;
+    // tracking chỉ lưu mã sản phẩm: tra tên ở catalog (tối đa 10 mã, gồm cả sản phẩm đã ẩn).
+    const ids = data.products.map((p) => p.productId);
+    const summaries = ids.length ? (await adm<ProductSummary[]>(`/product-summaries?ids=${ids.join(",")}`, { signal })).data : [];
+    return { data, names: new Map(summaries.map((s) => [s.id, s.name])) };
+  }, [applied.from, applied.to]);
   const r = report.data;
   const cr = commission.data;
+  const viewed = useMemo(() => (views.data ? viewedProducts(views.data.data, views.data.names) : null), [views.data]);
   // Kỳ năm: mỗi cột một tháng (mm/yyyy) cho dễ đọc; các kỳ khác mỗi cột một ngày.
   const byMonth = periodState.kind === "year";
   const bars = r ? (byMonth ? chartBars(monthlyPoints(r.daily)).map((b) => ({ ...b, label: `${b.date.slice(5, 7)}/${b.date.slice(0, 4)}` })) : chartBars(r.daily)) : [];
@@ -106,6 +116,20 @@ export default function ReportPage() {
             </section>
           </div>
         </>
+      )}
+
+      <h2>Lượt xem sản phẩm</h2>
+      <ErrorBox error={views.error} onRetry={views.reload} />
+      <Loading loading={views.loading && !viewed} />
+      {viewed && views.data && (
+        <section className="ad-card ad-chart-card">
+          <div className="ad-head" style={{ marginBottom: 8 }}>
+            <h2 style={{ margin: 0 }}>Sản phẩm được xem nhiều nhất</h2>
+            {viewed.length > 0 && <button className="ad-btn small" onClick={() => saveCsv(`luot-xem-${views.data!.data.range.from}_${views.data!.data.range.to}.csv`, viewedProductsCsv(viewed))}>Xuất CSV</button>}
+          </div>
+          <HBarChart label="Lượt xem theo sản phẩm" format={(v) => `${v} lượt xem`} empty="Chưa có lượt xem sản phẩm trong kỳ này."
+            items={viewed.map((p) => ({ key: p.productId, name: p.name, value: p.views, sub: `${p.viewers} người xem · ${p.addToCart} thêm giỏ` }))} />
+        </section>
       )}
 
       <h2>Hoa hồng và chi trả</h2>

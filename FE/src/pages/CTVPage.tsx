@@ -505,7 +505,7 @@ function Products() {
             <ProductCard product={product} code={code} key={product.id} />
           ))}
         </SwipeRow>
-        <a className="inline-link" href="/#best-sellers">
+        <a className="inline-link" href="/products">
           Xem tất cả sản phẩm <Icon name="arrow" size={17} />
         </a>
       </div>

@@ -299,6 +299,28 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
       expect(rows.find((x) => x.affiliateId === a.id && x.channelCode === 'zalo')).toMatchObject({ visits: 1, source: null });
       expect((await api('GET', `/traffic-sources?from=${today}&to=${today}`, { token: token('AFFILIATE', a.userId) })).status).toBe(403);
     });
+
+    it('admin xem sản phẩm được xem nhiều nhất của cả web (có và không qua CTV)', async () => {
+      const a = track();
+      const [v1, v2] = [uuidv7(), uuidv7()];
+      const [hot, cartOnly] = [uuidv7(), uuidv7()];
+      // 20 lượt xem: đủ nhiều để luôn nằm trong top dù test khác đã ghi sự kiện hôm nay.
+      for (let i = 0; i < 19; i++) await event({ visitorId: v1, type: 'PRODUCT_VIEW', productId: hot, source: 'google' });
+      await event({ code: a.code, visitorId: v2, type: 'PRODUCT_VIEW', productId: hot });
+      await event({ visitorId: v1, type: 'ADD_TO_CART', productId: hot, source: 'google' });
+      await event({ visitorId: v1, type: 'ADD_TO_CART', productId: cartOnly, source: 'google' }); // chưa ai xem: không xếp hạng
+
+      const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+      const r = await api('GET', `/traffic-sources/products?from=${today}&to=${today}`, { token: token('ADMIN', uuidv7()) });
+      expect(r.status).toBe(200);
+      const list = r.body.data.products as Array<{ productId: string; views: number }>;
+      expect(list.find((x) => x.productId === hot)).toEqual({ productId: hot, views: 20, viewers: 2, addToCart: 1 });
+      expect(list.find((x) => x.productId === cartOnly)).toBeUndefined();
+      expect(list.length).toBeLessThanOrEqual(10);
+      expect(list.map((x) => x.views)).toEqual([...list.map((x) => x.views)].sort((m, n) => n - m));
+      expect((await api('GET', `/traffic-sources/products?from=${today}&to=${today}`, { token: token('AFFILIATE', a.userId) })).status).toBe(403);
+      expect((await api('GET', '/traffic-sources/products?from=khongphaingay', { token: token('ADMIN', uuidv7()) })).status).toBe(400);
+    });
   });
 
   // ═════════════════════════ Thống kê ═════════════════════════

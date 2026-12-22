@@ -5,7 +5,6 @@ import { LoginPage, RegisterPage } from "./pages/AuthPages";
 import PartnerSignupPage from "./pages/PartnerSignupPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/ForgotPages";
 import { NewsDetailPage, NewsListPage } from "./pages/NewsPages";
-import CartPage from "./pages/CartPage";
 import CategoryPage from "./pages/CategoryPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import CTVPage from "./pages/CTVPage";
@@ -39,10 +38,11 @@ const router = createBrowserRouter([
       { path: "/products/:slug", Component: ProductPage },
       { path: "/search", Component: SearchPage },
       { path: "/categories/:slug", Component: CategoryPage },
-      // Tất cả sản phẩm (lọc danh mục, giá, sắp xếp); /categories chưa có trang riêng nên về khu danh mục trang chủ.
+      // Tất cả sản phẩm (lọc danh mục, giá, sắp xếp); /categories chưa có trang riêng nên về trang này.
       { path: "/products", Component: ProductsPage },
-      { path: "/categories", element: <Navigate to="/#categories" replace /> },
-      { path: "/cart", Component: CartPage },
+      { path: "/categories", element: <Navigate to="/products" replace /> },
+      // Giỏ hàng là hộp thoại, không còn trang riêng: link cũ /cart về trang chủ rồi mở hộp thoại.
+      { path: "/cart", element: <Navigate to="/" replace state={{ openCart: true }} /> },
       { path: "/wishlist", Component: WishlistPage },
       { path: "/news", Component: NewsListPage },
       { path: "/news/:slug", Component: NewsDetailPage },

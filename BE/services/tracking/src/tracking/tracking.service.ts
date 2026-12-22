@@ -14,6 +14,7 @@ const STATS_UTC_OFFSET = '+07:00'; // giờ Việt Nam
 const DAILY_MAX_DAYS = 92;
 /** Số sản phẩm nhiều tương tác nhất trả về. */
 const TOP_PRODUCTS = 10;
+const TOP_VIEWED_PRODUCTS = 10;
 
 export type StatsInterval = 'day' | 'month';
 
@@ -235,6 +236,31 @@ export class TrackingService {
     };
   }
 
+  /**
+   * Sản phẩm được xem nhiều nhất của cả web (mọi khách, có hay không qua CTV) trong khoảng ngày [from, to] giờ Việt Nam:
+   * lượt xem, người xem duy nhất, lượt thêm giỏ. Chỉ là hoạt động, không phải đơn hay doanh thu.
+   */
+  async productViewsReport(query: Record<string, unknown>) {
+    const { from, to, start, end } = parseVnDateRange(query.from, query.to, SOURCES_MAX_DAYS);
+    const [VIEW, CART] = [TrackingEventTypeCodec.toCode('PRODUCT_VIEW'), TrackingEventTypeCodec.toCode('ADD_TO_CART')];
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ product_id: string; views: bigint; viewers: bigint; add_to_cart: bigint }>>(
+      `SELECT product_id,
+              CAST(SUM(CASE WHEN type = ? THEN 1 ELSE 0 END) AS SIGNED) AS views,
+              COUNT(DISTINCT CASE WHEN type = ? THEN visitor_id END) AS viewers,
+              CAST(SUM(CASE WHEN type = ? THEN 1 ELSE 0 END) AS SIGNED) AS add_to_cart
+         FROM tracking_events
+        WHERE created_at >= ? AND created_at < ? AND product_id IS NOT NULL AND type IN (?, ?)
+        GROUP BY product_id
+        HAVING views > 0
+        ORDER BY views DESC, add_to_cart DESC, product_id
+        LIMIT ${TOP_VIEWED_PRODUCTS}`,
+      VIEW, VIEW, CART, start, end, VIEW, CART,
+    );
+    return {
+      range: { from, to },
+      products: rows.map((r) => ({ productId: r.product_id, views: Number(r.views), viewers: Number(r.viewers), addToCart: Number(r.add_to_cart) })),
+    };
+  }
 
   /**
    * Thống kê tương tác của CTV đang đăng nhập: lượt bấm, người xem duy nhất, sự kiện theo kênh, diễn biến theo

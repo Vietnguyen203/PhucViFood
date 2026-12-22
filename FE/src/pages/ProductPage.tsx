@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ComboContents } from "../components/ComboContents";
 import { OptionPicker } from "../components/OptionPicker";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
 import { ProductCard } from "../components/ProductCard";
@@ -47,7 +47,6 @@ export default function ProductPage() {
   const { slug = "" } = useParams();
   const { add, subtotal } = useCart();
   const wish = useWishlist();
-  const navigate = useNavigate();
   const [qty, setQty] = useState(1);
   const tracking = useStockTracking();
   const product = useAsync((signal) => fetchProductBySlug(slug, signal), [slug], LIVE);
@@ -183,7 +182,7 @@ export default function ProductPage() {
           <div className="shop-card shop-empty-page">
             <h1 className="shop-title">Không tìm thấy sản phẩm</h1>
             <p>Sản phẩm không tồn tại hoặc đã ngừng bán.</p>
-            <Link className="shop-btn primary" to="/#best-sellers">Xem sản phẩm khác</Link>
+            <Link className="shop-btn primary" to="/products">Xem sản phẩm khác</Link>
           </div>
         )}
         {!!product.error && !notFound && (
@@ -196,7 +195,7 @@ export default function ProductPage() {
         {p && (
           <>
             <nav className="shop-crumbs" aria-label="Đường dẫn">
-              <Link to="/">Trang chủ</Link> / {p.category ? <Link to={`/categories/${p.category.slug}`}>{p.category.name}</Link> : <span>Sản phẩm</span>} / <span>{p.name}</span>
+              <Link to="/">Trang chủ</Link> / <Link to="/products">Sản phẩm</Link> / {p.category && <><Link to={`/categories/${p.category.slug}`}>{p.category.name}</Link> / </>}<span>{p.name}</span>
             </nav>
             <div className="shop-detail">
               {/* Bộ ảnh (ảnh chính + ảnh phụ) dính khi cuộn (máy tính) để cột thông tin dài không bỏ trống bên trái. */}
@@ -239,7 +238,7 @@ export default function ProductPage() {
                         <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
                       </div>
                       <button className="shop-btn" onClick={() => addSelected()}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
-                      <button className="shop-btn primary" onClick={() => { if (addSelected()) navigate("/checkout"); }}>Mua ngay</button>
+                      <button className="shop-btn primary" onClick={() => addSelected()}>Mua ngay</button>
                     </div>
                   )}
                   {buyable && (() => {
@@ -330,7 +329,7 @@ export default function ProductPage() {
                     <small>{withOptions && !variant ? "Chọn phân loại" : qty > 1 ? `${qty} × ${formatVnd(unitPrice)}` : variant ? variantLabel(variant.optionValues) : p.unit ?? "Giá bán"}</small>
                   </div>
                   <button className="shop-btn" onClick={() => addSelected()}>Thêm vào giỏ</button>
-                  <button className="shop-btn primary" onClick={() => { if (addSelected()) navigate("/checkout"); }}>Mua ngay</button>
+                  <button className="shop-btn primary" onClick={() => addSelected()}>Mua ngay</button>
                 </div>
               </>
             )}

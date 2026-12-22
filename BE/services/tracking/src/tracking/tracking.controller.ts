@@ -36,6 +36,11 @@ export class AdminSourcesController {
   sources(@Query() query: Record<string, unknown>) {
     return this.tracking.sourcesReport(query);
   }
+
+  @Get('products') @ParamTypes(Object)
+  products(@Query() query: Record<string, unknown>) {
+    return this.tracking.productViewsReport(query);
+  }
 }
 
 @Roles('AFFILIATE', 'TEAM')

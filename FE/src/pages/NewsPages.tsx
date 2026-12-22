@@ -79,7 +79,7 @@ export function NewsDetailPage() {
           <RichText blocks={parseRichText(article.body)} />
         </div>
         <div className="shop-article-cta">
-          <Link className="shop-btn primary" to="/#best-sellers">Xem sản phẩm của Phúc Vị</Link>
+          <Link className="shop-btn primary" to="/products">Xem sản phẩm của Phúc Vị</Link>
         </div>
         {others.length > 0 && (
           <>

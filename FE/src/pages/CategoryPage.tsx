@@ -56,7 +56,7 @@ export default function CategoryPage() {
     <div className="home-page">
       <HomeHeader />
       <main className="shop-page">
-        <nav className="shop-crumbs" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link> / <span>{category?.name ?? "Danh mục"}</span></nav>
+        <nav className="shop-crumbs" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link> / <Link to="/products">Sản phẩm</Link> / <span>{category?.name ?? "Danh mục"}</span></nav>
 
         {!!categories.error && (
           <div className="shop-error" role="alert"><p>{describeError(categories.error)}</p><button className="shop-btn" onClick={categories.reload}>Thử lại</button></div>
@@ -66,7 +66,7 @@ export default function CategoryPage() {
         {missing && (
           <div className="shop-card shop-empty-page">
             <p>Không tìm thấy danh mục này.</p>
-            <Link className="shop-btn primary" to="/#categories">Xem các danh mục</Link>
+            <Link className="shop-btn primary" to="/products">Xem tất cả sản phẩm</Link>
           </div>
         )}
 
@@ -94,7 +94,7 @@ export default function CategoryPage() {
             {data && data.items.length === 0 && (
               <div className="shop-card shop-empty-page">
                 <p>Danh mục này chưa có sản phẩm đang bán.</p>
-                <Link className="shop-btn primary" to="/#categories">Xem danh mục khác</Link>
+                <Link className="shop-btn primary" to="/products">Xem sản phẩm khác</Link>
               </div>
             )}
             {data && data.items.length > 0 && <div className="home-product-grid">{data.items.map((p) => <ProductCard product={p} key={p.id} />)}</div>}

@@ -57,7 +57,7 @@ function FeaturedDetail({ product, lazy = false }: { product: Product; lazy?: bo
         {tracking === true && <p className={`home-feature-stock${product.inStock ? "" : " is-out"}`}>{product.inStock ? "Còn hàng" : "Hết hàng"}</p>}
         <div className="home-feature-actions">
           {available && (
-            <button type="button" className="home-btn primary" onClick={() => { if (hasOptions(product)) navigate(productPath(product)); else if (add(product)) navigate("/checkout"); }}>
+            <button type="button" className="home-btn primary" onClick={() => { if (hasOptions(product)) navigate(productPath(product)); else add(product); }}>
               <HomeIcon name="cart" size={17} /> {hasOptions(product) ? "Chọn phân loại" : "Mua ngay"}
             </button>
           )}
@@ -289,7 +289,7 @@ function ComboCard({ product }: { product: Product }) {
           <strong>{formatVnd(product.price)}</strong>
           {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
         </div>
-        <button type="button" className="home-btn primary" disabled={!available} onClick={() => { if (add(product)) navigate("/checkout"); }}>
+        <button type="button" className="home-btn primary" disabled={!available} onClick={() => add(product)}>
           {available ? <>Mua ngay <HomeIcon name="arrow" size={15} /></> : "Hết hàng"}
         </button>
       </div>
