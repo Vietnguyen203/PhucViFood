@@ -48,7 +48,7 @@ export const IsActionLink = (options?: ValidationOptions) => (object: object, pr
     name: 'isActionLink', target: object.constructor, propertyName, options,
     validator: {
       validate: (v: unknown) => typeof v === 'string' && v.length <= 300 && (BANNER_LINK_RE.test(v) || TEL_LINK_RE.test(v) || isURL(v, { require_protocol: true, protocols: ['http', 'https'] })),
-      defaultMessage: () => 'phải là trang trong cửa hàng (vd /orders), link http(s) hoặc tel:số điện thoại',
+      defaultMessage: () => 'phải là trang trong cửa hàng (vd /products), link http(s) hoặc tel:số điện thoại',
     },
   });
 };

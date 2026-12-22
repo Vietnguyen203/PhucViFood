@@ -7,7 +7,6 @@ export interface RateLimitConfig {
   /** API công khai ghi dữ liệu: tracking, click giới thiệu, tạo đơn. */
   publicWritePerMin: number;
   /** Tra cứu, hủy, xác nhận đơn bằng mã đơn (chống dò mã). */
-  lookupPerMin: number;
 }
 
 export interface AppConfig {
@@ -40,7 +39,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       globalPerMin: int('RATE_LIMIT_PER_MIN', 300, 1, 100_000),
       authPerMin: int('RATE_LIMIT_AUTH_PER_MIN', 20, 1, 100_000),
       publicWritePerMin: int('RATE_LIMIT_PUBLIC_WRITE_PER_MIN', 30, 1, 100_000),
-      lookupPerMin: int('RATE_LIMIT_LOOKUP_PER_MIN', 30, 1, 100_000),
     },
   };
 

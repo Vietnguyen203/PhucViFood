@@ -1,4 +1,5 @@
 import { INestApplication, Type, ValidationError, ValidationPipe } from '@nestjs/common';
+import { toVietnameseMessage } from './validation-messages';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 import { AppException } from './errors';
 import { requestIdMiddleware } from './request-id';
@@ -8,7 +9,7 @@ import { ResponseInterceptor } from './response.interceptor';
 export function flattenValidationErrors(errors: ValidationError[], parent = ''): Array<{ field: string; messages: string[] }> {
   return errors.flatMap((e) => {
     const field = parent ? `${parent}.${e.property}` : e.property;
-    const own = e.constraints ? [{ field, messages: Object.values(e.constraints) }] : [];
+    const own = e.constraints ? [{ field, messages: Object.entries(e.constraints).map(([k, m]) => toVietnameseMessage(k, m)) }] : [];
     return [...own, ...flattenValidationErrors(e.children ?? [], field)];
   });
 }

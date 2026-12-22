@@ -96,9 +96,5 @@ export function buildRules(cfg: RateLimitConfig): RateRule[] {
       name: 'public-write', limit: cfg.publicWritePerMin, windowMs: MINUTE,
       match: (m, p) => isPost(m) && (p === '/public/orders' || p === '/public/referrals/click' || p === '/public/consultation-requests' || p.startsWith('/public/tracking/')),
     },
-    {
-      name: 'lookup', limit: cfg.lookupPerMin, windowMs: MINUTE,
-      match: (_m, p) => p.startsWith('/public/orders/'),
-    },
   ];
 }

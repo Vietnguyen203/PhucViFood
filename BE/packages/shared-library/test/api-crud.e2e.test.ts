@@ -167,6 +167,7 @@ describe('API chuẩn + CRUD tự sinh (HTTP thật)', () => {
     const r = await call('POST', '/products', { name: 'Hợp lệ', price: 1000, role: 'ADMIN' });
     expect(r.status).toBe(400);
     expect(r.body.error.code).toBe('VALIDATION_FAILED');
+    expect(r.body.error.details).toContainEqual({ field: 'role', messages: ['trường này không được phép gửi'] }); // câu lỗi tiếng Việt
   });
 
   it('GET danh sách: phân trang, meta, sắp xếp', async () => {

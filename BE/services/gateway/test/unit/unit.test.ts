@@ -53,7 +53,7 @@ describe('clientIp', () => {
 describe('RateLimiter', () => {
   let limiter: RateLimiter;
   afterEach(() => limiter?.stop());
-  const cfg = { enabled: true, globalPerMin: 5, authPerMin: 2, publicWritePerMin: 3, lookupPerMin: 2 };
+  const cfg = { enabled: true, globalPerMin: 5, authPerMin: 2, publicWritePerMin: 3 };
   const make = () => {
     let t = 1_000_000;
     limiter = new RateLimiter(buildRules(cfg), () => t);
@@ -97,11 +97,8 @@ describe('RateLimiter', () => {
     for (let i = 0; i < 3; i++) expect(limiter.check('1.1.1.1', 'GET', '/products').allowed).toBe(true);
     expect(limiter.check('1.1.1.1', 'GET', '/products').allowed).toBe(false);
   });
-  it('tra cứu đơn theo mã chặt hơn; tạo đơn tính luật ghi công khai', () => {
+  it('tạo đơn tính luật ghi công khai', () => {
     make();
-    expect(limiter.check('1.1.1.1', 'GET', '/public/orders/PV-1').allowed).toBe(true);
-    expect(limiter.check('1.1.1.1', 'GET', '/public/orders/PV-2').allowed).toBe(true);
-    expect(limiter.check('1.1.1.1', 'GET', '/public/orders/PV-3').allowed).toBe(false);
     for (let i = 0; i < 3; i++) expect(limiter.check('2.2.2.2', 'POST', '/public/orders').allowed).toBe(true);
     expect(limiter.check('2.2.2.2', 'POST', '/public/orders').allowed).toBe(false);
   });
