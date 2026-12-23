@@ -474,38 +474,24 @@ button.lp-card:focus-visible, .lp-modal-cta:focus-visible, .lp-modal-close:focus
 
 /* ───────── Tết: hiệu ứng (components/TetEffects.tsx) ─────────
    Pháo hoa, hoa rơi: lớp phủ khung nhìn, dưới header (z-index 60), không nhận thao tác.
-   Câu đối: lớp .lp-couplets đặt ngay trong khối banner (.lp-hero), luôn đi theo banner; JS đặt height bằng ảnh banner
-   và --lp-couplet-w (bề rộng giấy), --lp-couplet-font (cỡ chữ) theo chiều dài.
+   Câu đối: như dải hai bên trang chủ, đứng yên ở khoảng trống hai bên nội dung; JS đặt chỗ, chiều dài, --lp-couplet-w (bề rộng giấy),
+   --lp-couplet-font (cỡ chữ) và chỉ dựng khi khoảng trống đủ rộng. Kéo qua banner thì hiện (mờ dần vào, nhích lên) rồi mở cuộn;
+   gần chân trang thì cuộn lại, ẩn đi.
    --lp-peach: màu hoa đào, chỉ dùng cho hiệu ứng Tết (người dùng đồng ý thêm 2026-12-23). */
 .lp-root[data-theme="TET"] { --lp-peach: #f4a6b8; }
 .lp-fx { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
 .lp-fx-canvas { display: block; width: 100%; height: 100%; }
-.lp-couplets { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-@media (max-width: 767px) { .lp-couplets { display: none; } } /* điện thoại không có câu đối */
+.lp-couplets { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; }
+.lp-couplets.is-shown { opacity: 1; transform: none; }
 /* Mở cuộn: lúc đóng hai trục nằm sát nhau ở trên; mở ra thì hàng giữa (giấy) giãn từ 0 tới hết, trục dưới trượt xuống,
    chữ đứng yên (khối chữ cao cố định, giấy chỉ để lộ dần). */
 .lp-couplet { --lp-couplet-w: 58px; --lp-couplet-font: 17px; --lp-couplet-h: 300px; --lp-couplet-rod: calc(var(--lp-couplet-w) / 9 + 4px);
-  position: absolute; top: 8px; display: grid; grid-template-rows: auto 0fr auto; align-content: start; justify-items: center;
-  transition: grid-template-rows .9s ease-in; }
-.lp-couplet.is-open { grid-template-rows: auto 1fr auto; transition: grid-template-rows 1.6s cubic-bezier(.3, .7, .3, 1); }
-.lp-couplet.is-left { left: 8px; }
-.lp-couplet.is-right { right: 8px; }
+  position: absolute; display: grid; grid-template-rows: auto 0fr auto; align-content: start; justify-items: center;
+  transition: grid-template-rows .6s ease-in; }
+.lp-couplet.is-open { grid-template-rows: auto 1fr auto; transition: grid-template-rows 1.6s cubic-bezier(.3, .7, .3, 1) .15s; }
 /* Trục cuộn vàng có bóng tròn, dài hơn giấy; giấy trắng viền vàng, chữ đen thư pháp Charm dàn đều theo chiều dài (người dùng chọn trắng/đen 2026-12-23). */
 .lp-couplet-rod { position: relative; z-index: 1; width: calc(var(--lp-couplet-w) + 14px); height: var(--lp-couplet-rod); border-radius: 99px; background: linear-gradient(color-mix(in srgb, var(--color-accent) 70%, #fff), var(--color-accent) 45%, color-mix(in srgb, var(--color-accent) 60%, #000)); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
 .lp-couplet-paper { min-height: 0; overflow: hidden; width: var(--lp-couplet-w);
   border: 2px solid var(--color-accent); border-width: 0 2px; background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .3); }
 .lp-couplet-paper > span { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; height: calc(var(--lp-couplet-h) - 2 * var(--lp-couplet-rod)); padding: 6px 0;
   color: #111; font: 700 var(--lp-couplet-font)/1.15 "Charm", var(--lp-display); text-align: center; }
-@media (min-width: 768px) {
-  .lp-couplet.is-left { left: 20px; }
-  .lp-couplet.is-right { right: 20px; }
-}
-/* Câu đối bên phải trùm lên huy hiệu con giáp ở góc banner: ẩn huy hiệu trong lúc câu đối mở. */
-@media (min-width: 768px) {
-  .lp-root[data-theme="TET"] .lp-hero.is-panel::before { transition: opacity .3s; }
-  .lp-root[data-theme="TET"]:has(.lp-couplet.is-open) .lp-hero.is-panel::before { opacity: 0; }
-}
-/* Banner máy tính: chừa chỗ bên trái cho câu đối (giấy rộng tối đa 124px). */
-@container lp (min-width: 900px) {
-  .lp-root:has(.lp-couplet) .lp-hero.is-panel .lp-hero-text { max-width: calc(560px + max(190px, (100cqi - var(--lp-max)) / 2 + 30px)); padding-left: max(190px, calc((100cqi - var(--lp-max)) / 2 + 30px)); }
-}
