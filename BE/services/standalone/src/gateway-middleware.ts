@@ -25,7 +25,10 @@ function sendError(res: ServerResponse, status: number, code: string, message: s
  * - Kiểm tra đường dẫn an toàn, giới hạn tốc độ theo IP và ghi log mỗi request (không ghi query string).
  */
 export function configureMonolithGateway(app: INestApplication, config: GatewayConfig): void {
-  (app.getHttpAdapter().getInstance() as { disable(name: string): void }).disable('x-powered-by');
+  const express = app.getHttpAdapter().getInstance() as { disable(name: string): void; set(name: string, value: unknown): void };
+  express.disable('x-powered-by');
+  // req.ip là IP khách thật sau proxy (LiteSpeed, Caddy), cùng cách tính với clientIp: khóa đăng nhập theo IP và ghi IP phiên đăng nhập dựa vào đây.
+  express.set('trust proxy', config.trustProxyHops > 0 ? config.trustProxyHops : false);
   app.enableCors({ origin: config.corsOrigins, exposedHeaders: EXPOSED_HEADERS, maxAge: 600 });
 
   const limiter = config.rateLimit.enabled ? new RateLimiter(buildRules(config.rateLimit)) : null;

@@ -6,9 +6,9 @@ import {
 } from '@phucvi/shared-library/contracts';
 import { OutboxService } from '@phucvi/shared-library/messaging';
 import type { User } from '@phucvi/database';
-import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ChangePasswordDto, LoginDto, RefreshDto, RegisterCustomerDto, RegisterDto, UpdateProfileDto } from './dto';
+import { LoginThrottle } from './login-throttle';
 import { PasswordService } from './password';
 import { RequestContext, TokenPair, TokenService } from './token.service';
 
@@ -43,7 +43,7 @@ export class AuthService {
     @Inject(PasswordService) private readonly passwords: PasswordService,
     @Inject(TokenService) private readonly tokens: TokenService,
     @Inject(OutboxService) private readonly outbox: OutboxService,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(LoginThrottle) private readonly throttle: LoginThrottle,
   ) {}
 
   /**
@@ -99,41 +99,28 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, ctx: RequestContext): Promise<{ user: PublicUser } & TokenPair> {
+    // Khóa theo (email, IP): người lạ nhập sai email của người khác chỉ khóa chính máy họ (xem LoginThrottle).
+    if (this.throttle.isLocked(dto.email, ctx.ip)) {
+      throw new AppException(ErrorCode.TOO_MANY_REQUESTS, 'Bạn đã nhập sai mật khẩu nhiều lần, vui lòng thử lại sau ít phút');
+    }
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user) {
       await this.passwords.verifyAgainstDummy(dto.password);
+      this.throttle.fail(dto.email, ctx.ip); // đếm cả email lạ để không lộ email nào có tài khoản
       throw invalidCredentials();
-    }
-
-    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-      throw new AppException(ErrorCode.TOO_MANY_REQUESTS, 'Tài khoản tạm thời bị khóa do nhập sai mật khẩu nhiều lần, vui lòng thử lại sau');
     }
 
     if (!(await this.passwords.verify(dto.password, user.passwordHash))) {
-      await this.recordFailedLogin(user);
+      this.throttle.fail(dto.email, ctx.ip);
       throw invalidCredentials();
     }
+    this.throttle.succeed(dto.email, ctx.ip);
     // Kiểm tra trạng thái SAU khi mật khẩu đúng, để chỉ chủ tài khoản biết tài khoản bị vô hiệu hóa.
     if (user.status !== UserStatusCode.ACTIVE) throw AppException.forbidden('Tài khoản đã bị vô hiệu hóa');
 
-    const updated = await this.prisma.user.update({
-      where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginAttempts: 0, lockedUntil: null },
-    });
+    const updated = await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const issued = await this.tokens.issue(this.prisma, toAuthUser(updated), ctx);
     return { user: toPublicUser(updated), ...this.stripId(issued) };
-  }
-
-  private async recordFailedLogin(user: User): Promise<void> {
-    // Tăng nguyên tử, không đọc rồi ghi, để các lần thử song song không né được giới hạn.
-    const { failedLoginAttempts } = await this.prisma.user.update({
-      where: { id: user.id }, data: { failedLoginAttempts: { increment: 1 } }, select: { failedLoginAttempts: true },
-    });
-    if (failedLoginAttempts >= this.config.maxFailedLogins) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + this.config.lockMinutes * 60_000) },
-      });
-    }
   }
 
   refresh(dto: RefreshDto, ctx: RequestContext): Promise<TokenPair> {
@@ -169,10 +156,11 @@ export class AuthService {
     }
     const passwordHash = await this.passwords.hash(dto.newPassword);
     const { updated, issued } = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.user.update({ where: { id: userId }, data: { passwordHash, passwordChangedAt: new Date(), failedLoginAttempts: 0, lockedUntil: null } });
+      const updated = await tx.user.update({ where: { id: userId }, data: { passwordHash, passwordChangedAt: new Date() } });
       await this.tokens.revokeAllForUser(userId, tx);
       return { updated, issued: await this.tokens.issue(tx, toAuthUser(updated), ctx) };
     });
+    this.throttle.clearEmail(updated.email);
     return { user: toPublicUser(updated), ...this.stripId(issued) };
   }
 

@@ -7,6 +7,7 @@ import { UserRoleCode, UserStatusCode } from '@phucvi/shared-library/contracts';
 import { MAILER, type MemoryMailer } from '@phucvi/shared-library/mail';
 import { hashSync } from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LoginThrottle } from '../../src/auth/login-throttle';
 import { AppModule } from '../../src/app.module';
 import { generateJwtKeyPair } from '@phucvi/shared-library/auth';
 import { loadConfig } from '../../src/config/app-config';
@@ -273,9 +274,14 @@ describe.skipIf(!enabled)('service user: đăng nhập JWT (HTTP thật)', () =>
       expect(locked.status).toBe(429);
       expect(locked.body.error.code).toBe('TOO_MANY_REQUESTS');
 
-      await prisma.user.update({ where: { email }, data: { lockedUntil: new Date(Date.now() - 1000) } }); // hết hạn khóa
+      app.get(LoginThrottle).clearEmail(email); // như hết hạn khóa
       expect((await login(email, PASSWORD)).status).toBe(200);
-      expect((await prisma.user.findUnique({ where: { email } }))?.failedLoginAttempts).toBe(0);
+    });
+
+    it('email chưa đăng ký cũng bị khóa sau số lần sai (không lộ email nào có tài khoản)', async () => {
+      const ghost = uniq();
+      for (let i = 0; i < 3; i++) expect((await login(ghost, 'SaiMatKhau99')).status).toBe(401);
+      expect((await login(ghost, 'SaiMatKhau99')).status).toBe(429);
     });
 
     it('tài khoản bị vô hiệu hóa: đúng mật khẩu vẫn bị 403', async () => {

@@ -9,6 +9,7 @@ import type { User } from '@phucvi/database';
 import { toPublicUser } from '../auth/auth.service';
 import { PasswordService } from '../auth/password';
 import { TokenService } from '../auth/token.service';
+import { LoginThrottle } from '../auth/login-throttle';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './dto';
 
@@ -22,6 +23,7 @@ export class UsersService extends PrismaCrudService<User, CreateUserDto, UpdateU
     @Inject(PasswordService) private readonly passwords: PasswordService,
     @Inject(TokenService) private readonly tokens: TokenService,
     @Inject(OutboxService) private readonly outbox: OutboxService,
+    @Inject(LoginThrottle) private readonly throttle: LoginThrottle,
   ) {
     super(prisma.user, {
       label: 'Người dùng',
@@ -58,12 +60,13 @@ export class UsersService extends PrismaCrudService<User, CreateUserDto, UpdateU
   /** Admin đặt lại mật khẩu người khác: thu hồi mọi phiên, gỡ khóa đăng nhập sai. Tài khoản của chính mình dùng /auth/change-password. */
   async resetPassword(adminId: string, id: string, dto: ResetPasswordDto) {
     if (adminId === id) throw AppException.businessRule('Hãy dùng chức năng đổi mật khẩu cho tài khoản của chính bạn');
-    await this.findOrThrow(id);
+    const target = await this.findOrThrow(id);
     const passwordHash = await this.passwords.hash(dto.newPassword);
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id }, data: { passwordHash, passwordChangedAt: new Date(), failedLoginAttempts: 0, lockedUntil: null } });
+      await tx.user.update({ where: { id }, data: { passwordHash, passwordChangedAt: new Date() } });
       await this.tokens.revokeAllForUser(id, tx);
     });
+    this.throttle.clearEmail(target.email);
     return { reset: true as const };
   }
 

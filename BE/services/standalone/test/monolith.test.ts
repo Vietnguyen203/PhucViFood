@@ -74,6 +74,7 @@ describe('MonolithAppModule: dây nối xuyên module & không trùng route', ()
       MAIL_TRANSPORT: 'log',
       RATE_LIMIT_ENABLED: 'true',
       CORS_ORIGINS: 'http://localhost:5173',
+      TRUST_PROXY_HOPS: '1',
     };
     app = await NestFactory.create(MonolithAppModule.forRoot(env, { relayEnabled: false }), { logger: false });
     // Không kết nối DB thật trong test cấu trúc; vẫn test đủ DI, routes, middleware, health.
@@ -91,6 +92,10 @@ describe('MonolithAppModule: dây nối xuyên module & không trùng route', ()
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('req.ip lấy IP khách sau proxy theo TRUST_PROXY_HOPS (khóa đăng nhập theo IP dựa vào đây)', () => {
+    expect((app.getHttpAdapter().getInstance() as { get(name: string): unknown }).get('trust proxy')).toBe(1);
   });
 
   it('không có route nào bị trùng (METHOD + path) giữa 6 miền và health', () => {

@@ -5,6 +5,7 @@ import { UserStatusCode } from '@phucvi/shared-library/contracts';
 import { emailButton, emailLayout, escapeHtml, MAILER, sendSafely, type Mailer, type MailMessage } from '@phucvi/shared-library/mail';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
+import { LoginThrottle } from './login-throttle';
 import { PasswordService } from './password';
 import { TokenService } from './token.service';
 
@@ -35,6 +36,7 @@ export class PasswordResetService {
     @Inject(TokenService) private readonly tokens: TokenService,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(LoginThrottle) private readonly throttle: LoginThrottle,
   ) {}
 
   /** Tạo token và gửi thư nếu email có tài khoản đang hoạt động và chưa vượt giới hạn mỗi giờ. Không bao giờ báo email có tồn tại hay không. */
@@ -66,10 +68,11 @@ export class PasswordResetService {
       // Nguyên tử: chỉ một yêu cầu dùng được token (hai yêu cầu song song thì một bên thất bại).
       const claimed = await tx.passwordResetToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
       if (claimed.count === 0) throw invalid();
-      await tx.user.update({ where: { id: row.userId }, data: { passwordHash, passwordChangedAt: new Date(), failedLoginAttempts: 0, lockedUntil: null } });
+      await tx.user.update({ where: { id: row.userId }, data: { passwordHash, passwordChangedAt: new Date() } });
       await tx.passwordResetToken.updateMany({ where: { userId: row.userId, usedAt: null }, data: { usedAt: new Date() } }); // các thư cũ cũng vô hiệu
       await this.tokens.revokeAllForUser(row.userId, tx);
     });
+    this.throttle.clearEmail(row.user.email);
     return { reset: true };
   }
 }

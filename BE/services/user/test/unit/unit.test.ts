@@ -5,6 +5,7 @@ import { passwordPolicyIssues } from '../../src/auth/password';
 import { UserRoleCode, UserStatusCode } from '@phucvi/shared-library/contracts';
 import { UsersService } from '../../src/users/users.service';
 import { actionFor } from '../../src/users/affiliate-status';
+import { LoginThrottle } from '../../src/auth/login-throttle';
 
 const KEYS = generateJwtKeyPair();
 
@@ -62,7 +63,7 @@ describe('UsersService: không cho mất quản trị viên cuối cùng', () =>
       $transaction: async (fn: (tx: unknown) => unknown) => fn({ user: { update: async () => ({ ...adminRow, status: UserStatusCode.DISABLED }) }, refreshToken: { updateMany: async () => ({ count: 0 }) } }),
     };
     const tokens = { revokeAllForUser: async () => ({}) };
-    return new UsersService(prisma as never, {} as never, tokens as never, {} as never);
+    return new UsersService(prisma as never, {} as never, tokens as never, {} as never, { clearEmail: () => undefined } as never);
   };
   const id = '01930000-0000-7000-8000-000000001001';
 
@@ -84,5 +85,40 @@ describe('duyệt hồ sơ CTV: đổi vai trò tài khoản', () => {
     expect(actionFor('PENDING', 'ACTIVE', 'TEAM')).toEqual({ promote: false, mail: 'APPROVED' });
     expect(actionFor('PENDING', 'REJECTED', 'TEAM')).toEqual({ promote: false, mail: 'REJECTED' });
     expect(actionFor('PENDING', 'ACTIVE', 'ADMIN')).toEqual({ promote: false, mail: null });
+  });
+});
+
+describe('khóa đăng nhập theo cặp email + IP', () => {
+  const make = () => {
+    let t = 1_000_000;
+    const throttle = new LoginThrottle(3, 15 * 60_000, () => t);
+    return { throttle, advance: (ms: number) => { t += ms; } };
+  };
+
+  it('sai đủ 3 lần từ một máy thì khóa máy đó; máy khác vẫn đăng nhập được email đó', () => {
+    const { throttle } = make();
+    for (let i = 0; i < 3; i++) throttle.fail('Admin@shop.vn', '1.1.1.1');
+    expect(throttle.isLocked('admin@shop.vn', '1.1.1.1')).toBe(true);
+    expect(throttle.isLocked('admin@shop.vn', '2.2.2.2')).toBe(false);
+  });
+
+  it('hết thời gian khóa thì mở; đăng nhập đúng xóa đếm của máy đó', () => {
+    const { throttle, advance } = make();
+    for (let i = 0; i < 3; i++) throttle.fail('a@b.vn', '1.1.1.1');
+    advance(15 * 60_000);
+    expect(throttle.isLocked('a@b.vn', '1.1.1.1')).toBe(false);
+    throttle.fail('a@b.vn', '1.1.1.1');
+    throttle.fail('a@b.vn', '1.1.1.1');
+    throttle.succeed('a@b.vn', '1.1.1.1');
+    throttle.fail('a@b.vn', '1.1.1.1');
+    expect(throttle.isLocked('a@b.vn', '1.1.1.1')).toBe(false);
+  });
+
+  it('đặt lại mật khẩu gỡ khóa của email trên mọi máy', () => {
+    const { throttle } = make();
+    for (const ip of ['1.1.1.1', '2.2.2.2']) for (let i = 0; i < 3; i++) throttle.fail('a@b.vn', ip);
+    throttle.clearEmail('A@B.vn');
+    expect(throttle.isLocked('a@b.vn', '1.1.1.1')).toBe(false);
+    expect(throttle.isLocked('a@b.vn', '2.2.2.2')).toBe(false);
   });
 });
