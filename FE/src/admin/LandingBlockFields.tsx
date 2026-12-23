@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCategories, fetchProducts } from "../lib/catalog";
 import { isoToVnLocal, vnLocalToIso } from "../lib/countdown";
-import { moveItem, type LandingBlock } from "../lib/landing";
+import { moveItem, type LandingBlock, type LandingTheme } from "../lib/landing";
+import { LandingBlockView } from "../components/LandingBlocks";
 import type { Category, Product } from "../lib/types";
 import { WithFormatGuide } from "./FormatGuide";
 import { ImageField } from "./ImageField";
@@ -40,12 +41,18 @@ function BlockImage(props: Omit<Parameters<typeof ImageField>[0], "error"> & { p
 /** Các khối của landing page đang sửa, để ô đích bấm chọn "cuộn tới khối" (#neo). */
 export const PageBlocksCtx = createContext<LinkOption[]>([]);
 
+/** Chủ đề màu của trang đang sửa, để xem trước banner đúng màu trong trình chỉnh ảnh. */
+export const PageThemeCtx = createContext<LandingTheme>("DEFAULT");
+
 /** Ô đích bấm: chọn trang có sẵn, liên hệ, hoặc một khối của chính trang này. */
 function LinkInput({ label, path, value, onChange }: { label: string; path: string; value?: string; onChange: (v: string) => void }) {
   return <LinkField label={label} value={value ?? ""} onChange={onChange} error={useError(path)} pageBlocks={useContext(PageBlocksCtx)} />;
 }
 
 function HeroFields({ block: b, onChange }: Props<"hero">) {
+  const theme = useContext(PageThemeCtx);
+  // Xem trước cả banner như trên web (màu chủ đề, chữ, nút) với ảnh đang cắt.
+  const preview = (url: string) => <div className="lp-root" data-theme={theme} inert><LandingBlockView block={{ ...b, imageUrl: url }} isFirstHero /></div>;
   return (
     <>
       <div className="ad-grid2">
@@ -53,8 +60,8 @@ function HeroFields({ block: b, onChange }: Props<"hero">) {
         <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} />
       </div>
       <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
-      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={1920} aspect="16:9"
-        hint="Ảnh ngang 16:9 tràn hết bề ngang, bên trái phủ màu chủ đề để đặt chữ: chủ thể nên lệch phải, ảnh không nên có sẵn chữ." />
+      <BlockImage path="imageUrl" label="Ảnh" value={b.imageUrl ?? ""} onChange={(v) => onChange({ ...b, imageUrl: v })} maxSide={2400} aspect="3:1" preview={preview}
+        hint="Ảnh banner 3:1 (vd 2400×800), hiện trọn ở mọi màn hình. Bên trái phủ màu chủ đề để đặt chữ: chủ thể nên lệch phải." />
       <div className="ad-grid2">
         <Text label="Chữ trên nút" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Xem bộ quà" />
         <LinkInput label="Đích bấm của nút" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />

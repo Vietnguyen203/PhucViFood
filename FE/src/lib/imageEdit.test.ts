@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aspectRatio, cropRect, frameSize, initialView, outputSize, panView, rotatedSize } from './imageEdit';
+import { aspectRatio, dragBox, frameSize, initialBox, outputSize, rotatedSize, type Box } from './imageEdit';
 
 describe('xoay và tỷ lệ', () => {
   it('xoay lẻ lần 90° thì đổi chiều', () => {
@@ -12,41 +12,58 @@ describe('xoay và tỷ lệ', () => {
     expect(aspectRatio('original', 400, 200)).toBe(2);
     expect(aspectRatio('1:1', 400, 200)).toBe(1);
     expect(aspectRatio('3:4', 400, 200)).toBe(0.75);
+    expect(aspectRatio('3:1', 400, 200)).toBe(3);
     expect(aspectRatio('16:9', 1, 1)).toBeCloseTo(16 / 9);
+    expect(aspectRatio('free', 400, 200)).toBeNull();
   });
 });
 
-describe('vùng cắt', () => {
-  it('chưa phóng to: khung lớn nhất đúng tỷ lệ, nằm giữa ảnh', () => {
-    expect(cropRect(1000, 500, 1, initialView(1000, 500))).toEqual({ x: 250, y: 0, w: 500, h: 500 });
-    expect(cropRect(500, 1000, 1, initialView(500, 1000))).toEqual({ x: 0, y: 250, w: 500, h: 500 });
-    expect(cropRect(1000, 500, 2, initialView(1000, 500))).toEqual({ x: 0, y: 0, w: 1000, h: 500 }); // đúng tỷ lệ ảnh: lấy cả ảnh
+const inside = (b: Box, W: number, H: number) => {
+  expect(b.x).toBeGreaterThanOrEqual(-1e-9); expect(b.y).toBeGreaterThanOrEqual(-1e-9);
+  expect(b.x + b.w).toBeLessThanOrEqual(W + 1e-9); expect(b.y + b.h).toBeLessThanOrEqual(H + 1e-9);
+};
+
+describe('khung cắt ban đầu', () => {
+  it('lớn nhất đúng tỷ lệ, nằm giữa; tự do lấy cả ảnh', () => {
+    expect(initialBox(1000, 500, 1)).toEqual({ x: 250, y: 0, w: 500, h: 500 });
+    expect(initialBox(1000, 500, 3)).toEqual({ x: 0, y: 500 / 2 - 1000 / 6, w: 1000, h: 1000 / 3 });
+    expect(initialBox(1000, 500, null)).toEqual({ x: 0, y: 0, w: 1000, h: 500 });
   });
-  it('phóng to thì vùng cắt nhỏ lại theo tỷ lệ', () => {
-    const r = cropRect(1000, 500, 1, { zoom: 2, cx: 500, cy: 250 });
-    expect(r).toEqual({ x: 375, y: 125, w: 250, h: 250 });
+});
+
+describe('kéo khung tự do', () => {
+  const b = { x: 100, y: 100, w: 400, h: 200 };
+  it('kéo cạnh phải, cạnh trên, góc trái dưới', () => {
+    expect(dragBox(b, 'e', 50, 999, 1000, 500, null, 20)).toEqual({ x: 100, y: 100, w: 450, h: 200 });
+    expect(dragBox(b, 'n', 0, -40, 1000, 500, null, 20)).toEqual({ x: 100, y: 60, w: 400, h: 240 });
+    expect(dragBox(b, 'sw', -30, 20, 1000, 500, null, 20)).toEqual({ x: 70, y: 100, w: 430, h: 220 });
   });
-  it('luôn nằm gọn trong ảnh dù tâm hay độ phóng to lệch', () => {
-    for (const view of [{ zoom: 1, cx: -999, cy: 9999 }, { zoom: 3, cx: 0, cy: 0 }, { zoom: 3, cx: 5000, cy: 5000 }, { zoom: 99, cx: 500, cy: 250 }, { zoom: 0.1, cx: 500, cy: 250 }]) {
-      const r = cropRect(1000, 500, 1.5, view);
-      expect(r.x).toBeGreaterThanOrEqual(0); expect(r.y).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.w).toBeLessThanOrEqual(1000 + 1e-9); expect(r.y + r.h).toBeLessThanOrEqual(500 + 1e-9);
-      expect(r.w / r.h).toBeCloseTo(1.5);
+  it('không ra ngoài ảnh, không nhỏ hơn tối thiểu', () => {
+    inside(dragBox(b, 'se', 5000, 5000, 1000, 500, null, 20), 1000, 500);
+    expect(dragBox(b, 'w', 5000, 0, 1000, 500, null, 20).w).toBe(20);
+    expect(dragBox(b, 'move', -999, 999, 1000, 500, null, 20)).toEqual({ x: 0, y: 300, w: 400, h: 200 });
+  });
+});
+
+describe('kéo khung khóa tỷ lệ', () => {
+  const b = { x: 100, y: 100, w: 300, h: 100 }; // 3:1
+  it('kéo góc giữ góc đối diện và tỷ lệ', () => {
+    const r = dragBox(b, 'se', 60, 0, 1000, 500, 3, 20);
+    expect(r).toEqual({ x: 100, y: 100, w: 360, h: 120 });
+    const l = dragBox(b, 'nw', -30, 0, 1000, 500, 3, 20);
+    expect(l.x + l.w).toBe(400); expect(l.y + l.h).toBe(200); expect(l.w / l.h).toBeCloseTo(3);
+  });
+  it('kéo cạnh giữ cạnh đối diện, căn giữa theo chiều kia', () => {
+    const r = dragBox(b, 'e', 30, 0, 1000, 500, 3, 20);
+    expect(r.x).toBe(100); expect(r.w).toBe(330); expect(r.y + r.h / 2).toBeCloseTo(150);
+    const s = dragBox(b, 's', 0, 20, 1000, 500, 3, 20);
+    expect(s.y).toBe(100); expect(s.h).toBe(120); expect(s.x + s.w / 2).toBeCloseTo(250);
+  });
+  it('kéo quá thì dừng ở mép ảnh, vẫn đúng tỷ lệ', () => {
+    for (const hd of ['se', 'nw', 'ne', 'sw', 'e', 'w', 'n', 's'] as const) {
+      const r = dragBox(b, hd, 9999 * (hd.includes('w') ? -1 : 1), 9999 * (hd.includes('n') ? -1 : 1), 1000, 500, 3, 20);
+      inside(r, 1000, 500); expect(r.w / r.h).toBeCloseTo(3);
     }
-  });
-});
-
-describe('kéo ảnh', () => {
-  it('kéo sang phải thì thấy phần bên trái của ảnh (tâm đi ngược lại)', () => {
-    const v = panView(1000, 500, 1, { zoom: 2, cx: 500, cy: 250 }, 0.2, 0); // kéo 20% bề rộng khung (250px ảnh) => 50px
-    expect(cropRect(1000, 500, 1, v).x).toBeCloseTo(375 - 50);
-    const down = panView(1000, 500, 1, { zoom: 2, cx: 500, cy: 250 }, 0, 0.2);
-    expect(cropRect(1000, 500, 1, down).y).toBeCloseTo(125 - 50);
-  });
-  it('kéo quá mép thì dừng ở mép ảnh', () => {
-    const v = panView(1000, 500, 1, { zoom: 2, cx: 500, cy: 250 }, 50, 50);
-    const r = cropRect(1000, 500, 1, v);
-    expect(r.x).toBe(0); expect(r.y).toBe(0);
   });
 });
 

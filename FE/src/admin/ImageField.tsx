@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { describeError } from "../lib/api";
 import { importErrorText, importImage, isExternalImage } from "../lib/imageImport";
 import type { AspectKey } from "../lib/imageEdit";
@@ -8,7 +8,7 @@ import { ImageEditor } from "./ImageEditor";
 import { Field } from "./ui";
 
 /** Ảnh: chọn tệp từ máy (mở trình chỉnh ảnh để cắt, xoay, phóng to; tự thu nhỏ và nén rồi tải lên), hoặc dán đường dẫn ảnh. Có xem trước và nút "Chỉnh ảnh" cho ảnh đã có. */
-export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm", maxSide, hint, aspect }: { value: string; onChange: (url: string) => void; error?: string; label?: string; maxSide?: number; hint?: string; /** Tỷ lệ khung cắt mặc định của trình chỉnh ảnh. */ aspect?: AspectKey }) {
+export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm", maxSide, hint, aspect, preview }: { value: string; onChange: (url: string) => void; error?: string; label?: string; maxSide?: number; hint?: string; /** Tỷ lệ khung cắt mặc định của trình chỉnh ảnh. */ aspect?: AspectKey; /** Dựng chỗ ảnh nằm trên web để xem trước trong trình chỉnh ảnh. */ preview?: (imageUrl: string) => ReactNode }) {
   const { adm } = useAdmin();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -100,7 +100,7 @@ export function ImageField({ value, onChange, error, label = "Ảnh sản phẩm
       </div>
       {lowRes && has && !broken && <p className="ad-warn" role="status">{lowRes}</p>}
       {(problem || (error && !asLink)) && <p className="ad-error" role="alert">{problem ?? error}</p>}
-      {editing && <ImageEditor file={editing.file} aspect={aspect} maxSide={maxSide} allowSkip={editing.fresh} onApply={(f) => void upload(f)} onSkip={() => void upload(editing.file)} onCancel={() => setEditing(null)} />}
+      {editing && <ImageEditor file={editing.file} aspect={aspect} maxSide={maxSide} preview={preview} allowSkip={editing.fresh} onApply={(f) => void upload(f)} onSkip={() => void upload(editing.file)} onCancel={() => setEditing(null)} />}
     </div>
   );
 }

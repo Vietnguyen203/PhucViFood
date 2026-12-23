@@ -209,18 +209,36 @@
 /* ───────── Trình chỉnh ảnh ───────── */
 .ad-editor-overlay { z-index: 70; }
 .ad-editor { max-width: 600px; }
+.ad-editor.has-web { max-width: 780px; }
+/* Xem trước trên web: banner thật thu nhỏ ở bề rộng máy tính (cột rộng) và điện thoại (cột hẹp). */
+.ad-editor-web { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: start; margin-top: 14px; }
+.ad-editor-web-frame { margin: 0; min-width: 0; }
+.ad-editor-web-frame figcaption { margin-bottom: 4px; color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.ad-editor-web-view { overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-bg); pointer-events: none; }
+.ad-editor-web-view > div { transform-origin: 0 0; }
+@media (max-width: 560px) { .ad-editor-web { grid-template-columns: 1fr; } .ad-editor-web-frame:last-child { max-width: 200px; } }
 .ad-editor-aspects { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .ad-editor-aspects button { padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .ad-editor-aspects button.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .ad-editor-stage { display: grid; place-items: center; background: #2b1a1b; border-radius: 12px; overflow: hidden; }
-.ad-editor-frame { position: relative; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 0 0 2px #fff; }
-.ad-editor-frame:active { cursor: grabbing; }
+.ad-editor-frame { position: relative; overflow: hidden; touch-action: none; user-select: none; }
+/* Khung cắt: phần ngoài khung tối đi, 4 góc và 4 cạnh có nút kéo (vùng bấm rộng hơn nút để dễ trúng trên cảm ứng). */
+.ad-crop-box { position: absolute; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55); outline: 2px solid #fff; cursor: move; }
+.ad-crop-box:focus-visible { outline: 3px solid var(--color-accent); }
+.ad-crop-handle { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 1px solid rgb(0 0 0 / .35); border-radius: 3px; background: #fff; }
+.ad-crop-handle::before { content: ""; position: absolute; inset: -9px; }
+.ad-crop-handle[data-handle="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.ad-crop-handle[data-handle="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.ad-crop-handle[data-handle="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.ad-crop-handle[data-handle="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.ad-crop-handle[data-handle="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.ad-crop-handle[data-handle="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.ad-crop-handle[data-handle="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.ad-crop-handle[data-handle="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.ad-editor-size { margin-right: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ad-editor-frame canvas { display: block; }
-.ad-editor-frame i { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#ffffff55, #ffffff55) 33.33% 0 / 1px 100% no-repeat, linear-gradient(#ffffff55, #ffffff55) 66.66% 0 / 1px 100% no-repeat, linear-gradient(#ffffff55, #ffffff55) 0 33.33% / 100% 1px no-repeat, linear-gradient(#ffffff55, #ffffff55) 0 66.66% / 100% 1px no-repeat; }
-.ad-editor-tip { margin: 8px 0; font-size: 13px; }
-.ad-editor-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ad-editor-zoom { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; font-size: 13px; }
-.ad-editor-zoom input { flex: 1; min-width: 80px; }
+.ad-crop-box i { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#ffffff55, #ffffff55) 33.33% 0 / 1px 100% no-repeat, linear-gradient(#ffffff55, #ffffff55) 66.66% 0 / 1px 100% no-repeat, linear-gradient(#ffffff55, #ffffff55) 0 33.33% / 100% 1px no-repeat, linear-gradient(#ffffff55, #ffffff55) 0 66.66% / 100% 1px no-repeat; }
+.ad-editor-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .ad-filters input[type=date] { min-width: 0; width: 100%; }
 @media (max-width: 600px) {
   /* Ghi chú trong ô nhập (vd = 339.000 ₫) xuống dưới ô để không che chữ gợi ý */
