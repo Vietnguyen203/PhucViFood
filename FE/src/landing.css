@@ -1,4 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&display=swap");
+/* Chữ thư pháp của câu đối Tết (components/TetEffects.tsx): chỉ tải đúng các chữ của câu đối (text=), đổi câu thì sửa cả ở đây. */
+@import url("https://fonts.googleapis.com/css2?family=Charm:wght@700&text=AnkhangthịnhvượngVạnsựnhưý&display=swap");
 /* ───────── Landing page (trang chiến dịch admin ghép từ khối): tiền tố lp-, dùng token chung --color-* ───────── */
 /* Co giãn theo bề rộng khung chứa (container query), không theo màn hình: trang khách thì khung = cả trang,
    ô xem trước từng khối trong admin thì khung = cột xem trước, nên hiển thị đúng như khách thấy ở bề rộng đó. */
@@ -482,10 +484,11 @@ button.lp-card:focus-visible, .lp-modal-cta:focus-visible, .lp-modal-close:focus
 .lp-couplet.is-open { clip-path: inset(0 0 -10px 0); opacity: 1; transition: clip-path 1.4s ease-out, opacity .3s ease-out; }
 .lp-couplet.is-left { left: 8px; }
 .lp-couplet.is-right { right: 8px; }
-.lp-couplet-rod { width: 50px; height: 8px; border-radius: 4px; background: var(--color-accent); box-shadow: inset 0 -2px 0 rgb(0 0 0 / .2), 0 1px 3px rgb(0 0 0 / .3); }
-.lp-couplet-paper { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 42px; padding: 8px 0;
+/* Trục cuộn vàng có bóng tròn; giấy đỏ viền vàng, chữ thư pháp Charm. */
+.lp-couplet-rod { width: 70px; height: 10px; border-radius: 5px; background: linear-gradient(color-mix(in srgb, var(--color-accent) 70%, #fff), var(--color-accent) 45%, color-mix(in srgb, var(--color-accent) 60%, #000)); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
+.lp-couplet-paper { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; padding: 10px 0;
   border: 2px solid var(--color-accent); border-width: 0 2px; background: var(--color-primary);
-  color: var(--color-accent); font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+  color: var(--color-accent); font: 700 17px/1.15 "Charm", var(--lp-display); text-align: center; text-shadow: 0 1px 2px rgb(0 0 0 / .35); box-shadow: 0 6px 16px rgb(0 0 0 / .25); }
 /* Câu đối bên phải trùm lên huy hiệu con giáp ở góc ảnh đầu trang: ẩn huy hiệu trong lúc câu đối mở (từ 1720px hai thứ không chạm nhau). */
 @media (max-width: 1719px) {
   .lp-root[data-theme="TET"] .lp-hero.is-panel::before { transition: opacity .3s; }
@@ -493,12 +496,12 @@ button.lp-card:focus-visible, .lp-modal-cta:focus-visible, .lp-modal-close:focus
 }
 /* Banner máy tính: chữ nằm sát lề trái, chừa chỗ cho câu đối bên trái (màn hình đủ lề từ 1720px thì không cần). */
 @container lp (min-width: 900px) {
-  .lp-root:has(.lp-couplet) .lp-hero.is-panel .lp-hero-text { max-width: calc(560px + max(116px, (100cqi - var(--lp-max)) / 2 + 30px)); padding-left: max(116px, calc((100cqi - var(--lp-max)) / 2 + 30px)); }
+  .lp-root:has(.lp-couplet) .lp-hero.is-panel .lp-hero-text { max-width: calc(560px + max(150px, (100cqi - var(--lp-max)) / 2 + 30px)); padding-left: max(150px, calc((100cqi - var(--lp-max)) / 2 + 30px)); }
 }
 @media (min-width: 768px) {
   .lp-couplet { top: 118px; }
   .lp-couplet.is-left { left: 20px; }
   .lp-couplet.is-right { right: 20px; }
-  .lp-couplet-rod { width: 76px; height: 10px; border-radius: 5px; }
-  .lp-couplet-paper { gap: 6px; width: 58px; padding: 12px 0; font-size: 16px; }
+  .lp-couplet-rod { width: 112px; height: 14px; border-radius: 7px; }
+  .lp-couplet-paper { gap: 4px; width: 92px; padding: 18px 0; font-size: 30px; }
 }
