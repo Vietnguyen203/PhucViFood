@@ -90,6 +90,11 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', badge: 'x'.repeat(25) }] }])).toHaveLength(1);
   });
 
+  it('thẻ set quà gắn sản phẩm bán bằng productSlug (chữ thường); slug sai thì báo lỗi', () => {
+    expect(ok([{ type: 'links', layout: 'cards', items: [{ label: 'Set A', linkUrl: '/', productSlug: 'Set-Van-Bao' }] }])[0]).toMatchObject({ items: [{ productSlug: 'set-van-bao' }] });
+    expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', productSlug: 'có dấu cách' }] }])).toEqual(['blocks[0].items[0].productSlug: slug sản phẩm không hợp lệ']);
+  });
+
   it('khối danh mục: tối đa 8 danh mục theo slug, không trùng; mô tả và ảnh riêng không bắt buộc', () => {
     const [b] = ok([{ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: ' Kho-Ca ' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] }]);
     expect(b).toEqual({ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: 'kho-ca' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] });

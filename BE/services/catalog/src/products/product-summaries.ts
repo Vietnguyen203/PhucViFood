@@ -20,9 +20,11 @@ export function parseSummaryIds(raw: unknown): string[] {
   return ids;
 }
 
-export function availabilityOf(p: { isVisible: boolean; deletedAt: Date | null; category: { isActive: boolean; deletedAt: Date | null } | null }): ProductAvailability {
+export function availabilityOf(p: {
+  isVisible: boolean; deletedAt: Date | null; category: { isActive: boolean; deletedAt: Date | null } | null; landingPage?: { isPublished: boolean } | null;
+}): ProductAvailability {
   if (p.deletedAt) return 'DELETED';
-  if (!p.isVisible || (p.category && (!p.category.isActive || p.category.deletedAt))) return 'HIDDEN';
+  if (!p.isVisible || (p.category && (!p.category.isActive || p.category.deletedAt)) || (p.landingPage && !p.landingPage.isPublished)) return 'HIDDEN';
   return 'ACTIVE';
 }
 
@@ -38,7 +40,7 @@ export class ProductSummariesService {
     const ids = parseSummaryIds(raw);
     const rows = await this.prisma.product.findMany({
       where: { id: { in: ids } },
-      select: { id: true, name: true, slug: true, imageUrl: true, isVisible: true, deletedAt: true, category: { select: { isActive: true, deletedAt: true } } },
+      select: { id: true, name: true, slug: true, imageUrl: true, isVisible: true, deletedAt: true, category: { select: { isActive: true, deletedAt: true } }, landingPage: { select: { isPublished: true } } },
     });
     return rows.map((p) => ({ id: p.id, name: p.name, slug: p.slug, imageUrl: p.imageUrl, availability: availabilityOf(p) }));
   }

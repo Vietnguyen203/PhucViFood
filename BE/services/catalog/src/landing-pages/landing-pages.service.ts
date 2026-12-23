@@ -34,7 +34,7 @@ function checkBlocks(input: unknown): LandingBlock[] {
 /** "" nghĩa là xóa giá trị; undefined là không đổi. */
 const nullable = (v: string | undefined) => (v === undefined ? undefined : v || null);
 
-/** Admin ghép landing page từ các khối. Xóa là xóa hẳn; muốn tạm ẩn thì tắt isPublished. */
+/** Admin ghép landing page từ các khối. Xóa là xóa hẳn (sản phẩm tạo từ trang chuyển sang ẩn); muốn tạm ẩn thì tắt isPublished. */
 @Injectable()
 export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLandingPageDto, UpdateLandingPageDto> {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
@@ -91,6 +91,16 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
     }
   }
 
+  /** Xóa trang: set quà tạo từ trang chuyển sang ẩn (không xóa vì đơn cũ vẫn tham chiếu), rồi mới xóa trang. */
+  override async remove(id: string) {
+    await this.findOrThrow(id);
+    await this.prisma.$transaction([
+      this.prisma.product.updateMany({ where: { landingPageId: id }, data: { isVisible: false, landingPageId: null } }),
+      this.prisma.landingPage.delete({ where: { id } }),
+    ]);
+    return { id, deleted: true as const };
+  }
+
   /** Khách xem: chỉ trang đang bật; khối sản phẩm kèm sẵn sản phẩm đang bán. */
   async getPublic(slug: string) {
     const p = await this.prisma.landingPage.findFirst({ where: { slug: slug.toLowerCase(), isPublished: true } });
@@ -107,6 +117,7 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
     const blocks = await Promise.all(blocksOf(p).map(async (b) => {
       if (b.type === 'products') return { ...b, products: await this.productsFor(b) };
       if (b.type === 'categories') return { ...b, items: await this.categoriesFor(b) };
+      if (b.type === 'links') return { ...b, items: await this.linkProductsFor(b, p.id) };
       return b;
     }));
     return { slug: p.slug, title: p.title, seoDescription: p.seoDescription, coverImageUrl: p.coverImageUrl, backgroundImageUrl: p.backgroundImageUrl, backgroundOpacity: p.backgroundOpacity, theme: LandingThemeCodec.toName(p.theme), publishedAt: p.publishedAt, updatedAt: p.updatedAt, blocks };
@@ -123,6 +134,27 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
       const c = bySlug.get(it.categorySlug);
       return c ? [{ ...it, name: c.name, imageUrl: it.imageUrl ?? c.imageUrl ?? undefined }] : [];
     });
+  }
+
+  /**
+   * Thẻ set quà kèm sản phẩm bán (giá, còn hàng) nếu thẻ có productSlug và sản phẩm còn bán. Sản phẩm của chính trang này vẫn kèm
+   * khi trang đang tắt, để admin xem trước thấy giá (khách không vào được trang tắt).
+   */
+  private async linkProductsFor(b: Extract<LandingBlock, { type: 'links' }>, landingPageId: string) {
+    const slugs = b.items.flatMap((i) => (i.productSlug ? [i.productSlug] : []));
+    if (slugs.length === 0) return b.items;
+    const rows = await this.prisma.product.findMany({
+      where: {
+        slug: { in: slugs }, deletedAt: null, isVisible: true,
+        AND: [
+          PublicProductsService.VISIBLE.AND[0],
+          { OR: [{ landingPageId: null }, { landingPageId }, { landingPage: { isPublished: true } }] },
+        ],
+      },
+      include: PRODUCT_INCLUDE,
+    });
+    const bySlug = new Map(rows.map((r) => [r.slug, toPublicProductView(r)]));
+    return b.items.map((i) => (i.productSlug && bySlug.has(i.productSlug) ? { ...i, product: bySlug.get(i.productSlug) } : i));
   }
 
   /** Sản phẩm chọn tay giữ thứ tự admin xếp (bỏ sản phẩm đã ẩn, xóa); không có thì lấy mới nhất trong danh mục. */

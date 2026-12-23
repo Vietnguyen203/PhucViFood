@@ -21,7 +21,9 @@ export type LandingBlock =
   | { type: 'countdown'; eyebrow?: string; title: string; text?: string; /** ISO 8601 có múi giờ, vd 2027-02-06T00:00:00+07:00. */ endsAt: string; /** Hiện khi đã hết giờ; để trống thì ẩn khối. */ endedText?: string; ctaLabel?: string; ctaUrl?: string }
   | { type: 'cta'; title: string; text?: string; ctaLabel: string; ctaUrl: string };
 
-export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string; /** Chữ trên nút của thẻ; trống thì "Xem ngay" (đích Zalo: "Nhắn Zalo tư vấn"). */ ctaLabel?: string }
+export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string; /** Chữ trên nút của thẻ; trống thì "Xem ngay" (đích Zalo: "Nhắn Zalo tư vấn"). */ ctaLabel?: string;
+  /** Sản phẩm bán của thẻ (set quà); khách xem chi tiết thấy giá và nút mua. */ productSlug?: string;
+  /** Sản phẩm đó như khách thấy (chỉ có ở dữ liệu cho khách, khi sản phẩm còn bán). */ product?: Product }
 /** Thẻ danh mục: chọn danh mục có sẵn; mô tả và ảnh riêng không bắt buộc (không có ảnh riêng thì dùng ảnh danh mục). */
 export interface LandingCategoryItem { categorySlug: string; text?: string; imageUrl?: string }
 export type LandingBlockType = LandingBlock['type'];
@@ -103,9 +105,12 @@ export function isZaloUrl(url: string | undefined): boolean {
   return /^https?:\/\/(www\.)?zalo\.me\//i.test((url ?? '').trim());
 }
 
-/** Thẻ set quà dẫn sang Zalo và có ảnh: bấm mở cửa sổ xem ảnh lớn (nút ngoài thẻ "Xem chi tiết"), nút Zalo nằm trong cửa sổ. */
-export function opensDetail(it: { linkUrl?: string; imageUrl?: string }): boolean {
-  return isZaloUrl(it.linkUrl) && !!it.imageUrl?.trim();
+/**
+ * Thẻ set quà có ảnh, dẫn sang Zalo hoặc có sản phẩm bán: bấm mở cửa sổ xem ảnh lớn (nút ngoài thẻ "Xem chi tiết");
+ * giá, nút mua và nút Zalo nằm trong cửa sổ.
+ */
+export function opensDetail(it: { linkUrl?: string; imageUrl?: string; product?: unknown }): boolean {
+  return (isZaloUrl(it.linkUrl) || !!it.product) && !!it.imageUrl?.trim();
 }
 
 /** Khối không có gì để khách xem (giới thiệu không chữ không ảnh, sản phẩm/danh mục trống): trang khách bỏ qua, khối sau đẩy lên. */

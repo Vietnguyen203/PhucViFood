@@ -62,6 +62,10 @@ export class CreateProductDto {
   @IsOptional() @IsUUID()
   categoryId?: string | null;
 
+  /** Hiển thị tại landing page nào (set quà tạo từ landing page): chỉ bán khi landing page đó đang bật. null/không gửi = cửa hàng chung. */
+  @IsOptional() @IsUUID()
+  landingPageId?: string | null;
+
   @Transform(trim) @IsString() @Length(1, 200)
   name!: string;
 
@@ -131,6 +135,10 @@ export class UpdateProductDto {
   /** null để bỏ sản phẩm khỏi danh mục; không gửi thì giữ nguyên. */
   @IsOptional() @IsUUID()
   categoryId?: string | null;
+
+  /** Hiển thị tại landing page nào (set quà tạo từ landing page): chỉ bán khi landing page đó đang bật. null = đưa về cửa hàng chung; không gửi thì giữ nguyên. */
+  @IsOptional() @IsUUID()
+  landingPageId?: string | null;
 
   @IsOptional() @Transform(trim) @IsString() @Length(1, 200)
   name?: string;

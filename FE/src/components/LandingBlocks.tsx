@@ -9,6 +9,10 @@ import { HomeIcon } from "./Icon";
 import { Marquee } from "./Marquee";
 import { ProductCard } from "./ProductCard";
 import { RichText } from "./RichText";
+import { useCart } from "../context/CartContext";
+import { formatVnd } from "../lib/money";
+import { canBuy, useStockTracking } from "../lib/stockTracking";
+import { hasOptions, hasPriceRange } from "../lib/variants";
 import "../landing.css";
 
 /** Khối sản phẩm có nhiều hơn chừng này món (một hàng ở máy tính) thì chạy băng chuyền. */
@@ -51,7 +55,29 @@ function Heading({ title, text }: { title?: string; text?: string }) {
 
 type LinkItem = Extract<ResolvedBlock, { type: "links" }>["items"][number];
 
-/** Cửa sổ xem set quà: ảnh lớn, tên, mô tả, nút nhắn Zalo. Esc, bấm nền tối hoặc nút đóng để tắt; trả tiêu điểm về thẻ đã mở. */
+/**
+ * Mua set quà ngay trong cửa sổ: giá thật của sản phẩm gắn với thẻ, "Mua ngay" bỏ vào giỏ (giỏ tự mở) rồi đóng cửa sổ;
+ * sản phẩm có phân loại thì sang trang sản phẩm để chọn.
+ */
+function SetBuy({ product, onBought }: { product: NonNullable<LinkItem["product"]>; onBought: () => void }) {
+  const { add } = useCart();
+  const available = canBuy(product.inStock, useStockTracking());
+  return (
+    <div className="lp-modal-buy">
+      <div className="home-price">
+        <strong>{hasPriceRange(product) && <small className="home-price-from">Từ </small>}{formatVnd(product.price)}</strong>
+        {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
+      </div>
+      {!available
+        ? <span className="lp-modal-soldout">Hết hàng</span>
+        : hasOptions(product)
+          ? <Link className="lp-modal-cta is-buy" to={`/products/${encodeURIComponent(product.slug)}`}>Chọn phân loại <HomeIcon name="arrow" size={16} /></Link>
+          : <button type="button" className="lp-modal-cta is-buy" onClick={() => { if (add(product)) onBought(); }}>Mua ngay <HomeIcon name="cart" size={16} /></button>}
+    </div>
+  );
+}
+
+/** Cửa sổ xem set quà: ảnh lớn, tên, mô tả, giá và nút mua (thẻ có sản phẩm bán), nút nhắn Zalo. Esc, bấm nền tối hoặc nút đóng để tắt; trả tiêu điểm về thẻ đã mở. */
 function SetDetailModal({ item, theme, onClose }: { item: LinkItem; theme: string | undefined; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -85,7 +111,8 @@ function SetDetailModal({ item, theme, onClose }: { item: LinkItem; theme: strin
         <div className="lp-modal-body">
           <h3>{item.label}</h3>
           {item.text && <p>{item.text}</p>}
-          <LandingLink className="lp-modal-cta" url={item.linkUrl}>{cardButtonLabel(item.linkUrl, item.ctaLabel)} <HomeIcon name="arrow" size={16} /></LandingLink>
+          {item.product && <SetBuy product={item.product} onBought={onClose} />}
+          <LandingLink className={`lp-modal-cta${item.product ? " is-secondary" : ""}`} url={item.linkUrl}>{cardButtonLabel(item.linkUrl, item.ctaLabel)} <HomeIcon name="arrow" size={16} /></LandingLink>
         </div>
       </div>
     </div>

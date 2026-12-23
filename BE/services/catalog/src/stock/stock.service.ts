@@ -5,6 +5,7 @@ import { StockMovementReasonCode, StockMovementReasonCodec } from '@phucvi/share
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import type { Prisma, StockMovement } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicProductsService } from '../products/products.service';
 import { CatalogSettingsService } from '../settings/catalog-settings.module';
 import type { AdjustStockDto, ReleaseStockDto, ReserveStockDto } from './dto';
 
@@ -113,11 +114,11 @@ export class StockService {
     return this.snapshot(tx, orderId, lines, false);
   }
 
-  /** Các sản phẩm đang bán (hiện, chưa xóa, danh mục đang bật); có sản phẩm không còn bán thì báo NOT_AVAILABLE. */
+  /** Các sản phẩm đang bán (hiện, chưa xóa, danh mục và landing page đang bật); có sản phẩm không còn bán thì báo NOT_AVAILABLE. */
   private async sellable(tx: Prisma.TransactionClient, wanted: Array<[string, number]>, lines: Line[]) {
     const ids = wanted.map(([id]) => id);
     const products = await tx.product.findMany({
-      where: { id: { in: ids }, deletedAt: null, isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] },
+      where: { id: { in: ids }, deletedAt: null, ...PublicProductsService.VISIBLE },
       include: { variants: { select: { id: true } } },
     });
     const byId = new Map(products.map((p) => [p.id, p]));

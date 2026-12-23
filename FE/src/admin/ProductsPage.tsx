@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { formatVnd, parseMoney, parseThousands } from "../lib/money";
 import { discountProblem, originalFromDiscount, parsePercent } from "../lib/admin/pricing";
 import { groupByCategory } from "../lib/admin/productGroups";
-import { STOCK_REASON_LABEL, type AdminCategory, type AdminProduct, type StockMovement } from "../lib/admin/types";
+import { STOCK_REASON_LABEL, type AdminCategory, type AdminLandingPage, type AdminProduct, type StockMovement } from "../lib/admin/types";
 import { ApiError } from "../lib/api";
 import { COMBO_MAX_ITEMS, comboDraftProblem, comboRetailTotal, comboSummary, toggleComboLine, type ComboDraftLine } from "../lib/combo";
 import { useAdmin } from "./AdminContext";
@@ -21,11 +21,11 @@ import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[], options: [] as ProductOption[], variants: [] as VariantDraft[] };
+const EMPTY = { categoryId: "", landingPageId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[], options: [] as ProductOption[], variants: [] as VariantDraft[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })), options: p.options ?? [], variants: draftsFromProduct(p.options ?? [], p.variants ?? [], formatPriceInput) };
+  return { categoryId: p.categoryId ?? "", landingPageId: p.landingPageId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })), options: p.options ?? [], variants: draftsFromProduct(p.options ?? [], p.variants ?? [], formatPriceInput) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -116,9 +116,14 @@ function ComboItemsEditor({ selfId, lines, onChange, error }: { selfId?: string;
 }
 
 /** Form sản phẩm. `combo`: tạo combo / set quà mới (nút riêng); khi sửa thì theo loại của sản phẩm đang sửa. */
-function ProductForm({ product, combo = false, categories, showStock, onClose, onSaved }: { product?: AdminProduct; combo?: boolean; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: () => void }) {
+/**
+ * Phiếu thêm / sửa sản phẩm. preset: giá trị điền sẵn khi tạo mới (vd tạo set quà từ thẻ landing page: tên, ảnh, landing page).
+ * onSaved nhận sản phẩm vừa lưu.
+ */
+export function ProductForm({ product, combo = false, preset, categories, showStock, onClose, onSaved }: { product?: AdminProduct; combo?: boolean; preset?: Partial<Form>; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: (saved: AdminProduct) => void }) {
   const { adm, notify } = useAdmin();
-  const [f, setF] = useState<Form>(product ? toForm(product) : { ...EMPTY, isCombo: combo });
+  const [f, setF] = useState<Form>(product ? toForm(product) : { ...EMPTY, isCombo: combo, ...preset });
+  const landings = useList<AdminLandingPage>("/landing-pages", { pageSize: 100, sort: "-createdAt" });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
   const noun = f.isCombo ? "combo / set quà" : "sản phẩm";
   return (
@@ -142,7 +147,7 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           : pct > 0 && price !== undefined ? originalFromDiscount(price, pct) : product ? null : undefined;
         const body: Record<string, unknown> = {
           // Danh mục là tùy chọn: để trống khi tạo thì không gửi; khi sửa gửi null để bỏ sản phẩm khỏi danh mục.
-          categoryId: f.categoryId || (product ? null : undefined), name: f.name.trim(), price, isVisible: f.isVisible, isFeatured: f.isFeatured,
+          categoryId: f.categoryId || (product ? null : undefined), landingPageId: f.landingPageId || (product ? null : undefined), name: f.name.trim(), price, isVisible: f.isVisible, isFeatured: f.isFeatured,
           unit: f.unit.trim() || undefined, description: f.description.trim() || undefined,
           originalPrice,
           // Sửa: bỏ trống ảnh nghĩa là gỡ ảnh (gửi null); tạo mới thì bỏ qua trường.
@@ -167,10 +172,11 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           })) : [];
         }
         if (!product) body.stockQuantity = intOrUndef(f.stockQuantity) ?? 0;
-        if (product) await adm(`/products/${product.id}`, { method: "PATCH", body });
-        else await adm("/products", { method: "POST", body });
+        const saved = product
+          ? await adm<AdminProduct>(`/products/${product.id}`, { method: "PATCH", body })
+          : await adm<AdminProduct>("/products", { method: "POST", body });
         notify(product ? `Đã lưu ${noun}` : f.isCombo ? "Đã tạo combo / set quà" : "Đã thêm sản phẩm");
-        onSaved();
+        onSaved(saved.data);
       }}>
       {(err) => (
         <>
@@ -181,6 +187,12 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
               <select value={f.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
                 <option value="">Không thuộc danh mục nào</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Hiển thị tại" error={err.landingPageId}>
+              <select value={f.landingPageId} onChange={(e) => set("landingPageId", e.target.value)}>
+                <option value="">Cửa hàng chung</option>
+                {(landings.data?.items ?? []).map((l) => <option key={l.id} value={l.id}>Landing: {l.title}{l.isPublished ? "" : " (đang tắt)"}</option>)}
               </select>
             </Field>
             <Field label="Giá bán (VND) *" error={err.price}>
@@ -341,11 +353,11 @@ export default function ProductsPage() {
                   {g.items.map((p) => (
                 <tr key={p.id}>
                   <td>{p.imageUrl ? <img className="ad-thumb" src={p.imageUrl} alt="" /> : <div className="ad-thumb" />}</td>
-                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}{(p.variants?.length ?? 0) > 0 && <div className="ad-muted">{p.variants!.length} phân loại: {(p.options ?? []).map((o) => o.name).join(", ")}</div>}</td>
+                  <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.landingPage && <div className="ad-muted">Landing: {p.landingPage.title}</div>}{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}{(p.variants?.length ?? 0) > 0 && <div className="ad-muted">{p.variants!.length} phân loại: {(p.options ?? []).map((o) => o.name).join(", ")}</div>}</td>
                   <td>{p.category?.name ?? "—"}</td>
                   <td>{formatVnd(p.price)}{p.originalPrice ? <div className="ad-muted"><s>{formatVnd(p.originalPrice)}</s> −{p.discountPercent}%</div> : null}</td>
                   {showStock && <td><Badge tone={p.stockQuantity === 0 ? "red" : p.stockQuantity <= 10 ? "amber" : "green"}>{p.stockQuantity}</Badge></td>}
-                  <td>{p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}{p.isCombo && <div style={{ marginTop: 4 }}><Badge tone="blue">Combo</Badge></div>}</td>
+                  <td>{p.isVisible && p.landingPage?.isPublished === false ? <Badge>Ẩn theo landing</Badge> : p.isVisible ? <Badge tone="green">Đang hiện</Badge> : <Badge>Đang ẩn</Badge>}{p.isFeatured && <div style={{ marginTop: 4 }}><Badge tone="amber">Nổi bật</Badge></div>}{p.isCombo && <div style={{ marginTop: 4 }}><Badge tone="blue">Combo</Badge></div>}</td>
                   <td className="actions">
                     <div className="ad-row-actions">
                       <IconButton icon="edit" label="Sửa sản phẩm" onClick={() => setEdit(p)} />
@@ -367,7 +379,7 @@ export default function ProductsPage() {
       )}
       <Pager meta={list.data?.meta} onPage={fl.setPage} />
 
-      {edit && <ProductForm product={typeof edit === "string" ? undefined : edit} combo={edit === "newCombo"} categories={categories} showStock={showStock} onClose={() => setEdit(null)} onSaved={list.reload} />}
+      {edit && <ProductForm product={typeof edit === "string" ? undefined : edit} combo={edit === "newCombo"} categories={categories} showStock={showStock} onClose={() => setEdit(null)} onSaved={() => list.reload()} />}
       {adjust && <StockAdjustModal product={adjust} onClose={() => setAdjust(null)} onSaved={list.reload} />}
       {moves && <MovementsModal product={moves} onClose={() => setMoves(null)} />}
       {del && (

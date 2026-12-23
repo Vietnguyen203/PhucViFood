@@ -246,6 +246,7 @@ describe('mở trang để sửa', () => {
     expect(opensDetail({ linkUrl: 'https://zalo.me/0868506166', imageUrl: '/a.webp' })).toBe(true);
     expect(opensDetail({ linkUrl: 'https://zalo.me/0868506166' })).toBe(false);
     expect(opensDetail({ linkUrl: '/products', imageUrl: '/a.webp' })).toBe(false);
+    expect(opensDetail({ linkUrl: '/products', imageUrl: '/a.webp', product: {} })).toBe(true);
   });
   it('neo khối theo tiêu đề (trùng thì thêm số), link #neo cuộn tới khối, nút trỏ tới khối không còn thì báo', async () => {
     const { blockAnchors, landingTarget, checkRequired } = await import('./landing');

@@ -23,5 +23,7 @@ describe('availabilityOf', () => {
     expect(availabilityOf({ isVisible: false, deletedAt: null, category: on })).toBe('HIDDEN');
     expect(availabilityOf({ isVisible: true, deletedAt: null, category: { isActive: false, deletedAt: null } })).toBe('HIDDEN');
     expect(availabilityOf({ isVisible: true, deletedAt: new Date(), category: on })).toBe('DELETED');
+    expect(availabilityOf({ isVisible: true, deletedAt: null, category: on, landingPage: { isPublished: false } })).toBe('HIDDEN');
+    expect(availabilityOf({ isVisible: true, deletedAt: null, category: on, landingPage: { isPublished: true } })).toBe('ACTIVE');
   });
 });

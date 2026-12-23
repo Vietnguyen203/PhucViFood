@@ -5,7 +5,7 @@ import { AppException } from '@phucvi/shared-library/api';
 import { StockMovementReasonCode } from '@phucvi/shared-library/contracts';
 import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import { slugify } from '@phucvi/shared-library/utils';
-import type { Category, Prisma, Product, ProductComboItem, ProductVariant } from '@phucvi/database';
+import type { Category, LandingPage, Prisma, Product, ProductComboItem, ProductVariant } from '@phucvi/database';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ComboItemDto, CreateProductDto, UpdateProductDto } from './dto';
@@ -17,6 +17,7 @@ export const PUBLIC_PRODUCTS_SERVICE = Symbol('PUBLIC_PRODUCTS_SERVICE');
 type ComboMember = Pick<Product, 'id' | 'name' | 'slug' | 'imageUrl' | 'unit' | 'isVisible' | 'deletedAt'>;
 type ProductWithCategory = Product & {
   category?: Pick<Category, 'id' | 'name' | 'slug'> | null;
+  landingPage?: Pick<LandingPage, 'id' | 'title' | 'isPublished'> | null;
   comboItems?: (ProductComboItem & { product: ComboMember })[];
   variants?: ProductVariant[];
 };
@@ -24,6 +25,7 @@ type ProductWithCategory = Product & {
 /** Kèm danh mục và (với combo) các món bên trong theo thứ tự admin xếp. */
 export const PRODUCT_INCLUDE = {
   category: { select: { id: true, name: true, slug: true } },
+  landingPage: { select: { id: true, title: true, isPublished: true } },
   comboItems: {
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     include: { product: { select: { id: true, name: true, slug: true, imageUrl: true, unit: true, isVisible: true, deletedAt: true } } },
@@ -63,6 +65,7 @@ export const toAdminProductView = (p: ProductWithCategory) => ({
   price: p.price, originalPrice: p.originalPrice, discountPercent: discountPercent(p.price, p.originalPrice),
   imageUrl: p.imageUrl, galleryUrls: stringList(p.galleryUrls), videoUrls: stringList(p.videoUrls), stockQuantity: p.stockQuantity, isVisible: p.isVisible, isFeatured: p.isFeatured,
   isCombo: p.isCombo, comboItems: comboView(p, false), ...variantFields(p),
+  landingPageId: p.landingPageId, landingPage: p.landingPage ? { id: p.landingPage.id, title: p.landingPage.title, isPublished: p.landingPage.isPublished } : null,
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });
 
@@ -130,7 +133,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     super(prisma.product, {
       label: 'Sản phẩm',
       sortableFields: ['createdAt', 'name', 'price', 'stockQuantity'],
-      filterableFields: { categoryId: 'uuid', isVisible: 'boolean', isFeatured: 'boolean', isCombo: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
+      filterableFields: { categoryId: 'uuid', landingPageId: 'uuid', isVisible: 'boolean', isFeatured: 'boolean', isCombo: 'boolean', price: 'bigint', stockQuantity: 'number', createdAt: 'date' },
       foldedSearchField: 'searchText', // tìm không phân biệt dấu (tên, SKU, slug, quy cách, mô tả)
       softDeleteField: 'deletedAt',
       include: PRODUCT_INCLUDE,
@@ -165,8 +168,15 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     if (found.some((p) => p.isCombo)) throw comboError('không đưa combo vào trong combo khác');
   }
 
+  private async assertLandingPage(landingPageId: string): Promise<void> {
+    if (!(await this.prisma.landingPage.count({ where: { id: landingPageId } }))) {
+      throw AppException.validation([{ field: 'landingPageId', messages: ['landing page không tồn tại'] }]);
+    }
+  }
+
   override async create(dto: CreateProductDto) {
     if (dto.categoryId) await this.assertCategory(dto.categoryId);
+    if (dto.landingPageId) await this.assertLandingPage(dto.landingPageId);
     assertPrices(dto.price, dto.originalPrice);
     const isCombo = dto.isCombo ?? false;
     await this.assertCombo(null, isCombo, dto.comboItems);
@@ -179,7 +189,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
       const created = await this.prisma.$transaction(async (tx) => {
         const p = await tx.product.create({
           data: {
-            categoryId: dto.categoryId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
+            categoryId: dto.categoryId ?? null, landingPageId: dto.landingPageId ?? null, name: dto.name, slug, sku: dto.sku, description: dto.description, unit: dto.unit,
             searchText: productSearchText({ name: dto.name, slug, sku: dto.sku, unit: dto.unit, description: dto.description }),
             price: min ? min.price : BigInt(dto.price), originalPrice: min ? min.originalPrice : dto.originalPrice === undefined ? null : BigInt(dto.originalPrice),
             imageUrl: dto.imageUrl, galleryUrls: uniqueUrls(dto.galleryUrls), videoUrls: uniqueUrls(dto.videoUrls), stockQuantity: stock, isVisible: dto.isVisible ?? true, isFeatured: dto.isFeatured ?? false, isCombo,
@@ -204,6 +214,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
   override async update(id: string, dto: UpdateProductDto) {
     const current = await this.findOrThrow(id);
     if (dto.categoryId) await this.assertCategory(dto.categoryId);
+    if (dto.landingPageId) await this.assertLandingPage(dto.landingPageId);
     // Kiểm tra giá gốc theo giá mới (hoặc giá hiện có nếu không đổi).
     // originalPrice: null nghĩa là bỏ giá gốc (hết giảm giá); undefined là giữ nguyên.
     assertPrices(dto.price ?? current.price, dto.originalPrice === undefined ? current.originalPrice : dto.originalPrice);
@@ -230,7 +241,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
         return tx.product.update({
         where: { id },
         data: {
-          categoryId: dto.categoryId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
+          categoryId: dto.categoryId, landingPageId: dto.landingPageId, name: dto.name, slug: dto.slug, sku: dto.sku, description: dto.description, unit: dto.unit,
           searchText: productSearchText({
             name: dto.name ?? current.name, slug: dto.slug ?? current.slug,
             sku: dto.sku === undefined ? current.sku : dto.sku, unit: dto.unit === undefined ? current.unit : dto.unit,
@@ -255,8 +266,17 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
 /** Khách xem hàng: chỉ sản phẩm đang hiển thị, chưa xóa, thuộc danh mục đang bật. */
 @Injectable()
 export class PublicProductsService extends PrismaCrudService<ProductWithCategory> {
-  /** Đang bán: hiện, và hoặc không thuộc danh mục nào, hoặc thuộc danh mục đang bật chưa xóa. */
-  static readonly VISIBLE = { isVisible: true, OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] };
+  /**
+   * Đang bán: hiện; không thuộc danh mục nào hoặc thuộc danh mục đang bật chưa xóa; không thuộc landing page nào hoặc
+   * landing page của nó đang bật (tắt landing page thì set quà tạo từ đó ẩn theo). Dùng chung cho xem hàng, giữ hàng khi đặt, sitemap.
+   */
+  static readonly VISIBLE = {
+    isVisible: true,
+    AND: [
+      { OR: [{ categoryId: null }, { category: { isActive: true, deletedAt: null } }] },
+      { OR: [{ landingPageId: null }, { landingPage: { isPublished: true } }] },
+    ],
+  } satisfies Prisma.ProductWhereInput;
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
     super(prisma.product, {

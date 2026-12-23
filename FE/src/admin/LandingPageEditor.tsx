@@ -17,7 +17,7 @@ import "../shop.css";
 import { useAdmin } from "./AdminContext";
 import { ImageField } from "./ImageField";
 import { AdIcon, IconButton } from "./icons";
-import { BlockFields, PageBlocksCtx, PageThemeCtx } from "./LandingBlockFields";
+import { BlockFields, PageBlocksCtx, PageIdCtx, PageThemeCtx } from "./LandingBlockFields";
 import type { LinkOption } from "../lib/admin/linkOptions";
 import { ConfirmModal, ErrorBox, Field, fieldErrors, Loading } from "./ui";
 
@@ -314,7 +314,7 @@ export default function LandingPageEditor() {
             </div>
             {errs && <ul className="ad-error ad-lp-errors" role="alert">{errs.map((m, j) => <li key={j}>{m}</li>)}</ul>}
             <div className="ad-lp-block-body"><div className="ad-lp-block-grid">
-              <div className="ad-lp-block-fields"><PageThemeCtx.Provider value={form.theme}><PageBlocksCtx.Provider value={pageBlocks}><BlockFields block={b} onChange={(nb) => setBlock(i, nb)} errorAt={errorAt} /></PageBlocksCtx.Provider></PageThemeCtx.Provider></div>
+              <div className="ad-lp-block-fields"><PageIdCtx.Provider value={isNew ? null : id}><PageThemeCtx.Provider value={form.theme}><PageBlocksCtx.Provider value={pageBlocks}><BlockFields block={b} onChange={(nb) => setBlock(i, nb)} errorAt={errorAt} /></PageBlocksCtx.Provider></PageThemeCtx.Provider></PageIdCtx.Provider></div>
               <LandingBlockPreview block={b} isFirstHero={i === form.blocks.findIndex((x) => x.type === "hero")} theme={form.theme} source={productSource} />
             </div></div>
           </section>

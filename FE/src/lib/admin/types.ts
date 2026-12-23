@@ -17,6 +17,8 @@ export interface AdminProduct {
   isCombo: boolean; comboItems: ComboItem[];
   /** Phân loại (màu, cỡ...) và các tổ hợp đang bán, mỗi tổ hợp một giá (API cũ chưa có). */
   options?: ProductOption[]; variants?: ProductVariant[];
+  /** Hiển thị tại landing page nào (set quà tạo từ landing page); null = cửa hàng chung. Landing page tắt thì sản phẩm ẩn theo. */
+  landingPageId?: string | null; landingPage?: { id: string; title: string; isPublished: boolean } | null;
 }
 
 export interface StockMovement {

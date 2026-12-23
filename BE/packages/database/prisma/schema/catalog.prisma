@@ -72,6 +72,7 @@ model LandingPage {
   publishedAt        DateTime? @map("published_at") @db.DateTime(3) // đặt một lần, lúc bật hiển thị đầu tiên
   createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  products           Product[]
 
   @@map("landing_pages")
 }
@@ -166,6 +167,9 @@ model Product {
   isFeatured    Boolean            @default(false) @map("is_featured")
   /// Combo / set quà: một sản phẩm bán theo giá và tồn kho riêng, kèm danh sách món bên trong (combo_items) để khách biết set gồm gì.
   isCombo       Boolean            @default(false) @map("is_combo")
+  /// Hiển thị tại landing page nào (set quà tạo từ landing page). Có thì sản phẩm chỉ bán khi landing page đó đang bật;
+  /// null = bán ở cửa hàng chung như thường. Landing page bị xóa thì sản phẩm chuyển sang ẩn (xem landing-pages.service).
+  landingPageId String?            @map("landing_page_id") @db.Char(36)
   /// Nhóm lựa chọn do admin đặt, vd [{ "name": "Màu sắc", "values": [{ "name": "Tím", "imageUrl": "..." }] }].
   /// Rỗng = sản phẩm không có lựa chọn. Có lựa chọn thì giá bán theo từng tổ hợp (product_variants); price/original_price của
   /// sản phẩm là giá thấp nhất để hiện ở danh sách và lọc giá.
@@ -174,12 +178,14 @@ model Product {
   createdAt     DateTime           @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
   category      Category?          @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+  landingPage   LandingPage?       @relation(fields: [landingPageId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   movements     StockMovement[]
   comboItems    ProductComboItem[] @relation("ComboItems")
   inCombos      ProductComboItem[] @relation("ComboMember")
   variants      ProductVariant[]
 
   @@index([categoryId])
+  @@index([landingPageId])
   @@index([isVisible, deletedAt])
   @@map("products")
 }
