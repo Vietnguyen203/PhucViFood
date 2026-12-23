@@ -677,9 +677,6 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-format-wrap { container-type: inline-size; margin-bottom: 14px; }
 .ad-format-editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
 .ad-format-field { min-width: 0; }
-/* Hàng nút Cỡ chữ trên ô nội dung (bọc chữ đang bôi đen trong [nhỏ] / [to] / [rất to]). */
-.ad-format-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--color-muted); }
-.ad-format-sizes .ad-btn { padding: 4px 12px; font-size: 13px; }
 .ad-format-field > .ad-field, .ad-format-field > .ad-sections { margin: 0; }
 .ad-format-help { position: sticky; top: 12px; margin-top: 22px; padding: 12px 14px; border: 1px solid #f0dcae; border-radius: 12px; background: #fffaf0; font-size: 13px; }
 .ad-format-help h3 { margin: 0 0 8px; font-size: 14px; color: var(--color-primary-dark); }

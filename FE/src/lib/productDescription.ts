@@ -1,4 +1,4 @@
-import { splitMarks, splitSizes, stripMarks, type TextSize } from './inlineMarks';
+import { splitMarks, stripMarks } from './inlineMarks';
 
 /**
  * Chia mô tả sản phẩm (chữ thường admin nhập) thành khối để hiển thị dễ đọc:
@@ -16,7 +16,7 @@ import { splitMarks, splitSizes, stripMarks, type TextSize } from './inlineMarks
 export interface DescLine { label: string | null; text: string }
 export type DescBlock = { kind: 'heading'; text: string } | { kind: 'para'; lines: DescLine[] } | { kind: 'list'; items: DescLine[] };
 /** Một đoạn chữ trong dòng: thường, in đậm, in nghiêng hoặc gạch chân. */
-export interface InlinePart { text: string; bold: boolean; italic?: true; underline?: true; size?: TextSize }
+export interface InlinePart { text: string; bold: boolean; italic?: true; underline?: true }
 
 const HEADING_MARK = /^\s*#{1,3}\s+(\S.*)$/;
 const BULLET_MARK = /^\s*[-•]\s+(\S.*)$/;
@@ -81,14 +81,13 @@ export function stripBold(text: string): string {
   return stripMarks(text);
 }
 
-/** Tách một dòng thành phần thường và phần đậm / nghiêng / gạch chân, kèm cỡ chữ (xem lib/inlineMarks); ký hiệu lẻ giữ nguyên như chữ. */
+/** Tách một dòng thành phần thường và phần đậm / nghiêng / gạch chân (xem lib/inlineMarks); ký hiệu lẻ giữ nguyên như chữ. */
 export function inlineParts(text: string): InlinePart[] {
-  return splitSizes(text).flatMap(({ text: t, size }) => splitMarks(t).map((p) => ({
+  return splitMarks(text).map((p) => ({
     text: p.text, bold: p.mark === 'bold',
     ...(p.mark === 'italic' ? { italic: true as const } : {}),
     ...(p.mark === 'underline' ? { underline: true as const } : {}),
-    ...(size ? { size } : {}),
-  })));
+  }));
 }
 
 /** Mô tả dạng chữ trơn (bỏ ký hiệu ##, **, gạch đầu dòng) cho thẻ meta SEO và đoạn tóm tắt ở trang chủ. */

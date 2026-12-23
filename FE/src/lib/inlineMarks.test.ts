@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitMarks, splitSizes, stripMarks, wrapSize } from './inlineMarks';
+import { splitMarks, stripMarks } from './inlineMarks';
 
 describe('kiểu chữ trong dòng', () => {
   it('đậm, nghiêng, gạch chân', () => {
@@ -23,25 +23,5 @@ describe('kiểu chữ trong dòng', () => {
   });
   it('bỏ ký hiệu khi cần chữ trơn', () => {
     expect(stripMarks('**THÀNH PHẦN** *mới* __nay__')).toBe('THÀNH PHẦN mới nay');
-  });
-});
-
-describe('cỡ chữ', () => {
-  it('tách [nhỏ] [to] [rất to]; thẻ lẻ hoặc không khớp cặp giữ nguyên như chữ', () => {
-    expect(splitSizes('Mua [to]ngay[/to] nhé [rất to]Tết[/rất to] [nhỏ]ghi chú[/nhỏ]')).toEqual([
-      { text: 'Mua ', size: null }, { text: 'ngay', size: 'large' }, { text: ' nhé ', size: null },
-      { text: 'Tết', size: 'xlarge' }, { text: ' ', size: null }, { text: 'ghi chú', size: 'small' },
-    ]);
-    expect(splitSizes('[to]lẻ')).toEqual([{ text: '[to]lẻ', size: null }]);
-    expect(splitSizes('[to]sai[/nhỏ]')).toEqual([{ text: '[to]sai[/nhỏ]', size: null }]);
-  });
-
-  it('chữ trơn bỏ cả thẻ cỡ chữ lẫn ký hiệu đậm bên trong', () => {
-    expect(stripMarks('Giá [to]**199k**[/to]')).toBe('Giá 199k');
-  });
-
-  it('nút Cỡ chữ bọc chữ đang chọn, chưa chọn thì chèn cặp thẻ ở con trỏ', () => {
-    expect(wrapSize('Ưu đãi lớn', 0, 6, 'large')).toEqual({ text: '[to]Ưu đãi[/to] lớn', start: 4, end: 10 });
-    expect(wrapSize('ab', 1, 1, 'small')).toEqual({ text: 'a[nhỏ][/nhỏ]b', start: 6, end: 6 });
   });
 });
