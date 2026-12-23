@@ -17,7 +17,11 @@ import { toAdminView, toAffiliateView, toPublicView, toTeamView, type OrderFull 
 export const ORDERS_SERVICE = Symbol('ORDERS_SERVICE');
 
 export interface Actor { type: ActorType; id: string | null }
-interface TransitionExtra { receivedBy?: ReceivedBy; reason?: string; note?: string }
+interface TransitionExtra {
+  receivedBy?: ReceivedBy; reason?: string; note?: string;
+  /** Chỉ chuyển khi đơn vẫn chưa thanh toán lúc ghi (job tự hủy đơn quá hạn: tiền có thể vừa về sau lúc đọc đơn). */
+  onlyIfUnpaid?: boolean;
+}
 
 const ORDER_FILTERS = {
   status: { codec: OrderStatusCodec }, paymentMethod: { codec: PaymentMethodCodec }, paymentStatus: { codec: PaymentStatusCodec },
@@ -79,7 +83,8 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
     if (to === 'RETURNED') { data.returnedAt = now; data.cancelReason = extra.reason ?? null; }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const claimed = await tx.order.updateMany({ where: { id: order.id, status: order.status }, data: { ...data, status: OrderStatusCodec.toCode(to) } });
+      const where = { id: order.id, status: order.status, ...(extra.onlyIfUnpaid ? { paymentStatus: PaymentStatusCodec.toCode('UNPAID') } : {}) };
+      const claimed = await tx.order.updateMany({ where, data: { ...data, status: OrderStatusCodec.toCode(to) } });
       if (claimed.count === 0) throw AppException.conflict('Trạng thái đơn vừa được thay đổi, vui lòng tải lại');
       await tx.orderStatusHistory.create({
         data: {

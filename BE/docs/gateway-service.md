@@ -16,7 +16,7 @@ Theo thứ tự với mỗi yêu cầu:
 
 Không xác thực JWT ở đây: mỗi module tự xác thực và phân quyền (mặc định từ chối).
 
-Health của app (`standalone/src/monolith.module.ts`): `GET /api/health` (còn sống) và `GET /api/health/services` (kiểm tra database và từng miền: `ok` hoặc `degraded`, chỉ có `up/down` và độ trễ). Cron trên hosting và watchdog gọi `/api/health/services`.
+Health của app (`standalone/src/monolith.module.ts`): `GET /api/health` (còn sống) và `GET /api/health/services` (kiểm tra database và số sự kiện outbox kẹt `stuckEvents`, tức chưa gửi được sau 5 lần thử: `ok` với HTTP 200, hoặc `degraded` với HTTP 503). Cron trên hosting và watchdog gọi `/api/health/services`.
 
 ## 2. Giới hạn tốc độ
 

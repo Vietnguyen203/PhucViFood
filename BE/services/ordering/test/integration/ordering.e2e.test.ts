@@ -12,6 +12,7 @@ import { uuidv7 } from '@phucvi/shared-library/utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { EXPIRED_PAYMENT_REASON, OrderExpiryService } from '../../src/orders/order-expiry.service';
+import { OrdersService } from '../../src/orders/orders.service';
 import { ORDER_CODE_REGEX } from '../../src/common/validators';
 import { loadConfig, type AppConfig } from '../../src/config/app-config';
 import { hmacSha512, signingString, verifySignature } from '../../src/payments/vnpay';
@@ -438,6 +439,16 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       await dueNow(o.id);
       expect((await api('POST', `/orders/${o.id}/payment`, { token: admin(), body: { status: 'PAID' } })).status).toBe(200);
       await expiry().runOnce();
+      expect(await statusOf(r.body.data.code)).toBe('PLACED');
+    });
+
+    it('tiền về đúng lúc job đang hủy (job đã đọc đơn lúc chưa trả): lần hủy thua, đơn giữ nguyên', async () => {
+      const r = await place({ payment: 'BANK_QR' });
+      await dueNow((await dbOrder(r.body.data.code)).id);
+      const stale = await dbOrder(r.body.data.code); // job đọc đơn lúc còn UNPAID
+      expect((await api('POST', `/orders/${stale.id}/payment`, { token: admin(), body: { status: 'PAID' } })).status).toBe(200);
+      await expect(app.get(OrdersService).transition(stale, 'CANCELLED', { type: 'SYSTEM', id: null }, { reason: EXPIRED_PAYMENT_REASON, onlyIfUnpaid: true }))
+        .rejects.toMatchObject({ code: 'CONFLICT' });
       expect(await statusOf(r.body.data.code)).toBe('PLACED');
     });
 

@@ -72,7 +72,7 @@ export class OrderExpiryService implements OnApplicationBootstrap, OnModuleDestr
     let cancelled = 0;
     for (const order of due) {
       try {
-        await this.orders.transition(order, 'CANCELLED', { type: 'SYSTEM', id: null }, { reason: EXPIRED_PAYMENT_REASON });
+        await this.orders.transition(order, 'CANCELLED', { type: 'SYSTEM', id: null }, { reason: EXPIRED_PAYMENT_REASON, onlyIfUnpaid: true });
         cancelled++;
       } catch (e) {
         // Đơn vừa được thanh toán hoặc đổi trạng thái ở nơi khác: bỏ qua, lần sau chọn lại nếu vẫn thỏa điều kiện.

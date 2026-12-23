@@ -17,8 +17,8 @@ Hosting dùng chung (cPanel) không có Docker, RabbitMQ, PostgreSQL. Bản ch�
 5. **Tạo Node.js App**: Node 22, mode Production, Application root `phucvi-api`, Application URL `<tên miền>/api`, startup file `app.js`. Tải zip vào thư mục `phucvi-api` rồi giải nén.
 6. **Cấu hình**: `pnpm hosting:env` tạo `BE/services/standalone/release/hosting.env` (điền sẵn database từ `.env.hosting` và khóa từ `.env`). Tải lên `phucvi-api`, đổi tên thành `.env`, đặt quyền 600 (hoặc tự điền từ `.env.example`). Bấm *Restart* app.
 7. **Giữ app thức và báo lỗi** (Cron Jobs, 5 phút một lần; ô *Cron Email* đặt hộp thư nhận báo lỗi):
-   `curl -fsS --max-time 30 https://<tên miền>/api/health/services > /dev/null 2>&1 || echo "API khong phan hoi"`.
-   Cron chỉ gửi thư khi lệnh in ra chữ, tức là khi API lỗi hoặc không trả lời.
+   `curl -fsS --max-time 30 https://<tên miền>/api/health/services > /dev/null 2>&1 || echo "API khong phan hoi hoac co su kien bi ket: mo /api/health/services de xem"`.
+   Cron chỉ gửi thư khi lệnh in ra chữ: API không trả lời, database lỗi, hoặc có sự kiện nội bộ gửi lỗi từ 5 lần (`stuckEvents` > 0; xem cột `last_error` của các bảng `*_outbox_events`). Các trường hợp này trả HTTP 503.
 8. **Giao diện**: `window.__PHUCVI_API_BASE__` trong `app-config.js` để trống (API cùng tên miền). `.htaccess` của giao diện đã bỏ qua `/api`.
 
 Kiểm tra: `https://<tên miền>/api/health/services` trả `status: ok` (database `up`).

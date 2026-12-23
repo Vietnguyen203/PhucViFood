@@ -5,10 +5,11 @@ export type Check = { ok: true } | { ok: false; detail: string };
 /** Đọc kết quả GET /api/health/services của gateway: ok khi HTTP 200 và mọi service "up". */
 export function summarizeHealth(httpStatus: number | null, body: unknown, error?: string): Check {
   if (httpStatus === null) return { ok: false, detail: `Không gọi được gateway${error ? `: ${error}` : ''}` };
-  const data = (body as { data?: { status?: string; services?: Record<string, { status?: string }> } } | null)?.data;
+  const data = (body as { data?: { status?: string; services?: Record<string, { status?: string }>; stuckEvents?: number } } | null)?.data;
   const down = Object.entries(data?.services ?? {}).filter(([, s]) => s?.status !== 'up').map(([name]) => name);
   if (httpStatus === 200 && data?.status === 'ok' && down.length === 0) return { ok: true };
   if (down.length) return { ok: false, detail: `Service không phản hồi: ${down.join(', ')}` };
+  if (data?.stuckEvents) return { ok: false, detail: `${data.stuckEvents} sự kiện nội bộ gửi lỗi nhiều lần (bảng *_outbox_events, cột last_error): trả hàng, hoa hồng của các đơn đó đang đứng` };
   return { ok: false, detail: `Gateway trả HTTP ${httpStatus}` };
 }
 

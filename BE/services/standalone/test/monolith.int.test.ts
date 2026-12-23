@@ -87,6 +87,25 @@ describe.skipIf(!enabled)('app monolith: luồng xuyên module (MariaDB + bus tr
     await app?.close();
   });
 
+  it('health/services: ổn thì 200; có sự kiện outbox kẹt (gửi lỗi nhiều lần) thì 503 kèm số lượng để Cron và watchdog báo', async () => {
+    const ok = await api('GET', '/health/services');
+    expect(ok.status).toBe(200);
+    expect(ok.body.data).toMatchObject({ status: 'ok', stuckEvents: 0 });
+    const id = uuidv7();
+    // next_attempt_at ở xa: relay không lấy dòng giả này đi gửi.
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO customer_outbox_events (id, aggregate_type, aggregate_id, event_type, payload, attempts, last_error, next_attempt_at)
+       VALUES (?, 'Test', ?, 'test.stuck', '{}', 5, 'IT lỗi giả', '2099-01-01 00:00:00')`, id, uuidv7(),
+    );
+    try {
+      const bad = await api('GET', '/health/services');
+      expect(bad.status).toBe(503);
+      expect(bad.body.data).toMatchObject({ status: 'degraded', stuckEvents: 1, database: { status: 'up' } });
+    } finally {
+      await prisma.$executeRawUnsafe('DELETE FROM customer_outbox_events WHERE id = ?', id);
+    }
+  });
+
   it('đặt đơn: trừ kho qua cổng catalog, tạo khách qua cổng customer, ghi sự kiện với source ordering', async () => {
     const r = await api('POST', '/public/orders', {
       body: {

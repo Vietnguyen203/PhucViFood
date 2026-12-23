@@ -1,5 +1,7 @@
-import { Controller, DynamicModule, Get, Inject, Module } from '@nestjs/common';
+import { Controller, DynamicModule, Get, Inject, Module, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { DatabaseModule, PrismaService } from '@phucvi/database';
+import { ParamTypes } from '@phucvi/shared-library/api';
 import { AuthGuardsModule, Public } from '@phucvi/shared-library/auth';
 import { MessagingModule } from '@phucvi/shared-library/messaging';
 import { AffiliateDomainModule } from '../../affiliate/src/app.module';
@@ -19,6 +21,19 @@ type Env = Record<string, string | undefined>;
 
 const DOMAINS = ['user', 'affiliate', 'catalog', 'ordering', 'customer', 'tracking'] as const;
 
+const OUTBOX_TABLES: Record<string, string> = {
+  user: 'user_outbox_events',
+  affiliate: 'affiliate_outbox_events',
+  commission: 'commission_outbox_events',
+  catalog: 'catalog_outbox_events',
+  ordering: 'ordering_outbox_events',
+  customer: 'customer_outbox_events',
+};
+
+/** Sự kiện gửi lỗi chừng này lần (backoff đã lên vài chục giây) coi là kẹt: trả hàng về kho, hủy hoa hồng... của đơn đó đang đứng. */
+export const STUCK_ATTEMPTS = 5;
+const STUCK_SQL = `SELECT ${Object.values(OUTBOX_TABLES).map((t) => `(SELECT COUNT(*) FROM ${t} WHERE published_at IS NULL AND attempts >= ${STUCK_ATTEMPTS})`).join(' + ')} AS n`;
+
 /** Một endpoint health duy nhất cho cả app monolith (giữ thêm /health/services tương thích cron cũ). */
 @Public()
 @Controller('health')
@@ -32,20 +47,27 @@ export class MonolithHealthController {
     return { status: 'ok', service: 'monolith', uptimeSeconds: Math.round((Date.now() - this.startedAt) / 1000) };
   }
 
-  @Get('services')
-  async services() {
+  /**
+   * Database và sự kiện outbox kẹt. Không ổn thì trả HTTP 503 (vẫn kèm nội dung) để Cron `curl -f` trên hosting và watchdog gửi thư báo.
+   */
+  @Get('services') @ParamTypes(Object)
+  async services(@Res({ passthrough: true }) res: Response) {
     const started = Date.now();
     let up = false;
+    let stuckEvents = 0;
     try {
-      await this.prisma.$queryRawUnsafe('SELECT 1');
+      const [row] = await this.prisma.$queryRawUnsafe<Array<{ n: bigint | number }>>(STUCK_SQL);
       up = true;
+      stuckEvents = Number(row?.n ?? 0);
     } catch {
       up = false;
     }
     const latencyMs = Date.now() - started;
     const status = up ? 'up' : 'down';
     const services = Object.fromEntries(DOMAINS.map((name) => [name, { status, latencyMs }]));
-    return { status: up ? 'ok' : 'degraded', database: { status, latencyMs }, services };
+    const ok = up && stuckEvents === 0;
+    if (!ok) res.status(503);
+    return { status: ok ? 'ok' : 'degraded', database: { status, latencyMs }, services, stuckEvents };
   }
 }
 
@@ -90,14 +112,7 @@ export class MonolithAppModule {
           prismaToken: PrismaService,
           outboxSchemas: ['user', 'affiliate', 'commission', 'catalog', 'ordering', 'customer'],
           inboxSchemas: ['user', 'commission', 'catalog', 'customer'],
-          outboxTables: {
-            user: 'user_outbox_events',
-            affiliate: 'affiliate_outbox_events',
-            commission: 'commission_outbox_events',
-            catalog: 'catalog_outbox_events',
-            ordering: 'ordering_outbox_events',
-            customer: 'customer_outbox_events',
-          },
+          outboxTables: OUTBOX_TABLES,
           inboxTables: {
             user: 'user_inbox_events',
             commission: 'commission_inbox_events',

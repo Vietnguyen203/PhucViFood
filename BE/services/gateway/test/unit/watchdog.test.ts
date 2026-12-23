@@ -11,6 +11,11 @@ describe('đọc kết quả sức khỏe', () => {
     const r = summarizeHealth(503, { data: { status: 'degraded', services: { user: { status: 'up' }, catalog: { status: 'down' }, ordering: { status: 'down' } } } });
     expect(r).toEqual({ ok: false, detail: 'Service không phản hồi: catalog, ordering' });
   });
+  it('có sự kiện outbox kẹt thì báo lỗi kèm số lượng', () => {
+    const r = summarizeHealth(503, { data: { status: 'degraded', services: { user: { status: 'up' } }, stuckEvents: 2 } });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.detail).toMatch(/^2 sự kiện nội bộ/);
+  });
   it('không gọi được gateway hoặc thân lạ', () => {
     expect(summarizeHealth(null, null, 'ECONNREFUSED')).toEqual({ ok: false, detail: 'Không gọi được gateway: ECONNREFUSED' });
     expect(summarizeHealth(502, 'Bad Gateway')).toEqual({ ok: false, detail: 'Gateway trả HTTP 502' });
