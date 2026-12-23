@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsISO8601, IsNotEmpty, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { ContactChannelCodec, PaymentMethodCodec } from '@phucvi/shared-library/contracts';
 import { IsVnPhone, trim, trimLower } from '../common/validators';
@@ -25,7 +25,7 @@ export class CustomerInfoDto {
   phone!: string;
 
   /** Bắt buộc: thư xác nhận và thư báo mỗi lần đơn đổi trạng thái gửi vào đây. */
-  @Transform(trim) @IsEmail() @MaxLength(254)
+  @Transform(trim) @IsNotEmpty({ message: 'vui lòng nhập email' }) @IsEmail() @MaxLength(254)
   email!: string;
 
   @Transform(trim) @IsString() @Length(1, 100)

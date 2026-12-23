@@ -887,7 +887,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     it('thiếu email thì không đặt được (400); gửi lặp cùng Idempotency-Key không gửi thư thứ hai', async () => {
       const noEmail = await place({ extra: { customer: { fullName: 'Khách Không Thư', phone: newPhone(), province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' } } });
       expect(noEmail.status).toBe(400);
-      expect(JSON.stringify(noEmail.body.error.details)).toContain('email');
+      expect(noEmail.body.error.details).toContainEqual({ field: 'customer.email', messages: ['vui lòng nhập email'] });
 
       const email = `lap-${rand(6)}@example.com`;
       const key = `it-mail-${rand(8)}`;

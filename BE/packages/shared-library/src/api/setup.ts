@@ -6,10 +6,20 @@ import { requestIdMiddleware } from './request-id';
 import { ResponseInterceptor } from './response.interceptor';
 
 /** Gom lỗi class-validator (có lồng nhau) thành danh sách { field, messages }. */
+const REQUIRED = ['isDefined', 'isNotEmpty'];
+
+/** Bỏ trống trường bắt buộc thì chỉ báo "thiếu", không kèm các lỗi định dạng, độ dài vô nghĩa với giá trị rỗng. */
+function messagesOf(e: ValidationError): string[] {
+  const entries = Object.entries(e.constraints!);
+  const empty = e.value === undefined || e.value === null || e.value === '';
+  const required = empty ? entries.find(([k]) => REQUIRED.includes(k)) : undefined;
+  return (required ? [required] : entries).map(([k, m]) => toVietnameseMessage(k, m));
+}
+
 export function flattenValidationErrors(errors: ValidationError[], parent = ''): Array<{ field: string; messages: string[] }> {
   return errors.flatMap((e) => {
     const field = parent ? `${parent}.${e.property}` : e.property;
-    const own = e.constraints ? [{ field, messages: Object.entries(e.constraints).map(([k, m]) => toVietnameseMessage(k, m)) }] : [];
+    const own = e.constraints ? [{ field, messages: messagesOf(e) }] : [];
     return [...own, ...flattenValidationErrors(e.children ?? [], field)];
   });
 }
