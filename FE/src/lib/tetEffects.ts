@@ -53,3 +53,33 @@ export function stepPetal(p: Petal, dt: number, width: number, height: number, r
   const phase = p.phase + dt * 1.3;
   return { ...p, y, phase, x: p.x + Math.cos(phase) * p.sway * dt };
 }
+
+/**
+ * Cỡ câu đối theo chiều dài cuộn (px): giấy rộng khoảng 1/5 chiều dài (trong 40..124px), chữ khoảng 0,4 bề rộng
+ * để chữ dài nhất ("khang", "vượng") vừa giấy, và không cao quá chỗ chia đều cho `words` chữ.
+ */
+export function coupletSize(length: number, words: number): { paperWidth: number; fontSize: number } {
+  const paperWidth = Math.round(Math.min(124, Math.max(40, length * 0.2)));
+  const fontSize = Math.round(Math.max(11, Math.min(paperWidth * 0.4, (length - 40) / (words * 1.2))));
+  return { paperWidth, fontSize };
+}
+
+/** Quả pháo đang bay lên: tới đỉnh (hết đà đi lên) thì nổ. */
+export interface Rocket { x: number; y: number; vx: number; vy: number; color: string }
+
+/** Bắn từ (x0, y0) sao cho đỉnh đường bay rơi đúng (tx, ty) (ty phía trên y0), theo trọng lực của tia pháo. */
+export function launch(x0: number, y0: number, tx: number, ty: number, color: string): Rocket {
+  const vy = -Math.sqrt(2 * GRAVITY * Math.max(1, y0 - ty));
+  const t = -vy / GRAVITY; // thời gian lên tới đỉnh
+  return { x: x0, y: y0, vx: (tx - x0) / t, vy, color };
+}
+
+/** Tiến `dt` giây: pháo bay theo trọng lực; quả nào hết đà đi lên thì trả về chỗ nổ. */
+export function stepRockets(rockets: Rocket[], dt: number): { flying: Rocket[]; exploded: Rocket[] } {
+  const flying: Rocket[] = [], exploded: Rocket[] = [];
+  for (const r of rockets) {
+    const next = { ...r, x: r.x + r.vx * dt, y: r.y + r.vy * dt, vy: r.vy + GRAVITY * dt };
+    (next.vy >= 0 ? exploded : flying).push(next);
+  }
+  return { flying, exploded };
+}

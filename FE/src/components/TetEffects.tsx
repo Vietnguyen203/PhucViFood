@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { burst, makePetal, petalCount, sparkAlpha, stepPetal, stepSparks, type Petal, type Spark } from "../lib/tetEffects";
+import { createPortal } from "react-dom";
+import { burst, coupletSize, launch, makePetal, petalCount, sparkAlpha, stepPetal, stepRockets, stepSparks, type Petal, type Rocket, type Spark } from "../lib/tetEffects";
 
 /** Thời điểm (giây sau khi mở trang) các quả pháo nổ lúc mở trang. */
 const OPENING_BURSTS = [0.3, 0.7, 1.1, 1.6, 2.0, 2.5, 2.9, 3.4, 3.9, 4.5];
@@ -7,24 +8,25 @@ const OPENING_BURSTS = [0.3, 0.7, 1.1, 1.6, 2.0, 2.5, 2.9, 3.4, 3.9, 4.5];
 const SECTION_BURSTS = [0, 0.35, 0.7];
 const SECTION_SELECTOR = ".lp-cards, .lp-countdown";
 const SPARKS_PER_BURST = 48;
+/** Lướt tới banner: mỗi góc dưới màn hình bắn chừng này quả, cách nhau CORNER_GAP giây. */
+const CORNER_ROCKETS = 3;
+const CORNER_GAP = 0.35;
 
 /** Câu đối: vế đầu bên phải, vế sau bên trái (đọc từ phải sang như câu đối treo cửa). Mỗi chữ một dòng. */
 const COUPLET_RIGHT = "An khang thịnh vượng";
 const COUPLET_LEFT = "Vạn sự như ý";
-/** Câu đối mở ra sau chừng này ms, và cuộn lại khi khách cuộn trang quá chừng này phần chiều cao màn hình (để không che sản phẩm). */
-const COUPLET_OPEN_DELAY = 400;
-const COUPLET_TOP_ZONE = 0.35;
-/** Từ bề rộng này hai bên trang (--lp-max 1440px) còn đủ chỗ cho câu đối, nên giữ luôn kể cả khi cuộn. */
-const COUPLET_STAY_MIN_WIDTH = 1720;
-/** Câu đối dài bằng ảnh banner, cách mép trên/dưới chừng này px; ảnh thấp hơn COUPLET_MIN_H thì giữ cỡ mặc định của CSS. */
+/** Câu đối mở ra khi thấy được chừng này phần banner, cuộn lại khi banner khuất dần; lần đầu chờ chút cho thấy cuộn đang cuộn. */
+const COUPLET_VISIBLE = 0.4;
+const COUPLET_FIRST_DELAY = 300;
+/** Câu đối dài bằng ảnh banner, cách mép trên/dưới chừng này px; ảnh thấp hơn COUPLET_MIN_H thì không hiện câu đối. */
 const COUPLET_INSET = 8;
 const COUPLET_MIN_H = 100;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Hiệu ứng chủ đề Tết của landing page: pháo hoa lúc mở trang và khi cuộn tới khối set quà/đếm ngược,
- * hoa mai và hoa đào rơi nhẹ, hai cuộn câu đối mở ra hai bên khi ở đầu trang.
+ * Hiệu ứng chủ đề Tết của landing page: pháo hoa lúc mở trang, khi lướt tới banner (bắn từ hai góc dưới) và khi cuộn tới khối set quà/đếm ngược,
+ * hoa mai và hoa đào rơi nhẹ, hai cuộn câu đối dài bằng banner mở ra hai bên khi lướt tới banner (không có trên điện thoại).
  * Chỉ để trang trí: không nhận thao tác (pointer-events: none), trình đọc màn hình bỏ qua, tắt hẳn khi máy bật giảm chuyển động.
  * Màu lấy từ biến CSS của chủ đề Tết (--color-primary, --color-accent, --lp-peach).
  */
@@ -32,34 +34,45 @@ export function TetEffects() {
   const [reduce] = useState(reducedMotion);
   const [open, setOpen] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Bắn pháo từ hai góc dưới (vòng vẽ pháo hoa gán hàm này). */
+  const fireCorners = useRef<() => void>(() => {});
 
-  // Câu đối: mở khi ở đầu trang, cuộn lại khi khách cuộn xuống (màn hình rộng đủ lề thì CSS giữ luôn).
-  useEffect(() => {
-    if (reduce) return;
-    let ready = false;
-    const wide = window.matchMedia(`(min-width: ${COUPLET_STAY_MIN_WIDTH}px)`);
-    const update = () => setOpen(ready && (wide.matches || window.scrollY < window.innerHeight * COUPLET_TOP_ZONE));
-    const t = window.setTimeout(() => { ready = true; update(); }, COUPLET_OPEN_DELAY);
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => { window.clearTimeout(t); window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
-  }, [reduce]);
-
-  // Câu đối dài bằng ảnh banner (máy tính: cả banner; điện thoại: phần ảnh phía trên chữ), đo lại khi banner đổi cỡ.
+  // Câu đối nằm ngay trong khối banner (luôn đi theo banner), dài bằng ảnh banner (máy tính: cả banner; điện thoại: phần
+  // ảnh phía trên chữ); bề rộng giấy và cỡ chữ theo chiều dài; đo lại khi ảnh đổi cỡ.
+  const [hero, setHero] = useState<HTMLElement | null>(null);
   const [place, setPlace] = useState<CSSProperties | undefined>();
   useEffect(() => {
-    const root = canvas.current?.closest(".lp-root");
-    const target = root?.querySelector<HTMLElement>(".lp-hero-image") ?? root?.querySelector<HTMLElement>(".lp-hero");
-    if (!target) return;
+    const root = canvas.current?.closest<HTMLElement>(".lp-root");
+    const section = root?.querySelector<HTMLElement>(".lp-hero");
+    const image = section?.querySelector<HTMLElement>(".lp-hero-image") ?? section;
+    if (!section || !image) return;
+    setHero(section);
+    const words = Math.max(COUPLET_LEFT.split(" ").length, COUPLET_RIGHT.split(" ").length);
     const measure = () => {
-      const r = target.getBoundingClientRect();
-      const height = r.height - 2 * COUPLET_INSET;
-      setPlace(height >= COUPLET_MIN_H ? { top: r.top + window.scrollY + COUPLET_INSET, height } : undefined);
+      // offsetHeight là cỡ trong CSS; getBoundingClientRect nhân thêm zoom của trang nên lệch.
+      const height = image.offsetHeight - 2 * COUPLET_INSET;
+      if (height < COUPLET_MIN_H) { setPlace(undefined); return; }
+      const { paperWidth, fontSize } = coupletSize(height, words);
+      setPlace({ top: COUPLET_INSET, height, "--lp-couplet-h": `${height}px`, "--lp-couplet-w": `${paperWidth}px`, "--lp-couplet-font": `${fontSize}px` } as CSSProperties);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(target);
-    return () => ro.disconnect();
+    ro.observe(image);
+    // Lướt tới banner: câu đối mở ra và pháo bắn từ hai góc dưới; banner khuất thì câu đối cuộn lại.
+    let shown = false;
+    let first = true;
+    let t = 0;
+    const io = new IntersectionObserver(([e]) => {
+      const visible = e.intersectionRatio >= COUPLET_VISIBLE;
+      if (visible === shown) return;
+      shown = visible;
+      window.clearTimeout(t);
+      if (!visible) { setOpen(false); return; }
+      t = window.setTimeout(() => { setOpen(true); fireCorners.current(); }, first ? COUPLET_FIRST_DELAY : 0);
+      first = false;
+    }, { threshold: [0, COUPLET_VISIBLE, 1] });
+    io.observe(section);
+    return () => { ro.disconnect(); io.disconnect(); window.clearTimeout(t); };
   }, []);
 
   useEffect(() => {
@@ -86,6 +99,8 @@ export function TetEffects() {
     window.addEventListener("resize", resize);
 
     let sparks: Spark[] = [];
+    let rockets: Rocket[] = [];
+    let launches: Array<{ at: number; left: boolean }> = []; // pháo chờ bắn từ góc, theo thời điểm
     let petals: Petal[] = Array.from({ length: petalCount(width) }, () => makePetal(width, height, Math.random, true));
     let elapsed = 0;
     let queue = [...OPENING_BURSTS]; // thời điểm các quả pháo còn chờ nổ, tăng dần
@@ -101,6 +116,10 @@ export function TetEffects() {
       }
     }, { threshold: 0.3 });
     root?.querySelectorAll(SECTION_SELECTOR).forEach((n) => seen.observe(n));
+
+    fireCorners.current = () => {
+      for (let i = 0; i < CORNER_ROCKETS; i++) for (const left of [true, false]) launches.push({ at: elapsed + i * CORNER_GAP + (left ? 0 : CORNER_GAP / 2), left });
+    };
 
     const drawPetal = (p: Petal) => {
       ctx.fillStyle = p.peach ? peach : gold;
@@ -124,6 +143,17 @@ export function TetEffects() {
         queue.shift();
         sparks = sparks.concat(burst(width * (0.12 + Math.random() * 0.76), height * (0.12 + Math.random() * 0.3), [gold, red, peach, gold], SPARKS_PER_BURST));
       }
+      // Pháo từ góc dưới: bay chéo vào trong, nổ ở khoảng 1/4..1/2 chiều cao màn hình.
+      launches = launches.filter((l) => {
+        if (elapsed < l.at) return true;
+        const x0 = l.left ? width * 0.02 : width * 0.98;
+        const tx = l.left ? width * (0.12 + Math.random() * 0.2) : width * (0.68 + Math.random() * 0.2);
+        rockets.push(launch(x0, height, tx, height * (0.22 + Math.random() * 0.25), Math.random() < 0.5 ? gold : peach));
+        return false;
+      });
+      const moved = stepRockets(rockets, dt);
+      rockets = moved.flying;
+      for (const r of moved.exploded) sparks = sparks.concat(burst(r.x, r.y, [r.color, gold, red], SPARKS_PER_BURST));
       sparks = stepSparks(sparks, dt);
       petals = petals.map((p) => stepPetal(p, dt, width, height));
 
@@ -135,22 +165,38 @@ export function TetEffects() {
         ctx.arc(s.x, s.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Đuôi pháo: vệt sáng ngắn ngược hướng bay.
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      for (const r of rockets) {
+        ctx.strokeStyle = r.color;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.vx * 0.05, r.y - r.vy * 0.05);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 0.85;
       petals.forEach(drawPetal);
       ctx.globalAlpha = 1;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); seen.disconnect(); window.removeEventListener("resize", resize); };
+    return () => { cancelAnimationFrame(frame); seen.disconnect(); window.removeEventListener("resize", resize); fireCorners.current = () => {}; };
   }, []);
 
   if (reduce) return null;
   return (
-    <div className="lp-fx" aria-hidden="true">
-      <canvas ref={canvas} className="lp-fx-canvas" />
-      <Couplet text={COUPLET_LEFT} side="left" open={open} style={place} />
-      <Couplet text={COUPLET_RIGHT} side="right" open={open} style={place} />
-    </div>
+    <>
+      <div className="lp-fx" aria-hidden="true"><canvas ref={canvas} className="lp-fx-canvas" /></div>
+      {hero && place && createPortal(
+        <div className="lp-couplets" aria-hidden="true">
+          <Couplet text={COUPLET_LEFT} side="left" open={open} style={place} />
+          <Couplet text={COUPLET_RIGHT} side="right" open={open} style={place} />
+        </div>,
+        hero,
+      )}
+    </>
   );
 }
 
@@ -158,7 +204,7 @@ function Couplet({ text, side, open, style }: { text: string; side: "left" | "ri
   return (
     <div className={`lp-couplet is-${side}${open ? " is-open" : ""}`} style={style}>
       <span className="lp-couplet-rod" />
-      <span className="lp-couplet-paper">{text.split(" ").map((w, i) => <span key={i}>{w}</span>)}</span>
+      <span className="lp-couplet-paper"><span>{text.split(" ").map((w, i) => <span key={i}>{w}</span>)}</span></span>
       <span className="lp-couplet-rod" />
     </div>
   );

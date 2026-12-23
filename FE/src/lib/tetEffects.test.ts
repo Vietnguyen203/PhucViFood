@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { burst, makePetal, petalCount, sparkAlpha, stepPetal, stepSparks } from "./tetEffects";
+import { burst, coupletSize, launch, makePetal, petalCount, sparkAlpha, stepPetal, stepRockets, stepSparks } from "./tetEffects";
 
 const fixed = () => 0.5;
 
@@ -36,5 +36,33 @@ describe("hoa rơi", () => {
     expect(stepPetal(p, 1, 400, 800, fixed).y).toBeGreaterThan(p.y);
     const out = stepPetal({ ...p, y: 900 }, 0.1, 400, 800, fixed);
     expect(out.y).toBeLessThan(0);
+  });
+});
+
+describe("câu đối", () => {
+  it("cuộn dài thì giấy rộng và chữ to hơn, có giới hạn", () => {
+    const small = coupletSize(109, 4), mid = coupletSize(406, 4), big = coupletSize(624, 4);
+    expect(small.fontSize).toBeLessThan(mid.fontSize);
+    expect(mid.fontSize).toBeLessThan(big.fontSize);
+    expect(coupletSize(5000, 4).paperWidth).toBe(124);
+  });
+  it("chữ không cao quá chỗ chia đều trên cuộn ngắn", () => {
+    const s = coupletSize(109, 4);
+    expect(s.fontSize * 1.2 * 4).toBeLessThanOrEqual(109);
+  });
+});
+
+describe("pháo bắn từ góc", () => {
+  it("bay lên và nổ gần đúng điểm nhắm", () => {
+    let rockets = [launch(0, 800, 300, 200, "vàng")];
+    let boom: { x: number; y: number } | undefined;
+    for (let i = 0; i < 1000 && !boom; i++) {
+      const r = stepRockets(rockets, 0.01);
+      rockets = r.flying;
+      boom = r.exploded[0];
+    }
+    expect(boom).toBeDefined();
+    expect(Math.abs(boom!.x - 300)).toBeLessThan(15);
+    expect(Math.abs(boom!.y - 200)).toBeLessThan(15);
   });
 });
