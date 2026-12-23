@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { burst, makePetal, petalCount, sparkAlpha, stepPetal, stepSparks, type Petal, type Spark } from "../lib/tetEffects";
 
 /** Thời điểm (giây sau khi mở trang) các quả pháo nổ lúc mở trang. */
@@ -16,6 +16,9 @@ const COUPLET_OPEN_DELAY = 400;
 const COUPLET_TOP_ZONE = 0.35;
 /** Từ bề rộng này hai bên trang (--lp-max 1440px) còn đủ chỗ cho câu đối, nên giữ luôn kể cả khi cuộn. */
 const COUPLET_STAY_MIN_WIDTH = 1720;
+/** Câu đối dài bằng ảnh banner, cách mép trên/dưới chừng này px; ảnh thấp hơn COUPLET_MIN_H thì giữ cỡ mặc định của CSS. */
+const COUPLET_INSET = 8;
+const COUPLET_MIN_H = 100;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -41,6 +44,23 @@ export function TetEffects() {
     window.addEventListener("resize", update);
     return () => { window.clearTimeout(t); window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
   }, [reduce]);
+
+  // Câu đối dài bằng ảnh banner (máy tính: cả banner; điện thoại: phần ảnh phía trên chữ), đo lại khi banner đổi cỡ.
+  const [place, setPlace] = useState<CSSProperties | undefined>();
+  useEffect(() => {
+    const root = canvas.current?.closest(".lp-root");
+    const target = root?.querySelector<HTMLElement>(".lp-hero-image") ?? root?.querySelector<HTMLElement>(".lp-hero");
+    if (!target) return;
+    const measure = () => {
+      const r = target.getBoundingClientRect();
+      const height = r.height - 2 * COUPLET_INSET;
+      setPlace(height >= COUPLET_MIN_H ? { top: r.top + window.scrollY + COUPLET_INSET, height } : undefined);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(target);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = canvas.current;
@@ -128,15 +148,15 @@ export function TetEffects() {
   return (
     <div className="lp-fx" aria-hidden="true">
       <canvas ref={canvas} className="lp-fx-canvas" />
-      <Couplet text={COUPLET_LEFT} side="left" open={open} />
-      <Couplet text={COUPLET_RIGHT} side="right" open={open} />
+      <Couplet text={COUPLET_LEFT} side="left" open={open} style={place} />
+      <Couplet text={COUPLET_RIGHT} side="right" open={open} style={place} />
     </div>
   );
 }
 
-function Couplet({ text, side, open }: { text: string; side: "left" | "right"; open: boolean }) {
+function Couplet({ text, side, open, style }: { text: string; side: "left" | "right"; open: boolean; style?: CSSProperties }) {
   return (
-    <div className={`lp-couplet is-${side}${open ? " is-open" : ""}`}>
+    <div className={`lp-couplet is-${side}${open ? " is-open" : ""}`} style={style}>
       <span className="lp-couplet-rod" />
       <span className="lp-couplet-paper">{text.split(" ").map((w, i) => <span key={i}>{w}</span>)}</span>
       <span className="lp-couplet-rod" />

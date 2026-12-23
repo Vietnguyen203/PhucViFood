@@ -486,7 +486,8 @@ button.lp-card:focus-visible, .lp-modal-cta:focus-visible, .lp-modal-close:focus
 .lp-couplet.is-right { right: 8px; }
 /* Trục cuộn vàng có bóng tròn; giấy đỏ viền vàng, chữ thư pháp Charm. */
 .lp-couplet-rod { width: 70px; height: 10px; border-radius: 5px; background: linear-gradient(color-mix(in srgb, var(--color-accent) 70%, #fff), var(--color-accent) 45%, color-mix(in srgb, var(--color-accent) 60%, #000)); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
-.lp-couplet-paper { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; padding: 10px 0;
+/* Giấy giãn theo chiều dài câu đối (JS đặt bằng banner), chữ dàn đều. */
+.lp-couplet-paper { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 2px; width: 58px; padding: 10px 0;
   border: 2px solid var(--color-accent); border-width: 0 2px; background: var(--color-primary);
   color: var(--color-accent); font: 700 17px/1.15 "Charm", var(--lp-display); text-align: center; text-shadow: 0 1px 2px rgb(0 0 0 / .35); box-shadow: 0 6px 16px rgb(0 0 0 / .25); }
 /* Câu đối bên phải trùm lên huy hiệu con giáp ở góc ảnh đầu trang: ẩn huy hiệu trong lúc câu đối mở (từ 1720px hai thứ không chạm nhau). */
