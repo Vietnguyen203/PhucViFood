@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { returnState, signedInTo } from "../lib/account";
+import { SHIPPING_ESTIMATE } from "../lib/cart";
+import { formatVnd } from "../lib/money";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
@@ -38,7 +40,7 @@ export function HomeHeader() {
   return (
     <>
       <div className="home-topbar">
-        <span>Miễn phí giao hàng cho đơn từ 500.000₫</span>
+        <span>Miễn phí giao hàng cho đơn từ {formatVnd(SHIPPING_ESTIMATE.freeThreshold)}</span>
         <span>Hotline: 097 265 82 93</span>
       </div>
       <header className={`home-header${scrolled ? " is-scrolled" : ""}`}>

@@ -15,7 +15,7 @@ const hours = (d: Date, h: number): Date => new Date(d.getTime() + h * 3600_000)
 
 // Quy tắc phí ship cho dữ liệu mẫu (cũng nằm trong bảng settings)
 export const SHIPPING_FLAT = 30_000;
-export const FREE_SHIP_THRESHOLD = 500_000;
+export const FREE_SHIP_THRESHOLD = 1_000_000;
 
 // ───────────────────────── user ─────────────────────────
 

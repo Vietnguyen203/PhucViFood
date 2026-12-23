@@ -168,12 +168,12 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       });
     });
 
-    it('miễn phí ship từ 500.000đ (theo cấu hình), đúng ranh giới', async () => {
-      const a = await place({ items: [{ productId: product({ price: 499_999 }).id, quantity: 1 }] });
-      const b = await place({ items: [{ productId: product({ price: 500_000 }).id, quantity: 1 }] });
+    it('miễn phí ship từ 1.000.000đ (theo cấu hình), đúng ranh giới', async () => {
+      const a = await place({ items: [{ productId: product({ price: 999_999 }).id, quantity: 1 }] });
+      const b = await place({ items: [{ productId: product({ price: 1_000_000 }).id, quantity: 1 }] });
       expect(a.body.data.shippingFee).toBe(30_000);
       expect(b.body.data.shippingFee).toBe(0);
-      expect(b.body.data.totalAmount).toBe(500_000);
+      expect(b.body.data.totalAmount).toBe(1_000_000);
     });
 
     it('chuyển khoản QR: chờ thanh toán, trả hướng dẫn chuyển khoản với nội dung là mã đơn', async () => {

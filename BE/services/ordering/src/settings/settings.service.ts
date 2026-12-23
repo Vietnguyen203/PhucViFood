@@ -57,7 +57,7 @@ export class SettingsService {
   }
 
   async shippingRule(): Promise<ShippingRule> {
-    return { flatFee: await this.number('shipping.flat_fee', 30_000), freeThreshold: await this.number('shipping.free_threshold', 500_000) };
+    return { flatFee: await this.number('shipping.flat_fee', 30_000), freeThreshold: await this.number('shipping.free_threshold', 1_000_000) };
   }
 
   /** Thông tin chuyển khoản; null nếu công ty chưa cấu hình tài khoản nhận tiền. */

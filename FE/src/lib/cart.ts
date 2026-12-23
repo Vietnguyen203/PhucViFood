@@ -94,7 +94,7 @@ export const cartSubtotal = (state: CartState): number => state.lines.reduce((s,
  * Phí ship TẠM TÍNH để khách hình dung trước khi đặt (đồng giá, miễn phí từ ngưỡng). Số chính thức do backend tính lúc đặt hàng
  * theo cấu hình của cửa hàng và trả về trong đơn; nếu cấu hình đổi thì số này có thể lệch.
  */
-export const SHIPPING_ESTIMATE = { flatFee: 30_000, freeThreshold: 500_000 } as const;
+export const SHIPPING_ESTIMATE = { flatFee: 30_000, freeThreshold: 1_000_000 } as const;
 
 export function estimateShipping(subtotal: number): number {
   if (subtotal <= 0) return 0;

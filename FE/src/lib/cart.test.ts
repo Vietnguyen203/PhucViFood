@@ -50,11 +50,11 @@ describe('giỏ hàng', () => {
 });
 
 describe('phí ship tạm tính', () => {
-  it('đồng giá 30.000đ; miễn phí từ 500.000đ; giỏ trống thì 0', () => {
+  it('đồng giá 30.000đ; miễn phí từ 1.000.000đ; giỏ trống thì 0', () => {
     expect(estimateShipping(0)).toBe(0);
     expect(estimateShipping(100_000)).toBe(30_000);
-    expect(estimateShipping(499_999)).toBe(30_000);
-    expect(estimateShipping(500_000)).toBe(0);
+    expect(estimateShipping(999_999)).toBe(30_000);
+    expect(estimateShipping(1_000_000)).toBe(0);
   });
 });
 

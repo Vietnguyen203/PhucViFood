@@ -66,7 +66,7 @@ Mỗi bước chỉ chạy khi bước trước thành công, nên lỗi sớm t
 3. **Catalog** `reserve`: trừ tồn kho, nhận snapshot tên, giá, quy cách.
 4. **Tạo đơn** (đơn, dòng hàng, lịch sử PLACED, sự kiện `order.placed`) trong **một transaction**. Bước này lỗi thì gọi catalog `release` để trả hàng.
 
-Tiền được tính lại ở ordering từ snapshot (không tin `lineTotal` hay `subtotal` của module khác). Phí ship theo `ordering_settings` (`shipping.flat_fee` 30.000đ; miễn phí từ `shipping.free_threshold` 500.000đ trên giá sản phẩm).
+Tiền được tính lại ở ordering từ snapshot (không tin `lineTotal` hay `subtotal` của module khác). Phí ship theo `ordering_settings` (`shipping.flat_fee` 30.000đ; miễn phí từ `shipping.free_threshold` 1.000.000đ trên giá sản phẩm).
 
 **Lỗi trả cho khách**
 

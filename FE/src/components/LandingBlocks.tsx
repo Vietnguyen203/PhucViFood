@@ -1,3 +1,4 @@
+import { TetEffects } from "./TetEffects";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
@@ -409,6 +410,7 @@ export function LandingBlocks({ title, theme, blocks, background }: { title: str
   return (
     <div className="lp-root" data-theme={theme} data-bg={background ? "" : undefined}>
     {background && <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(background.imageUrl)})`, opacity: background.opacity / 100 }} />}
+    {theme === "TET" && <TetEffects />}
     <div className="lp-page">
       {firstHero === -1 && <h1 className="shop-title lp-title">{title}</h1>}
       {/* data-block: khung xem trước của admin cuộn tới khối đang sửa. Khối trống không hiện. */}
