@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { formatVnd, parseMoney, parseThousands } from "../lib/money";
 import { discountProblem, originalFromDiscount, parsePercent } from "../lib/admin/pricing";
+import { groupByCategory } from "../lib/admin/productGroups";
 import { STOCK_REASON_LABEL, type AdminCategory, type AdminProduct, type StockMovement } from "../lib/admin/types";
 import { ApiError } from "../lib/api";
 import { COMBO_MAX_ITEMS, comboDraftProblem, comboRetailTotal, comboSummary, toggleComboLine, type ComboDraftLine } from "../lib/combo";
@@ -330,7 +331,14 @@ export default function ProductsPage() {
               </tr>
             </thead>
             <tbody>
-              {list.data.items.map((p) => (
+              {groupByCategory(list.data.items, categories).map((g) => (
+                <Fragment key={g.key}>
+                  <tr className="ad-day-row">
+                    <th colSpan={showStock ? 7 : 6} scope="colgroup">
+                      <span className="ad-day-head"><span>{g.label}</span><span className="ad-day-count">· {g.items.length} sản phẩm</span></span>
+                    </th>
+                  </tr>
+                  {g.items.map((p) => (
                 <tr key={p.id}>
                   <td>{p.imageUrl ? <img className="ad-thumb" src={p.imageUrl} alt="" /> : <div className="ad-thumb" />}</td>
                   <td><b>{p.name}</b><div className="ad-muted">{p.unit ?? "—"}</div>{p.isCombo && p.comboItems.length > 0 && <div className="ad-muted">Gồm: {comboSummary(p.comboItems)}</div>}{(p.variants?.length ?? 0) > 0 && <div className="ad-muted">{p.variants!.length} phân loại: {(p.options ?? []).map((o) => o.name).join(", ")}</div>}</td>
@@ -350,6 +358,8 @@ export default function ProductsPage() {
                     </div>
                   </td>
                 </tr>
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

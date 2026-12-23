@@ -125,8 +125,8 @@ export default function HomePage() {
         <VideoSection />
         <FeaturedProductSection />
         <CatalogSection />
-        <FoodStorySection />
         <GiftComboSection />
+        <FoodStorySection />
         <BrandStoryBlock />
         <ConsultationSection />
       </main>

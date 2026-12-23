@@ -585,6 +585,7 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 .ad-table .ad-day-row th { padding: 8px 12px; background: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface)); border-top: 1px solid var(--color-line); font-size: 14px; color: var(--color-primary-dark); }
 .ad-table tbody tr.ad-day-row:hover { background: none; }
 .ad-day-head { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; white-space: normal; }
+span.ad-day-head { cursor: default; } /* nhóm sản phẩm theo danh mục: chỉ là tiêu đề, không bấm */
 .ad-day-count { font-weight: 400; color: var(--color-muted); }
 .ad-bulk-bar { position: sticky; bottom: 12px; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; background: var(--color-surface); border: 1px solid var(--color-primary); border-radius: 14px; box-shadow: 0 10px 28px color-mix(in srgb, var(--color-primary-dark) 16%, transparent); }
 .ad-bulk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
