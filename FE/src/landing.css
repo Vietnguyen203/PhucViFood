@@ -196,6 +196,10 @@
 .lp-root[data-theme="TET"] .lp-countdown, .lp-root[data-theme="TET"] .lp-section.lp-cta {
   border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
   background: var(--lp-zodiac-faint) right -24px bottom -30px / 190px no-repeat, var(--lp-zodiac-faint) left -40px top -36px / 150px no-repeat, var(--color-primary-dark); }
+/* Đếm ngược: đỏ tươi (không trùng đỏ đậm của banner ngay phía trên), loang về đỏ đậm ở góc dưới. */
+.lp-root[data-theme="TET"] .lp-countdown {
+  background: var(--lp-zodiac-faint) right -24px bottom -30px / 190px no-repeat, var(--lp-zodiac-faint) left -40px top -36px / 150px no-repeat,
+    linear-gradient(160deg, var(--color-primary) 40%, color-mix(in srgb, var(--color-primary) 65%, var(--color-primary-dark))); }
 .lp-root[data-theme="TET"] .lp-countdown h2 { color: #fff; }
 .lp-root[data-theme="TET"] .lp-countdown p { color: color-mix(in srgb, #fff 82%, transparent); }
 .lp-root[data-theme="TET"] .lp-countdown .lp-countdown-ended { color: var(--color-accent); }
