@@ -96,7 +96,7 @@ describe('DTO đặt hàng', () => {
 const order = (over: Partial<OrderFull> = {}): OrderFull => ({
   id: 'o1', code: 'PV-261125-AAAA', idempotencyKey: null, customerId: 'c1', userId: null, status: 1, paymentMethod: 2, paymentStatus: 2,
   subtotalAmount: 610_000n, voucherCode: null, discountAmount: 0n, shippingFee: 0n, totalAmount: 610_000n, affiliateId: 'a1', linkId: null, channelCode: 'facebook', trafficSource: null,
-  referralCodeUsed: 'linh01', attributionSource: 1, isSelfPurchase: false, shipName: 'Nguyễn Văn An', shipPhone: '+84912345678',
+  referralCodeUsed: 'linh01', attributionSource: 1, isSelfPurchase: false, shipName: 'Nguyễn Văn An', shipPhone: '+84912345678', shipEmail: 'an@example.com',
   shipProvince: 'Hà Nội', shipWard: 'Cầu Giấy', shipAddressLine: '12 Trần Thái Tông', customerNote: null,
   placedAt: new Date(), paymentDueAt: null, deliveredAt: null, completedAt: null, cancelledAt: null, returnedAt: null, receivedBy: null, cancelReason: null,
   createdAt: new Date(), updatedAt: new Date(),
@@ -109,7 +109,7 @@ describe('view dữ liệu theo người xem', () => {
   it('CTV chỉ thấy tên viết tắt, không có SĐT, địa chỉ hay khách hàng', () => {
     const v = toAffiliateView(order());
     expect(v.customer).toBe('N.V.A');
-    expect(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x))).not.toMatch(/912345678|Trần Thái Tông|Nguyễn Văn An|shipPhone|customerId/);
+    expect(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x))).not.toMatch(/912345678|an@example|Trần Thái Tông|Nguyễn Văn An|shipPhone|customerId/);
   });
 
   it('khách tra cứu không thấy ghi nhận CTV; chỉ đơn chuyển khoản CHƯA trả mới có hướng dẫn chuyển khoản', () => {

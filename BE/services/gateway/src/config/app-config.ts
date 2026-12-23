@@ -2,11 +2,10 @@ export interface RateLimitConfig {
   enabled: boolean;
   /** Mọi yêu cầu của một IP, mỗi phút. */
   globalPerMin: number;
-  /** Đăng nhập, đăng ký, làm mới token. */
+  /** Đăng nhập, đăng ký (CTV và khách), làm mới token, quên/đặt lại mật khẩu. */
   authPerMin: number;
   /** API công khai ghi dữ liệu: tracking, click giới thiệu, tạo đơn. */
   publicWritePerMin: number;
-  /** Tra cứu, hủy, xác nhận đơn bằng mã đơn (chống dò mã). */
 }
 
 export interface AppConfig {

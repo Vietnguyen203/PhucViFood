@@ -48,6 +48,8 @@ model Order {
   // Snapshot giao hàng (cấp hành chính sau 1/7/2025: tỉnh/thành + phường/xã)
   shipName          String               @map("ship_name") @db.Text
   shipPhone         String               @map("ship_phone") @db.Text
+  /// Email khách nhập lúc đặt đơn này: thư báo trạng thái đơn gửi tới đây (đơn cũ trước khi có cột thì null).
+  shipEmail         String?              @map("ship_email") @db.Text
   shipProvince      String               @map("ship_province") @db.Text
   shipWard          String               @map("ship_ward") @db.Text
   shipAddressLine   String               @map("ship_address_line") @db.Text

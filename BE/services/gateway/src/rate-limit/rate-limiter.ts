@@ -83,6 +83,7 @@ export class RateLimiter {
 }
 
 const isPost = (m: string) => m === 'POST';
+const AUTH_PATHS = new Set(['/auth/login', '/auth/register', '/auth/register-customer', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password']);
 
 /** Các luật mặc định của hệ thống (đường dẫn tính sau `/api`). */
 export function buildRules(cfg: RateLimitConfig): RateRule[] {
@@ -90,7 +91,8 @@ export function buildRules(cfg: RateLimitConfig): RateRule[] {
     { name: 'global', limit: cfg.globalPerMin, windowMs: MINUTE, match: () => true },
     {
       name: 'auth', limit: cfg.authPerMin, windowMs: MINUTE,
-      match: (m, p) => isPost(m) && (p === '/auth/login' || p === '/auth/register' || p === '/auth/refresh'),
+      // Mọi đường dẫn băm mật khẩu (bcrypt tốn CPU) hoặc gửi thư: không để một IP làm nghẽn cả app.
+      match: (m, p) => isPost(m) && AUTH_PATHS.has(p),
     },
     {
       name: 'public-write', limit: cfg.publicWritePerMin, windowMs: MINUTE,

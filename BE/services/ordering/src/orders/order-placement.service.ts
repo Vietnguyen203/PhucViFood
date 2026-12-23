@@ -177,7 +177,7 @@ export class OrderPlacementService {
               referralCodeUsed: a.attribution.referralCodeUsed, trafficSource: a.dto.trafficSource ?? null,
               attributionSource: AttributionSourceCodec.toCodeOrNull(a.attribution.attributionSource),
               isSelfPurchase: a.attribution.isSelfPurchase,
-              shipName: c.fullName, shipPhone: a.phone, shipProvince: c.province, shipWard: c.ward, shipAddressLine: c.addressLine,
+              shipName: c.fullName, shipPhone: a.phone, shipEmail: c.email ?? null, shipProvince: c.province, shipWard: c.ward, shipAddressLine: c.addressLine,
               customerNote: a.dto.note, placedAt: a.placedAt, paymentDueAt,
               items: {
                 create: items.map((i) => ({

@@ -25,7 +25,7 @@ Theo IP, cửa sổ 1 phút, lưu trong bộ nhớ của tiến trình. Mỗi y�
 | Luật | Áp cho | Mặc định/phút | Biến |
 |---|---|---|---|
 | chung | mọi yêu cầu `/api` | 300 | `RATE_LIMIT_PER_MIN` |
-| `auth` | `POST /auth/login`, `/auth/register`, `/auth/refresh` | 20 | `RATE_LIMIT_AUTH_PER_MIN` |
+| `auth` | `POST /auth/login`, `/auth/register`, `/auth/register-customer`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` | 20 | `RATE_LIMIT_AUTH_PER_MIN` |
 | `public-write` | `POST /public/orders`, `/public/referrals/click`, `/public/consultation-requests`, `/public/tracking/*` | 30 | `RATE_LIMIT_PUBLIC_WRITE_PER_MIN` |
 
 **IP thật:** mặc định (`TRUST_PROXY_HOPS=0`) dùng địa chỉ kết nối trực tiếp và **bỏ qua** `X-Forwarded-For` (client tự khai được). Đứng sau một proxy (Caddy ở Docker, LiteSpeed ở hosting) thì đặt `TRUST_PROXY_HOPS=1`, nếu không mọi người dùng chung một IP và bị chặn chung. Đặt cao hơn số proxy thật thì client giả được IP để né giới hạn.

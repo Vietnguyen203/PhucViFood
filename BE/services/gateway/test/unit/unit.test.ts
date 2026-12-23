@@ -97,6 +97,15 @@ describe('RateLimiter', () => {
     for (let i = 0; i < 3; i++) expect(limiter.check('1.1.1.1', 'GET', '/products').allowed).toBe(true);
     expect(limiter.check('1.1.1.1', 'GET', '/products').allowed).toBe(false);
   });
+  it('đăng ký khách, quên và đặt lại mật khẩu cùng chịu luật đăng nhập (dùng chung hạn mức mỗi IP)', () => {
+    make();
+    expect(limiter.check('1.1.1.1', 'POST', '/auth/register-customer')).toMatchObject({ allowed: true, limit: 2 });
+    expect(limiter.check('1.1.1.1', 'POST', '/auth/forgot-password').allowed).toBe(true);
+    expect(limiter.check('1.1.1.1', 'POST', '/auth/reset-password').allowed).toBe(false);
+    expect(limiter.check('1.1.1.1', 'POST', '/auth/register-customer').allowed).toBe(false);
+    expect(limiter.check('2.2.2.2', 'POST', '/auth/register-customer').allowed).toBe(true);
+  });
+
   it('tạo đơn tính luật ghi công khai', () => {
     make();
     for (let i = 0; i < 3; i++) expect(limiter.check('2.2.2.2', 'POST', '/public/orders').allowed).toBe(true);

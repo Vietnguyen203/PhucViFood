@@ -5,10 +5,10 @@ import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { CustomerOrderHub } from './customer-order-hub';
 import { buildOrderStatusMail, type OrderMailEvent } from './order-status-email';
 
-interface NotifyOrder { code: string; customerId: string; userId: string | null; totalAmount: number | bigint; shipName: string }
+interface NotifyOrder { code: string; customerId: string; userId: string | null; totalAmount: number | bigint; shipName: string; shipEmail: string | null }
 
 /**
- * Báo chuông của khách (nếu đơn gắn tài khoản và khách đang mở web) và gửi thư báo khi đơn đổi trạng thái hoặc đã nhận tiền. Email lấy từ service customer (email khách nhập lúc đặt hàng).
+ * Báo chuông của khách (nếu đơn gắn tài khoản và khách đang mở web) và gửi thư báo khi đơn đổi trạng thái hoặc đã nhận tiền. Email là email khách nhập lúc đặt chính đơn này; đơn cũ (chưa lưu email) mới hỏi service customer.
  * Chạy nền và nuốt mọi lỗi: thư hỏng hay customer sập không được làm hỏng việc chính.
  */
 @Injectable()
@@ -33,7 +33,8 @@ export class OrderNotifier {
   }
 
   private async send(order: NotifyOrder, event: OrderMailEvent): Promise<void> {
-    const { email } = await this.customers.contact(order.customerId);
+    // Không lấy email của hồ sơ khách cho đơn mới: ai đặt đơn bằng cùng SĐT cũng đổi được email đó.
+    const email = order.shipEmail ?? (await this.customers.contact(order.customerId)).email;
     if (!email) return;
     const message = buildOrderStatusMail(order, event, email, this.config.mail.publicBaseUrl);
     if (message) await sendSafely(this.mailer, message, (e) => this.warn(order.code, e));

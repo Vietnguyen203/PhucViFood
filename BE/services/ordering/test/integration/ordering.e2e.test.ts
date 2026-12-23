@@ -917,6 +917,24 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       await new Promise((r) => setTimeout(r, 300));
       expect(mailer().to(self)).toHaveLength(1);
     });
+
+    it('thư báo đi tới email nhập lúc đặt chính đơn đó, không theo email của đơn sau cùng SĐT', async () => {
+      const ta = token('ADMIN', uuidv7());
+      const phone = newPhone();
+      const owner = `chu-${rand(6)}@example.com`;
+      const other = `khac-${rand(6)}@example.com`;
+      const customer = (email: string) => ({ customer: { fullName: 'Khách Gốc', phone, email, province: 'Thành phố Hà Nội', ward: 'Phường Cầu Giấy', addressLine: '12 Trần Thái Tông' } });
+      const first = await place({ phone, extra: customer(owner) });
+      expect((await dbOrder(first.body.data.code)).shipEmail).toBe(owner);
+      await waitMail(owner);
+      expect((await place({ phone, extra: customer(other) })).status).toBe(201);
+      await waitMail(other);
+
+      expect((await api('POST', `/orders/${(await dbOrder(first.body.data.code)).id}/confirm`, { token: ta })).status).toBe(200);
+      for (let i = 0; i < 40 && mailer().to(owner).length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+      expect(mailer().to(owner).map((m) => m.subject)).toContain(`Phúc Vị Foods: đơn ${first.body.data.code} đã được xác nhận`);
+      expect(mailer().to(other).map((m) => m.subject).join()).not.toContain(first.body.data.code);
+    });
   });
 
   describe('đơn gắn với tài khoản khách', () => {

@@ -73,7 +73,8 @@ Gửi qua hộp thư của hosting (SMTP cổng 465, `MAIL_TRANSPORT=smtp` và c
   /home/<tài khoản>/nodevenv/phucvi-api/22/bin/node /home/<tài khoản>/phucvi-api/backup.mjs
   ```
   Đường dẫn `node` đúng xem ở đầu trang *Setup Node.js App* (dòng lệnh "Enter to the virtual environment"). Chạy thử một lần trong Terminal với `--verbose` ở cuối để thấy tệp được tạo. Bản mới nhất ghi trong `~/phucvi-backups/LAST_OK`.
-- **Ảnh** (`phucvi-data`) và cả thư mục `phucvi-backups`: nằm trong thư mục tài khoản hosting, được JetBackup của hosting sao lưu (cPanel > JetBackup 5). Thỉnh thoảng tải một bản `phucvi-backups/*.sql.gz` về máy để có bản ngoài hosting.
+- **Ảnh**: cùng lượt chạy, `backup.mjs` nén `UPLOAD_DIR` (ảnh sản phẩm) và `PRIVATE_DIR` (ảnh CCCD) thành `~/phucvi-backups/files-<giờ>.tar.gz` (quyền 600, giữ cùng số ngày). Khôi phục: `tar -xzf ~/phucvi-backups/<tệp>.tar.gz -C ~/phucvi-data`.
+- `phucvi-data` và `phucvi-backups` nằm trong thư mục tài khoản hosting nên JetBackup của hosting cũng sao lưu (cPanel > JetBackup 5). Thỉnh thoảng tải một cặp `*.sql.gz` + `files-*.tar.gz` mới nhất về máy để có bản ngoài hosting (tệp ảnh có CCCD: giữ kín).
 - **Khôi phục database**: tạo (hoặc làm trống) database ở *Manage My Databases*, tạm dừng app, rồi trong Terminal:
   `gunzip -c ~/phucvi-backups/<tệp>.sql.gz | mariadb -u <user> -p <database>` (nhập mật khẩu), *Restart* app và tắt bản cũ như mục Cập nhật.
 
