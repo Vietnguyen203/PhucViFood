@@ -5,17 +5,19 @@ import type { Inline, RichBlock } from "../lib/infoPages";
 function InlineText({ parts }: { parts: Inline[] }) {
   return (
     <>
-      {parts.map((p, i) => {
-        if (p.type === "bold") return <strong key={i}>{p.text}</strong>;
-        if (p.type === "italic") return <em key={i}>{p.text}</em>;
-        if (p.type === "underline") return <u key={i}>{p.text}</u>;
-        if (p.type === "text") return <span key={i}>{p.text}</span>;
-        if (p.href.startsWith("/")) return <Link key={i} className="rt-link" to={p.href}>{p.text}</Link>;
-        const external = /^https?:/i.test(p.href);
-        return <a key={i} className="rt-link" href={p.href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.text}</a>;
-      })}
+      {parts.map((p, i) => (p.size ? <span key={i} className={`rt-size-${p.size}`}><InlinePart part={p} /></span> : <InlinePart key={i} part={p} />))}
     </>
   );
+}
+
+function InlinePart({ part: p }: { part: Inline }) {
+  if (p.type === "bold") return <strong>{p.text}</strong>;
+  if (p.type === "italic") return <em>{p.text}</em>;
+  if (p.type === "underline") return <u>{p.text}</u>;
+  if (p.type === "text") return <span>{p.text}</span>;
+  if (p.href.startsWith("/")) return <Link className="rt-link" to={p.href}>{p.text}</Link>;
+  const external = /^https?:/i.test(p.href);
+  return <a className="rt-link" href={p.href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.text}</a>;
 }
 
 /**

@@ -1,7 +1,7 @@
 // Các trang thông tin /info/{slug} (Giới thiệu, Liên hệ, chính sách...): admin sửa ở /admin/info-pages (API /site-contents/info-pages).
 // Admin chưa lưu thì dùng nội dung mặc định dưới đây (giữ nguyên nội dung cũ viết cứng trong code).
 import { api } from './api';
-import { splitMarks } from './inlineMarks';
+import { splitMarks, splitSizes, type TextSize } from './inlineMarks';
 import { ABOUT_INTRO } from './brandStory';
 import { SHIPPING_ESTIMATE } from './cart';
 import { formatVnd } from './money';
@@ -109,13 +109,14 @@ Chưa thanh toán xong hoặc thoát giữa chừng thì vào [đơn hàng của
 
 // ───────── Định dạng chữ đơn giản của thân trang ─────────
 
-/** Một đoạn chữ trong dòng: chữ thường, chữ đậm, hoặc link. */
-export type Inline =
+/** Một đoạn chữ trong dòng: chữ thường, chữ đậm, hoặc link; size: cỡ chữ admin chọn (bỏ trống: cỡ thường). */
+export type Inline = (
   | { type: 'text'; text: string }
   | { type: 'bold'; text: string }
   | { type: 'italic'; text: string }
   | { type: 'underline'; text: string }
-  | { type: 'link'; text: string; href: string };
+  | { type: 'link'; text: string; href: string }
+) & { size?: TextSize };
 export type RichBlock =
   /** sub: tiêu đề phụ ("### "), nhỏ hơn một cấp so với tiêu đề "## ". */
   | { type: 'heading'; content: Inline[]; sub?: true }
@@ -163,8 +164,15 @@ export function insertBlock(text: string, start: number, end: number, block: str
   return { text: head + trail + after, cursor: head.length };
 }
 
-/** Tách [chữ](link), **đậm**, *nghiêng*, __gạch chân__ trong một dòng; link không an toàn thì giữ lại chữ, bỏ link. */
+/** Tách cỡ chữ ([to]...[/to]), [chữ](link), **đậm**, *nghiêng*, __gạch chân__ trong một dòng; link không an toàn thì giữ lại chữ, bỏ link. */
 export function parseInline(line: string): Inline[] {
+  return splitSizes(line).flatMap(({ text, size }) => {
+    const parts = parseMarks(text);
+    return size ? parts.map((p) => ({ ...p, size })) : parts;
+  });
+}
+
+function parseMarks(line: string): Inline[] {
   const out: Inline[] = [];
   const pushText = (text: string) => {
     for (const p of splitMarks(text)) out.push(p.mark ? { type: p.mark, text: p.text } : { type: 'text', text: p.text });

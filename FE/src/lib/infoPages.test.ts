@@ -78,3 +78,15 @@ describe('kiểu chữ trong dòng của trang thông tin', () => {
     ]);
   });
 });
+
+describe('cỡ chữ trong nội dung', () => {
+  it('phần trong thẻ cỡ chữ mang size, vẫn đọc đậm và link bên trong', () => {
+    expect(parseInline('Gọi [to]**ngay** [đây](/info/contact)[/to]!')).toEqual([
+      { type: 'text', text: 'Gọi ' },
+      { type: 'bold', text: 'ngay', size: 'large' },
+      { type: 'text', text: ' ', size: 'large' },
+      { type: 'link', text: 'đây', href: '/info/contact', size: 'large' },
+      { type: 'text', text: '!' },
+    ]);
+  });
+});

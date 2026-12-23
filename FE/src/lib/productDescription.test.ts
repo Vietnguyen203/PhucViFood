@@ -70,3 +70,12 @@ describe('đánh dấu của admin', () => {
     expect(plainDescription(null)).toBe('');
   });
 });
+
+describe('cỡ chữ trong mô tả', () => {
+  it('inlineParts gắn size cho phần trong thẻ', () => {
+    expect(inlineParts('Vị [rất to]*cay*[/rất to]')).toEqual([
+      { text: 'Vị ', bold: false },
+      { text: 'cay', bold: false, italic: true, size: 'xlarge' },
+    ]);
+  });
+});
