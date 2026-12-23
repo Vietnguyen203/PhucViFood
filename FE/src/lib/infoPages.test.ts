@@ -23,7 +23,7 @@ describe('định dạng thân trang thông tin', () => {
     ]);
     expect(parseInline('[bấm](javascript:alert(1))')[0]).toEqual({ type: 'text', text: 'bấm' });
     expect(safeHref('//evil.com')).toBeNull();
-    expect(safeHref('tel:097 265 82 93')).toBe('tel:0972658293');
+    expect(safeHref('tel:0868 506 166')).toBe('tel:0868506166');
   });
 
   it('đủ nội dung mặc định cho 5 trang, đọc được', () => {
@@ -69,10 +69,10 @@ describe('ảnh trong nội dung', () => {
 
 describe('kiểu chữ trong dòng của trang thông tin', () => {
   it('đậm, nghiêng, gạch chân cạnh link', () => {
-    expect(parseInline('*Gọi* [**ngay**](tel:0972658293) để được __giao sớm__')).toEqual([
+    expect(parseInline('*Gọi* [**ngay**](tel:0868506166) để được __giao sớm__')).toEqual([
       { type: 'italic', text: 'Gọi' },
       { type: 'text', text: ' ' },
-      { type: 'link', text: '**ngay**', href: 'tel:0972658293' },
+      { type: 'link', text: '**ngay**', href: 'tel:0868506166' },
       { type: 'text', text: ' để được ' },
       { type: 'underline', text: 'giao sớm' },
     ]);

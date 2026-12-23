@@ -769,7 +769,7 @@ function Footer() {
         <div className="footer-column contact">
           <strong>Đồng hành cùng bạn</strong>
           <p>
-            Hotline: <b>097 265 82 93</b>
+            Hotline: <b>0868 506 166</b>
           </p>
           <p>Email: partner@phucvifoods.vn</p>
           <small>Thứ 2 – Thứ 7, 8:00 – 18:00</small>

@@ -5,7 +5,7 @@ import { flattenValidationErrors } from '@phucvi/shared-library/api';
 import { SideRailsDto } from '../../src/site-contents/dto';
 import { toSideRails } from '../../src/site-contents/site-contents.module';
 
-const rail = { isVisible: true, title: 'Chăm sóc khách hàng', body: 'Gọi ngay', ctaLabel: '097 265 82 93', ctaUrl: 'tel:0972658293', links: [{ label: 'Tra cứu đơn', url: '/orders' }] };
+const rail = { isVisible: true, title: 'Chăm sóc khách hàng', body: 'Gọi ngay', ctaLabel: '0868 506 166', ctaUrl: 'tel:0868506166', links: [{ label: 'Tra cứu đơn', url: '/orders' }] };
 const check = async (raw: Record<string, unknown>) => {
   const dto = plainToInstance(SideRailsDto, raw);
   return { dto, fields: flattenValidationErrors(await validate(dto)).map((e) => e.field).sort() };

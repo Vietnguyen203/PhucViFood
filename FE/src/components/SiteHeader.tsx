@@ -41,7 +41,7 @@ export function HomeHeader() {
     <>
       <div className="home-topbar">
         <span>Miễn phí giao hàng cho đơn từ {formatVnd(SHIPPING_ESTIMATE.freeThreshold)}</span>
-        <span>Hotline: 097 265 82 93</span>
+        <span>Hotline: 0868 506 166</span>
       </div>
       <header className={`home-header${scrolled ? " is-scrolled" : ""}`}>
         <Link className="home-logo" to="/">
@@ -76,7 +76,7 @@ export function HomeHeader() {
               <HomeIcon name="user" size={18} /> {account ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
             </Link>
             <div className="home-nav-ctas">
-              <a className="home-nav-call" href="tel:0972658293"><HomeIcon name="phone" size={18} /> Gọi 097 265 82 93</a>
+              <a className="home-nav-call" href="tel:0868506166"><HomeIcon name="phone" size={18} /> Gọi 0868 506 166</a>
               <Link className="home-nav-partner" to="/affiliate" onClick={() => setOpen(false)}>Đăng ký CTV</Link>
             </div>
           </div>

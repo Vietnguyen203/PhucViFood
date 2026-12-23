@@ -4,8 +4,8 @@ import { BLOCK_TYPES, blocksForSave, checkRequired, describeIssue, dropEmptyButt
 describe('landing page', () => {
   it('đích bấm: trang trong, link ngoài, gọi điện; giá trị lạ không bấm được', () => {
     expect(landingTarget('/search?gia=duoi-100')).toEqual({ kind: 'internal', to: '/search?gia=duoi-100' });
-    expect(landingTarget('https://zalo.me/0972658293')).toEqual({ kind: 'external', href: 'https://zalo.me/0972658293' });
-    expect(landingTarget('tel:0972658293')).toEqual({ kind: 'tel', href: 'tel:0972658293' });
+    expect(landingTarget('https://zalo.me/0868506166')).toEqual({ kind: 'external', href: 'https://zalo.me/0868506166' });
+    expect(landingTarget('tel:0868506166')).toEqual({ kind: 'tel', href: 'tel:0868506166' });
     for (const bad of ['javascript:alert(1)', '//evil.com', 'tel:abc', '', undefined]) expect(landingTarget(bad).kind).toBe('none');
   });
 
@@ -38,7 +38,7 @@ describe('landing page', () => {
       { type: 'products', productSlugs: [] },
       { type: 'links', items: [{ label: 'A', linkUrl: '' }] },
       { type: 'letter', text: 'Thư' },
-      { type: 'cta', title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' },
+      { type: 'cta', title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0868506166' },
     ];
     expect(checkRequired(blocks)).toEqual([
       { block: 0, path: 'title', message: 'bắt buộc' },
@@ -70,7 +70,7 @@ describe('landing page', () => {
 describe('nhân bản landing page', () => {
   it('giữ khối, thêm "(bản sao)", luôn là bản nháp, không mang theo đường dẫn', async () => {
     const { duplicateBody } = await import('./landing');
-    const blocks = [{ type: 'cta' as const, title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }];
+    const blocks = [{ type: 'cta' as const, title: 'Gọi', ctaLabel: 'Gọi', ctaUrl: 'tel:0868506166' }];
     const b = duplicateBody({ title: 'Quà Tết', theme: 'TET', seoDescription: null, coverImageUrl: '/a.png', blocks });
     expect(b).toEqual({ title: 'Quà Tết (bản sao)', theme: 'TET', seoDescription: '', coverImageUrl: '/a.png', blocks, isPublished: false });
     expect(duplicateBody({ title: 'x'.repeat(200), theme: 'DEFAULT', seoDescription: null, coverImageUrl: null, blocks: [] }).title).toHaveLength(200);

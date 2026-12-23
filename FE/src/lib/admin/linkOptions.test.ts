@@ -36,7 +36,7 @@ describe('đích bấm có sẵn', () => {
 
   it('ô hiện tên trang đang chọn; đích không có trong danh sách thì hiện nguyên văn', () => {
     expect(linkLabel('/categories/fast-food', options)).toBe('Fast Food');
-    expect(linkLabel('https://zalo.me/0972658293', options)).toBe('https://zalo.me/0972658293');
+    expect(linkLabel('https://zalo.me/0900000000', options)).toBe('https://zalo.me/0900000000');
     expect(linkLabel('  ', options)).toBe('');
   });
 });

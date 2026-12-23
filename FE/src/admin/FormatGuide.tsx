@@ -8,7 +8,7 @@ const ROWS: Record<FormatKind, { code: string; result: ReactNode }> = {
   subheading: { code: "### Giao hàng", result: <b className="ad-format-help-subheading">Giao hàng</b> },
   bullet: { code: "- Giao đúng hàng", result: <ul><li>Giao đúng hàng</li></ul> },
   numbered: { code: "1. Chọn sản phẩm", result: <ol><li>Chọn sản phẩm</li></ol> },
-  bold: { code: "**097 265 82 93**", result: <b>097 265 82 93</b> },
+  bold: { code: "**0868 506 166**", result: <b>0868 506 166</b> },
   italic: { code: "*thơm ngon*", result: <i>thơm ngon</i> },
   underline: { code: "__miễn phí__", result: <u>miễn phí</u> },
   link: { code: "[Đơn hàng của tôi](/account)", result: <span className="ad-format-help-link">Đơn hàng của tôi</span> },

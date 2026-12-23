@@ -670,7 +670,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       await prisma.siteContent.deleteMany({ where: { key: 'home.side_rails' } });
       if (original) await prisma.siteContent.create({ data: { key: 'home.side_rails', value: original.value as object } });
     });
-    const rail = { isVisible: true, title: 'IT chăm sóc', body: null, imageUrl: null, ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293', links: [{ label: 'Tra cứu đơn', url: '/orders' }] };
+    const rail = { isVisible: true, title: 'IT chăm sóc', body: null, imageUrl: null, ctaLabel: 'Gọi', ctaUrl: 'tel:0868506166', links: [{ label: 'Tra cứu đơn', url: '/orders' }] };
 
     it('chưa lưu thì configured:false; admin lưu xong khách thấy đúng nội dung', async () => {
       await prisma.siteContent.deleteMany({ where: { key: 'home.side_rails' } });

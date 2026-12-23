@@ -68,7 +68,7 @@ export function HomeFooter() {
           </p>
           <p>
             <HomeIcon name="phone" size={16} />
-            097 265 82 93
+            0868 506 166
           </p>
           <p>
             <HomeIcon name="mail" size={16} />

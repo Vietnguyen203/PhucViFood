@@ -44,7 +44,7 @@ export const LANDING_BLOCK_TYPES: readonly LandingBlockType[] = ['hero', 'text',
 export const MAX_BLOCKS = 30;
 export const MAX_PRODUCTS = 24;
 
-/** Số điện thoại để gọi (tel:0972658293). */
+/** Số điện thoại để gọi (tel:0868506166). */
 const TEL_RE = /^tel:\+?[0-9]{6,15}$/;
 /** Nút dẫn tới một khối trên chính trang (#neo theo tiêu đề khối, xem blockAnchors ở FE). */
 const ANCHOR_RE = /^#[a-z0-9-]{1,80}$/;

@@ -393,7 +393,7 @@ function CtaFields({ block: b, onChange }: Props<"cta">) {
       <Text label="Tiêu đề *" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Đặt quà cho doanh nghiệp" />
       <Area label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} guide />
       <div className="ad-grid2">
-        <Text label="Chữ trên nút *" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 097 265 82 93" />
+        <Text label="Chữ trên nút *" path="ctaLabel" value={b.ctaLabel} max={40} onChange={(v) => onChange({ ...b, ctaLabel: v })} placeholder="Vd Gọi 0868 506 166" />
         <LinkInput label="Đích bấm của nút *" path="ctaUrl" value={b.ctaUrl} onChange={(v) => onChange({ ...b, ctaUrl: v })} />
       </div>
     </>

@@ -18,7 +18,7 @@ describe('railTarget', () => {
   it('phân loại trang trong cửa hàng, link ngoài, gọi điện', () => {
     expect(railTarget('/orders')).toEqual({ kind: 'internal', to: '/orders' });
     expect(railTarget('https://zalo.me/123')).toEqual({ kind: 'external', href: 'https://zalo.me/123' });
-    expect(railTarget('tel:0972658293')).toEqual({ kind: 'tel', href: 'tel:0972658293' });
+    expect(railTarget('tel:0868506166')).toEqual({ kind: 'tel', href: 'tel:0868506166' });
   });
   it('giá trị lạ hoặc nguy hiểm thì không bấm được', () => {
     for (const v of ['javascript:alert(1)', '//evil.com', 'tel:abc', '', null]) expect(railTarget(v)).toEqual({ kind: 'none' });

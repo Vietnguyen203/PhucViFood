@@ -38,7 +38,7 @@ Bạn có thể chia sẻ sản phẩm Phúc Vị và nhận hoa hồng khi khá
     body: `Cần hỗ trợ về đơn hàng, sản phẩm hoặc hợp tác? Liên hệ Phúc Vị theo các cách sau.
 
 - **Địa chỉ:** Khu đồ thị The Manor Central Park, Xã Thanh Liệt, Huyện Thanh Trì, TP Hà Nội, Hanoi, Vietnam, Hanoi, Vietnam, Hanoi, Vietnam
-- **Điện thoại:** [097 265 82 93](tel:0972658293)
+- **Điện thoại:** [0868 506 166](tel:0868506166)
 - **Email:** [hwingroup.hn@gmail.com](mailto:hwingroup.hn@gmail.com)
 
 Khi hỏi về đơn hàng, vui lòng cung cấp mã đơn và số điện thoại đặt hàng để chúng tôi hỗ trợ nhanh hơn. Bạn cũng có thể tự xem đơn ở [tài khoản của bạn](/account).`,

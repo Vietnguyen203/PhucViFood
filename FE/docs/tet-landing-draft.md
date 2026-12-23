@@ -65,7 +65,7 @@ Shop hiện chỉ có 2 sản phẩm (339.000₫ và 500.000₫, đều thuộc 
 Giữ nguyên như mẫu (đúng chính sách đang có).
 
 ## Khối 7: Gọi đặt quà
-Giữ nguyên như mẫu: "Cần đặt nhiều phần quà?", nút gọi 097 265 82 93.
+Giữ nguyên như mẫu: "Cần đặt nhiều phần quà?", nút gọi 0868 506 166.
 
 ---
 

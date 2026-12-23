@@ -40,7 +40,7 @@ export const IsBannerLink = (options?: ValidationOptions) => (object: object, pr
   });
 };
 
-/** Số điện thoại để gọi (tel:0972658293). */
+/** Số điện thoại để gọi (tel:0868506166). */
 export const TEL_LINK_RE = /^tel:\+?[0-9]{6,15}$/;
 /** Đích bấm như banner, nhận thêm tel:số (nút gọi hotline). */
 export const IsActionLink = (options?: ValidationOptions) => (object: object, propertyName: string): void => {

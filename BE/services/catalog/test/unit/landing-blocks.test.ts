@@ -20,7 +20,7 @@ describe('khối landing page', () => {
       { type: 'links', items: [{ label: 'Dưới 100.000₫', linkUrl: '/search?gia=duoi-100' }] },
       { type: 'features', items: [{ title: 'Giao toàn quốc' }] },
       { type: 'testimonials', items: [{ name: 'Chị Lan', text: 'Ngon' }] },
-      { type: 'cta', title: 'Đặt quà doanh nghiệp', ctaLabel: 'Gọi ngay', ctaUrl: 'tel:0972658293' },
+      { type: 'cta', title: 'Đặt quà doanh nghiệp', ctaLabel: 'Gọi ngay', ctaUrl: 'tel:0868506166' },
     ]);
     expect(blocks.map((b) => b.type)).toEqual(['hero', 'text', 'products', 'links', 'features', 'testimonials', 'cta']);
     expect(blocks[0]).toEqual({ type: 'hero', title: 'Quà Tết', ctaLabel: 'Xem quà', ctaUrl: '/search' });
@@ -114,8 +114,8 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
   });
 
   it('quà doanh nghiệp: cùng khuôn với tặng ai (1-8 điểm mạnh, nút đủ cặp)', () => {
-    expect(ok([{ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' }])[0])
-      .toEqual({ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0972658293' });
+    expect(ok([{ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0868506166' }])[0])
+      .toEqual({ type: 'business', title: 'Quà doanh nghiệp', items: [{ label: 'Tư vấn theo ngân sách' }], ctaLabel: 'Gọi', ctaUrl: 'tel:0868506166' });
     expect(errs([{ type: 'business', items: [{ label: 'A' }], ctaLabel: 'Gọi' }])).toEqual(['blocks[0]: nút cần đủ cả chữ trên nút và đích bấm']);
   });
 
