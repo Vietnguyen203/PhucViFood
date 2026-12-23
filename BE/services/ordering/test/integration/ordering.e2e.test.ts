@@ -4,7 +4,7 @@
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
-import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
+import { portRequest, withPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { AttributionSourceCodec, OrderStatusCodec, PaymentStatusCodec, ReceivedByCodec } from '@phucvi/shared-library/contracts';
 import { MAILER, type MemoryMailer } from '@phucvi/shared-library/mail';
@@ -38,7 +38,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   let config: AppConfig;
   let base: string;
   let transferBefore: { value: unknown } | null = null;
-  const fake = new FakeDownstream(INTERNAL_KEY);
+  const fake = new FakeDownstream();
 
   // ───────── Hỗ trợ ─────────
   const token = (role: 'ADMIN' | 'AFFILIATE' | 'CUSTOMER', id = uuidv7()) => signAccessToken({ id, email: `${rand()}@example.com`, role }, { ...config.jwt, privateKey: KEYS.privateKey });
@@ -89,7 +89,6 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
   }
 
   beforeAll(async () => {
-    await fake.start();
     process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
@@ -98,7 +97,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       MAIL_TRANSPORT: 'memory', PUBLIC_BASE_URL: 'https://shop.example.vn',
       VNPAY_TMN_CODE: 'ITTMN001', VNPAY_HASH_SECRET: VNPAY_SECRET, SEPAY_WEBHOOK_KEY: SEPAY_KEY,
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { catalog: `${fake.url}/catalog/api`, affiliate: `${fake.url}/affiliate/api`, customer: `${fake.url}/customer/api` }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 2, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
+    app = await NestFactory.create(withPorts(AppModule.forRoot(config), { stock: fake.stock, affiliate: fake.affiliate, customer: fake.customer }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -122,7 +121,6 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
     await prisma.$executeRawUnsafe(`DELETE FROM ordering_outbox_events WHERE aggregate_id IN (SELECT id FROM orders WHERE ship_name LIKE 'IT %')`);
     await prisma.$executeRawUnsafe(`DELETE FROM orders WHERE ship_name LIKE 'IT %'`);
     await app.close();
-    await fake.stop();
   });
 
   // ═════════════════════════ Phân quyền ═════════════════════════
@@ -295,34 +293,6 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const r2 = await place({ items: [{ productId: p.id, quantity: 1 }] });
       expect(r2.status).toBe(503);
       expect(await orderCount(r2.phone)).toBe(0);
-    });
-
-    it('lỗi tạm thời 503 của catalog, customer, affiliate: tự thử lại, đơn vẫn thành công, kho chỉ trừ MỘT lần', async () => {
-      const aff = fake.addAffiliate({ code: `it${rand(6)}` });
-      const p = product({ stock: 5 });
-      fake.failNext = { catalog: 1, customer: 1, affiliate: 1 };
-      const r = await place({ items: [{ productId: p.id, quantity: 2 }], referralCode: aff.code });
-      expect(r.status).toBe(201);
-      expect(fake.calls).toMatchObject({ reserve: 1, upsert: 1, resolve: 1 }); // lần 503 bị chặn trước khi vào xử lý
-      expect(fake.stockOf(p.id)).toBe(3);
-      expect(await orderCount(r.phone)).toBe(1);
-    });
-
-    it('lỗi tạm thời kéo dài quá số lần thử: vẫn 503 như cũ, chưa giữ hàng', async () => {
-      const p = product({ stock: 5 });
-      fake.failNext.customer = 5; // nhiều hơn số lần thử (2)
-      const r = await place({ items: [{ productId: p.id, quantity: 1 }] });
-      expect(r.status).toBe(503);
-      expect(fake.calls.reserve).toBe(0);
-      expect(fake.stockOf(p.id)).toBe(5);
-    });
-
-    it('service phụ thuộc treo: hết thời gian chờ thì trả 503 thay vì treo theo', async () => {
-      fake.mode.customer = 'hang';
-      const started = Date.now();
-      const r = await place();
-      expect(r.status).toBe(503);
-      expect(Date.now() - started).toBeLessThan(3500); // DOWNSTREAM_TIMEOUT_MS = 1500
     });
 
     it('tạo đơn thất bại SAU khi đã giữ hàng: tự trả hàng về kho (bồi hoàn)', async () => {

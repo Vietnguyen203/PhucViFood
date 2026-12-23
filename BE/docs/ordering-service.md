@@ -152,7 +152,7 @@ pnpm --filter @phucvi/ordering test                # unit
 pnpm --filter @phucvi/ordering test:integration    # cần MariaDB Docker; database phucvi_test đã migrate
 ```
 
-Test tích hợp thay catalog, affiliate, customer bằng cổng giả gọi máy chủ HTTP trong tiến trình (`test/integration/fake-downstream.ts` + `withHttpPorts`) để kiểm tra cả các nhánh lỗi: module phụ thuộc lỗi, treo, hết hàng, tạo đơn lỗi sau khi giữ hàng. Luồng thật xuyên module (đặt hàng, giữ hàng, tạo khách, hủy đơn trả hàng qua outbox) ở `BE/services/standalone/test/monolith.int.test.ts`.
+Test tích hợp thay catalog, affiliate, customer bằng cổng giả trong tiến trình (`test/integration/fake-downstream.ts` + `withPorts`) để kiểm tra cả các nhánh lỗi: module phụ thuộc lỗi, hết hàng, tạo đơn lỗi sau khi giữ hàng. Luồng thật xuyên module (đặt hàng, giữ hàng, tạo khách, hủy đơn trả hàng qua outbox) ở `BE/services/standalone/test/monolith.int.test.ts`.
 
 ## 7. Giới hạn hiện tại
 

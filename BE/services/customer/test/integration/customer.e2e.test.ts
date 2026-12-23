@@ -1,12 +1,11 @@
 // Test tích hợp service customer: Postgres (customer_db) thật, gọi API qua HTTP thật.
 // Ordering được giả bằng máy chủ HTTP (có thể giả lập lỗi, treo) vì phân loại khách cần thống kê đơn từ ordering.
 // Chạy: pnpm --filter @phucvi/customer test:integration
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
-import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
+import type { OrdersPort } from '@phucvi/shared-library/ports';
+import { portRequest, withPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { uuidv7 } from '@phucvi/shared-library/utils';
 import ExcelJS from 'exceljs';
@@ -29,41 +28,25 @@ const SEGMENT_KEYS = ['segment.returning_min_orders', 'segment.vip_min_orders', 
 
 // ───────── Ordering giả ─────────
 interface FakeStat { validOrders: number; totalSpent: number; lastOrderAt: string }
-class FakeOrdering {
-  private server!: Server;
-  url = '';
-  mode: 'ok' | 'down' | 'hang' = 'ok';
+class FakeOrdering implements OrdersPort {
+  mode: 'ok' | 'down' = 'ok';
   stats = new Map<string, FakeStat>();
   recent = new Map<string, unknown[]>();
   calls = 0;
-  /** Số lần tới sẽ trả 503 rồi mới hoạt động lại (lỗi tạm thời). */
-  failNext = 0;
-
-  async start() {
-    this.server = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', async () => {
-        const send = (status: number, body: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-        if (req.headers['x-internal-key'] !== INTERNAL_KEY) return send(401, { success: false, error: { code: 'UNAUTHORIZED', message: 'sai khóa' } });
-        this.calls++;
-        if (this.failNext > 0) { this.failNext--; return send(503, { success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'tạm thời' } }); }
-        if (this.mode === 'down') return send(500, { success: false, error: { code: 'INTERNAL_ERROR', message: 'lỗi' } });
-        if (this.mode === 'hang') await new Promise((r) => setTimeout(r, 4000));
-        const url = req.url ?? '';
-        if (url.endsWith('/internal/customers/order-stats')) {
-          const ids: string[] = JSON.parse(raw).customerIds;
-          return send(200, { success: true, data: { stats: ids.filter((i) => this.stats.has(i)).map((customerId) => ({ customerId, ...this.stats.get(customerId)! })) } });
-        }
-        const m = /\/internal\/customers\/([^/]+)\/orders/.exec(url);
-        if (m) return send(200, { success: true, data: this.recent.get(m[1]) ?? [] });
-        return send(404, { success: false, error: { code: 'NOT_FOUND', message: 'không có route' } });
-      });
-    });
-    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r));
-    this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+  private check() {
+    this.calls++;
+    if (this.mode === 'down') throw new Error('ordering lỗi');
   }
-  async stop() { this.server.closeAllConnections(); await new Promise<void>((r) => this.server.close(() => r())); }
+  async customerOrderStats({ customerIds }: { customerIds: string[] }) {
+    this.check();
+    return { stats: customerIds.filter((i) => this.stats.has(i)).map((customerId) => ({ customerId, ...this.stats.get(customerId)! })) };
+  }
+  async recentOrders(customerId: string) {
+    this.check();
+    return this.recent.get(customerId) ?? [];
+  }
+  async existence(): Promise<never> { throw new Error('không dùng'); }
+  async teamRevenue(): Promise<never> { throw new Error('không dùng'); }
   set(id: string, validOrders: number, totalSpent: number, daysAgo: number) {
     this.stats.set(id, { validOrders, totalSpent, lastOrderAt: new Date(Date.now() - daysAgo * DAY).toISOString() });
   }
@@ -107,13 +90,12 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
   }
 
   beforeAll(async () => {
-    await ordering.start();
     process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
       JWT_ISSUER: 'phucvi-it', OUTBOX_RELAY_ENABLED: 'false',
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: `${ordering.url}/api` }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 2, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
+    app = await NestFactory.create(withPorts(AppModule.forRoot(config), { orders: ordering }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -121,7 +103,7 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
     originalSettings = (await prisma.customerSetting.findMany({ where: { key: { in: SEGMENT_KEYS } } })).map((s) => ({ key: s.key, value: s.value }));
   });
 
-  beforeEach(() => { ordering.mode = 'ok'; ordering.failNext = 0; });
+  beforeEach(() => { ordering.mode = 'ok'; });
 
   afterAll(async () => {
     for (const s of originalSettings) await prisma.customerSetting.update({ where: { key: s.key }, data: { value: s.value as number, updatedBy: null } });
@@ -129,7 +111,6 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
     await prisma.customer.deleteMany({ where: { fullName: { startsWith: 'IT ' } } });
     await prisma.consultationRequest.deleteMany({ where: { note: { startsWith: 'IT ' } } });
     await app.close();
-    await ordering.stop();
   });
 
   // ═════════════════════════ Phân quyền ═════════════════════════
@@ -368,29 +349,6 @@ describe.skipIf(!enabled)('service customer (HTTP + Postgres thật, ordering đ
       const d = await api('GET', `/customers/${s.vip.id}`, { token: t });
       expect(d.status).toBe(200);
       expect(d.body.data).toMatchObject({ statsAvailable: false, tier: null, recentOrders: null });
-    });
-
-    it('ordering lỗi 503 tạm thời một lần: tự thử lại, vẫn có thống kê và phân loại; lỗi kéo dài thì 503', async () => {
-      const t = admin();
-      const c = await makeCustomer();
-      ordering.set(c.id, 6, 700_000, 10);
-      ordering.failNext = 1;
-      const d = await api('GET', `/customers/${c.id}`, { token: t });
-      expect(d.status).toBe(200);
-      expect(d.body.data).toMatchObject({ statsAvailable: true, tier: 'VIP' });
-
-      ordering.failNext = 5; // nhiều hơn số lần thử (2)
-      const list = await api('GET', q(c.province ?? '', '&tier=VIP'), { token: t });
-      expect(list.status).toBe(503);
-    });
-
-    it('ordering treo: hết thời gian chờ rồi trả 503 thay vì treo theo', async () => {
-      const t = admin();
-      const s = await segment();
-      ordering.mode = 'hang';
-      const started = Date.now();
-      expect((await api('GET', q(s.province, '&tier=VIP'), { token: t })).status).toBe(503);
-      expect(Date.now() - started).toBeLessThan(3500);
     });
 
     it('chi tiết khách: thông tin, phân loại và các đơn gần nhất; id sai hoặc không tồn tại', async () => {

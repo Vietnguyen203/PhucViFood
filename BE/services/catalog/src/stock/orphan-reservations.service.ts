@@ -91,7 +91,7 @@ export class OrphanReservationsService implements OnApplicationBootstrap, OnModu
         existing = await this.ordering.existingOrderIds(batch.map((b) => b.orderId));
       } catch (e) {
         if (!(e instanceof DownstreamError)) throw e;
-        this.logger.warn(`Bỏ lượt dọn hàng giữ mồ côi: ordering không trả lời (${e.reason ?? e.status})`);
+        this.logger.warn(`Bỏ lượt dọn hàng giữ mồ côi: ordering không trả lời (${e.status})`);
         return { checked, released, skipped: true };
       }
 

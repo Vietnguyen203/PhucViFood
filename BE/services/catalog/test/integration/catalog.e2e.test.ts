@@ -1,15 +1,14 @@
 // Test tích hợp service catalog: Postgres (catalog_db) + RabbitMQ thật, gọi API qua HTTP thật.
 // Chạy: pnpm --filter @phucvi/catalog test:integration
-import { createServer, type Server } from 'node:http';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as amqp from 'amqplib';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
-import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
+import type { OrdersPort } from '@phucvi/shared-library/ports';
+import { portRequest, withPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { createEnvelope, EventTypes, StockMovementReasonCode, type EventEnvelope } from '@phucvi/shared-library/contracts';
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
@@ -35,34 +34,19 @@ const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'phucvi-uploads-it-'));
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
 
 
-// ───────── Ordering giả: chỉ trả lời "mã đơn nào có thật" ─────────
-class FakeOrdering {
-  private server!: Server;
-  url = '';
+// ───────── Ordering giả (cổng trong tiến trình): chỉ trả lời "mã đơn nào có thật" ─────────
+class FakeOrdering implements OrdersPort {
   mode: 'ok' | 'down' = 'ok';
   readonly orders = new Set<string>();
   calls = 0;
-
-  async start() {
-    this.server = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', () => {
-        const send = (status: number, body: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-        if (req.headers['x-internal-key'] !== INTERNAL_KEY) return send(401, { success: false, error: { code: 'UNAUTHORIZED', message: 'sai khóa' } });
-        this.calls++;
-        if (this.mode === 'down') return send(500, { success: false, error: { code: 'INTERNAL_ERROR', message: 'lỗi' } });
-        if (req.url?.endsWith('/internal/orders/existence')) {
-          const ids: string[] = JSON.parse(raw).orderIds;
-          return send(200, { success: true, data: { existing: ids.filter((i) => this.orders.has(i)) } });
-        }
-        return send(404, { success: false, error: { code: 'NOT_FOUND', message: 'không có route' } });
-      });
-    });
-    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r));
-    this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+  async existence({ orderIds }: { orderIds: string[] }) {
+    this.calls++;
+    if (this.mode === 'down') throw new Error('ordering lỗi');
+    return { existing: orderIds.filter((i) => this.orders.has(i)) };
   }
-  async stop() { this.server.closeAllConnections(); await new Promise<void>((r) => this.server.close(() => r())); }
+  async customerOrderStats(): Promise<never> { throw new Error('không dùng'); }
+  async recentOrders(): Promise<never> { throw new Error('không dùng'); }
+  async teamRevenue(): Promise<never> { throw new Error('không dùng'); }
 }
 
 describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)', () => {
@@ -138,7 +122,6 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
   }, `sự kiện ${eventId} được xử lý`);
 
   beforeAll(async () => {
-    await ordering.start();
     process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL, JWT_PUBLIC_KEY: KEYS.publicKey,
@@ -147,7 +130,7 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       PUBLIC_BASE_URL: 'https://shop.example.vn', SEO_INDEX: 'true',
       UPLOAD_DIR,
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: `${ordering.url}/api` }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 2, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
+    app = await NestFactory.create(withPorts(AppModule.forRoot(config), { orders: ordering }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -173,7 +156,6 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
     await ch.deleteQueue(config.eventQueue).catch(() => undefined);
     await ch.deleteQueue(`${config.eventQueue}.dlq`).catch(() => undefined);
     await rawConn.close();
-    await ordering.stop();
     await publisher.close();
     await app.close();
   });

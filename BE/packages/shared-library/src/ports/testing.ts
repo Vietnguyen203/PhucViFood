@@ -1,76 +1,23 @@
-// CHỈ DÙNG TRONG TEST. Cổng gọi qua HTTP tới máy chủ giả có đường dẫn /internal/* như API nội bộ cũ, để e2e của từng
-// miền dựng riêng một miền (AppModule.forRoot) và giả lập miền khác (trả lỗi, treo, sập) bằng máy chủ HTTP giả.
-// App thật dùng cổng trong tiến trình (xem index.ts), không dùng tệp này.
-import { DynamicModule, Global, Logger, Module, type Provider } from '@nestjs/common';
-import { callDownstream, DownstreamError } from '../http/downstream';
-import { createDownstreamTarget, type ResilienceConfig } from '../http/resilience';
+// CHỈ DÙNG TRONG TEST. Dựng riêng app của một miền (AppModule.forRoot) và thay các miền khác bằng cổng giả trong tiến trình,
+// đúng như app thật gọi nhau (xem index.ts): cổng giả ném AppException hoặc Error thì `callPort` của client đổi thành DownstreamError.
+import { DynamicModule, Global, Module, type Provider } from '@nestjs/common';
+import { DownstreamError } from '../http';
 import {
   AFFILIATE_PORT, callPort, CUSTOMER_PORT, ORDERS_PORT, STOCK_PORT,
   type AffiliatePort, type CustomerPort, type OrdersPort, type StockPort,
 } from './index';
 
-export interface HttpPortsOptions {
-  /** Địa chỉ gốc của máy chủ giả cho từng miền (vd http://127.0.0.1:1234/api); bỏ trống thì không đăng ký cổng đó. */
-  urls: Partial<Record<'catalog' | 'affiliate' | 'customer' | 'ordering', string>>;
-  internalKey?: string;
-  timeoutMs?: number;
-  resilience?: ResilienceConfig;
-}
+/** Cổng giả của các miền khác; miền nào bỏ trống thì không đăng ký. */
+export interface FakePorts { stock?: StockPort; affiliate?: AffiliatePort; customer?: CustomerPort; orders?: OrdersPort }
 
-@Global()
-@Module({})
-export class HttpPortsModule {
-  static forRoot(options: HttpPortsOptions): DynamicModule {
-    const call = (service: string, url: string) => {
-      const target = createDownstreamTarget(
-        { service, baseUrl: url, internalKey: options.internalKey ?? '', timeoutMs: options.timeoutMs ?? 5000 },
-        options.resilience,
-        new Logger(`HttpPort:${service}`),
-      );
-      return <T>(method: 'GET' | 'POST', path: string, body?: unknown) =>
-        callDownstream<T>(target, method, path, body, { idempotent: true });
-    };
-    const providers: Provider[] = [];
-    const { catalog, affiliate, customer, ordering } = options.urls;
-    if (catalog) {
-      const c = call('catalog', catalog);
-      providers.push({ provide: STOCK_PORT, useValue: {
-        reserve: (body) => c('POST', '/internal/stock/reserve', body),
-        release: (body) => c('POST', '/internal/stock/release', body),
-      } satisfies StockPort });
-    }
-    if (affiliate) {
-      const c = call('affiliate', affiliate);
-      providers.push({ provide: AFFILIATE_PORT, useValue: {
-        resolveAttribution: (body) => c('POST', '/internal/attribution/resolve', body),
-        byUser: (userId) => c('GET', `/internal/affiliates/by-user/${userId}`),
-        referralContext: (body) => c('POST', '/internal/referrals/context', body),
-      } satisfies AffiliatePort });
-    }
-    if (customer) {
-      const c = call('customer', customer);
-      providers.push({ provide: CUSTOMER_PORT, useValue: {
-        upsert: (body) => c('POST', '/internal/customers/upsert', body),
-        contact: (id) => c('GET', `/internal/customers/${encodeURIComponent(id)}/contact`),
-      } satisfies CustomerPort });
-    }
-    if (ordering) {
-      const c = call('ordering', ordering);
-      providers.push({ provide: ORDERS_PORT, useValue: {
-        existence: (body) => c('POST', '/internal/orders/existence', body),
-        customerOrderStats: (body) => c('POST', '/internal/customers/order-stats', body),
-        recentOrders: (customerId, limit) => c('GET', `/internal/customers/${customerId}/orders?limit=${limit}`),
-        teamRevenue: (body) => c('POST', '/internal/affiliates/team-revenue', body),
-      } satisfies OrdersPort });
-    }
-    return { module: HttpPortsModule, providers, exports: providers.map((p) => (p as { provide: symbol }).provide) };
-  }
-}
-
-/** Gói app của một miền cùng các cổng HTTP giả thành một module gốc cho NestFactory.create. */
-export function withHttpPorts(root: DynamicModule, options: HttpPortsOptions): DynamicModule {
-  class HttpPortsTestRoot {}
-  return { module: HttpPortsTestRoot, imports: [HttpPortsModule.forRoot(options), root] };
+/** Gói app của một miền cùng các cổng giả thành một module gốc cho NestFactory.create. */
+export function withPorts(root: DynamicModule, ports: FakePorts): DynamicModule {
+  const tokens: Array<[symbol, unknown]> = [[STOCK_PORT, ports.stock], [AFFILIATE_PORT, ports.affiliate], [CUSTOMER_PORT, ports.customer], [ORDERS_PORT, ports.orders]];
+  const providers: Provider[] = tokens.filter(([, v]) => v).map(([provide, useValue]) => ({ provide, useValue }));
+  @Global() @Module({ providers, exports: providers.map((p) => (p as { provide: symbol }).provide) })
+  class FakePortsModule {}
+  class FakePortsTestRoot {}
+  return { module: FakePortsTestRoot, imports: [FakePortsModule, root] };
 }
 
 /**

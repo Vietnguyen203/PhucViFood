@@ -1,12 +1,11 @@
 // Test tích hợp service tracking: Postgres (tracking_db) thật, gọi API qua HTTP thật.
 // Affiliate được giả bằng máy chủ HTTP (giả lập lỗi, treo) vì tracking hỏi affiliate để kiểm tra mã và tra CTV theo tài khoản.
 // Chạy: pnpm --filter @phucvi/tracking test:integration
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { setupApp } from '@phucvi/shared-library/api';
-import { withHttpPorts } from '@phucvi/shared-library/ports/testing';
+import { AppException, setupApp } from '@phucvi/shared-library/api';
+import type { AffiliatePort } from '@phucvi/shared-library/ports';
+import { withPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import { uuidv7 } from '@phucvi/shared-library/utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -19,58 +18,38 @@ const KEYS = generateJwtKeyPair();
 
 const enabled = process.env.RUN_INTEGRATION === '1';
 const DB_URL = process.env.DATABASE_URL ?? 'mysql://root:mariadb@127.0.0.1:3307/phucvi_test';
-const INTERNAL_KEY = 'integration-internal-key-1234567890';
 const rand = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
 const DAY = 86_400_000;
 const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString();
 
 // ───────── Affiliate giả ─────────
 interface FakeAffiliate { id: string; code: string; userId: string; links: Map<string, string>; valid: boolean }
-class FakeAffiliateService {
-  private server!: Server;
-  url = '';
-  mode: 'ok' | 'down' | 'hang' = 'ok';
-  failNext = 0;
+class FakeAffiliateService implements AffiliatePort {
+  mode: 'ok' | 'down' = 'ok';
   cookieDays = 30;
   calls = { context: 0, byUser: 0 };
   lastContext: Record<string, unknown> | null = null;
   readonly byCode = new Map<string, FakeAffiliate>();
   readonly byUserId = new Map<string, FakeAffiliate>();
 
-  async start() {
-    this.server = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', async () => {
-        const send = (status: number, body: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-        if (req.headers['x-internal-key'] !== INTERNAL_KEY) return send(401, { success: false, error: { code: 'UNAUTHORIZED', message: 'sai khóa' } });
-        const url = req.url ?? '';
-        if (url.endsWith('/internal/referrals/context')) this.calls.context++;
-        if (url.includes('/internal/affiliates/by-user/')) this.calls.byUser++;
-        if (this.failNext > 0) { this.failNext--; return send(503, { success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'tạm thời' } }); }
-        if (this.mode === 'down') return send(500, { success: false, error: { code: 'INTERNAL_ERROR', message: 'lỗi' } });
-        if (this.mode === 'hang') await new Promise((r) => setTimeout(r, 4000));
-
-        if (url.endsWith('/internal/referrals/context')) {
-          const body = JSON.parse(raw) as { code: string; channel?: string };
-          this.lastContext = body;
-          const a = this.byCode.get(body.code);
-          if (!a || !a.valid) return send(200, { success: true, data: { valid: false } });
-          return send(200, { success: true, data: { valid: true, affiliateId: a.id, referralCode: a.code, linkId: (body.channel && a.links.get(body.channel)) || null, cookieDays: this.cookieDays } });
-        }
-        const m = /\/internal\/affiliates\/by-user\/([^/]+)$/.exec(url);
-        if (m) {
-          const a = this.byUserId.get(m[1]);
-          if (!a) return send(404, { success: false, error: { code: 'NOT_FOUND', message: 'chưa có hồ sơ' } });
-          return send(200, { success: true, data: { affiliateId: a.id, referralCode: a.code, status: 'ACTIVE' } });
-        }
-        return send(404, { success: false, error: { code: 'NOT_FOUND', message: 'không có route' } });
-      });
-    });
-    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r));
-    this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+  async referralContext(body: { code: string; channel?: string }) {
+    this.calls.context++;
+    if (this.mode === 'down') throw new Error('affiliate lỗi');
+    this.lastContext = body;
+    const a = this.byCode.get(body.code);
+    if (!a || !a.valid) return { valid: false };
+    return { valid: true, affiliateId: a.id, referralCode: a.code, linkId: (body.channel && a.links.get(body.channel)) || null, cookieDays: this.cookieDays };
   }
-  async stop() { this.server.closeAllConnections(); await new Promise<void>((r) => this.server.close(() => r())); }
+
+  async byUser(userId: string) {
+    this.calls.byUser++;
+    if (this.mode === 'down') throw new Error('affiliate lỗi');
+    const a = this.byUserId.get(userId);
+    if (!a) throw AppException.notFound('chưa có hồ sơ');
+    return { affiliateId: a.id, referralCode: a.code, status: 'ACTIVE' };
+  }
+
+  async resolveAttribution(): Promise<never> { throw new Error('không dùng'); }
 
   add(over: Omit<Partial<FakeAffiliate>, 'links'> & { links?: Record<string, string> } = {}): FakeAffiliate {
     const { links, ...rest } = over;
@@ -105,25 +84,23 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
   const clickRows = (affiliateId: string) => prisma.referralClick.findMany({ where: { affiliateId }, orderBy: { createdAt: 'asc' } });
 
   beforeAll(async () => {
-    await affiliate.start();
     process.env.DATABASE_URL = DB_URL;
     config = loadConfig({
       DATABASE_URL: DB_URL, JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { affiliate: `${affiliate.url}/api` }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 2, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
+    app = await NestFactory.create(withPorts(AppModule.forRoot(config), { affiliate }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
     prisma = app.get(PrismaService);
   });
 
-  beforeEach(() => { affiliate.mode = 'ok'; affiliate.failNext = 0; affiliate.cookieDays = 30; });
+  beforeEach(() => { affiliate.mode = 'ok'; affiliate.cookieDays = 30; });
 
   afterAll(async () => {
     await prisma.referralClick.deleteMany({ where: { affiliateId: { in: affiliateIds } } });
     await prisma.trackingEvent.deleteMany({ where: { affiliateId: { in: affiliateIds } } });
     await app.close();
-    await affiliate.stop();
   });
 
   // ═════════════════════════ Phân quyền ═════════════════════════
@@ -208,7 +185,7 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
   });
 
   // ═════════════════════════ Khi affiliate lỗi ═════════════════════════
-  describe('affiliate lỗi hoặc chậm', () => {
+  describe('affiliate lỗi', () => {
     it('click: affiliate lỗi thì 503, không ghi, không cấp cookie (chưa xác nhận được mã)', async () => {
       const a = track();
       affiliate.mode = 'down';
@@ -216,25 +193,6 @@ describe.skipIf(!enabled)('service tracking (HTTP + Postgres thật, affiliate �
       expect(r.status).toBe(503);
       expect(r.body.error.code).toBe('SERVICE_UNAVAILABLE');
       expect(await prisma.referralClick.count({ where: { affiliateId: a.id } })).toBe(0);
-    });
-
-    it('click: lỗi 503 tạm thời một lần thì tự thử lại và thành công; lỗi kéo dài quá số lần thử thì 503', async () => {
-      const a = track();
-      affiliate.failNext = 1;
-      expect((await click({ code: a.code, landingPath: '/r/x' })).status).toBe(200);
-      expect(await prisma.referralClick.count({ where: { affiliateId: a.id } })).toBe(1);
-
-      const b = track();
-      affiliate.failNext = 5; // nhiều hơn số lần thử (2)
-      expect((await click({ code: b.code, landingPath: '/r/x' })).status).toBe(503);
-    });
-
-    it('click: affiliate treo thì hết thời gian chờ rồi 503, không treo theo', async () => {
-      const a = track();
-      affiliate.mode = 'hang';
-      const started = Date.now();
-      expect((await click({ code: a.code, landingPath: '/r/x' })).status).toBe(503);
-      expect(Date.now() - started).toBeLessThan(3500); // DOWNSTREAM_TIMEOUT_MS = 1500
     });
 
     it('sự kiện: affiliate lỗi thì bỏ qua êm (recorded:false, vẫn 200) để không làm hỏng việc mua hàng', async () => {

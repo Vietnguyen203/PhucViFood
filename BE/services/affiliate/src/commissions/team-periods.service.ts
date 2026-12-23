@@ -60,7 +60,7 @@ export class TeamPeriodsService {
       return await this.ordering.teamRevenue(open.map((p) => ({ key: p.id, affiliateId: p.affiliateId, from: toDateOnly(p.periodStart), to: toDateOnly(p.periodEnd) })));
     } catch (e) {
       if (!(e instanceof DownstreamError)) throw e;
-      this.logger.warn(`Không lấy được doanh thu kỳ của team từ ordering (${e.reason ?? e.status})`);
+      this.logger.warn(`Không lấy được doanh thu kỳ của team từ ordering (${e.status})`);
       return null;
     }
   }

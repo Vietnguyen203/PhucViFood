@@ -66,7 +66,7 @@ pnpm --filter @phucvi/customer test                # unit
 pnpm --filter @phucvi/customer test:integration    # cần MariaDB Docker; database phucvi_test đã migrate
 ```
 
-Test tích hợp thay ordering bằng cổng giả gọi máy chủ HTTP trong tiến trình (`withHttpPorts` của `shared-library/ports/testing`), để thử cả nhánh lỗi. Luồng xuyên module thật (đặt đơn tạo khách, hủy đơn) có ở `BE/services/standalone/test/monolith.int.test.ts`.
+Test tích hợp thay ordering bằng cổng giả trong tiến trình (`withPorts` của `shared-library/ports/testing`), để thử cả nhánh lỗi. Luồng xuyên module thật (đặt đơn tạo khách, hủy đơn) có ở `BE/services/standalone/test/monolith.int.test.ts`.
 
 ## 8. Giới hạn hiện tại
 

@@ -172,7 +172,7 @@ export class TrackingService {
       return { recorded: true };
     } catch (e) {
       if (!(e instanceof DownstreamError)) throw e;
-      this.logger.warn(`Bỏ qua lượt vào: không xác nhận được mã với affiliate (${e.reason ?? e.status})`);
+      this.logger.warn(`Bỏ qua lượt vào: không xác nhận được mã với affiliate (${e.status})`);
       return { recorded: false };
     }
   }
@@ -194,7 +194,7 @@ export class TrackingService {
       return { recorded: true };
     } catch (e) {
       if (!(e instanceof DownstreamError)) throw e;
-      this.logger.warn(`Bỏ qua sự kiện ${dto.type}: không xác nhận được mã với affiliate (${e.reason ?? e.status})`);
+      this.logger.warn(`Bỏ qua sự kiện ${dto.type}: không xác nhận được mã với affiliate (${e.status})`);
       return { recorded: false };
     }
   }

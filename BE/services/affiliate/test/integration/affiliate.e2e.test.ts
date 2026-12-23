@@ -4,7 +4,8 @@ import * as amqp from 'amqplib';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setupApp } from '@phucvi/shared-library/api';
-import { portRequest, withHttpPorts } from '@phucvi/shared-library/ports/testing';
+import type { OrdersPort } from '@phucvi/shared-library/ports';
+import { portRequest, withPorts } from '@phucvi/shared-library/ports/testing';
 import { generateJwtKeyPair, signAccessToken } from '@phucvi/shared-library/auth';
 import {
   AdjustmentStatusCodec, AffiliateStatusCodec, CommissionStatusCodec, PayoutRequestStatusCodec, EventTypes, createEnvelope, type AffiliateStatus, type EventEnvelope,
@@ -12,8 +13,6 @@ import {
 import { RabbitMqClient } from '@phucvi/shared-library/messaging';
 import { toVnDateString, uuidv7 } from '@phucvi/shared-library/utils';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -139,39 +138,29 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
   const outboxCount = async (schema: 'affiliate' | 'commission', aggregateId: string) =>
     Number((await prisma.$queryRawUnsafe<Array<{ n: bigint }>>(`SELECT count(*) AS n FROM ${schema === 'commission' ? 'commission_outbox_events' : 'affiliate_outbox_events'} WHERE aggregate_id = ?`, aggregateId))[0].n);
 
-  /** Ordering giả cho API doanh thu kỳ của team: trả doanh thu theo affiliateId, hoặc lỗi 500 khi `orderingDown`. */
+  /** Ordering giả cho doanh thu kỳ của team: trả doanh thu theo affiliateId, hoặc lỗi khi `orderingDown`. */
   const fakeRevenue = new Map<string, { orders: number; revenue: number }>();
   let orderingDown = false;
   let orderingCalls = 0;
-  let orderingServer: Server;
-  const startFakeOrdering = async () => {
-    orderingServer = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (c) => { raw += c; });
-      req.on('end', () => {
-        orderingCalls++;
-        const send = (status: number, body: object) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-        if (req.headers['x-internal-key'] !== INTERNAL_KEY) return send(401, { success: false, error: { code: 'UNAUTHORIZED' } });
-        if (orderingDown) return send(500, { success: false, error: { code: 'INTERNAL_ERROR' } });
-        if (req.method !== 'POST' || !req.url?.endsWith('/internal/affiliates/team-revenue')) return send(404, { success: false, error: { code: 'NOT_FOUND' } });
-        const { periods } = JSON.parse(raw) as { periods: Array<{ key: string; affiliateId: string }> };
-        send(200, { success: true, data: { results: periods.map((p) => ({ key: p.key, ...(fakeRevenue.get(p.affiliateId) ?? { orders: 0, revenue: 0 }) })) } });
-      });
-    });
-    await new Promise<void>((r) => orderingServer.listen(0, '127.0.0.1', r));
-    return `http://127.0.0.1:${(orderingServer.address() as AddressInfo).port}/api`;
+  const unused = async (): Promise<never> => { throw new Error('test affiliate không dùng cổng này'); };
+  const fakeOrders: OrdersPort = {
+    teamRevenue: async ({ periods }) => {
+      orderingCalls++;
+      if (orderingDown) throw new Error('ordering lỗi');
+      return { results: periods.map((p) => ({ key: p.key, ...(fakeRevenue.get(p.affiliateId) ?? { orders: 0, revenue: 0 }) })) };
+    },
+    existence: unused, customerOrderStats: unused, recentOrders: unused,
   };
 
   beforeAll(async () => {
     process.env.DATABASE_URL = DB_URL;
-    const orderingUrl = await startFakeOrdering();
     config = loadConfig({
       DATABASE_URL: DB_URL, RABBITMQ_URL: RABBIT_URL,
       JWT_PUBLIC_KEY: KEYS.publicKey, JWT_ISSUER: 'phucvi-it',
       AFFILIATE_EVENT_QUEUE: `affiliate.it.${rand(8)}`, OUTBOX_RELAY_ENABLED: 'false',
       PRIVATE_DIR,
     });
-    app = await NestFactory.create(withHttpPorts(AppModule.forRoot(config), { urls: { ordering: orderingUrl }, internalKey: INTERNAL_KEY, timeoutMs: 1500, resilience: { retryAttempts: 1, retryBaseDelayMs: 10, breakerThreshold: 1000, breakerOpenMs: 10_000 } }), { logger: false });
+    app = await NestFactory.create(withPorts(AppModule.forRoot(config), { orders: fakeOrders }), { logger: false });
     setupApp(app, { globalPrefix: 'api' });
     await app.listen(0);
     base = `${(await app.getUrl()).replace('[::1]', 'localhost')}/api`;
@@ -202,7 +191,6 @@ describe.skipIf(!enabled)('service affiliate (HTTP + Postgres + RabbitMQ thật)
     await rawConn.close();
     await publisher.close();
     await app.close();
-    await new Promise((r) => orderingServer.close(r));
     void orderCodes;
   });
 

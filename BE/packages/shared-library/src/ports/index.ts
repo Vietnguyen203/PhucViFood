@@ -7,7 +7,7 @@ import { HttpException, type Type } from '@nestjs/common';
 import { AppException } from '../api/errors';
 import { jsonSafe } from '../api/json-safe';
 import { createValidationPipe } from '../api/setup';
-import { DownstreamError } from '../http/downstream';
+import { DownstreamError } from '../http';
 
 /** Catalog: giữ hàng và trả hàng cho đơn. */
 export const STOCK_PORT = Symbol('STOCK_PORT');
