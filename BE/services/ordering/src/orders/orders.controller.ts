@@ -25,7 +25,6 @@ import { toPublicView } from './views';
 export class PublicOrdersController {
   constructor(
     @Inject(OrderPlacementService) private readonly placement: OrderPlacementService,
-    @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(MAILER) private readonly mailer: Mailer,

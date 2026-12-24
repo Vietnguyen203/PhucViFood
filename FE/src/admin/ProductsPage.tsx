@@ -116,13 +116,9 @@ function ComboItemsEditor({ selfId, lines, onChange, error }: { selfId?: string;
 }
 
 /** Form sản phẩm. `combo`: tạo combo / set quà mới (nút riêng); khi sửa thì theo loại của sản phẩm đang sửa. */
-/**
- * Phiếu thêm / sửa sản phẩm. preset: giá trị điền sẵn khi tạo mới (vd tạo set quà từ thẻ landing page: tên, ảnh, landing page).
- * onSaved nhận sản phẩm vừa lưu.
- */
-export function ProductForm({ product, combo = false, preset, categories, showStock, onClose, onSaved }: { product?: AdminProduct; combo?: boolean; preset?: Partial<Form>; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: (saved: AdminProduct) => void }) {
+function ProductForm({ product, combo = false, categories, showStock, onClose, onSaved }: { product?: AdminProduct; combo?: boolean; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
-  const [f, setF] = useState<Form>(product ? toForm(product) : { ...EMPTY, isCombo: combo, ...preset });
+  const [f, setF] = useState<Form>(product ? toForm(product) : { ...EMPTY, isCombo: combo });
   const landings = useList<AdminLandingPage>("/landing-pages", { pageSize: 100, sort: "-createdAt" });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
   const noun = f.isCombo ? "combo / set quà" : "sản phẩm";
@@ -172,11 +168,10 @@ export function ProductForm({ product, combo = false, preset, categories, showSt
           })) : [];
         }
         if (!product) body.stockQuantity = intOrUndef(f.stockQuantity) ?? 0;
-        const saved = product
-          ? await adm<AdminProduct>(`/products/${product.id}`, { method: "PATCH", body })
-          : await adm<AdminProduct>("/products", { method: "POST", body });
+        if (product) await adm(`/products/${product.id}`, { method: "PATCH", body });
+        else await adm("/products", { method: "POST", body });
         notify(product ? `Đã lưu ${noun}` : f.isCombo ? "Đã tạo combo / set quà" : "Đã thêm sản phẩm");
-        onSaved(saved.data);
+        onSaved();
       }}>
       {(err) => (
         <>
@@ -379,7 +374,7 @@ export default function ProductsPage() {
       )}
       <Pager meta={list.data?.meta} onPage={fl.setPage} />
 
-      {edit && <ProductForm product={typeof edit === "string" ? undefined : edit} combo={edit === "newCombo"} categories={categories} showStock={showStock} onClose={() => setEdit(null)} onSaved={() => list.reload()} />}
+      {edit && <ProductForm product={typeof edit === "string" ? undefined : edit} combo={edit === "newCombo"} categories={categories} showStock={showStock} onClose={() => setEdit(null)} onSaved={list.reload} />}
       {adjust && <StockAdjustModal product={adjust} onClose={() => setAdjust(null)} onSaved={list.reload} />}
       {moves && <MovementsModal product={moves} onClose={() => setMoves(null)} />}
       {del && (

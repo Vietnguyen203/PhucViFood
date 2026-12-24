@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
-import { IsDateOnly, IsReferralCode, IsVnPhone, trim, trimLower } from '../common/validators';
+import { IsDateOnly, IsReferralCode, IsVnPhone, trim } from '../common/validators';
 
 /** CTV tự đăng ký hồ sơ sau khi có tài khoản (user service). Trạng thái ban đầu PENDING, chờ admin duyệt. */
 export class CreateProfileDto {

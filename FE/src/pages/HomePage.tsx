@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router";
 import { BrandStorySection } from "../components/BrandStorySection";
 import { CreatorSection } from "../components/CreatorSection";
 import { SectionHeading } from "../components/SectionHeading";

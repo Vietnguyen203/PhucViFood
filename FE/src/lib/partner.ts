@@ -47,8 +47,6 @@ export function teamOrderActions(status: OrderStatus) {
   return (ORDER_TRANSITIONS[status] ?? []).filter((t) => TEAM_ACTIONS.has(t.action));
 }
 
-export const EVENT_LABEL: Record<string, string> = { PRODUCT_VIEW: 'Xem sản phẩm', ADD_TO_CART: 'Thêm vào giỏ', CHECKOUT_START: 'Bắt đầu thanh toán' };
-
 /** Link đầy đủ để chia sẻ từ đường dẫn backend trả (`/r/{mã}?c={kênh}`). */
 export const shareUrl = (origin: string, path: string) => `${origin.replace(/\/+$/, '')}${path}`;
 

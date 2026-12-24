@@ -10,4 +10,3 @@ export async function fetchCreators(signal?: AbortSignal): Promise<PublicCreator
 }
 
 export const CREATOR_KIND_LABEL: Record<CreatorKind, string> = { KOL: 'KOL', KOC: 'KOC' };
-export const CREATOR_KIND_HINT: Record<CreatorKind, string> = { KOL: 'Người có tầm ảnh hưởng', KOC: 'Khách hàng thật chia sẻ' };

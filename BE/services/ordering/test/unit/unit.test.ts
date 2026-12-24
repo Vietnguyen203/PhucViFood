@@ -142,7 +142,7 @@ describe('team kinh doanh xem và xử lý đơn của team', () => {
 
   const service = (found: OrderFull) => {
     const prisma = { order: { findUnique: vi.fn(async () => found) } };
-    const s = new OrdersService(prisma as never, {} as never, {} as never, {} as never);
+    const s = new OrdersService(prisma as never, {} as never, {} as never);
     const transition = vi.spyOn(s, 'transition').mockImplementation(async (o) => ({ ...(o as OrderFull), status: 2 }));
     return { s, transition };
   };

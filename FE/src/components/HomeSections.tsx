@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { plainDescription } from "../lib/productDescription";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
@@ -268,7 +268,6 @@ const COMBO_COLS = { wide: 5, medium: 4, mobile: 2 } as const;
 
 function ComboCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const navigate = useNavigate();
   const available = canBuy(product.inStock, useStockTracking());
   const items = product.comboItems ?? [];
   return (

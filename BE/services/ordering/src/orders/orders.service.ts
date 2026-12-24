@@ -39,7 +39,6 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OutboxService) private readonly outbox: OutboxService,
-    @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(OrderNotifier) private readonly notifier: OrderNotifier,
   ) {
     super(prisma.order, {

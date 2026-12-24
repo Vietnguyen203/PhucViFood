@@ -8,7 +8,7 @@ import { returnState } from "../lib/account";
 import { customerAuth } from "../lib/customerAuth";
 import { cancelOrder, confirmReceived, fetchMyOrder, requestPayUrl } from "../lib/orders";
 import { isPaymentGatewayUrl, paymentStatusLabel, transferQrUrl } from "../lib/payment";
-import type { OrderStatus, PaymentStatus, PublicOrder } from "../lib/types";
+import type { OrderStatus, PublicOrder } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
@@ -16,9 +16,6 @@ import "../home.css";
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   PLACED: "Đã đặt hàng", CONFIRMED: "Đã xác nhận", SHIPPING: "Đang giao hàng", DELIVERED: "Đã giao hàng",
   COMPLETED: "Hoàn tất", CANCELLED: "Đã hủy", RETURNED: "Đã hoàn trả",
-};
-export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
-  PENDING: "Thanh toán khi nhận hàng", UNPAID: "Chờ chuyển khoản", PAID: "Đã thanh toán", REFUNDED: "Đã hoàn tiền",
 };
 
 /** Các bước bình thường của một đơn, để vẽ tiến trình. Đơn hủy hoặc hoàn trả hiển thị riêng. */

@@ -145,7 +145,6 @@ export const RANK_FIELD_LABEL: Record<RankField, string> = {
 
 /** Đơn vị so sánh: từng dòng (team × kênh), gộp theo team/CTV, hoặc gộp theo kênh / nguồn. */
 export type RankGroup = 'row' | 'team' | 'channel';
-export const RANK_GROUP_LABEL: Record<RankGroup, string> = { row: 'Team × kênh', team: 'Team / CTV', channel: 'Kênh / nguồn' };
 
 /** Một dòng của bảng xếp hạng. `direct`: chỉ gồm khách tự vào web (không có lượt bấm link, cột đó để trống). */
 export interface SourceGroup extends Record<RankField, number> {
