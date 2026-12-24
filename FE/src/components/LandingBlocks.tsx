@@ -6,7 +6,7 @@ import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
 import { type LandingBackground, blockAnchors, cardButtonLabel, groupBlocks, landingTarget, opensDetail, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
-import { SwipeRow } from "./SwipeRow";
+import { ScrollRow } from "./ScrollRow";
 import { ProductCard } from "./ProductCard";
 import { RichText } from "./RichText";
 import { useCart } from "../context/CartContext";
@@ -336,7 +336,7 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
             <div className="lp-products-row">
               {block.products.length > SWIPE_FROM
                 // Nhiều hơn một hàng: hàng khách tự vuốt như trang chủ (máy tính có nút mũi tên).
-                ? <SwipeRow className="lp-swipe" label={block.title ?? "Sản phẩm"} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">{block.products.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}</SwipeRow>
+                ? <ScrollRow className="lp-swipe" label={block.title ?? "Sản phẩm"} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">{block.products.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}</ScrollRow>
                 : <div className="home-product-grid">{block.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
               {/* Ô cố định cuối hàng: sang trang tất cả sản phẩm. */}
               <Link className="lp-card-more lp-products-more" to="/products">

@@ -159,7 +159,7 @@
 .lp-root .home-product-grid { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
 @container lp (min-width: 600px) { .lp-root .home-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; } }
 @container lp (min-width: 900px) { .lp-root .home-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
-/* Hàng sản phẩm vuốt tay (components/SwipeRow.tsx): số món thấy cùng lúc bằng số cột của lưới ở cùng bề rộng (điện thoại lộ thẻ kế). */
+/* Hàng sản phẩm vuốt tay (components/ScrollRow.tsx): số món thấy cùng lúc bằng số cột của lưới ở cùng bề rộng (điện thoại lộ thẻ kế). */
 .home-swipe.lp-swipe { --swipe-gap: 12px; --swipe-cols: 2.2; min-width: 0; }
 .lp-swipe .home-swipe-row { padding-bottom: 12px; }
 @container lp (min-width: 600px) { .home-swipe.lp-swipe { --swipe-gap: 16px; --swipe-cols: 3; } }

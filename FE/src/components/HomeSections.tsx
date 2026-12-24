@@ -17,7 +17,7 @@ import { LIVE, useAsync } from "../lib/useAsync";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
-import { SwipeRow } from "./SwipeRow";
+import { ScrollRow } from "./ScrollRow";
 import { ProductCard } from "./ProductCard";
 import { SectionHeading } from "./SectionHeading";
 import { useMediaQuery } from "./useMediaQuery";
@@ -182,9 +182,9 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
         {running ? (
-          <SwipeRow className="home-cat-swipe" label={`Sản phẩm ${category.name}`} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">
+          <ScrollRow className="home-cat-swipe" label={`Sản phẩm ${category.name}`} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">
             {items.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
-          </SwipeRow>
+          </ScrollRow>
         ) : (
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
@@ -309,7 +309,7 @@ export function GiftComboSection() {
       <div className="home-section">
         <SectionHeading eyebrow="Quà tặng" title="Set quà & combo" id="combos-title" />
         {data.items.length > cols
-          ? <SwipeRow label="Set quà và combo" prevLabel="Xem các set trước" nextLabel="Xem các set tiếp">{data.items.map((p) => <li key={p.id}><ComboCard product={p} /></li>)}</SwipeRow>
+          ? <ScrollRow label="Set quà và combo" prevLabel="Xem các set trước" nextLabel="Xem các set tiếp">{data.items.map((p) => <li key={p.id}><ComboCard product={p} /></li>)}</ScrollRow>
           : <div className="home-combo-grid">{data.items.map((p) => <ComboCard product={p} key={p.id} />)}</div>}
         {total > cols && (
           <div className="home-combo-all">
