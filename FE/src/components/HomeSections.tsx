@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { plainDescription } from "../lib/productDescription";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
@@ -19,7 +19,6 @@ import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
 import { ProductCard } from "./ProductCard";
 import { SectionHeading } from "./SectionHeading";
-import { Marquee } from "./Marquee";
 import { useMediaQuery } from "./useMediaQuery";
 
 const productPath = (p: Pick<Product, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
@@ -143,11 +142,11 @@ export function FeaturedProductSection() {
   );
 }
 
-/* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm, nhiều hơn thì băng chuyền chạy liên tục ───────── */
+/* ───────── Sản phẩm theo danh mục: ảnh danh mục + 4 sản phẩm, nhiều hơn thì hàng khách tự vuốt (như Set quà) ───────── */
 
 /** Số sản phẩm hiện cạnh ảnh danh mục. */
 const ROW_SIZE = 4;
-/** Số sản phẩm tối đa chạy trong băng chuyền của một danh mục (còn lại xem ở trang danh mục). */
+/** Số sản phẩm tối đa trong hàng vuốt của một danh mục hay của Set quà (còn lại xem ở trang danh mục / tìm kiếm). */
 const MARQUEE_LIMIT = 24;
 /** Điện thoại (khớp mốc 768px trong home.css): 2 thẻ một hàng. */
 const MOBILE_ROW_QUERY = "(max-width: 767px)";
@@ -159,10 +158,10 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
   const { category, items, total } = row;
   const to = `/categories/${encodeURIComponent(category.slug)}`;
   const titleId = `cat-row-${category.id}`;
-  // Điện thoại chỉ thấy 2 thẻ một lúc nên từ 3 sản phẩm đã chạy băng chuyền; màn rộng thấy 4 thẻ.
+  // Điện thoại chỉ thấy 2 thẻ một lúc nên từ 3 sản phẩm đã thành hàng vuốt; màn rộng thấy 4 thẻ.
   const mobile = useMediaQuery(MOBILE_ROW_QUERY);
   const running = items.length > (mobile ? MOBILE_ROW_SIZE : ROW_SIZE);
-  // Danh mục có ảnh: ảnh làm nền mờ cả khối (mọi cỡ màn hình), sản phẩm nằm và chạy phía trên.
+  // Danh mục có ảnh: ảnh làm nền mờ cả khối (mọi cỡ màn hình), sản phẩm nằm phía trên.
   const backdrop = !!category.imageUrl;
   return (
     <section className="home-cat-row" aria-labelledby={titleId}>
@@ -182,7 +181,9 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
             : <span className="home-cat-tile-text"><b>{category.name}</b></span>}
         </Link>
         {running ? (
-          <Marquee className="home-cat-marquee" items={items} getKey={(p) => p.id} render={(p) => <ProductCard product={p} />} label={`Sản phẩm ${category.name}`} />
+          <SwipeRow className="home-cat-swipe" label={`Sản phẩm ${category.name}`} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">
+            {items.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
+          </SwipeRow>
         ) : (
         <div className="home-cat-products">
           {items.map((p) => <ProductCard product={p} key={p.id} />)}
@@ -271,6 +272,27 @@ export function FoodStorySection() {
 /** Số thẻ combo thấy cùng lúc theo cỡ màn hình (khớp home.css); nhiều combo hơn thì chạy băng chuyền. */
 const COMBO_COLS = { wide: 5, medium: 4, mobile: 2 } as const;
 
+/** Hàng thẻ vuốt ngang (bắt dính từng thẻ); nút mũi tên cuộn một khung nhìn, mờ đi khi đã tới đầu/cuối. */
+function SwipeRow({ label, children, className = "", prevLabel = "Xem các set trước", nextLabel = "Xem các set tiếp" }: {
+  label: string; children: ReactNode; className?: string; prevLabel?: string; nextLabel?: string;
+}) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const update = () => {
+    const el = ref.current;
+    if (el) setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  };
+  useEffect(update, [children]);
+  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  return (
+    <div className={`home-swipe ${className}`} role="region" aria-label={label}>
+      <ul ref={ref} className="home-swipe-row" onScroll={update}>{children}</ul>
+      <button type="button" className="home-swipe-btn is-prev" aria-label={prevLabel} disabled={edge.start} onClick={() => go(-1)}><HomeIcon name="arrow" size={18} /></button>
+      <button type="button" className="home-swipe-btn is-next" aria-label={nextLabel} disabled={edge.end} onClick={() => go(1)}><HomeIcon name="arrow" size={18} /></button>
+    </div>
+  );
+}
+
 function ComboCard({ product }: { product: Product }) {
   const { add } = useCart();
   const navigate = useNavigate();
@@ -299,7 +321,7 @@ function ComboCard({ product }: { product: Product }) {
 
 /**
  * Combo / set quà admin tạo (nút "Tạo combo / set quà" ở trang Sản phẩm). Tối đa 5 thẻ một hàng trên máy tính
- * (4 trên máy tính bảng, 2 trên điện thoại); nhiều hơn thì thành băng chuyền chạy qua hết (tối đa MARQUEE_LIMIT).
+ * (4 trên máy tính bảng, 2 trên điện thoại); nhiều hơn thì thành hàng khách tự vuốt ngang (máy tính có nút mũi tên), tối đa MARQUEE_LIMIT.
  * Chưa có combo nào thì ẩn khối.
  */
 export function GiftComboSection() {
@@ -314,7 +336,7 @@ export function GiftComboSection() {
       <div className="home-section">
         <SectionHeading eyebrow="Quà tặng" title="Set quà & combo" id="combos-title" />
         {data.items.length > cols
-          ? <Marquee className="home-combo-marquee" items={data.items} getKey={(p) => p.id} render={(p) => <ComboCard product={p} />} label="Set quà và combo" />
+          ? <SwipeRow label="Set quà và combo">{data.items.map((p) => <li key={p.id}><ComboCard product={p} /></li>)}</SwipeRow>
           : <div className="home-combo-grid">{data.items.map((p) => <ComboCard product={p} key={p.id} />)}</div>}
         {total > cols && (
           <div className="home-combo-all">
