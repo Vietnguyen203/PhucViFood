@@ -200,13 +200,6 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
           )}
         </div>
         )}
-        {/* Mép phải mờ phủ lên khối có ảnh nền: rê chuột (máy tính) thì đậm lên, bấm vào mở trang danh mục đầy đủ. */}
-        {backdrop && (
-          <Link className="home-cat-explore" to={to} aria-label={`Khám phá ${category.name}`} title={`Khám phá ${category.name}`}>
-            <span className="home-cat-explore-icon"><HomeIcon name="arrow" size={18} /></span>
-            <span className="home-cat-explore-text">Khám phá</span>
-          </Link>
-        )}
       </div>
     </section>
   );
