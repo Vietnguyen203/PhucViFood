@@ -803,7 +803,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       const t = admin();
       const phone = newPhone();
       const a = await place({ phone, items: [{ productId: product({ price: 100_000 }).id, quantity: 1 }] }); // 130.000 gồm ship
-      const b = await place({ phone, items: [{ productId: product({ price: 600_000 }).id, quantity: 1 }] }); // 600.000 miễn ship
+      const b = await place({ phone, items: [{ productId: product({ price: 1_000_000 }).id, quantity: 1 }] }); // 1.000.000 miễn ship
       const c = await place({ phone, items: [{ productId: product({ price: 50_000 }).id, quantity: 1 }] }); // sẽ hủy
       const customerId = fake.customers.get(toE164(phone))!;
       await api('POST', `/orders/${(await dbOrder(c.body.data.code)).id}/cancel`, { token: t, body: { reason: 'Khách hủy' } });
@@ -813,7 +813,7 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(r.status).toBe(200);
       expect(r.body.data.stats).toHaveLength(1);
       const lastPlaced = (await dbOrder(b.body.data.code)).placedAt;
-      expect(r.body.data.stats[0]).toMatchObject({ customerId, validOrders: 2, totalSpent: 130_000 + 600_000 });
+      expect(r.body.data.stats[0]).toMatchObject({ customerId, validOrders: 2, totalSpent: 130_000 + 1_000_000 });
       expect(new Date(r.body.data.stats[0].lastOrderAt).getTime()).toBeLessThanOrEqual(lastPlaced.getTime());
       void a;
 
