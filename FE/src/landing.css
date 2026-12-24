@@ -159,10 +159,11 @@
 .lp-root .home-product-grid { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
 @container lp (min-width: 600px) { .lp-root .home-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; } }
 @container lp (min-width: 900px) { .lp-root .home-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
-/* Băng chuyền sản phẩm (components/Marquee.tsx): số món thấy cùng lúc bằng số cột của lưới ở cùng bề rộng. */
-.marquee.lp-marquee { --marquee-gap: 12px; --marquee-cols: 2; padding: 4px 0 12px; }
-@container lp (min-width: 600px) { .marquee.lp-marquee { --marquee-gap: 16px; --marquee-cols: 3; } }
-@container lp (min-width: 900px) { .marquee.lp-marquee { --marquee-gap: 24px; --marquee-cols: 4; } }
+/* Hàng sản phẩm vuốt tay (components/SwipeRow.tsx): số món thấy cùng lúc bằng số cột của lưới ở cùng bề rộng (điện thoại lộ thẻ kế). */
+.home-swipe.lp-swipe { --swipe-gap: 12px; --swipe-cols: 2.2; min-width: 0; }
+.lp-swipe .home-swipe-row { padding-bottom: 12px; }
+@container lp (min-width: 600px) { .home-swipe.lp-swipe { --swipe-gap: 16px; --swipe-cols: 3; } }
+@container lp (min-width: 900px) { .home-swipe.lp-swipe { --swipe-gap: 24px; --swipe-cols: 4; } }
 
 @media (prefers-reduced-motion: reduce) { .lp-link-card, .lp-card, .lp-card-media img { transition: none; } .lp-card:hover .lp-card-media img { transform: none; } }
 [data-block] { scroll-margin-top: 80px; }
@@ -349,7 +350,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .lp-cards.is-links .lp-card, .lp-card-more-arrow { transition: none; } .lp-cards.is-links .lp-card:hover { transform: none; } }
 
-/* Khối sản phẩm: lưới hoặc băng chuyền, ô "Xem tất cả sản phẩm" cố định ở cuối hàng (điện thoại: nằm dưới). */
+/* Khối sản phẩm: lưới hoặc hàng vuốt tay, ô "Xem tất cả sản phẩm" cố định ở cuối hàng (điện thoại: nằm dưới). */
 .lp-products-row { display: grid; gap: 14px; }
 .lp-products-row > .lp-products-more { min-height: 72px; }
 @container lp (min-width: 600px) { .lp-products-row { grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; align-items: stretch; } .lp-products-row > .lp-products-more { flex-direction: column; margin-bottom: 12px; } }

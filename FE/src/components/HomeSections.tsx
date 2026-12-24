@@ -17,6 +17,7 @@ import { LIVE, useAsync } from "../lib/useAsync";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
+import { SwipeRow } from "./SwipeRow";
 import { ProductCard } from "./ProductCard";
 import { SectionHeading } from "./SectionHeading";
 import { useMediaQuery } from "./useMediaQuery";
@@ -147,7 +148,7 @@ export function FeaturedProductSection() {
 /** Số sản phẩm hiện cạnh ảnh danh mục. */
 const ROW_SIZE = 4;
 /** Số sản phẩm tối đa trong hàng vuốt của một danh mục hay của Set quà (còn lại xem ở trang danh mục / tìm kiếm). */
-const MARQUEE_LIMIT = 24;
+const SWIPE_LIMIT = 24;
 /** Điện thoại (khớp mốc 768px trong home.css): 2 thẻ một hàng. */
 const MOBILE_ROW_QUERY = "(max-width: 767px)";
 const MOBILE_ROW_SIZE = 2;
@@ -212,7 +213,7 @@ function CategoryRowBlock({ row }: { row: CategoryRow }) {
 export function useCategoryRows() {
   return useAsync(async (signal) => {
     const categories = await fetchCategories(signal);
-    const pages = await Promise.all(categories.map((c) => fetchProducts({ categoryId: c.id, pageSize: MARQUEE_LIMIT }, signal)));
+    const pages = await Promise.all(categories.map((c) => fetchProducts({ categoryId: c.id, pageSize: SWIPE_LIMIT }, signal)));
     return categories
       .map((category, i): CategoryRow => ({ category, items: pages[i].items, total: pages[i].pagination.total }))
       .filter((r) => r.items.length > 0);
@@ -262,29 +263,8 @@ export function FoodStorySection() {
 
 /* ───────── Set quà & combo ───────── */
 
-/** Số thẻ combo thấy cùng lúc theo cỡ màn hình (khớp home.css); nhiều combo hơn thì chạy băng chuyền. */
+/** Số thẻ combo thấy cùng lúc theo cỡ màn hình (khớp home.css); nhiều combo hơn thì thành hàng vuốt. */
 const COMBO_COLS = { wide: 5, medium: 4, mobile: 2 } as const;
-
-/** Hàng thẻ vuốt ngang (bắt dính từng thẻ); nút mũi tên cuộn một khung nhìn, mờ đi khi đã tới đầu/cuối. */
-function SwipeRow({ label, children, className = "", prevLabel = "Xem các set trước", nextLabel = "Xem các set tiếp" }: {
-  label: string; children: ReactNode; className?: string; prevLabel?: string; nextLabel?: string;
-}) {
-  const ref = useRef<HTMLUListElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-  const update = () => {
-    const el = ref.current;
-    if (el) setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
-  };
-  useEffect(update, [children]);
-  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  return (
-    <div className={`home-swipe ${className}`} role="region" aria-label={label}>
-      <ul ref={ref} className="home-swipe-row" onScroll={update}>{children}</ul>
-      <button type="button" className="home-swipe-btn is-prev" aria-label={prevLabel} disabled={edge.start} onClick={() => go(-1)}><HomeIcon name="arrow" size={18} /></button>
-      <button type="button" className="home-swipe-btn is-next" aria-label={nextLabel} disabled={edge.end} onClick={() => go(1)}><HomeIcon name="arrow" size={18} /></button>
-    </div>
-  );
-}
 
 function ComboCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -314,11 +294,11 @@ function ComboCard({ product }: { product: Product }) {
 
 /**
  * Combo / set quà admin tạo (nút "Tạo combo / set quà" ở trang Sản phẩm). Tối đa 5 thẻ một hàng trên máy tính
- * (4 trên máy tính bảng, 2 trên điện thoại); nhiều hơn thì thành hàng khách tự vuốt ngang (máy tính có nút mũi tên), tối đa MARQUEE_LIMIT.
+ * (4 trên máy tính bảng, 2 trên điện thoại); nhiều hơn thì thành hàng khách tự vuốt ngang (máy tính có nút mũi tên), tối đa SWIPE_LIMIT.
  * Chưa có combo nào thì ẩn khối.
  */
 export function GiftComboSection() {
-  const { data, error } = useAsync((signal) => fetchProducts({ combo: true, pageSize: MARQUEE_LIMIT }, signal), [], LIVE);
+  const { data, error } = useAsync((signal) => fetchProducts({ combo: true, pageSize: SWIPE_LIMIT }, signal), [], LIVE);
   const wide = useMediaQuery("(min-width: 1100px)");
   const mobile = useMediaQuery(MOBILE_ROW_QUERY);
   if (error || !data || data.items.length === 0) return null;
@@ -329,7 +309,7 @@ export function GiftComboSection() {
       <div className="home-section">
         <SectionHeading eyebrow="Quà tặng" title="Set quà & combo" id="combos-title" />
         {data.items.length > cols
-          ? <SwipeRow label="Set quà và combo">{data.items.map((p) => <li key={p.id}><ComboCard product={p} /></li>)}</SwipeRow>
+          ? <SwipeRow label="Set quà và combo" prevLabel="Xem các set trước" nextLabel="Xem các set tiếp">{data.items.map((p) => <li key={p.id}><ComboCard product={p} /></li>)}</SwipeRow>
           : <div className="home-combo-grid">{data.items.map((p) => <ComboCard product={p} key={p.id} />)}</div>}
         {total > cols && (
           <div className="home-combo-all">

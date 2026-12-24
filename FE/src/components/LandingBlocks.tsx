@@ -6,7 +6,7 @@ import { countdownParts, describeCountdown } from "../lib/countdown";
 import { parseRichText } from "../lib/infoPages";
 import { type LandingBackground, blockAnchors, cardButtonLabel, groupBlocks, landingTarget, opensDetail, type LandingTheme, type ResolvedBlock } from "../lib/landing";
 import { HomeIcon } from "./Icon";
-import { Marquee } from "./Marquee";
+import { SwipeRow } from "./SwipeRow";
 import { ProductCard } from "./ProductCard";
 import { RichText } from "./RichText";
 import { useCart } from "../context/CartContext";
@@ -15,8 +15,8 @@ import { canBuy, useStockTracking } from "../lib/stockTracking";
 import { hasOptions, hasPriceRange } from "../lib/variants";
 import "../landing.css";
 
-/** Khối sản phẩm có nhiều hơn chừng này món (một hàng ở máy tính) thì chạy băng chuyền. */
-const MARQUEE_FROM = 4;
+/** Khối sản phẩm có nhiều hơn chừng này món (một hàng ở máy tính) thì thành hàng khách tự vuốt. */
+const SWIPE_FROM = 4;
 
 /** Nút hoặc link theo đích admin đặt: trang trong cửa hàng, link ngoài (tab mới), gọi điện; đích lạ thì không hiện nút. */
 function LandingLink({ url, className, children }: { url: string | undefined; className?: string; children: ReactNode }) {
@@ -334,9 +334,9 @@ export function LandingBlockView({ block, isFirstHero }: { block: ResolvedBlock;
           <Heading title={block.title} text={block.text} />
           {block.products.length > 0 ? (
             <div className="lp-products-row">
-              {block.products.length > MARQUEE_FROM
-                // Nhiều hơn một hàng: băng chuyền chạy liên tục như trang chủ (rê chuột/chạm thì dừng, giảm chuyển động thì cuộn tay).
-                ? <Marquee className="lp-marquee" items={block.products} getKey={(p) => p.id} render={(p) => <ProductCard product={p} />} label={block.title ?? "Sản phẩm"} />
+              {block.products.length > SWIPE_FROM
+                // Nhiều hơn một hàng: hàng khách tự vuốt như trang chủ (máy tính có nút mũi tên).
+                ? <SwipeRow className="lp-swipe" label={block.title ?? "Sản phẩm"} prevLabel="Xem các sản phẩm trước" nextLabel="Xem các sản phẩm tiếp">{block.products.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}</SwipeRow>
                 : <div className="home-product-grid">{block.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
               {/* Ô cố định cuối hàng: sang trang tất cả sản phẩm. */}
               <Link className="lp-card-more lp-products-more" to="/products">

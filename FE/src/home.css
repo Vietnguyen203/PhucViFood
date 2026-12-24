@@ -1509,21 +1509,6 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-cat-fill-text small { color: var(--color-muted); font-size: 12.5px; font-weight: 500; }
 .home-cat-fill:hover { background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
 .home-cat-fill:focus-visible, .home-cat-row-head h3 a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-/* Băng chuyền dùng chung (components/Marquee.tsx): số mục thấy cùng lúc = --marquee-cols, khoảng cách = --marquee-gap.
-   Khoảng cách nằm trong padding của từng ô để dịch đúng -50% là khớp vòng lặp. */
-.marquee { --marquee-gap: 12px; --marquee-cols: 2; container-type: inline-size; overflow: hidden; min-width: 0; }
-.marquee-track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: marquee-run var(--marquee-duration, 30s) linear infinite; }
-.marquee-item { display: flex; flex: none; width: calc((100cqw + var(--marquee-gap)) / var(--marquee-cols)); padding-right: var(--marquee-gap); }
-.marquee-item > * { flex: 1; min-width: 0; }
-.marquee:hover .marquee-track, .marquee:focus-within .marquee-track, .marquee:active .marquee-track { animation-play-state: paused; }
-@keyframes marquee-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) {
-  /* Không tự chạy: thành hàng cuộn ngang bằng tay, bỏ bản sao. */
-  .marquee { overflow-x: auto; scroll-snap-type: x mandatory; }
-  .marquee-track { animation: none; }
-  .marquee-item { scroll-snap-align: start; }
-  .marquee-item.is-clone { display: none; }
-}
 /* Danh mục có ảnh (mọi cỡ màn hình): ảnh làm nền mờ cả khối, sản phẩm nằm (và chạy) phía trên. */
 .home-cat-row-body.has-backdrop {
   position: relative; isolation: isolate; overflow: hidden; grid-template-columns: minmax(0, 1fr);
@@ -1603,7 +1588,6 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-combo-body h3 a { color: inherit; }
 .home-combo-items { margin: 0; color: var(--color-muted); font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home-combo-body .home-btn { margin-top: auto; width: 100%; min-height: 40px; font-size: 13px; }
-/* Băng chuyền combo (nhiều hơn số thẻ một hàng): chừa đệm trên/dưới để hiệu ứng nhấc thẻ và bóng không bị cắt. */
 /* Hàng set quà khách tự vuốt: 2 (lộ một phần thẻ kế để biết còn vuốt được) / 4 / 5 thẻ một khung nhìn, chừa đệm trên/dưới để thẻ nhấc lên và bóng không bị cắt. */
 .home-swipe { --swipe-cols: 2.2; --swipe-gap: 12px; position: relative; }
 .home-swipe-row {
