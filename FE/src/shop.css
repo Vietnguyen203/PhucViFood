@@ -221,9 +221,14 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-crumbs { margin: 0 0 12px; font-size: 14px; font-weight: 500; color: var(--color-muted); }
 .shop-crumbs a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
 .shop-crumbs a:hover, .shop-crumbs a:focus-visible { text-decoration: underline; }
-.shop-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-/* Ảnh dính dưới đầu trang khi cuộn cột thông tin (máy tính). */
-.shop-detail-media { position: sticky; top: 100px; }
+/* Khung trên cùng (máy tính): cột ảnh và cột mua cao bằng nhau; phần gợi ý dưới khối mua lấp chỗ còn lại, dài thì cuộn bên trong. */
+.shop-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: stretch; }
+.shop-detail-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.shop-detail-rest { flex: 1 1 0; min-height: 160px; contain: size; overflow-y: auto; display: grid; gap: 14px; align-content: start; overscroll-behavior: contain; }
+/* Cột mua cao hơn bộ ảnh thì ảnh chính giãn cao theo (không để hụt một khúc dưới hàng ảnh nhỏ). */
+.shop-detail-media, .shop-detail-media .shop-gallery { display: flex; flex-direction: column; }
+.shop-detail-media .shop-gallery { flex: 1; }
+.shop-detail-media .shop-detail-image { flex: 1 0 auto; }
 .shop-detail-image { position: relative; border-radius: 20px; overflow: hidden; background: #fff; aspect-ratio: 1; border: 1px solid var(--color-line); box-shadow: 0 18px 40px color-mix(in srgb, var(--color-primary-dark) 8%, transparent); }
 .shop-detail-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shop-detail-badge { position: absolute; top: 14px; left: 14px; background: var(--color-primary); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
@@ -256,15 +261,9 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .shop-gallery-nav, .shop-gallery-thumbs button { transition: none; } }
 @media (max-width: 760px) { .shop-gallery-nav { width: 36px; height: 36px; } }
-.shop-detail-info { display: grid; gap: 14px; align-content: start; }
 .shop-detail-info h1 { margin: 0; font-size: 30px; line-height: 1.25; color: var(--color-primary-dark); }
-.shop-detail-cat {
-  justify-self: start; display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px;
-  background: color-mix(in srgb, var(--color-primary) 8%, #fff); color: var(--color-primary); font-size: 12.5px; font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase; text-decoration: none;
-}
-.shop-detail-cat:hover { background: color-mix(in srgb, var(--color-primary) 14%, #fff); }
-.shop-detail-unit { margin: -4px 0 0; color: var(--color-muted); font-size: 14px; }
+.shop-buy-head { display: grid; gap: 6px; }
+.shop-detail-unit { margin: 0; color: var(--color-muted); font-size: 14px; }
 .shop-detail-unit b { color: var(--color-text); font-weight: 600; }
 /* Khối mua: giá, tình trạng, số lượng, nút, yêu thích. */
 /* Khối mua nổi bật: viền đỏ nhạt + vạch nhấn trên, giá lớn, ba nút cùng một hàng (Mua ngay là nút chính). */
@@ -282,6 +281,9 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-save { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 10%, #fff); color: var(--color-primary); font-size: 13px; font-weight: 700; }
 .shop-buy .shop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; white-space: nowrap; font-weight: 700; }
 .shop-buy .shop-qty { height: 48px; }
+/* Nút nhắn Zalo: nút viền cả hàng dưới Mua ngay, có logo Zalo. */
+.shop-btn.shop-zalo { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; width: 100%; font-weight: 700; text-decoration: none; }
+.shop-btn.shop-zalo svg { flex: none; }
 /* Cam kết: một hàng ngang nhỏ dưới khối mua. */
 .shop-pledges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .shop-pledges a {
@@ -335,7 +337,8 @@ button.home-more-link:disabled { opacity: 0.6; cursor: wait; }
 .shop-header-search button { border: 0; background: none; cursor: pointer; padding: 6px 10px; }
 @media (max-width: 760px) {
   .shop-detail { grid-template-columns: 1fr; gap: 18px; }
-  .shop-detail-media { position: static; }
+  /* Điện thoại: xếp chồng, gợi ý dài bao nhiêu hiện bấy nhiêu. */
+  .shop-detail-rest { flex: none; min-height: 0; contain: none; overflow: visible; }
   .shop-detail-info h1 { font-size: 24px; }
   .shop-buy-box .shop-detail-price strong { font-size: 30px; }
   .shop-buy-box { padding: 18px 14px 14px; }
@@ -511,26 +514,29 @@ main:focus { outline: none; }
   .home-header .home-header-actions > a.home-wish, .home-header .home-header-actions > a.home-account { display: none !important; }
 }
 
-/* ───────── Trang sản phẩm: thanh mua dính đáy (chỉ điện thoại) ───────── */
-.shop-buybar, .shop-buybar-space { display: none; }
-@media (max-width: 767px) {
-  .shop-buybar-space { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
-  .shop-buybar {
-    position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; /* dưới đầu trang (60) để menu điện thoại phủ lên */
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-    background: #fffdf9f7; backdrop-filter: blur(12px);
-    border-top: 1px solid var(--color-line);
-    box-shadow: 0 -6px 20px color-mix(in srgb, var(--color-primary-dark) 10%, transparent);
-    transform: translateY(110%); transition: transform 0.22s ease;
-  }
-  .shop-buybar.is-shown { transform: none; }
-  .shop-buybar-price { flex: 1; min-width: 0; display: grid; }
-  .shop-buybar-price strong { color: var(--color-primary); font-size: 17px; line-height: 1.2; }
-  .shop-buybar-price small { color: var(--color-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .shop-buybar .shop-btn { flex: none; min-height: 46px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+/* ───────── Trang sản phẩm: thanh mua dính đáy khi đã cuộn qua nút mua (mọi cỡ màn hình) ───────── */
+.shop-buybar-name { display: none; }
+.shop-buybar-space { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
+.shop-buybar {
+  position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; /* dưới đầu trang (60) để menu điện thoại phủ lên */
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: #fffdf9f7; backdrop-filter: blur(12px);
+  border-top: 1px solid var(--color-line);
+  box-shadow: 0 -6px 20px color-mix(in srgb, var(--color-primary-dark) 10%, transparent);
+  transform: translateY(110%); transition: transform 0.22s ease;
 }
-@media (max-width: 767px) and (prefers-reduced-motion: reduce) { .shop-buybar { transition: none; } }
+.shop-buybar.is-shown { transform: none; }
+.shop-buybar-price { flex: 1; min-width: 0; display: grid; }
+.shop-buybar-price strong { color: var(--color-primary); font-size: 17px; line-height: 1.2; }
+.shop-buybar-price small { color: var(--color-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-buybar .shop-btn { flex: none; min-height: 46px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+@media (min-width: 768px) {
+  /* Máy tính: nội dung thanh nằm giữa theo bề rộng trang, có thêm tên sản phẩm. */
+  .shop-buybar { padding-inline: max(16px, calc((100vw - 1120px) / 2)); }
+  .shop-buybar-name { display: block; overflow: hidden; color: var(--color-primary-dark); font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) { .shop-buybar { transition: none; } }
 
 /* Điện thoại: đường dẫn, nút số lượng, nút yêu thích ở trang sản phẩm dễ chạm hơn. */
 @media (max-width: 767px) {

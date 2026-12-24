@@ -609,14 +609,14 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(off.body.data).toMatchObject({ isCombo: false, comboItems: [] });
     });
 
-    it('từ chối combo sai: không món, trùng món, chứa chính nó, lồng combo, sản phẩm thường có món', async () => {
+    it('từ chối combo sai: trùng món, chứa chính nó, lồng combo, sản phẩm thường có món; combo không món thì được', async () => {
       const t = admin();
       const cat = await dbCategory();
       const a = await dbProduct({ categoryId: cat.id });
       const name = () => `IT combo lỗi ${rand(5)}`;
       const post = (body: object) => api('POST', '/products', { token: t, body: { name: name(), price: 1000, categoryId: cat.id, ...body } });
-      expect((await post({ isCombo: true })).status).toBe(400);
-      expect((await post({ isCombo: true, comboItems: [] })).status).toBe(400);
+      expect((await post({ isCombo: true })).status).toBe(201);
+      expect((await post({ isCombo: true, comboItems: [] })).status).toBe(201);
       expect((await post({ isCombo: true, comboItems: [{ productId: a.id, quantity: 1 }, { productId: a.id, quantity: 2 }] })).status).toBe(400);
       expect((await post({ isCombo: true, comboItems: [{ productId: a.id, quantity: 0 }] })).status).toBe(400);
       expect((await post({ comboItems: [{ productId: a.id, quantity: 1 }] })).status).toBe(400);

@@ -4,6 +4,8 @@ import { OptionPicker } from "../components/OptionPicker";
 import { Link, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
+import { ZaloLogo } from "../components/ZaloLogo";
+import { ZALO } from "../lib/siteLinks";
 import { ProductCard } from "../components/ProductCard";
 import type { Product } from "../lib/types";
 import { ProductGallery } from "../components/ProductGallery";
@@ -204,12 +206,12 @@ export default function ProductPage() {
                   badge={buyable && unitDiscount > 0 ? <span className="shop-detail-badge">{formatDiscount(unitDiscount)}</span> : undefined} />
               </div>
               <div className="shop-detail-info">
-                {p.category && <Link className="shop-detail-cat" to={`/categories/${p.category.slug}`}>{p.category.name}</Link>}
-                <h1>{p.name}</h1>
-                {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
-
-                {/* Khối mua: giá, tình trạng, số lượng và nút trong một khung để dễ thấy. */}
+                {/* Khối mua liền một khung trắng nổi: tên, quy cách, giá, số lượng, nút mua, Zalo, yêu thích, cam kết. */}
                 <div className="shop-buy-box">
+                  <div className="shop-buy-head">
+                    <h1>{p.name}</h1>
+                    {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
+                  </div>
                   <div className="home-price shop-detail-price" aria-live="polite">
                     {/* Có phân loại mà chưa chọn đủ: hiện khoảng giá các phân loại. */}
                     {withOptions && !variant && range && range.min !== range.max
@@ -241,6 +243,9 @@ export default function ProductPage() {
                       <button className="shop-btn primary" onClick={() => addSelected()}>Mua ngay</button>
                     </div>
                   )}
+                  <a className="shop-btn shop-zalo" href={ZALO.href} target="_blank" rel="noopener noreferrer">
+                    <ZaloLogo /> Nhắn Zalo để tư vấn
+                  </a>
                   {buyable && (() => {
                     // Tạm tính theo giỏ hiện có cộng số lượng đang chọn; phí chính thức chốt lúc đặt hàng.
                     const hint = freeShipHint(subtotal, unitPrice * qty);
@@ -263,22 +268,24 @@ export default function ProductPage() {
                     <span className="sr-only" role="status">{shareNote}</span>
                     {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
                   </div>
+                  {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
+                  <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
+                    {PLEDGES.map((pl) => {
+                      // Hàng ngang gọn: icon + tiêu đề; chi tiết hiện khi rê chuột (title) và vẫn được trình đọc màn hình đọc.
+                      const body = <><HomeIcon name={pl.icon} size={18} /><b>{pl.title}</b><span className="sr-only">: {pl.detail}</span></>;
+                      const tip = `${pl.title}: ${pl.detail}`;
+                      return <li key={pl.title}>{pl.external ? <a href={pl.to} title={tip}>{body}</a> : <Link to={pl.to} title={tip}>{body}</Link>}</li>;
+                    })}
+                  </ul>
                 </div>
 
-                {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
-                <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
-                  {PLEDGES.map((pl) => {
-                    // Hàng ngang gọn: icon + tiêu đề; chi tiết hiện khi rê chuột (title) và vẫn được trình đọc màn hình đọc.
-                    const body = <><HomeIcon name={pl.icon} size={18} /><b>{pl.title}</b><span className="sr-only">: {pl.detail}</span></>;
-                    const tip = `${pl.title}: ${pl.detail}`;
-                    return <li key={pl.title}>{pl.external ? <a href={pl.to} title={tip}>{body}</a> : <Link to={pl.to} title={tip}>{body}</Link>}</li>;
-                  })}
-                </ul>
-
-                {p.isCombo && p.comboItems && <ComboContents items={p.comboItems} />}
-                {asideCombos.length > 0
-                  ? <ProductAside title="Mua theo combo" products={asideCombos} combos />
-                  : !p.isCombo && <ProductAside title={sameCategory ? "Cùng danh mục" : "Có thể bạn cũng thích"} products={asideSuggestions} />}
+                {/* Phần dưới khối mua lấp chỗ còn lại cho cao bằng cột ảnh (máy tính), dài hơn thì cuộn bên trong. */}
+                <div className="shop-detail-rest">
+                  {p.isCombo && p.comboItems && <ComboContents items={p.comboItems} />}
+                  {asideCombos.length > 0
+                    ? <ProductAside title="Mua theo combo" products={asideCombos} combos />
+                    : !p.isCombo && <ProductAside title={sameCategory ? "Cùng danh mục" : "Có thể bạn cũng thích"} products={asideSuggestions} />}
+                </div>
               </div>
             </div>
 
@@ -325,6 +332,7 @@ export default function ProductPage() {
                 <div className="shop-buybar-space" aria-hidden="true" />
                 <div className={`shop-buybar${buyInView ? "" : " is-shown"}`} inert={buyInView} aria-label="Mua nhanh" role="region">
                   <div className="shop-buybar-price">
+                    <b className="shop-buybar-name">{p.name}</b>
                     <strong>{withOptions && !variant ? `Từ ${formatVnd(range?.min ?? unitPrice)}` : formatVnd(unitPrice * qty)}</strong>
                     <small>{withOptions && !variant ? "Chọn phân loại" : qty > 1 ? `${qty} × ${formatVnd(unitPrice)}` : variant ? variantLabel(variant.optionValues) : p.unit ?? "Giá bán"}</small>
                   </div>

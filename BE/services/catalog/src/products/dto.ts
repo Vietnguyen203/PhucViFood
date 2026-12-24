@@ -113,7 +113,7 @@ export class CreateProductDto {
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
 
-  /** Combo / set quà: bật thì phải kèm comboItems (ít nhất 1 món). Tắt thì danh sách món bị xóa. */
+  /** Combo / set quà: comboItems không bắt buộc (để trống món được). Tắt thì danh sách món bị xóa. */
   @IsOptional() @IsBoolean()
   isCombo?: boolean;
 
@@ -179,7 +179,7 @@ export class UpdateProductDto {
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
 
-  /** Combo / set quà: bật thì phải kèm comboItems (ít nhất 1 món). Tắt thì danh sách món bị xóa. */
+  /** Combo / set quà: comboItems không bắt buộc (để trống món được). Tắt thì danh sách món bị xóa. */
   @IsOptional() @IsBoolean()
   isCombo?: boolean;
 

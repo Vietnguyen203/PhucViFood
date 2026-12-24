@@ -12,8 +12,8 @@ describe('combo', () => {
     expect(comboRetailTotal([{ productId: 'a', quantity: '0' }], price)).toBeNull();
     expect(comboRetailTotal([], price)).toBeNull();
   });
-  it('báo lỗi combo trống, trùng món, số lượng sai', () => {
-    expect(comboDraftProblem([{ productId: '', quantity: '1' }])).toMatch(/ít nhất 1 món/);
+  it('combo trống món được; báo lỗi trùng món, số lượng sai', () => {
+    expect(comboDraftProblem([{ productId: '', quantity: '1' }])).toBeNull();
     expect(comboDraftProblem([{ productId: 'a', quantity: '1' }, { productId: 'a', quantity: '2' }])).toMatch(/một lần/);
     expect(comboDraftProblem([{ productId: 'a', quantity: '100' }])).toMatch(/1 đến 99/);
     expect(comboDraftProblem([{ productId: 'a', quantity: '2' }, { productId: '', quantity: '1' }])).toBeNull();

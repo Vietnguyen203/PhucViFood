@@ -26,7 +26,6 @@ export function comboRetailTotal(lines: ComboDraftLine[], priceOf: (productId: s
 /** Kiểm tra trước khi gửi; trả lỗi tiếng Việt hoặc null. Backend vẫn kiểm tra lại. */
 export function comboDraftProblem(lines: ComboDraftLine[]): string | null {
   const filled = lines.filter((l) => l.productId);
-  if (!filled.length) return 'Combo cần ít nhất 1 món.';
   if (new Set(filled.map((l) => l.productId)).size !== filled.length) return 'Mỗi sản phẩm chỉ chọn một lần, tăng số lượng nếu cần nhiều.';
   if (filled.some((l) => { const q = Number(l.quantity); return !Number.isInteger(q) || q < 1 || q > 99; })) return 'Số lượng mỗi món từ 1 đến 99.';
   return null;
