@@ -23,8 +23,9 @@ export type LandingBlock =
   /**
    * Ô dẫn đường. Kiểu thẻ (cards): ctaLabel là chữ trên nút từng thẻ; moreUrl thêm ô "Xem thêm" cuối hàng (chữ moreLabel).
    * productSlug: sản phẩm bán của thẻ (set quà); cửa sổ chi tiết hiện giá và nút mua của sản phẩm đó.
+   * price / originalPrice (VND): giá set quà; lưu trang thì tự tạo hoặc cập nhật combo của trang theo thẻ (xem landing-pages.service).
    */
-  | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string; ctaLabel?: string; productSlug?: string }>; moreLabel?: string; moreUrl?: string }
+  | { type: 'links'; title?: string; text?: string; layout?: 'list' | 'cards'; items: Array<{ label: string; text?: string; linkUrl: string; imageUrl?: string; badge?: string; ctaLabel?: string; productSlug?: string; price?: number; originalPrice?: number }>; moreLabel?: string; moreUrl?: string }
   /** Cam kết, lý do chọn (chỉ ghi điều đúng với chính sách thật). */
   | { type: 'features'; title?: string; items: Array<{ title: string; text?: string }> }
   /** Cảm nhận khách hàng (chỉ nhập cảm nhận có thật). rating: số sao khách chấm (1-5, không có thì không hiện sao); product: món khách đã mua. */
@@ -113,6 +114,14 @@ class Reader {
 
 /** Bỏ các trường undefined để JSON lưu gọn. */
 const clean = <T extends Obj>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/** Giá set quà admin nhập (VND, số nguyên); bỏ trống là không có giá. */
+const MAX_PRICE = 10_000_000_000;
+function money(v: unknown, path: string, errors: string[]): number | undefined {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 1000 || v > MAX_PRICE) { errors.push(`${path}: số tiền VND từ 1.000₫`); return undefined; }
+  return v;
+}
 
 function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): LandingBlock | null {
   if (!isObj(raw)) { errors.push(`${path}: dữ liệu không hợp lệ`); return null; }
@@ -212,9 +221,12 @@ function parseBlock(raw: unknown, path: string, r: Reader, errors: string[]): La
           const p = `${path}.items[${i}]`;
           let productSlug = r.str(it, 'productSlug', p, 200, false)?.toLowerCase();
           if (productSlug !== undefined && !SLUG_REGEX.test(productSlug)) { errors.push(`${p}.productSlug: slug sản phẩm không hợp lệ`); productSlug = undefined; }
+          const price = money(it.price, `${p}.price`, errors);
+          const originalPrice = money(it.originalPrice, `${p}.originalPrice`, errors);
+          if (originalPrice !== undefined && (price === undefined || originalPrice < price)) errors.push(`${p}.originalPrice: giá trước giảm phải từ giá bán trở lên`);
           return clean({
             label: r.str(it, 'label', p, 60, true) ?? '', text: r.str(it, 'text', p, 200, false), linkUrl: r.link(it, 'linkUrl', p, true) ?? '',
-            imageUrl: r.image(it, 'imageUrl', p), badge: r.str(it, 'badge', p, 24, false), ctaLabel: r.str(it, 'ctaLabel', p, 24, false), productSlug,
+            imageUrl: r.image(it, 'imageUrl', p), badge: r.str(it, 'badge', p, 24, false), ctaLabel: r.str(it, 'ctaLabel', p, 24, false), productSlug, price, originalPrice,
           });
         }),
         moreLabel: r.str(raw, 'moreLabel', path, 60, false), moreUrl: r.link(raw, 'moreUrl', path, false),

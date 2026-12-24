@@ -10,10 +10,8 @@ import { IconButton } from "./icons";
 import type { LinkOption } from "../lib/admin/linkOptions";
 import { LinkField } from "./LinkField";
 import { Field, useList } from "./ui";
-import { ProductForm } from "./ProductsPage";
-import { formatVnd } from "../lib/money";
-import { useStockTracking } from "../lib/stockTracking";
-import type { AdminCategory, AdminProduct } from "../lib/admin/types";
+import { formatVnd, parseThousands } from "../lib/money";
+import type { AdminProduct } from "../lib/admin/types";
 
 type Of<T extends LandingBlock["type"]> = Extract<LandingBlock, { type: T }>;
 type Props<T extends LandingBlock["type"]> = { block: Of<T>; onChange: (b: Of<T>) => void };
@@ -47,8 +45,6 @@ export const PageBlocksCtx = createContext<LinkOption[]>([]);
 
 /** Chủ đề màu của trang đang sửa, để xem trước banner đúng màu trong trình chỉnh ảnh. */
 export const PageThemeCtx = createContext<LandingTheme>("DEFAULT");
-/** Mã landing page đang sửa (null: trang mới chưa lưu), để tạo set quà gắn với trang. */
-export const PageIdCtx = createContext<string | null>(null);
 
 /** Ô đích bấm: chọn trang có sẵn, liên hệ, hoặc một khối của chính trang này. */
 function LinkInput({ label, path, value, onChange }: { label: string; path: string; value?: string; onChange: (v: string) => void }) {
@@ -287,42 +283,50 @@ function ItemList<T>({ items, max, min = 1, onChange, make, render, addLabel }: 
 
 type LinkItem = Extract<LandingBlock, { type: "links" }>["items"][number];
 
-/**
- * Sản phẩm bán của thẻ set quà: chọn sản phẩm có sẵn, hoặc tạo combo mới điền sẵn tên, ảnh của thẻ và gắn với trang này
- * (sản phẩm có ngay trong danh sách Sản phẩm, ẩn theo khi trang tắt). Trang mới phải lưu trước để có mã trang.
- */
-function CardProductField({ item, set, products, onCreate }: { item: LinkItem; set: (v: LinkItem) => void; products: AdminProduct[]; onCreate: () => void }) {
-  const pageId = useContext(PageIdCtx);
-  const known = !item.productSlug || products.some((p) => p.slug === item.productSlug);
+/** Ô giá (VND): gõ 1300 là 1.300.000₫ như phiếu sản phẩm; bỏ trống là không có giá. */
+function PriceInput({ label, path, value, onChange }: { label: string; path: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  const [draft, setDraft] = useState(value === undefined ? "" : new Intl.NumberFormat("vi-VN").format(value));
+  const parsed = parseThousands(draft);
   return (
-    <Field label="Sản phẩm bán">
-      <div className="ad-lp-card-product">
-        <select value={item.productSlug ?? ""} onChange={(e) => set({ ...item, productSlug: e.target.value || undefined })}>
-          <option value="">Không bán (chỉ xem và nhắn tư vấn)</option>
-          {!known && <option value={item.productSlug}>{item.productSlug} (không còn)</option>}
-          {products.map((p) => <option key={p.id} value={p.slug}>{p.name} · {formatVnd(p.price)}{p.landingPage ? ` · Landing: ${p.landingPage.title}` : ""}</option>)}
-        </select>
-        <button type="button" className="ad-btn small" disabled={!pageId} title={pageId ? undefined : "Lưu trang trước"} onClick={onCreate}>+ Tạo sản phẩm từ thẻ này</button>
-      </div>
+    <Field label={label} error={useError(path)}>
+      <input value={draft} inputMode="decimal" placeholder="Gõ 1300 là 1.300.000 ₫" onChange={(e) => { setDraft(e.target.value); onChange(parseThousands(e.target.value)); }} />
+      {parsed !== undefined && <small className="ad-muted">= {formatVnd(parsed)}</small>}
     </Field>
   );
 }
 
-function LinksFields({ block: b, onChange }: Props<"links">) {
-  const pageId = useContext(PageIdCtx);
-  const cards = b.layout === "cards";
-  const products = useList<AdminProduct>("/products", { pageSize: 100, sort: "name" });
-  const cats = useList<AdminCategory>("/categories", { pageSize: 100, sort: "sortOrder" });
-  const showStock = useStockTracking() !== false;
-  const [creating, setCreating] = useState<{ item: LinkItem; set: (v: LinkItem) => void } | null>(null);
+/**
+ * Bán set quà của thẻ: nhập giá thì lưu trang là có combo của trang (tên, ảnh, giá theo thẻ; ẩn theo khi trang tắt),
+ * hoặc chọn một sản phẩm có sẵn của cửa hàng (giá lấy từ sản phẩm đó).
+ */
+function CardSaleFields({ item, set, products }: { item: LinkItem; set: (v: LinkItem) => void; products: AdminProduct[] }) {
+  const store = products.filter((p) => !p.landingPageId);
+  const chosen = store.find((p) => p.slug === item.productSlug);
   return (
     <>
-      {creating && pageId && (
-        <ProductForm combo categories={cats.data?.items ?? []} showStock={showStock}
-          preset={{ name: creating.item.label, imageUrl: creating.item.imageUrl ?? "", landingPageId: pageId }}
-          onClose={() => setCreating(null)}
-          onSaved={(saved) => { creating.set({ ...creating.item, productSlug: saved.slug }); products.reload(); setCreating(null); }} />
+      <Field label="Bán">
+        <select value={chosen ? chosen.slug : ""} onChange={(e) => set(e.target.value
+          ? { ...item, productSlug: e.target.value, price: undefined, originalPrice: undefined }
+          : { ...item, productSlug: undefined })}>
+          <option value="">Set quà của thẻ này (theo giá bên dưới)</option>
+          {store.map((p) => <option key={p.id} value={p.slug}>Sản phẩm có sẵn: {p.name} · {formatVnd(p.price)}</option>)}
+        </select>
+      </Field>
+      {!chosen && (
+        <div className="ad-grid2">
+          <PriceInput label="Giá bán (VND)" path="price" value={item.price} onChange={(v) => set({ ...item, price: v })} />
+          <PriceInput label="Giá trước giảm (VND)" path="originalPrice" value={item.originalPrice} onChange={(v) => set({ ...item, originalPrice: v })} />
+        </div>
       )}
+    </>
+  );
+}
+
+function LinksFields({ block: b, onChange }: Props<"links">) {
+  const cards = b.layout === "cards";
+  const products = useList<AdminProduct>("/products", { pageSize: 100, sort: "name" });
+  return (
+    <>
       <div className="ad-grid2">
         <Text label="Tiêu đề" path="title" value={b.title} max={150} onChange={(v) => onChange({ ...b, title: v })} placeholder="Vd Chọn quà theo ngân sách" />
         <Text label="Mô tả" path="text" value={b.text} max={600} onChange={(v) => onChange({ ...b, text: v })} />
@@ -348,7 +352,7 @@ function LinksFields({ block: b, onChange }: Props<"links">) {
               <Text label="Chữ trên nút" path="ctaLabel" value={it.ctaLabel} max={24} onChange={(v) => set({ ...it, ctaLabel: v })}
                 placeholder={/zalo\.me/i.test(it.linkUrl) ? "Để trống: Nhắn Zalo tư vấn" : "Để trống: Xem ngay"} />
             )}
-            {cards && <CardProductField item={it} set={set} products={products.data?.items ?? []} onCreate={() => setCreating({ item: it, set })} />}
+            {cards && <CardSaleFields item={it} set={set} products={products.data?.items ?? []} />}
             {b.layout === "cards"
               ? <ImageField label="Ảnh thẻ" hint="Ảnh vuông 1:1, vd ảnh set quà có sẵn tên và giá." value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1600} aspect="1:1" />
               : <ImageField label="Ảnh nhỏ" value={it.imageUrl ?? ""} onChange={(v) => set({ ...it, imageUrl: v })} maxSide={1600} aspect="1:1" />}

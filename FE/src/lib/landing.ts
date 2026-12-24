@@ -23,6 +23,7 @@ export type LandingBlock =
 
 export interface LandingLinkItem { label: string; text?: string; linkUrl: string; imageUrl?: string; /** Nhãn góc thẻ (kiểu thẻ), vd "Bán chạy". */ badge?: string; /** Chữ trên nút của thẻ; trống thì "Xem ngay" (đích Zalo: "Nhắn Zalo tư vấn"). */ ctaLabel?: string;
   /** Sản phẩm bán của thẻ (set quà); khách xem chi tiết thấy giá và nút mua. */ productSlug?: string;
+  /** Giá set quà (VND); lưu trang thì backend tự tạo / cập nhật combo của trang theo thẻ và ghi productSlug. */ price?: number; originalPrice?: number;
   /** Sản phẩm đó như khách thấy (chỉ có ở dữ liệu cho khách, khi sản phẩm còn bán). */ product?: Product }
 /** Thẻ danh mục: chọn danh mục có sẵn; mô tả và ảnh riêng không bắt buộc (không có ảnh riêng thì dùng ảnh danh mục). */
 export interface LandingCategoryItem { categorySlug: string; text?: string; imageUrl?: string }

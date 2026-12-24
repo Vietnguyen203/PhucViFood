@@ -7,6 +7,7 @@ import type { LandingPage, Prisma } from '@phucvi/database';
 import { makeUniqueSlug } from '../common/validators';
 import { PrismaService } from '../prisma/prisma.service';
 import { PRODUCT_INCLUDE, PublicProductsService, toPublicProductView } from '../products/products.service';
+import { productSearchText } from '../products/search-text';
 import { parseLandingBlocks, type LandingBlock } from './blocks';
 import type { CreateLandingPageDto, UpdateLandingPageDto } from './dto';
 
@@ -24,6 +25,37 @@ export const toLandingPageView = (p: LandingPage) => ({
 });
 
 const isUnique = (e: unknown) => (e as { code?: string }).code === 'P2002';
+
+/**
+ * Set quà có giá trên thẻ = combo của trang (đồng bộ một chiều từ trang sang sản phẩm): thẻ chưa có sản phẩm thì tạo combo
+ * gắn với trang (tên, ảnh, giá theo thẻ) và ghi productSlug vào thẻ; thẻ đã có combo của trang thì cập nhật tên, ảnh, giá.
+ * Thẻ chọn sản phẩm của cửa hàng chung thì giữ nguyên sản phẩm đó (giá lấy từ sản phẩm). Trả các khối đã ghi productSlug.
+ */
+async function syncCardProducts(tx: Prisma.TransactionClient, landingPageId: string, blocks: LandingBlock[]): Promise<LandingBlock[]> {
+  const out: LandingBlock[] = [];
+  for (const b of blocks) {
+    if (b.type !== 'links') { out.push(b); continue; }
+    const items: typeof b.items = [];
+    for (const it of b.items) {
+      if (it.price === undefined) { items.push(it); continue; }
+      const linked = it.productSlug ? await tx.product.findFirst({ where: { slug: it.productSlug, deletedAt: null } }) : null;
+      if (linked && linked.landingPageId !== landingPageId) { items.push(it); continue; }
+      const data = { name: it.label, imageUrl: it.imageUrl ?? null, price: BigInt(it.price), originalPrice: it.originalPrice === undefined ? null : BigInt(it.originalPrice) };
+      if (linked) {
+        await tx.product.update({ where: { id: linked.id }, data: { ...data, searchText: productSearchText({ ...linked, name: it.label }) } });
+        items.push(it);
+        continue;
+      }
+      const slug = await makeUniqueSlug(slugify(it.label), 'set-qua', async (s) => (await tx.product.count({ where: { slug: s } })) > 0);
+      await tx.product.create({ data: { ...data, slug, landingPageId, isCombo: true, searchText: productSearchText({ name: it.label, slug }) } });
+      items.push({ ...it, productSlug: slug });
+    }
+    out.push({ ...b, items });
+  }
+  return out;
+}
+
+const blocksJson = (blocks: LandingBlock[]) => blocks as unknown as Prisma.InputJsonValue;
 
 function checkBlocks(input: unknown): LandingBlock[] {
   const r = parseLandingBlocks(input);
@@ -56,13 +88,17 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
     const slug = dto.slug ?? (await makeUniqueSlug(slugify(dto.title), 'trang', async (s) => (await this.prisma.landingPage.count({ where: { slug: s } })) > 0));
     const isPublished = dto.isPublished ?? false;
     try {
-      return toLandingPageView(await this.prisma.landingPage.create({
-        data: {
-          slug, title: dto.title, seoDescription: nullable(dto.seoDescription) ?? null, coverImageUrl: nullable(dto.coverImageUrl) ?? null,
-          backgroundImageUrl: nullable(dto.backgroundImageUrl) ?? null, backgroundOpacity: dto.backgroundOpacity,
-          blocks: blocks as unknown as Prisma.InputJsonValue, isPublished, publishedAt: isPublished ? new Date() : null,
-          theme: LandingThemeCodec.toCode(dto.theme ?? 'DEFAULT'),
-        },
+      return toLandingPageView(await this.prisma.$transaction(async (tx) => {
+        const page = await tx.landingPage.create({
+          data: {
+            slug, title: dto.title, seoDescription: nullable(dto.seoDescription) ?? null, coverImageUrl: nullable(dto.coverImageUrl) ?? null,
+            backgroundImageUrl: nullable(dto.backgroundImageUrl) ?? null, backgroundOpacity: dto.backgroundOpacity,
+            blocks: blocksJson(blocks), isPublished, publishedAt: isPublished ? new Date() : null,
+            theme: LandingThemeCodec.toCode(dto.theme ?? 'DEFAULT'),
+          },
+        });
+        // Set quà cần mã trang nên tạo sau trang, rồi ghi lại khối đã có productSlug.
+        return tx.landingPage.update({ where: { id: page.id }, data: { blocks: blocksJson(await syncCardProducts(tx, page.id, blocks)) } });
       }));
     } catch (e) {
       if (isUnique(e)) throw AppException.conflict('Slug landing page đã tồn tại');
@@ -76,15 +112,15 @@ export class LandingPagesService extends PrismaCrudService<LandingPage, CreateLa
     // Ngày đăng đặt một lần, lúc bật hiển thị đầu tiên.
     const publishedAt = dto.isPublished && !current.publishedAt ? new Date() : undefined;
     try {
-      return toLandingPageView(await this.prisma.landingPage.update({
+      return toLandingPageView(await this.prisma.$transaction(async (tx) => tx.landingPage.update({
         where: { id },
         data: {
           slug: dto.slug, title: dto.title, seoDescription: nullable(dto.seoDescription), coverImageUrl: nullable(dto.coverImageUrl),
           backgroundImageUrl: nullable(dto.backgroundImageUrl), backgroundOpacity: dto.backgroundOpacity,
-          blocks: blocks as unknown as Prisma.InputJsonValue | undefined, isPublished: dto.isPublished, publishedAt,
+          blocks: blocks === undefined ? undefined : blocksJson(await syncCardProducts(tx, id, blocks)), isPublished: dto.isPublished, publishedAt,
           theme: dto.theme === undefined ? undefined : LandingThemeCodec.toCode(dto.theme),
         },
-      }));
+      })));
     } catch (e) {
       if (isUnique(e)) throw AppException.conflict('Slug landing page đã tồn tại');
       throw e;

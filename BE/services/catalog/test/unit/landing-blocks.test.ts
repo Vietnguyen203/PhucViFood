@@ -95,6 +95,12 @@ describe('khối thư ngỏ, tặng ai và đầu trang ảnh tràn', () => {
     expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', productSlug: 'có dấu cách' }] }])).toEqual(['blocks[0].items[0].productSlug: slug sản phẩm không hợp lệ']);
   });
 
+  it('giá set quà trên thẻ: số nguyên VND từ 1.000₫, giá trước giảm không thấp hơn giá bán', () => {
+    expect(ok([{ type: 'links', items: [{ label: 'A', linkUrl: '/', price: 1300000, originalPrice: 1500000 }] }])[0]).toMatchObject({ items: [{ price: 1300000, originalPrice: 1500000 }] });
+    expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', price: 1.5 }] }])).toEqual(['blocks[0].items[0].price: số tiền VND từ 1.000₫']);
+    expect(errs([{ type: 'links', items: [{ label: 'A', linkUrl: '/', price: 200000, originalPrice: 100000 }] }])).toEqual(['blocks[0].items[0].originalPrice: giá trước giảm phải từ giá bán trở lên']);
+  });
+
   it('khối danh mục: tối đa 8 danh mục theo slug, không trùng; mô tả và ảnh riêng không bắt buộc', () => {
     const [b] = ok([{ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: ' Kho-Ca ' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] }]);
     expect(b).toEqual({ type: 'categories', title: 'Chọn theo dòng sản phẩm', items: [{ categorySlug: 'kho-ca' }, { categorySlug: 'banh', text: 'Giòn rụm', imageUrl: img }] });

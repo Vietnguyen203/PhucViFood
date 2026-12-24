@@ -152,14 +152,17 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
 
   /**
    * Kiểm tra món trong combo: không trùng, không chứa chính nó, món phải là sản phẩm thường còn tồn tại (không lồng combo).
-   * Sản phẩm không phải combo thì không được có món.
+   * Sản phẩm không phải combo thì không được có món. Set quà của landing page được để trống món (thành phần in trên ảnh set).
    */
-  private async assertCombo(comboId: string | null, isCombo: boolean, items: ComboItemDto[] | undefined): Promise<void> {
+  private async assertCombo(comboId: string | null, isCombo: boolean, items: ComboItemDto[] | undefined, ofLanding = false): Promise<void> {
     if (!isCombo) {
       if (items?.length) throw comboError('chỉ combo mới có danh sách món');
       return;
     }
-    if (!items?.length) throw comboError('combo cần ít nhất 1 món');
+    if (!items?.length) {
+      if (ofLanding) return;
+      throw comboError('combo cần ít nhất 1 món');
+    }
     const ids = items.map((i) => i.productId);
     if (new Set(ids).size !== ids.length) throw comboError('mỗi sản phẩm chỉ chọn một lần, tăng số lượng nếu cần nhiều');
     if (comboId && ids.includes(comboId)) throw comboError('combo không thể chứa chính nó');
@@ -179,7 +182,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     if (dto.landingPageId) await this.assertLandingPage(dto.landingPageId);
     assertPrices(dto.price, dto.originalPrice);
     const isCombo = dto.isCombo ?? false;
-    await this.assertCombo(null, isCombo, dto.comboItems);
+    await this.assertCombo(null, isCombo, dto.comboItems, !!dto.landingPageId);
     const opts = normalizeVariants(dto.options ?? [], dto.variants ?? [], isCombo);
     // Có lựa chọn: giá của sản phẩm là giá tổ hợp rẻ nhất (để hiện "từ ..." ở danh sách và lọc theo giá).
     const min = cheapest(opts.variants);
@@ -196,7 +199,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
             options: optionsJson(opts.options),
           },
         });
-        if (isCombo) await tx.productComboItem.createMany({ data: comboRows(p.id, dto.comboItems!) });
+        if (isCombo && dto.comboItems?.length) await tx.productComboItem.createMany({ data: comboRows(p.id, dto.comboItems) });
         if (opts.variants.length) await syncVariants(tx, p.id, opts.variants);
         // Tồn đầu kỳ cũng ghi vào sổ cái để lịch sử tồn kho luôn đầy đủ.
         if (stock > 0) {
@@ -221,7 +224,7 @@ export class ProductsService extends PrismaCrudService<ProductWithCategory, Crea
     const isCombo = dto.isCombo ?? current.isCombo;
     // Không gửi comboItems thì giữ danh sách cũ (vẫn phải hợp lệ nếu vừa bật combo).
     const items = dto.comboItems ?? (isCombo ? (current.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity })) : undefined);
-    await this.assertCombo(id, isCombo, items);
+    await this.assertCombo(id, isCombo, items, !!(dto.landingPageId === undefined ? current.landingPageId : dto.landingPageId));
     if (isCombo && !current.isCombo && (await this.prisma.productComboItem.count({ where: { productId: id } }))) {
       throw comboError('sản phẩm này đang là món trong combo khác nên không thể thành combo');
     }
