@@ -290,7 +290,10 @@
   .lp-motif { width: 20px; height: 20px; margin: 0 12px; vertical-align: -2px; }
   .lp-pcard.has-image { grid-template-columns: 1.15fr 0.85fr; }
   .lp-pcard-image { order: 0; aspect-ratio: auto; min-height: 300px; }
-  .lp-pair.is-single .lp-pcard:not(.has-image) .lp-pcard-list { grid-template-columns: 1fr 1fr; }
+  /* Khối đứng một mình, không ảnh: hai cột vừa nội dung, cả cụm căn giữa dưới tiêu đề (không dạt về mép trái). */
+  .lp-pair.is-single .lp-pcard:not(.has-image) .lp-pcard-list { grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: center; column-gap: clamp(32px, 7%, 96px); }
+  .lp-pair.is-single .lp-pcard:not(.has-image) .lp-pcard-body > p { text-align: center; }
+  .lp-pair.is-single .lp-pcard:not(.has-image) .lp-cta-btn { align-self: center; }
   .lp-band-features { grid-template-columns: 1fr 1fr; }
 }
 @container lp (min-width: 900px) {

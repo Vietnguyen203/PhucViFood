@@ -132,7 +132,7 @@ describe('đoạn mẫu chưa sửa', () => {
   it('tìm đúng khối còn chữ mẫu', async () => {
     const { LANDING_TEMPLATES, placeholderBlocks, PLACEHOLDER_MARK } = await import('./landingTemplates');
     const tet = LANDING_TEMPLATES.find((t) => t.key === 'tet')!;
-    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 3, 4, 6, 7]);
+    expect(placeholderBlocks(tet.blocks)).toEqual([0, 1, 2, 3, 5]);
     expect(placeholderBlocks([{ type: 'text', text: `${PLACEHOLDER_MARK} x` }, { type: 'text', text: 'Đã sửa' }])).toEqual([0]);
   });
 });

@@ -22,10 +22,21 @@ describe('LANDING_TEMPLATES', () => {
     expect(LANDING_TEMPLATES.map((t) => t.key)).toEqual(expect.arrayContaining(['tet', 'valentine', 'women-day', 'mid-autumn', 'vn-women-day', 'teachers-day', 'noel', 'sale']));
   });
 
-  it('mọi mẫu mở đầu bằng các khối chính: banner, giới thiệu, sản phẩm; không còn kiểu banner riêng', () => {
-    for (const t of LANDING_TEMPLATES) {
-      expect(t.blocks.slice(0, 3).map((b) => b.type), t.key).toEqual(['hero', 'text', 'products']);
+  it('mọi mẫu sự kiện cùng bố cục trang Quà Tết, chỉ khác chủ đề; trang trống chỉ có các khối chính', () => {
+    const order = ['hero', 'text', 'countdown', 'links', 'products', 'letter', 'audience', 'features', 'cta'];
+    for (const t of LANDING_TEMPLATES.filter((x) => x.key !== 'blank')) {
+      expect(t.blocks.map((b) => b.type), t.key).toEqual(order);
       expect(t.blocks[0], t.key).not.toHaveProperty('layout');
+    }
+    expect(LANDING_TEMPLATES.at(-1)!.blocks.map((b) => b.type)).toEqual(['hero', 'text', 'products']);
+  });
+
+  it('nút banner dẫn tới đúng khối sản phẩm của trang', async () => {
+    const { blockAnchors } = await import('./landing');
+    for (const t of LANDING_TEMPLATES.filter((x) => x.key !== 'blank')) {
+      const anchors = blockAnchors(t.blocks);
+      const hero = t.blocks[0] as { ctaUrl?: string };
+      expect(hero.ctaUrl, t.key).toBe(`#${anchors[t.blocks.findIndex((b) => b.type === 'products')]}`);
     }
   });
 

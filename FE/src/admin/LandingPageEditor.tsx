@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../lib/api";
 import type { AdminLandingPage } from "../lib/admin/types";
-import { BACKGROUND_OPACITIES, BLOCK_INFO, BLOCK_TYPES, blockAnchors, DEFAULT_BACKGROUND_OPACITY, toBackground, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme, withCoreBlocks } from "../lib/landing";
+import { BACKGROUND_OPACITIES, BLOCK_INFO, BLOCK_TYPES, blockAnchors, DEFAULT_BACKGROUND_OPACITY, toBackground, CORE_LABELS, checkRequired, coreBlockIndexes, ensureCoreBlocks, blocksForSave, describeIssue, dropIndex, duplicateBody, emptyBlock, LANDING_THEMES, parseBlockIssues, type BlockIssue, moveItem, moveTo, type LandingBlock, type LandingBlockType, type LandingTheme } from "../lib/landing";
 import { LANDING_TEMPLATES, placeholderBlocks, type LandingTemplate } from "../lib/landingTemplates";
 import { LandingBlockOrder } from "./LandingBlockOrder";
 import { LandingDragPreview } from "./LandingDragPreview";
@@ -144,7 +144,7 @@ export default function LandingPageEditor() {
   const dirty = !saved || JSON.stringify(toForm(saved)) !== JSON.stringify(form);
 
   function pickTemplate(t: LandingTemplate) {
-    setForm({ ...toForm(), title: t.title, theme: t.theme, seoDescription: t.seoDescription, blocks: withCoreBlocks(structuredClone(t.blocks)) });
+    setForm({ ...toForm(), title: t.title, theme: t.theme, seoDescription: t.seoDescription, blocks: structuredClone(t.blocks) }); // mẫu đã đủ khối chính, giữ đúng thứ tự của mẫu
     setPicked(true);
   }
 
