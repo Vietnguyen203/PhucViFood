@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ComboContents } from "../components/ComboContents";
 import { OptionPicker } from "../components/OptionPicker";
+import { BuyChoiceDialog } from "../components/BuyChoiceDialog";
 import { Link, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
@@ -92,14 +93,15 @@ export default function ProductPage() {
   const unitPrice = variant ? variant.price : p?.price ?? 0;
   const unitOriginal = variant ? variant.originalPrice : withOptions ? null : p?.originalPrice ?? null;
   const unitDiscount = variant ? variant.discountPercent : withOptions ? 0 : p?.discountPercent ?? 0;
-  const pickerRef = useRef<HTMLDivElement>(null);
+  // Có phân loại hoặc mua nhiều giảm: bấm mua thì mở hộp chọn nhỏ (khung mua gọn, không hiện sẵn các lựa chọn).
+  const [choosing, setChoosing] = useState(false);
+  const needsChoice = withOptions || !!p?.quantityDiscounts?.length;
+  const buy = () => { if (needsChoice) setChoosing(true); else addSelected(); };
   /** Thêm vào giỏ; sản phẩm có phân loại mà chưa chọn đủ thì nhắc và đưa khách tới khối chọn. */
   function addSelected(): boolean {
     if (!p) return false;
     if (withOptions && !variant) {
       setPickMissing(true);
-      pickerRef.current?.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      pickerRef.current?.querySelector<HTMLButtonElement>(".shop-option-group.is-missing button:not(:disabled), .shop-option-group button:not(:disabled)")?.focus({ preventScroll: true });
       return false;
     }
     return add(p, qty, variant ? { id: variant.id, name: variantLabel(variant.optionValues), price: variant.price, imageUrl: optionImage } : null);
@@ -210,7 +212,17 @@ export default function ProductPage() {
                 {/* Khối mua liền một khung trắng nổi: tên, quy cách, giá, số lượng, nút mua, Zalo, yêu thích, cam kết. */}
                 <div className="shop-buy-box">
                   <div className="shop-buy-head">
-                    <h1>{p.name}</h1>
+                    <div className="shop-buy-title">
+                      <h1>{p.name}</h1>
+                      <div className="shop-buy-icons">
+                        <button type="button" className={`shop-icon-btn${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)}
+                          aria-label={wish.has(p.id) ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích"} title={wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
+                          onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}><HomeIcon name="heart" size={18} /></button>
+                        <button type="button" className="shop-icon-btn" aria-label="Chia sẻ" title="Chia sẻ" onClick={() => void share()}><HomeIcon name="share" size={18} /></button>
+                      </div>
+                    </div>
+                    <span className="sr-only" role="status">{shareNote}</span>
+                    {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
                     {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
                   </div>
                   <div className="home-price shop-detail-price" aria-live="polite">
@@ -221,23 +233,6 @@ export default function ProductPage() {
                     {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
                     {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
                   </div>
-                  {buyable && !!p.quantityDiscounts?.length && (
-                    <div className="shop-qty-deals">
-                      <span><HomeIcon name="gift" size={16} /> Mua nhiều giảm thêm</span>
-                      <ul>
-                        {p.quantityDiscounts.map((t) => (
-                          <li key={t.minQuantity} className={qty >= t.minQuantity ? "is-on" : undefined}>Mua từ {t.minQuantity} giảm {t.percent}%</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {withOptions && (
-                    <div ref={pickerRef}>
-                      <OptionPicker options={p.options!} variants={p.variants!} selection={selection} missing={pickMissing}
-                        onChange={(next) => { setSelection(next); setPickMissing(false); }} />
-                      {pickMissing && missing.length > 0 && <p className="shop-option-hint" role="alert">Vui lòng chọn {missing.join(", ")}.</p>}
-                    </div>
-                  )}
                   {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
                   {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
                   {buyable && (
@@ -250,8 +245,8 @@ export default function ProductPage() {
                         />
                         <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
                       </div>
-                      <button className="shop-btn" onClick={() => addSelected()}><HomeIcon name="cart" size={17} /> Thêm vào giỏ</button>
-                      <button className="shop-btn primary" onClick={() => addSelected()}>Mua ngay</button>
+                      <button className="shop-btn" onClick={buy}><HomeIcon name="cart" size={16} /> Thêm vào giỏ</button>
+                      <button className="shop-btn primary" onClick={buy}>Mua ngay</button>
                     </div>
                   )}
                   <a className="shop-btn shop-zalo" href={ZALO.href} target="_blank" rel="noopener noreferrer">
@@ -271,14 +266,6 @@ export default function ProductPage() {
                       </div>
                     );
                   })()}
-                  <div className="shop-buy-extra">
-                    <button className={`shop-wish${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)} onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}>
-                      <HomeIcon name="heart" size={16} /> {wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
-                    </button>
-                    <button type="button" className="shop-wish" onClick={() => void share()}><HomeIcon name="share" size={16} /> Chia sẻ</button>
-                    <span className="sr-only" role="status">{shareNote}</span>
-                    {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
-                  </div>
                   {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
                   <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
                     {PLEDGES.map((pl) => {
@@ -347,14 +334,50 @@ export default function ProductPage() {
                     <strong>{withOptions && !variant ? `Từ ${formatVnd(range?.min ?? unitPrice)}` : formatVnd(unitPrice * qty)}</strong>
                     <small>{withOptions && !variant ? "Chọn phân loại" : qty > 1 ? `${qty} × ${formatVnd(unitPrice)}` : variant ? variantLabel(variant.optionValues) : p.unit ?? "Giá bán"}</small>
                   </div>
-                  <button className="shop-btn" onClick={() => addSelected()}>Thêm vào giỏ</button>
-                  <button className="shop-btn primary" onClick={() => addSelected()}>Mua ngay</button>
+                  <button className="shop-btn" onClick={buy}>Thêm vào giỏ</button>
+                  <button className="shop-btn primary" onClick={buy}>Mua ngay</button>
                 </div>
               </>
             )}
           </>
         )}
       </main>
+      {p && choosing && (
+        <BuyChoiceDialog title={p.name} imageUrl={optionImage ?? p.imageUrl} onClose={() => setChoosing(false)}
+          price={withOptions && !variant && range && range.min !== range.max ? `${formatVnd(range.min)} – ${formatVnd(range.max)}` : formatVnd(discountedPrice(unitPrice, quantityDiscountPercent(p.quantityDiscounts, qty)))}
+          onConfirm={() => { if (addSelected()) setChoosing(false); }}>
+          {withOptions && (
+            <>
+              <OptionPicker options={p.options!} variants={p.variants!} selection={selection} missing={pickMissing}
+                onChange={(next) => { setSelection(next); setPickMissing(false); }} />
+              {pickMissing && missing.length > 0 && <p className="shop-option-hint" role="alert">Vui lòng chọn {missing.join(", ")}.</p>}
+            </>
+          )}
+          {!!p.quantityDiscounts?.length && (
+            <div className="shop-qty-deals">
+              <span><HomeIcon name="gift" size={16} /> Mua nhiều giảm thêm</span>
+              <ul>
+                {p.quantityDiscounts.map((t) => (
+                  <li key={t.minQuantity}>
+                    <button type="button" className={t.percent === quantityDiscountPercent(p.quantityDiscounts, qty) ? "is-on" : undefined} aria-pressed={t.percent === quantityDiscountPercent(p.quantityDiscounts, qty)} onClick={() => setQty(Math.min(MAX_QTY, t.minQuantity))}>
+                      Mua từ {t.minQuantity} giảm {t.percent}%
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="shop-choice-qty">
+            <span>Số lượng</span>
+            <div className="shop-qty" role="group" aria-label="Số lượng">
+              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Giảm">−</button>
+              <input inputMode="numeric" aria-label="Số lượng" value={qty}
+                onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); setQty(Number.isFinite(n) ? Math.min(MAX_QTY, Math.max(1, n)) : 1); }} />
+              <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Tăng">+</button>
+            </div>
+          </div>
+        </BuyChoiceDialog>
+      )}
       {p && <HomeSideRails endSelector=".home-footer, footer" />}
       <HomeFooter />
     </div>
