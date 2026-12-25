@@ -349,8 +349,7 @@ export function ConsultationSection() {
       <div className="home-consult-inner">
         <div className="home-consult-copy">
           <span>Tư vấn miễn phí</span>
-          <h2 id="consult-title">Để lại số điện thoại nhận tư vấn set quà phù hợp</h2>
-          <p>Phúc Vị sẽ gọi lại để gợi ý sản phẩm, set quà theo nhu cầu và ngân sách của bạn.</p>
+          <h2 id="consult-title">Để lại SĐT, Phúc Vị gọi tư vấn</h2>
         </div>
         {state.kind === "done" ? (
           <p className="home-consult-done" role="status"><HomeIcon name="check" size={20} /> Đã nhận số điện thoại của bạn. Phúc Vị sẽ gọi lại tư vấn.</p>
@@ -358,7 +357,7 @@ export function ConsultationSection() {
           <form className="home-consult-form" onSubmit={submit} noValidate>
             <label htmlFor="consult-phone" className="sr-only">Số điện thoại</label>
             <div className="home-consult-field">
-              <input id="consult-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Nhập số điện thoại của bạn" value={phone} maxLength={20}
+              <input id="consult-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Số điện thoại" value={phone} maxLength={20}
                 aria-invalid={invalid} aria-describedby={invalid ? "consult-error" : undefined}
                 onChange={(e) => { setPhone(e.target.value); if (invalid) setState({ kind: "idle" }); }} />
               <button type="submit" disabled={state.kind === "sending"}>
