@@ -9,7 +9,7 @@ import { useAsync } from "../lib/useAsync";
 import "../home.css";
 
 /**
- * Trang thông tin /info/{slug} (Giới thiệu, Liên hệ, chính sách...). Nội dung admin sửa ở "Trang thông tin";
+ * Trang thông tin /info/{slug} (Giới thiệu, Liên hệ, chính sách...). Nội dung admin sửa ở "Chính sách & giới thiệu";
  * chưa sửa, hoặc không tải được, thì hiện nội dung mặc định để khách vẫn đọc được.
  */
 export function InfoPage() {

@@ -5,6 +5,8 @@ import { fetchVideos, previewEmbed, resolveVideo, videoThumb, type PublicVideo }
 import { LIVE, useAsync } from "../lib/useAsync";
 import { ReelViewer } from "./ReelViewer";
 
+const PROVIDER_LABEL = { youtube: "YouTube", vimeo: "Vimeo", tiktok: "TikTok", facebook: "Facebook" } as const;
+
 /**
  * Dãy thẻ video dọc 9:16 kiểu Reels (dùng ở trang chủ và trang sản phẩm): không tự chạy, người xem tự chuyển bằng nút ‹ ›
  * (hiện khi còn video khuất), vuốt hoặc cuộn ngang; mỗi lần bấm chuyển một trang thẻ. Hết hàng mà bấm tiếp thì quay vòng:
@@ -51,7 +53,7 @@ export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: st
         {thumb ? <img src={thumb} alt="" loading="lazy" />
           : src.kind === "file" ? <video src={`${src.src}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
           : preview ? <iframe className="reel-card-preview" src={preview} title="" aria-hidden="true" tabIndex={-1} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-          : <span className="reel-card-blank" aria-hidden="true" />}
+          : <span className="reel-card-blank" aria-hidden="true">{src.kind === "iframe" && <span className="reel-card-source">{PROVIDER_LABEL[src.provider]}</span>}</span>}
         <span className="reel-card-play" aria-hidden="true">▶</span>
       </button>
     );

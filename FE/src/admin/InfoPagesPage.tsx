@@ -32,7 +32,7 @@ export default function InfoPagesPage() {
   const set = (patch: Partial<InfoContent>) => setDrafts((d) => ({ ...d, [slug]: { ...current, ...patch } }));
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
-  if (!state.data) return (<><div className="ad-head"><h1>Trang thông tin</h1></div><ErrorBox error={state.error} onRetry={state.reload} /><Loading loading={state.loading} /></>);
+  if (!state.data) return (<><div className="ad-head"><h1>Chính sách & giới thiệu</h1></div><ErrorBox error={state.error} onRetry={state.reload} /><Loading loading={state.loading} /></>);
 
   async function save() {
     setBusy(true); setErr({}); setProblem(null);
@@ -54,7 +54,7 @@ export default function InfoPagesPage() {
   return (
     <>
       <div className="ad-head">
-        <h1>Trang thông tin</h1>
+        <h1>Chính sách & giới thiệu</h1>
         <a className="ad-btn" href={`/info/${slug}`} target="_blank" rel="noreferrer">Xem trang ↗</a>
       </div>
       <p className="ad-muted" style={{ marginTop: 0 }}>Các trang ở chân trang và thanh cam kết: Giới thiệu, Liên hệ, chính sách. Chọn trang, sửa rồi bấm Lưu.</p>

@@ -15,7 +15,7 @@ const NAV: NavGroup[] = [
   { group: "Chăm sóc khách hàng", items: [["/admin/care-queue", "Hàng chờ CSKH"], ["/admin/consultations", "Yêu cầu tư vấn"], ["/admin/customers", "Khách hàng"]] },
   { group: "Hàng hóa", items: [["/admin/products", "Sản phẩm"], ["/admin/categories", "Danh mục"]] },
   { group: "Trang chủ", items: [["/admin/banners", "Banner trang chủ"], ["/admin/shortcuts", "Ô tròn trang chủ"], ["/admin/side-rails", "Quảng cáo"], ["/admin/creators", "KOL / KOC"], ["/admin/videos", "Video"]] },
-  { group: "Bài viết & trang", items: [["/admin/articles", "Bài viết"], ["/admin/landing-pages", "Landing page"], ["/admin/brand-story", "Câu chuyện thương hiệu"], ["/admin/info-pages", "Trang thông tin"]] },
+  { group: "Bài viết & trang", items: [["/admin/articles", "Bài viết"], ["/admin/landing-pages", "Landing page"], ["/admin/brand-story", "Câu chuyện thương hiệu"], ["/admin/info-pages", "Chính sách & giới thiệu"]] },
   { group: "Chương trình CTV", items: [["/admin/affiliates", "Cộng tác viên"], ["/admin/commissions", "Hoa hồng"], ["/admin/team-commission", "Hoa hồng team"], ["/admin/payout-requests", "Yêu cầu rút tiền"], ["/admin/payouts", "Đợt chi trả"], ["/admin/adjustments", "Khoản trừ"]] },
   { group: "Hệ thống", items: [["/admin/accounts", "Tài khoản"], ["/admin/settings", "Cấu hình bán hàng"]] },
 ];
