@@ -19,6 +19,8 @@ import { ComboContents } from "./ComboContents";
 import { HomeIcon } from "./Icon";
 import { ScrollRow } from "./ScrollRow";
 import { ProductCard } from "./ProductCard";
+import { OfferBadge } from "./OfferBadge";
+import { hasOffer } from "../lib/quantityDiscount";
 import { SectionHeading } from "./SectionHeading";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -43,6 +45,7 @@ function FeaturedDetail({ product, lazy = false }: { product: Product; lazy?: bo
       <Link className="home-feature-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">
         <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading={lazy ? "lazy" : undefined} />
         {onSale && <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span>}
+        {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
       </Link>
       <div className="home-feature-body">
         <span className="home-feature-tag"><HomeIcon name="star" size={14} /> {product.isCombo ? "Combo nổi bật" : "Sản phẩm nổi bật"}</span>
@@ -275,6 +278,7 @@ function ComboCard({ product }: { product: Product }) {
       <Link className="home-combo-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">
         <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading="lazy" />
         {!available && <span className="home-product-badge sold-out">Hết hàng</span>}
+        {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
       </Link>
       <div className="home-combo-body">
         <h3><Link to={productPath(product)}>{product.name}</Link></h3>

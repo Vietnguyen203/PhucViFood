@@ -8,6 +8,8 @@ import type { Product } from "../lib/types";
 import { hasOptions, hasPriceRange } from "../lib/variants";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { HomeIcon } from "./Icon";
+import { OfferBadge } from "./OfferBadge";
+import { hasOffer } from "../lib/quantityDiscount";
 
 /** Thời gian nút hiện "Đã thêm" sau khi bấm thêm vào giỏ. */
 const ADDED_MS = 1600;
@@ -36,6 +38,7 @@ export function ProductCard({ product }: { product: Product }) {
           <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt={product.name} loading="lazy" />
         </Link>
         {!available ? <span className="home-product-badge sold-out">Hết hàng</span> : onSale ? <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span> : null}
+        {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
         <button className={liked ? "liked" : ""} aria-pressed={liked} aria-label={liked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"} onClick={() => wish.toggle({ productId: product.id, slug: product.slug })}>
           <HomeIcon name="heart" size={17} />
         </button>

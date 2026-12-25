@@ -795,7 +795,7 @@ main:focus { outline: none; }
 
 /* Mua nhiều giảm giá (trang sản phẩm): bậc đã đạt theo số lượng đang chọn được tô đậm. */
 .shop-qty-deals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 14px; }
-.shop-qty-deals > span { font-weight: 600; }
+.shop-qty-deals > span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--color-primary); }
 .shop-qty-deals ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .shop-qty-deals li { padding: 4px 10px; border: 1px dashed var(--color-primary); border-radius: 999px; color: var(--color-primary); }
 .shop-qty-deals li.is-on { border-style: solid; background: var(--color-primary); color: #fff; }

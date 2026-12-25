@@ -15,6 +15,10 @@ export function quantityDiscountPercent(tiers: readonly QuantityDiscount[] | nul
 /** Đơn giá sau giảm: tiền giảm làm tròn xuống (giống backend). */
 export const discountedPrice = (price: number, percent: number): number => price - Math.floor((price * percent) / 100);
 
+/** Sản phẩm có ưu đãi (đang giảm giá hoặc có mua nhiều giảm) để gắn nhãn hộp quà. */
+export const hasOffer = (p: { discountPercent?: number | null; quantityDiscounts?: readonly QuantityDiscount[] | null }): boolean =>
+  (p.discountPercent ?? 0) > 0 || !!p.quantityDiscounts?.length;
+
 /** Bậc admin đang nhập (chuỗi trong ô). */
 export interface QuantityDiscountDraft { minQuantity: string; percent: string }
 

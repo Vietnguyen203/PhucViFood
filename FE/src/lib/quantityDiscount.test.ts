@@ -23,3 +23,12 @@ describe('giảm theo số lượng', () => {
     expect(quantityDiscountsProblem([{ minQuantity: '3', percent: '8' }, { minQuantity: '3', percent: '10' }])).toMatch(/cùng số lượng/);
   });
 });
+
+describe('hasOffer', () => {
+  it('có giảm giá hoặc có bậc mua nhiều thì là ưu đãi', async () => {
+    const { hasOffer } = await import('./quantityDiscount');
+    expect(hasOffer({ discountPercent: 10 })).toBe(true);
+    expect(hasOffer({ discountPercent: 0, quantityDiscounts: [{ minQuantity: 3, percent: 10 }] })).toBe(true);
+    expect(hasOffer({ discountPercent: 0, quantityDiscounts: [] })).toBe(false);
+  });
+});

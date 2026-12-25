@@ -223,7 +223,7 @@ export default function ProductPage() {
                   </div>
                   {buyable && !!p.quantityDiscounts?.length && (
                     <div className="shop-qty-deals">
-                      <span>Mua nhiều giảm thêm</span>
+                      <span><HomeIcon name="gift" size={16} /> Mua nhiều giảm thêm</span>
                       <ul>
                         {p.quantityDiscounts.map((t) => (
                           <li key={t.minQuantity} className={qty >= t.minQuantity ? "is-on" : undefined}>Mua từ {t.minQuantity} giảm {t.percent}%</li>
