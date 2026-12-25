@@ -49,7 +49,7 @@ Khi hỏi về đơn hàng, vui lòng cung cấp mã đơn và số điện tho�
 Đồng giá ${formatVnd(SHIPPING_ESTIMATE.flatFee)} cho mỗi đơn. Đơn có tổng tiền sản phẩm từ ${formatVnd(SHIPPING_ESTIMATE.freeThreshold)} được miễn phí giao hàng. Phí chính thức được chốt khi bạn đặt hàng và giữ nguyên cho đơn đó.
 
 ## Theo dõi đơn hàng
-Sau khi đặt hàng, bạn nhận mã đơn. Dùng mã đơn và số điện thoại đặt hàng để [tra cứu trạng thái](/orders): đã đặt, đã xác nhận, đang giao, đã giao.
+Sau khi đặt hàng, bạn nhận mã đơn. Đăng nhập và xem đơn ở [tài khoản của bạn](/account) để theo dõi trạng thái: đã đặt, đã xác nhận, đang giao, đã giao.
 
 ## Lưu ý
 - Vui lòng nhập đúng địa chỉ và số điện thoại để nhân viên giao hàng liên hệ.

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { HomeIcon } from "./Icon";
 import { useMediaQuery } from "./useMediaQuery";
 import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
+import type { LandingTheme } from "../lib/landing";
 
 const SOCIALS: Array<[SocialKey, string]> = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"]];
 
@@ -27,10 +28,12 @@ function FooterSection({ title, wide, className = "", children }: { title: strin
   );
 }
 
-export function HomeFooter() {
+/** `theme`: chủ đề landing page (Tết, Noel...): chân trang gọn hơn, nền theo màu chủ đề kèm hình minh họa hai bên (landing.css). */
+export function HomeFooter({ theme }: { theme?: LandingTheme } = {}) {
   const wide = useMediaQuery(WIDE_QUERY);
+  const themed = theme && theme !== "DEFAULT";
   return (
-    <footer className="home-footer">
+    <footer className={`home-footer${themed ? " lp-footer" : ""}`} data-theme={themed ? theme : undefined}>
       <div className="home-footer-main">
         <div className="home-footer-brand">
           <Link className="home-footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">

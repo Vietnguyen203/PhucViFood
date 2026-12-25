@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&display=swap");
 /* Chữ thư pháp của câu đối Tết (components/TetEffects.tsx): chỉ tải đúng các chữ của câu đối (text=), đổi câu thì sửa cả ở đây. */
-@import url("https://fonts.googleapis.com/css2?family=Charm:wght@700&text=AnkhangthịnhvượngVạnsựnhưý&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Splash&text=AnkhangthịnhvượngVạnsựnhưý&display=swap");
 /* ───────── Landing page (trang chiến dịch admin ghép từ khối): tiền tố lp-, dùng token chung --color-* ───────── */
 /* Co giãn theo bề rộng khung chứa (container query), không theo màn hình: trang khách thì khung = cả trang,
    ô xem trước từng khối trong admin thì khung = cột xem trước, nên hiển thị đúng như khách thấy ở bề rộng đó. */
@@ -497,20 +497,94 @@ button.lp-modal-cta { width: 100%; border: 0; font-family: inherit; cursor: poin
    --lp-couplet-font (cỡ chữ) và chỉ dựng khi khoảng trống đủ rộng. Kéo qua banner thì hiện (mờ dần vào, nhích lên) rồi mở cuộn;
    gần chân trang thì cuộn lại, ẩn đi.
    --lp-peach: màu hoa đào, chỉ dùng cho hiệu ứng Tết (người dùng đồng ý thêm 2026-12-23). */
-.lp-root[data-theme="TET"] { --lp-peach: #f4a6b8; }
+.lp-root[data-theme="TET"] { --lp-peach: #f4a6b8; --lp-max: 1320px; } /* nội dung hẹp hơn chủ đề khác để chừa chỗ cho câu đối hai bên */
 .lp-fx { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
 .lp-fx-canvas { display: block; width: 100%; height: 100%; }
-.lp-couplets { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; }
-.lp-couplets.is-shown { opacity: 1; transform: none; }
+.lp-couplets { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; transform: translateY(12px); transition: opacity .25s ease .8s, transform .25s ease .8s; }
+/* Hiện: mờ vào ngay; ẩn (gần chân trang): chờ cuộn thu lại xong (.8s) rồi mới mờ đi, để khách thấy cuộn được cuốn lên. */
+.lp-couplets.is-shown { opacity: 1; transform: none; transition: opacity .25s ease, transform .25s ease; }
 /* Mở cuộn: lúc đóng hai trục nằm sát nhau ở trên; mở ra thì hàng giữa (giấy) giãn từ 0 tới hết, trục dưới trượt xuống,
    chữ đứng yên (khối chữ cao cố định, giấy chỉ để lộ dần). */
 .lp-couplet { --lp-couplet-w: 58px; --lp-couplet-font: 17px; --lp-couplet-h: 300px; --lp-couplet-rod: calc(var(--lp-couplet-w) / 9 + 4px);
   position: absolute; display: grid; grid-template-rows: auto 0fr auto; align-content: start; justify-items: center;
-  transition: grid-template-rows .6s ease-in; }
+  transition: grid-template-rows .8s ease-in-out; }
 .lp-couplet.is-open { grid-template-rows: auto 1fr auto; transition: grid-template-rows 1.6s cubic-bezier(.3, .7, .3, 1) .15s; }
-/* Trục cuộn vàng có bóng tròn, dài hơn giấy; giấy trắng viền vàng, chữ đen thư pháp Charm dàn đều theo chiều dài (người dùng chọn trắng/đen 2026-12-23). */
-.lp-couplet-rod { position: relative; z-index: 1; width: calc(var(--lp-couplet-w) + 14px); height: var(--lp-couplet-rod); border-radius: 99px; background: linear-gradient(color-mix(in srgb, var(--color-accent) 70%, #fff), var(--color-accent) 45%, color-mix(in srgb, var(--color-accent) 60%, #000)); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
-.lp-couplet-paper { min-height: 0; overflow: hidden; width: var(--lp-couplet-w);
-  border: 2px solid var(--color-accent); border-width: 0 2px; background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .3); }
-.lp-couplet-paper > span { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; height: calc(var(--lp-couplet-h) - 2 * var(--lp-couplet-rod)); padding: 6px 0;
-  color: #111; font: 700 var(--lp-couplet-font)/1.15 "Charm", var(--lp-display); text-align: center; }
+/* Cuộn tranh treo: trục gỗ sẫm hai đầu nhô ra, khung lụa đỏ bao quanh, giấy vàng, chữ đen thư pháp nét cọ Splash (người dùng chọn 2026-12-25, đủ dấu tiếng Việt) dàn đều theo chiều dài
+   (giấy vàng, khung đỏ, trục gỗ theo ảnh mẫu người dùng gửi 2026-12-25). */
+.lp-couplet { --lp-couplet-frame: calc(var(--lp-couplet-w) / 10 + 4px); }
+.lp-couplet-rod { position: relative; z-index: 1; width: calc(var(--lp-couplet-w) + 2 * var(--lp-couplet-frame) + 18px); height: var(--lp-couplet-rod); border-radius: 6px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--color-primary-dark) 45%, #000) 0 9px, transparent 9px calc(100% - 9px), color-mix(in srgb, var(--color-primary-dark) 45%, #000) calc(100% - 9px)),
+    linear-gradient(color-mix(in srgb, var(--color-primary-dark) 70%, #fff), var(--color-primary-dark) 45%, color-mix(in srgb, var(--color-primary-dark) 55%, #000));
+  box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
+.lp-couplet-paper { min-height: 0; overflow: hidden; width: calc(var(--lp-couplet-w) + 2 * var(--lp-couplet-frame)); padding: 0 var(--lp-couplet-frame);
+  background: var(--color-primary); box-shadow: inset 1px 0 0 var(--color-accent), inset -1px 0 0 var(--color-accent), 0 6px 16px rgb(0 0 0 / .3); } /* viền vàng mảnh để khung đỏ không lẫn vào nền đỏ của trang */
+.lp-couplet-paper > span { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  height: calc(var(--lp-couplet-h) - 2 * var(--lp-couplet-rod) - 2 * var(--lp-couplet-frame)); margin: var(--lp-couplet-frame) 0; padding: 6px 0;
+  background: color-mix(in srgb, var(--color-accent) 60%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 70%, #000);
+  color: #111; font: 400 calc(var(--lp-couplet-font) * 1.4 * var(--lp-couplet-fit, 1))/1.15 "Splash", var(--lp-display); text-align: center; } /* Splash nét mảnh nên to hơn 1,4 lần; --lp-couplet-fit (JS) thu lại khi từ rộng nhất tràn khổ giấy */
+
+/* ───────── Chân trang landing page theo chủ đề (HomeFooter theme) ─────────
+   Gọn hơn chân trang thường, nền màu đậm của chủ đề, hai hình minh họa ở hai góc dưới (Tết: bánh chưng, mâm ngũ quả;
+   Noel: tuần lộc, ông già Noel; Trung thu: đèn lồng, bánh trung thu; Valentine: hoa hồng, trái tim; người dùng yêu cầu 2026-12-25).
+   Hình ở public/images/landing; màn hẹp thì hình nhỏ, mờ làm nền để không che chữ. */
+.lp-footer[data-theme="TET"] { --lp-footer-bg: #5a0b0e; --lp-fa: url("/images/landing/banh-chung.svg"); --lp-fb: url("/images/landing/dua-hau.svg"); --lp-fc: url("/images/landing/li-xi.svg"); }
+.lp-footer[data-theme="NOEL"] { --lp-footer-bg: #12301f; --lp-fa: url("/images/landing/tuan-loc.svg"); --lp-fb: url("/images/landing/ong-gia-noel.svg"); --lp-fc: url("/images/landing/cay-thong.svg"); }
+.lp-footer[data-theme="MID_AUTUMN"] { --lp-footer-bg: #2a2350; --lp-fa: url("/images/landing/den-long.svg"); --lp-fb: url("/images/landing/banh-trung-thu.svg"); --lp-fc: url("/images/landing/trang.svg"); }
+.lp-footer[data-theme="VALENTINE"] { --lp-footer-bg: #4f1029; --lp-fa: url("/images/landing/hoa-hong.svg"); --lp-fb: url("/images/landing/trai-tim.svg"); --lp-fc: url("/images/landing/hop-qua.svg"); }
+.lp-footer { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(160deg, var(--lp-footer-bg), color-mix(in srgb, var(--lp-footer-bg) 70%, #000)); }
+/* Điện thoại, máy tính bảng: hai hình đậm ở hai bên logo (chỗ trống, không đè chữ). */
+.lp-footer::before, .lp-footer::after { content: ""; position: absolute; z-index: -1; top: 18px; width: clamp(72px, 14vw, 120px); aspect-ratio: 1; background: center / contain no-repeat; pointer-events: none; }
+.lp-footer::before { left: 8px; background-image: var(--lp-fa); }
+.lp-footer::after { right: 8px; background-image: var(--lp-fb); }
+.lp-footer .home-footer-brand > p { display: none; }
+/* 600-1359px chân trang chia cột (logo không ở giữa): hình nhỏ, mờ ở hai góc dưới làm nền. */
+@media (min-width: 600px) and (max-width: 1359px) { .lp-footer::before, .lp-footer::after { top: auto; bottom: 8px; opacity: .35; } }
+@media (min-width: 900px) {
+  .lp-footer .home-footer-main { padding: 30px 30px 18px; max-width: 1040px; }
+  .lp-footer .home-footer-brand > img, .lp-footer .home-footer-logo > img { width: 120px; }
+  .lp-footer .home-footer-column > summary { padding-bottom: 10px; }
+  .lp-footer .home-footer-links { gap: 6px; }
+  .lp-footer .home-footer-bottom { padding-top: 10px; padding-bottom: 10px; }
+}
+/* Màn rộng: mỗi bên một cụm 3 hình to, rõ, lấp khoảng trống hai bên vùng chữ (chữ tối đa 1040px ở giữa). */
+@media (min-width: 1360px) {
+  .lp-footer::before, .lp-footer::after { top: 12px; bottom: 12px; width: calc((100% - 1040px) / 2 - 16px); aspect-ratio: auto; }
+  .lp-footer::before { left: 8px; background: var(--lp-fa) 8% 100% / auto 62% no-repeat, var(--lp-fc) 92% 12% / auto 36% no-repeat, var(--lp-fb) 96% 100% / auto 34% no-repeat; }
+  .lp-footer::after { right: 8px; background: var(--lp-fb) 92% 100% / auto 58% no-repeat, var(--lp-fc) 10% 14% / auto 32% no-repeat, var(--lp-fa) 6% 100% / auto 34% no-repeat; }
+}
+/* Tết, điện thoại: hai cụm nhỏ hai bên logo và hàng mạng xã hội (trái đèn lồng treo + bánh chưng, phải cành mai + dưa hấu). */
+@media (max-width: 599px) {
+  .lp-footer[data-theme="TET"]::before, .lp-footer[data-theme="TET"]::after { top: 0; width: calc((100% - 196px) / 2); height: 168px; aspect-ratio: auto; }
+  .lp-footer[data-theme="TET"]::before { left: 4px; background:
+    url("/images/landing/den-long-tet.svg") 78% 0 / auto 62% no-repeat,
+    url("/images/landing/banh-chung.svg") 0 100% / auto 46% no-repeat; }
+  .lp-footer[data-theme="TET"]::after { right: 4px; background:
+    url("/images/landing/dua-hau.svg") 0 100% / auto 42% no-repeat,
+    url("/images/landing/hoa-mai.svg") 100% 4% / auto 64% no-repeat; }
+}
+/* Tết, màn rộng: hai cụm như tranh Tết (ảnh mẫu người dùng gửi 2026-12-25): trái đèn lồng treo từ mép trên, ô chữ "Tết", bánh chưng, thỏi vàng;
+   phải cành mai, dưa hấu, bao lì xì. Lớp viết trước nằm trên. */
+@media (min-width: 1360px) {
+  .lp-footer[data-theme="TET"]::before, .lp-footer[data-theme="TET"]::after { top: 0; }
+  /* 1360-1699px khoảng trống hai bên hẹp (dưới 300px): mỗi bên ít hình hơn để không chồng lên nhau. */
+  .lp-footer[data-theme="TET"]::before { background:
+    url("/images/landing/den-long-tet.svg") 12% 0 / auto 56% no-repeat,
+    url("/images/landing/vang.svg") 100% 100% / auto 14% no-repeat,
+    url("/images/landing/banh-chung.svg") 0 100% / auto 38% no-repeat; }
+  .lp-footer[data-theme="TET"]::after { background:
+    url("/images/landing/dua-hau.svg") 30% 100% / auto 40% no-repeat,
+    url("/images/landing/hoa-mai.svg") 100% 4% / auto 62% no-repeat; }
+}
+@media (min-width: 1700px) {
+  .lp-footer[data-theme="TET"]::before { background:
+    url("/images/landing/den-long-tet.svg") 14% 0 / auto 62% no-repeat,
+    url("/images/landing/den-long-tet.svg") 40% 0 / auto 44% no-repeat,
+    url("/images/landing/vang.svg") 62% 100% / auto 16% no-repeat,
+    url("/images/landing/banh-chung.svg") 4% 100% / auto 40% no-repeat,
+    url("/images/landing/chu-tet.svg") 96% 52% / auto 50% no-repeat; }
+  .lp-footer[data-theme="TET"]::after { background:
+    url("/images/landing/li-xi.svg") 4% 100% / auto 26% no-repeat,
+    url("/images/landing/dua-hau.svg") 46% 100% / auto 44% no-repeat,
+    url("/images/landing/hoa-mai.svg") 100% 6% / auto 72% no-repeat; }
+}

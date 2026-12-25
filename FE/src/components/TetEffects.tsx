@@ -12,8 +12,8 @@ const CORNER_ROCKETS = 3;
 const CORNER_GAP = 0.35;
 
 /** Câu đối: vế đầu bên phải, vế sau bên trái (đọc từ phải sang như câu đối treo cửa). Mỗi chữ một dòng. */
-const COUPLET_RIGHT = "An khang thịnh vượng";
-const COUPLET_LEFT = "Vạn sự như ý";
+const COUPLET_LEFT = "An khang thịnh vượng";
+const COUPLET_RIGHT = "Vạn sự như ý";
 /** Câu đối hiện ở dạng cuộn chừng này ms rồi mới mở (cho khách thấy cuộn được mở ra). */
 const COUPLET_OPEN_DELAY = 400;
 /**
@@ -24,8 +24,10 @@ const COUPLET_OPEN_DELAY = 400;
 const COUPLET_TOP = 96;
 const COUPLET_BOTTOM_GAP = 44;
 const COUPLET_MIN_W = 56;
-const COUPLET_MAX_W = 124;
-const COUPLET_MAX_H = 620;
+const COUPLET_MAX_W = 150;
+const COUPLET_MAX_H = 700;
+/** Khoảng trống tối thiểu giữa cuộn câu đối và mép màn hình / mép nội dung. */
+const COUPLET_GAP = 16;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -54,11 +56,12 @@ export function TetEffects() {
     const measure = () => {
       const zoom = Number(getComputedStyle(document.body).zoom) || 1;
       const gutter = page.offsetLeft + parseFloat(getComputedStyle(page).paddingLeft); // khoảng trống tới mép nội dung
-      const paperWidth = Math.min(COUPLET_MAX_W, gutter - 40);
+      // Cả cuộn rộng giấy + khung đỏ hai bên (giấy/10 + 4px mỗi bên) + phần trục nhô ra (18px) = 1,2 giấy + 26px; chừa COUPLET_GAP mỗi bên tới mép nội dung.
+      const paperWidth = Math.floor(Math.min(COUPLET_MAX_W, (gutter - 2 * COUPLET_GAP - 26) / 1.2));
       const height = Math.min(COUPLET_MAX_H, window.innerHeight / zoom - COUPLET_TOP - COUPLET_BOTTOM_GAP);
       if (paperWidth < COUPLET_MIN_W || height < 200) { setPlace(null); return; }
       const fontSize = Math.min(coupletSize(height, words).fontSize, Math.round(paperWidth * 0.4));
-      const inset = Math.max(8, (gutter - paperWidth - 14) / 2);
+      const inset = Math.max(8, (gutter - (paperWidth * 1.2 + 26)) / 2);
       setPlace({ inset, style: { top: COUPLET_TOP, height, "--lp-couplet-h": `${height}px`, "--lp-couplet-w": `${paperWidth}px`, "--lp-couplet-font": `${fontSize}px` } as CSSProperties });
     };
     // Hiện khi đáy banner đã lên khỏi đầu trang dính và câu đối chưa chạm chân trang (cùng cách với dải trang chủ).
@@ -220,10 +223,29 @@ function Couplet({ text, side, open, style }: { text: string; side: "left" | "ri
     const t = window.setTimeout(() => setReady(true), COUPLET_OPEN_DELAY);
     return () => window.clearTimeout(t);
   }, []);
+  // Co chữ cho vừa khổ giấy: chữ thư pháp mỗi từ rộng khác nhau, đo từ rộng nhất (sau khi font tải xong) rồi thu cỡ nếu tràn.
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(1);
+  const fitRef = useRef(1);
+  fitRef.current = fit;
+  const width = (style as Record<string, unknown> | undefined)?.["--lp-couplet-w"];
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    let alive = true;
+    const measure = () => {
+      if (!alive) return;
+      const room = el.clientWidth - 8;
+      const widest = Math.max(...Array.from(el.children, (c) => (c as HTMLElement).offsetWidth / fitRef.current));
+      setFit(widest > room ? room / widest : 1);
+    };
+    void document.fonts?.ready.then(measure);
+    return () => { alive = false; };
+  }, [text, width]);
   return (
     <div className={`lp-couplet is-${side}${open && ready ? " is-open" : ""}`} style={style}>
       <span className="lp-couplet-rod" />
-      <span className="lp-couplet-paper"><span>{text.split(" ").map((w, i) => <span key={i}>{w}</span>)}</span></span>
+      <span className="lp-couplet-paper"><span ref={textRef} style={{ "--lp-couplet-fit": fit } as CSSProperties}>{text.split(" ").map((w, i) => <span key={i}>{w}</span>)}</span></span>
       <span className="lp-couplet-rod" />
     </div>
   );

@@ -117,6 +117,8 @@ export default function HomePage() {
     <div className="home-page">
       <HomeHeader />
       <main ref={main}>
+        {/* Tiêu đề chính cho trình đọc màn hình và Google; trang chủ hiển thị bằng banner nên không cần chữ. */}
+        <h1 className="sr-only">Phúc Vị Foods: đặc sản và quà tặng hương vị Việt</h1>
         <HomeBanner />
         <TrustStrip />
         <ShortcutCircles />

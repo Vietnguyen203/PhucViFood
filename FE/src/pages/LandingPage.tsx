@@ -30,7 +30,7 @@ export default function LandingPage() {
             </div>
           )}
       </main>
-      <HomeFooter />
+      <HomeFooter theme={page?.theme} />
     </div>
   );
 }
