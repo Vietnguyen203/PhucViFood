@@ -64,10 +64,14 @@
   background: #fffdf9;
   box-shadow: 18px 0 50px #3d080f2b;
   transform: translateX(-110%);
-  transition: 0.25s;
+  /* Menu đóng: ẩn hẳn (visibility) để phím Tab và trình đọc màn hình không vào link đang nằm ngoài màn hình. */
+  visibility: hidden;
+  transition: transform 0.25s, visibility 0s 0.25s;
 }
 .home-header nav.open {
   transform: none;
+  visibility: visible;
+  transition: transform 0.25s;
 }
 .home-header nav a {
   padding: 17px 3px;
@@ -833,6 +837,8 @@
     background: transparent;
     box-shadow: none;
     transform: none;
+    visibility: visible;
+    transition: none;
   }
   .home-header nav a {
     padding: 9px 0;
