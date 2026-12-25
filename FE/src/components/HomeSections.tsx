@@ -60,11 +60,11 @@ function FeaturedDetail({ product, lazy = false }: { product: Product; lazy?: bo
         {tracking === true && <p className={`home-feature-stock${product.inStock ? "" : " is-out"}`}>{product.inStock ? "Còn hàng" : "Hết hàng"}</p>}
         <div className="home-feature-actions">
           {available && (
-            <button type="button" className="home-btn primary" onClick={() => { if (hasOptions(product)) navigate(productPath(product)); else add(product); }}>
-              <HomeIcon name="cart" size={17} /> {hasOptions(product) ? "Chọn phân loại" : "Mua ngay"}
+            <button type="button" className="home-btn primary" aria-label={hasOptions(product) ? "Chọn phân loại" : "Mua ngay"} onClick={() => { if (hasOptions(product)) navigate(productPath(product)); else add(product); }}>
+              <HomeIcon name="cart" size={17} /> <span className="home-feature-btn-text">{hasOptions(product) ? "Chọn phân loại" : "Mua ngay"}</span>
             </button>
           )}
-          <Link className="home-btn" to={productPath(product)}>Xem chi tiết</Link>
+          <Link className="home-btn" to={productPath(product)} aria-label="Xem chi tiết"><span className="home-feature-btn-text">Xem chi tiết</span><HomeIcon name="arrow" size={17} /></Link>
         </div>
       </div>
     </article>

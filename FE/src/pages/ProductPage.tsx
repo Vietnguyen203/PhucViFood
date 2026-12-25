@@ -223,15 +223,17 @@ export default function ProductPage() {
                     </div>
                     <span className="sr-only" role="status">{shareNote}</span>
                     {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
-                    {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
-                  </div>
-                  <div className="home-price shop-detail-price" aria-live="polite">
-                    {/* Có phân loại mà chưa chọn đủ: hiện khoảng giá các phân loại. */}
-                    {withOptions && !variant && range && range.min !== range.max
-                      ? <strong className="shop-price-range">{formatVnd(range.min)} – {formatVnd(range.max)}</strong>
-                      : <strong>{formatVnd(unitPrice)}</strong>}
-                    {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
-                    {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
+                    <div className="shop-buy-meta">
+                      {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
+                    <div className="home-price shop-detail-price" aria-live="polite">
+                      {/* Có phân loại mà chưa chọn đủ: hiện khoảng giá các phân loại. */}
+                      {withOptions && !variant && range && range.min !== range.max
+                        ? <strong className="shop-price-range">{formatVnd(range.min)} – {formatVnd(range.max)}</strong>
+                        : <strong>{formatVnd(unitPrice)}</strong>}
+                      {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
+                      {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
+                    </div>
+                    </div>
                   </div>
                   {/* Chỉ báo Còn/Hết hàng khi đang quản lý tồn kho */}
                   {tracking === true && <p className={p.inStock ? "shop-stock ok" : "shop-stock out"}>{p.inStock ? "Còn hàng" : "Hết hàng"}</p>}
@@ -258,8 +260,8 @@ export default function ProductPage() {
                     return (
                       <div className={`shop-freeship${hint.reached ? " is-reached" : ""}`}>
                         <p><HomeIcon name="truck" size={16} /><span>{hint.reached
-                          ? <>Đơn của bạn được <b>miễn phí giao hàng</b></>
-                          : <>Mua thêm <b>{formatVnd(hint.remaining)}</b> để được miễn phí giao hàng</>}</span></p>
+                          ? <>Đơn được <b>freeship</b></>
+                          : <>Thêm <b>{formatVnd(hint.remaining)}</b> để freeship</>}</span></p>
                         <div className="shop-freeship-bar" role="progressbar" aria-label="Tiến tới miễn phí giao hàng" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hint.percent}>
                           <span style={{ width: `${hint.percent}%` }} />
                         </div>
@@ -269,8 +271,8 @@ export default function ProductPage() {
                   {/* Cam kết giao hàng, thanh toán, đổi trả, hotline (cùng nội dung dải cam kết trang chủ, bấm xem chính sách). */}
                   <ul className="shop-pledges" aria-label="Cam kết của Phúc Vị">
                     {PLEDGES.map((pl) => {
-                      // Hàng ngang gọn: icon + tiêu đề; chi tiết hiện khi rê chuột (title) và vẫn được trình đọc màn hình đọc.
-                      const body = <><HomeIcon name={pl.icon} size={18} /><b>{pl.title}</b><span className="sr-only">: {pl.detail}</span></>;
+                      // Chỉ icon cho gọn; tên và chi tiết hiện khi rê chuột (title) và vẫn được trình đọc màn hình đọc.
+                      const body = <><HomeIcon name={pl.icon} size={18} /><span className="sr-only">{pl.title}: {pl.detail}</span></>;
                       const tip = `${pl.title}: ${pl.detail}`;
                       return <li key={pl.title}>{pl.external ? <a href={pl.to} title={tip}>{body}</a> : <Link to={pl.to} title={tip}>{body}</Link>}</li>;
                     })}

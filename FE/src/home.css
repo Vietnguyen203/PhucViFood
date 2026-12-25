@@ -1838,3 +1838,16 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-offer-badge svg { width: 12px; height: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-offer-badge, .home-offer-badge svg { animation: none; } }
+
+/* Điện thoại: thẻ nổi bật ảnh to (gần nửa thẻ), chỉ tên và giá, hai nút chỉ còn icon (yêu cầu 2026-12-25). */
+@media (max-width: 767px) {
+  .home-feature-card, .home-feature-slide .home-feature-card { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px; }
+  .home-feature-slide .home-feature-image { align-self: center; }
+  .home-feature-body { gap: 6px; }
+  .home-feature-tag, .home-feature-unit, .home-feature-desc, .home-feature-stock, .home-feature-body .combo-contents { display: none; }
+  .home-feature-body h3 { margin: 0; font-size: 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .home-feature-price { flex-wrap: wrap; gap: 2px 8px; margin-top: 0; }
+  .home-feature-actions, .home-feature-slide .home-feature-actions { width: auto; gap: 8px; margin-top: 4px; padding-top: 0; }
+  .home-feature-actions > * { flex: none; width: 42px; height: 42px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+  .home-feature-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
