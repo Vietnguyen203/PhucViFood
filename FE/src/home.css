@@ -728,7 +728,7 @@
 .home-footer-links > a,
 .home-footer-links > button,
 .home-footer-column p {
-  color: #bba3a2;
+  color: #fff;
   font-size: 13px;
 }
 .home-footer-links > button:hover { text-decoration: underline; }
@@ -1888,4 +1888,19 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-brand.has-backdrop .home-brand-copy h2 { color: #fff; }
   .home-brand.has-backdrop .home-brand-copy > p { display: none; }
   .home-brand.has-backdrop .home-brand-action a { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-primary-dark); }
+}
+
+/* Điện thoại: chân trang gọn: logo nhỏ, giới thiệu và mạng xã hội căn giữa, hàng mục thấp, dòng bản quyền một hàng (yêu cầu 2026-12-25). */
+@media (max-width: 599px) {
+  .home-footer-main { padding: 22px 18px 6px; }
+  .home-footer-brand { display: flex; flex-direction: column; align-items: center; padding-bottom: 14px; text-align: center; }
+  .home-footer-brand > img, .home-footer-logo > img { width: 96px; }
+  .home-footer-brand > p { display: none; }
+  .home-footer-brand > div { margin-top: 10px; gap: 10px; }
+  .home-footer-brand > div a { width: 38px; height: 38px; }
+  .home-footer-column > summary { padding: 11px 0; font-size: 14px; }
+  .home-footer-links { padding-bottom: 10px; }
+  .home-footer-links > a, .home-footer-links > button { min-height: 32px; font-size: 12.5px; }
+  .home-footer-column p { padding: 5px 0; font-size: 12.5px; line-height: 1.5; }
+  .home-footer-bottom { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 8px; padding: 12px 18px; font-size: 11.5px; text-align: center; }
 }
