@@ -588,3 +588,35 @@ button.lp-modal-cta { width: 100%; border: 0; font-family: inherit; cursor: poin
     url("/images/landing/dua-hau.svg") 46% 100% / auto 44% no-repeat,
     url("/images/landing/hoa-mai.svg") 100% 6% / auto 72% no-repeat; }
 }
+
+/* Tràng pháo đôi lúc mở trang (TetEffects Firecrackers): dây đỏ treo từ dưới đầu trang, pháo đỏ đầu vàng xếp so le hai hàng (như pháo đôi giấy),
+   nổ từ dưới lên: phồng, chớp vàng trắng rồi rơi, mờ. Lớp phủ không nhận thao tác; giảm chuyển động thì TetEffects không dựng. */
+.lp-crackers { position: fixed; inset: 0; z-index: 56; pointer-events: none; }
+.lp-crackers-string { --lp-cracker-w: clamp(46px, 4.6vw, 72px); position: absolute; top: 84px; display: flex; flex-direction: column; align-items: center; padding-top: 22px; }
+@media (max-width: 599px) { .lp-crackers-string { --lp-cracker-w: 36px; } } /* điện thoại: pháo nhỏ hơn để bớt che tiêu đề banner */
+.lp-crackers-string.is-left { left: clamp(10px, 4vw, 70px); }
+.lp-crackers-string.is-right { right: clamp(10px, 4vw, 70px); }
+/* Dây cháy dần từ dưới lên theo nhịp nổ (cùng lúc bắt đầu, cùng thời lượng với chuỗi pháo); đốm lửa đi theo đầu dây đang cháy. */
+.lp-crackers-string::before { content: ""; position: absolute; top: 0; bottom: 6px; left: 50%; width: 3px; margin-left: -1.5px; background: var(--color-accent);
+  transform-origin: top; animation: lp-cord-burn var(--lp-cord-time) linear var(--lp-cord-delay) forwards; }
+.lp-crackers-string::after { content: ""; position: absolute; z-index: 1; left: 50%; top: calc(100% - 6px); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0 25%, color-mix(in srgb, var(--color-accent) 80%, #fff) 45%, transparent 70%);
+  animation: lp-cord-spark var(--lp-cord-time) linear var(--lp-cord-delay) forwards; }
+@keyframes lp-cord-burn { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes lp-cord-spark { 0% { top: calc(100% - 6px); opacity: 1; } 96% { opacity: 1; } 100% { top: 0; opacity: 0; } }
+.lp-cracker { position: relative; width: var(--lp-cracker-w); height: calc(var(--lp-cracker-w) * .36); margin-top: calc(var(--lp-cracker-w) * -.06); border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-accent) 0 12%, var(--color-primary) 12% 88%, var(--color-accent) 88%), var(--color-primary);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--color-accent) 70%, #fff), 0 2px 4px rgb(0 0 0 / .45); /* viền vàng: nổi trên nền đỏ của banner */
+  --lp-cracker-tilt: rotate(-16deg) translateX(-38%);
+  transform: var(--lp-cracker-tilt);
+  animation: lp-cracker-pop .42s ease-out var(--lp-cracker-delay) forwards; }
+.lp-cracker:nth-child(even) { --lp-cracker-tilt: rotate(16deg) translateX(38%); }
+.lp-cracker::after { content: ""; position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; scale: 0; opacity: 0;
+  background: radial-gradient(circle, #fff 0 18%, color-mix(in srgb, var(--color-accent) 85%, #fff) 30%, color-mix(in srgb, var(--color-accent) 40%, transparent) 55%, transparent 70%);
+  animation: lp-cracker-flash .42s ease-out var(--lp-cracker-delay) forwards; }
+@keyframes lp-cracker-pop {
+  0% { transform: var(--lp-cracker-tilt); opacity: 1; }
+  30% { transform: var(--lp-cracker-tilt) scale(1.35); opacity: 1; }
+  100% { transform: var(--lp-cracker-tilt) translateY(46px) rotate(90deg) scale(.35); opacity: 0; }
+}
+@keyframes lp-cracker-flash { 0% { scale: 0; opacity: 0; } 25% { scale: 1; opacity: 1; } 100% { scale: 1.6; opacity: 0; } }

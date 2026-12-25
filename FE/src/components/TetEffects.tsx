@@ -11,7 +11,7 @@ const SPARKS_PER_BURST = 48;
 const CORNER_ROCKETS = 3;
 const CORNER_GAP = 0.35;
 
-/** Câu đối: vế đầu bên phải, vế sau bên trái (đọc từ phải sang như câu đối treo cửa). Mỗi chữ một dòng. */
+/** Câu đối hai bên (người dùng chọn "An khang thịnh vượng" bên trái 2026-12-25). Mỗi chữ một dòng. */
 const COUPLET_LEFT = "An khang thịnh vượng";
 const COUPLET_RIGHT = "Vạn sự như ý";
 /** Câu đối hiện ở dạng cuộn chừng này ms rồi mới mở (cho khách thấy cuộn được mở ra). */
@@ -40,6 +40,8 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
 export function TetEffects() {
   const [reduce] = useState(reducedMotion);
   const [open, setOpen] = useState(false);
+  /** Lần chạy tràng pháo: 0 lúc mở trang; tăng mỗi lần khách từ dưới lướt lên lại banner (dựng lại tràng pháo mới). */
+  const [crackerRun, setCrackerRun] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   /** Bắn pháo từ hai góc dưới (vòng vẽ pháo hoa gán hàm này). */
   const fireCorners = useRef<() => void>(() => {});
@@ -76,12 +78,18 @@ export function TetEffects() {
     // Khách bắt đầu kéo xuống khi đang ở banner thì pháo bắn từ hai góc dưới (banner hiện lại thì được bắn lần nữa).
     let armed = true;
     let lastY = window.scrollY;
+    // Đã kéo qua banner (cùng mốc hiện câu đối); từ dưới lướt lên lại banner thì tràng pháo nổ lại.
+    let pastHero = false;
     let frame = 0;
     const onScroll = () => {
       const y = window.scrollY;
       const onBanner = section ? section.getBoundingClientRect().bottom > 0 : false;
       if (!onBanner) armed = true;
       else if (armed && y > lastY) { armed = false; fireCorners.current(); }
+      const zoom = Number(getComputedStyle(document.body).zoom) || 1;
+      const past = section ? section.getBoundingClientRect().bottom < COUPLET_TOP * zoom : false;
+      if (pastHero && !past && y < lastY) setCrackerRun((n) => n + 1);
+      pastHero = past;
       lastY = y;
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
     };
@@ -206,6 +214,7 @@ export function TetEffects() {
   return (
     <>
       <div className="lp-fx" aria-hidden="true"><canvas ref={canvas} className="lp-fx-canvas" /></div>
+      <Firecrackers key={crackerRun} startMs={crackerRun ? CRACKER_REPLAY_MS : CRACKER_START_MS} />
       {place && (
         <div className={`lp-couplets${open ? " is-shown" : ""}`} aria-hidden="true">
           <Couplet text={COUPLET_LEFT} side="left" open={open} style={{ ...place.style, left: place.inset }} />
@@ -249,4 +258,32 @@ function Couplet({ text, side, open, style }: { text: string; side: "left" | "ri
       <span className="lp-couplet-rod" />
     </div>
   );
+}
+
+/** Số quả mỗi tràng pháo đôi (hai hàng so le) và nhịp nổ từ dưới lên. */
+const CRACKERS = 20;
+const CRACKER_GAP_MS = 130;
+const CRACKER_START_MS = 900;
+/** Lướt lên lại banner: pháo nổ gần như ngay (banner đã hiện sẵn, không chờ trang tải). */
+const CRACKER_REPLAY_MS = 250;
+
+/**
+ * Hai tràng pháo đôi treo ở hai góc trên lúc mở (hoặc tải lại) trang và mỗi lần từ dưới lướt lên lại banner: nổ lần lượt từ quả dưới cùng lên (chớp sáng rồi rơi, mờ đi),
+ * xong thì gỡ khỏi trang. Chỉ trang trí, không nhận thao tác.
+ */
+function Firecrackers({ startMs }: { startMs: number }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDone(true), startMs + CRACKERS * CRACKER_GAP_MS + 700);
+    return () => window.clearTimeout(t);
+  }, [startMs]);
+  if (done) return null;
+  const string = (side: "left" | "right") => (
+    <div className={`lp-crackers-string is-${side}`} style={{ "--lp-cord-delay": `${startMs}ms`, "--lp-cord-time": `${CRACKERS * CRACKER_GAP_MS}ms` } as CSSProperties}>
+      {Array.from({ length: CRACKERS }, (_, i) => (
+        <span key={i} className="lp-cracker" style={{ "--lp-cracker-delay": `${startMs + (CRACKERS - 1 - i) * CRACKER_GAP_MS}ms` } as CSSProperties} />
+      ))}
+    </div>
+  );
+  return <div className="lp-crackers" aria-hidden="true">{string("left")}{string("right")}</div>;
 }
