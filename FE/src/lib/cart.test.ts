@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, lineKey, MAX_QUANTITY, mergeCarts, parseCart, removeFromCart, setQuantity, subtractLines,
+  addToCart, cartCount, cartSubtotal, EMPTY_CART, estimateShipping, lineKey, linePrice, MAX_QUANTITY, mergeCarts, parseCart, removeFromCart, setQuantity, subtractLines,
 } from './cart';
 
 const khoGa = { id: 'p1', name: 'Khô gà lá chanh', slug: 'kho-ga', imageUrl: null, unit: 'hộp 500g', price: 145_000 };
@@ -123,5 +123,18 @@ describe('gộp giỏ khi đăng nhập và trừ dòng đã đặt', () => {
     const left = subtractLines(cart, [{ productId: 'p1', variantId: null, quantity: 3 }, { productId: 'p2', variantId: null, quantity: 1 }]);
     expect(left.lines.map((l) => [lineKey(l), l.quantity])).toEqual([['p1|', 2], ['p1|v1', 2]]);
     expect(subtractLines(cart, cart.lines)).toEqual(EMPTY_CART);
+  });
+});
+
+describe('giảm theo số lượng trong giỏ', () => {
+  const tiers = [{ minQuantity: 3, percent: 10 }];
+  const beef = { id: 'b', name: 'Bò', slug: 'bo', imageUrl: null, unit: null, price: 339_000, quantityDiscounts: tiers };
+  it('gộp các phân loại cùng sản phẩm để xét bậc', () => {
+    let s = addToCart(EMPTY_CART, beef, 2, { id: 'v1', name: 'Cay nồng', price: 339_000, imageUrl: null });
+    expect(cartSubtotal(s)).toBe(678_000);
+    s = addToCart(s, beef, 1, { id: 'v2', name: 'Cay vừa', price: 339_000, imageUrl: null });
+    expect(s.lines.map((l) => linePrice(s, l))).toEqual([305_100, 305_100]);
+    expect(cartSubtotal(s)).toBe(915_300);
+    expect(parseCart(JSON.stringify(s)).lines[0].quantityDiscounts).toEqual(tiers); // còn sau khi tải lại trang
   });
 });

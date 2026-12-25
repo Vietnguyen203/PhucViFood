@@ -1,3 +1,4 @@
+import { discountedPrice, quantityDiscountPercent, type QuantityDiscount } from './quantityDiscount';
 import type { Product } from './types';
 
 /** Một dòng trong giỏ. Giá chỉ để HIỂN THỊ: khi đặt hàng backend lấy giá và tên từ catalog, không tin dữ liệu từ giỏ. */
@@ -12,6 +13,8 @@ export interface CartLine {
   unit: string | null;
   price: number;
   quantity: number;
+  /** Bậc giảm theo số lượng của sản phẩm lúc thêm vào giỏ (chỉ để hiển thị). */
+  quantityDiscounts?: QuantityDiscount[];
 }
 
 export interface CartState { lines: CartLine[] }
@@ -20,7 +23,7 @@ export const EMPTY_CART: CartState = { lines: [] };
 /** Số lượng tối đa mỗi sản phẩm một đơn (giới hạn của API đặt hàng). */
 export const MAX_QUANTITY = 1000;
 
-export type Addable = Pick<Product, 'id' | 'name' | 'slug' | 'imageUrl' | 'unit' | 'price'>;
+export type Addable = Pick<Product, 'id' | 'name' | 'slug' | 'imageUrl' | 'unit' | 'price' | 'quantityDiscounts'>;
 /** Tổ hợp khách đã chọn: giá và ảnh của tổ hợp thay cho giá, ảnh của sản phẩm. */
 export interface ChosenVariant { id: string; name: string; price: number; imageUrl: string | null }
 
@@ -35,13 +38,14 @@ export function addToCart(state: CartState, product: Addable, quantity = 1, vari
   if (add <= 0) return state;
   const key = lineKey({ productId: product.id, variantId: variant?.id ?? null });
   const price = variant ? variant.price : product.price;
+  const tiers = product.quantityDiscounts?.length ? { quantityDiscounts: product.quantityDiscounts } : {};
   if (state.lines.some((l) => lineKey(l) === key)) {
-    return { lines: state.lines.map((l) => (lineKey(l) === key ? { ...l, quantity: clamp(l.quantity + add), price } : l)) };
+    return { lines: state.lines.map((l) => (lineKey(l) === key ? { ...l, quantity: clamp(l.quantity + add), price, ...tiers } : l)) };
   }
   return {
     lines: [...state.lines, {
       productId: product.id, variantId: variant?.id ?? null, variantName: variant?.name ?? null,
-      name: product.name, slug: product.slug, imageUrl: variant?.imageUrl ?? product.imageUrl, unit: product.unit, price, quantity: add,
+      name: product.name, slug: product.slug, imageUrl: variant?.imageUrl ?? product.imageUrl, unit: product.unit, price, quantity: add, ...tiers,
     }],
   };
 }
@@ -88,7 +92,14 @@ export function subtractLines(state: CartState, ordered: readonly Pick<CartLine,
 }
 
 export const cartCount = (state: CartState): number => state.lines.reduce((n, l) => n + l.quantity, 0);
-export const cartSubtotal = (state: CartState): number => state.lines.reduce((s, l) => s + l.price * l.quantity, 0);
+/** Đơn giá đã trừ giảm theo số lượng: xét tổng số món cùng sản phẩm trong giỏ (gộp mọi phân loại), giống backend. */
+export function linePrice(state: CartState, line: CartLine): number {
+  const same = state.lines.filter((l) => l.productId === line.productId);
+  const tiers = same.find((l) => l.quantityDiscounts?.length)?.quantityDiscounts;
+  return discountedPrice(line.price, quantityDiscountPercent(tiers, same.reduce((n, l) => n + l.quantity, 0)));
+}
+
+export const cartSubtotal = (state: CartState): number => state.lines.reduce((s, l) => s + linePrice(state, l) * l.quantity, 0);
 
 /**
  * Phí ship TẠM TÍNH để khách hình dung trước khi đặt (đồng giá, miễn phí từ ngưỡng). Số chính thức do backend tính lúc đặt hàng
@@ -116,6 +127,7 @@ export function parseCart(raw: string | null): CartState {
         productId: l.productId, variantId: typeof l.variantId === 'string' ? l.variantId : null, variantName: typeof l.variantName === 'string' ? l.variantName : null,
         name: l.name, slug: typeof l.slug === 'string' ? l.slug : '', imageUrl: typeof l.imageUrl === 'string' ? l.imageUrl : null,
         unit: typeof l.unit === 'string' ? l.unit : null, price: Math.max(0, Math.round(l.price)), quantity,
+        ...(Array.isArray(l.quantityDiscounts) ? { quantityDiscounts: (l.quantityDiscounts as QuantityDiscount[]).filter((t) => Number.isInteger(t?.minQuantity) && Number.isInteger(t?.percent)) } : {}),
       });
     }
     return { lines };

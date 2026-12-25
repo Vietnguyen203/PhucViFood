@@ -526,6 +526,9 @@ button.pt-legend-item:focus-visible, .pt-line-box:focus-visible { outline: 2px s
 /* Món trong combo (form sản phẩm): mỗi dòng gồm chọn sản phẩm, số lượng, nút bỏ. */
 .ad-combo { border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 12px 12px; margin: 10px 0; display: grid; gap: 8px; }
 .ad-combo legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
+.ad-qty-tier { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ad-qty-tier label { display: inline-flex; align-items: center; gap: 6px; }
+.ad-qty-tier input { width: 72px; }
 /* Phiếu tick chọn món: danh sách cuộn trong khung, món đã tick nổi nền nhạt và có ô số lượng. */
 .ad-combo-search { width: 100%; }
 .ad-combo-list { list-style: none; margin: 0; padding: 4px; max-height: 300px; overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; display: grid; gap: 2px; }

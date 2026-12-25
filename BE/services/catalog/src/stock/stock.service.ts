@@ -6,6 +6,7 @@ import { PrismaCrudService } from '@phucvi/shared-library/crud';
 import type { Prisma, StockMovement } from '@phucvi/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { PublicProductsService } from '../products/products.service';
+import { discountedUnitPrice, quantityDiscountPercent, readQuantityDiscounts } from '../products/quantity-discounts';
 import { CatalogSettingsService } from '../settings/catalog-settings.module';
 import type { AdjustStockDto, ReleaseStockDto, ReserveStockDto } from './dto';
 
@@ -149,12 +150,15 @@ export class StockService {
   private async snapshot(tx: Prisma.TransactionClient, orderId: string, lines: Line[], replayed: boolean) {
     const products = await tx.product.findMany({ where: { id: { in: [...new Set(lines.map((l) => l.productId))] } }, include: { variants: true } });
     const byId = new Map(products.map((p) => [p.id, p]));
+    // Giảm theo số lượng tính trên tổng số món của cùng sản phẩm (gộp mọi phân loại).
+    const qtyOf = new Map<string, number>();
+    for (const l of lines) qtyOf.set(l.productId, (qtyOf.get(l.productId) ?? 0) + l.quantity);
     const items = lines.map(({ productId, variantId, quantity }) => {
       const p = byId.get(productId)!;
       // Có tổ hợp thì lấy giá, SKU của tổ hợp; tổ hợp vừa bị xóa (chỉ gặp khi phát lại) thì báo chọn lại.
       const v = variantId ? p.variants.find((x) => x.id === variantId) : undefined;
       if (variantId && !v) throw new AppException(ErrorCode.BUSINESS_RULE_VIOLATION, 'Có sản phẩm cần chọn lại phân loại', [{ productId, variantId, reason: 'VARIANT_NOT_AVAILABLE' }]);
-      const unitPrice = v ? v.price : p.price;
+      const unitPrice = discountedUnitPrice(v ? v.price : p.price, quantityDiscountPercent(readQuantityDiscounts(p.quantityDiscounts), qtyOf.get(productId)!));
       return {
         productId, variantId: v?.id ?? null, variantName: v ? variantName(stringList(v.optionValues)) : null,
         name: p.name, sku: v?.sku ?? p.sku, unit: p.unit, unitPrice, quantity, lineTotal: unitPrice * BigInt(quantity),

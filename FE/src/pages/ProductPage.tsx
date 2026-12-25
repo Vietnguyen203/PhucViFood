@@ -27,6 +27,7 @@ import { productImages } from "../lib/productGallery";
 import { freeShipHint, pushRecent, readRecent, type RecentProduct } from "../lib/productExtras";
 import { productDescription, usePageMeta } from "../lib/seo";
 import { formatDiscount, formatVnd } from "../lib/money";
+import { discountedPrice, quantityDiscountPercent } from "../lib/quantityDiscount";
 import { safeStorage } from "../lib/storage";
 import { canBuy, useStockTracking } from "../lib/stockTracking";
 import { trackViewItem } from "../lib/analytics";
@@ -220,6 +221,16 @@ export default function ProductPage() {
                     {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
                     {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
                   </div>
+                  {buyable && !!p.quantityDiscounts?.length && (
+                    <div className="shop-qty-deals">
+                      <span>Mua nhiều giảm thêm</span>
+                      <ul>
+                        {p.quantityDiscounts.map((t) => (
+                          <li key={t.minQuantity} className={qty >= t.minQuantity ? "is-on" : undefined}>Mua từ {t.minQuantity} giảm {t.percent}%</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {withOptions && (
                     <div ref={pickerRef}>
                       <OptionPicker options={p.options!} variants={p.variants!} selection={selection} missing={pickMissing}
@@ -248,7 +259,7 @@ export default function ProductPage() {
                   </a>
                   {buyable && (() => {
                     // Tạm tính theo giỏ hiện có cộng số lượng đang chọn; phí chính thức chốt lúc đặt hàng.
-                    const hint = freeShipHint(subtotal, unitPrice * qty);
+                    const hint = freeShipHint(subtotal, discountedPrice(unitPrice, quantityDiscountPercent(p.quantityDiscounts, qty)) * qty);
                     return (
                       <div className={`shop-freeship${hint.reached ? " is-reached" : ""}`}>
                         <p><HomeIcon name="truck" size={16} /><span>{hint.reached

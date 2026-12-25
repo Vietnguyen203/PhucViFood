@@ -1,5 +1,6 @@
 import type { ComboItem } from "../combo";
 import type { ProductOption, ProductVariant } from "../types";
+import type { QuantityDiscount } from "../quantityDiscount";
 // Kiểu dữ liệu của API quản trị (tiền là số nguyên VND; enum là tên chuỗi).
 import type { LandingBlock, LandingTheme } from "../landing";
 export interface AdminCategory { id: string; name: string; slug: string; imageUrl: string | null; sortOrder: number; isActive: boolean; createdAt: string }
@@ -12,6 +13,8 @@ export interface AdminProduct {
   galleryUrls?: string[];
   /** Link video của sản phẩm (dán trong form sản phẩm). */
   videoUrls?: string[];
+  /** Giảm theo số lượng (API cũ chưa có). */
+  quantityDiscounts?: QuantityDiscount[];
   stockQuantity: number; isVisible: boolean; isFeatured: boolean; createdAt: string; updatedAt: string;
   /** Combo / set quà và các món bên trong. */
   isCombo: boolean; comboItems: ComboItem[];

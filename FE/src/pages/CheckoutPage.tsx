@@ -6,7 +6,7 @@ import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { useCart } from "../context/CartContext";
 import { ApiError, describeError } from "../lib/api";
-import { estimateShipping, lineKey, type CartState } from "../lib/cart";
+import { estimateShipping, lineKey, linePrice, type CartState } from "../lib/cart";
 import { signedInUserId } from "../lib/account";
 import {
   buildOrderPayload, CHECKOUT_DRAFT_KEY, describeStockProblems, EMPTY_CHECKOUT, mapServerFieldErrors, parseCheckoutDraft, prefillFromLastOrder, serializeCheckoutDraft,
@@ -283,7 +283,7 @@ export default function CheckoutPage() {
                   <li key={lineKey(l)}>
                     <img src={l.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" />
                     <span><strong>{l.name}</strong>{l.variantName && <small>Phân loại: {l.variantName}</small>}<small>Số lượng: {l.quantity}</small></span>
-                    <b>{formatVnd(l.price * l.quantity)}</b>
+                    <b>{formatVnd(linePrice(cart, l) * l.quantity)}</b>
                   </li>
                 ))}
               </ul>

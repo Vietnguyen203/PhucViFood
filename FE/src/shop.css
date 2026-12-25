@@ -760,6 +760,7 @@ main:focus { outline: none; }
 .shop-option-group.is-missing .shop-option:not(:disabled) { border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-line)); }
 .shop-option-hint { margin: 8px 0 0; color: var(--color-danger); font-size: 14px; font-weight: 600; }
 .shop-line-variant { color: var(--color-muted); }
+.shop-lines s { color: var(--color-muted); font-size: 12px; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .shop-option { transition: none; } }
 @media (max-width: 767px) {
   .shop-option { min-height: 44px; }
@@ -791,3 +792,10 @@ main:focus { outline: none; }
   .cookie-consent { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); flex-direction: column; align-items: stretch; gap: 10px; }
   .cookie-consent-actions .shop-btn { flex: 1; }
 }
+
+/* Mua nhiều giảm giá (trang sản phẩm): bậc đã đạt theo số lượng đang chọn được tô đậm. */
+.shop-qty-deals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 14px; }
+.shop-qty-deals > span { font-weight: 600; }
+.shop-qty-deals ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.shop-qty-deals li { padding: 4px 10px; border: 1px dashed var(--color-primary); border-radius: 999px; color: var(--color-primary); }
+.shop-qty-deals li.is-on { border-style: solid; background: var(--color-primary); color: #fff; }

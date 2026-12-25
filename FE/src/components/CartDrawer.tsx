@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
-import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey } from "../lib/cart";
+import { estimateShipping, MAX_QUANTITY, SHIPPING_ESTIMATE, lineKey, linePrice } from "../lib/cart";
 import { formatVnd } from "../lib/money";
 import { HomeIcon } from "./Icon";
 
@@ -57,7 +57,7 @@ export function CartDrawer() {
                     <Link className="shop-card-link" to={`/products/${l.slug}`}><strong>{l.name}</strong></Link>
                     {l.variantName && <small className="shop-line-variant">Phân loại: {l.variantName}</small>}
                     {l.unit && <small>{l.unit}</small>}
-                    <span>{formatVnd(l.price)}</span>
+                    <span>{formatVnd(linePrice(cart, l))}{linePrice(cart, l) < l.price && <> <s>{formatVnd(l.price)}</s></>}</span>
                     <div className="shop-qty" role="group" aria-label={`Số lượng ${l.name}`}>
                       <button onClick={() => setQty(lineKey(l), l.quantity - 1)} aria-label="Giảm số lượng">−</button>
                       <b>{l.quantity}</b>
@@ -65,7 +65,7 @@ export function CartDrawer() {
                     </div>
                   </div>
                   <div className="shop-line-end">
-                    <strong>{formatVnd(l.price * l.quantity)}</strong>
+                    <strong>{formatVnd(linePrice(cart, l) * l.quantity)}</strong>
                     <button onClick={() => remove(lineKey(l))} aria-label={`Xóa ${l.name}`}>Xóa</button>
                   </div>
                 </li>

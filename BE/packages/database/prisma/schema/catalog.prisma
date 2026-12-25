@@ -174,6 +174,8 @@ model Product {
   /// Rỗng = sản phẩm không có lựa chọn. Có lựa chọn thì giá bán theo từng tổ hợp (product_variants); price/original_price của
   /// sản phẩm là giá thấp nhất để hiện ở danh sách và lọc giá.
   options       Json               @default("[]")
+  /// Giảm theo số lượng, vd [{ "minQuantity": 3, "percent": 10 }]: mua từ 3 (gộp mọi phân loại) thì mỗi món giảm 10%. Rỗng = không có.
+  quantityDiscounts Json           @default("[]") @map("quantity_discounts")
   deletedAt     DateTime?          @map("deleted_at") @db.DateTime(3) // xóa mềm vì đơn cũ vẫn tham chiếu
   createdAt     DateTime           @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.DateTime(3)

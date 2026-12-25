@@ -1,4 +1,5 @@
 import type { ComboItem } from './combo';
+import type { QuantityDiscount } from './quantityDiscount';
 // Kiểu dữ liệu trả về từ API công khai của backend (qua gateway). Tiền là số nguyên VND.
 
 export interface Category { id: string; name: string; slug: string; /** Ảnh đại diện (có ở danh sách công khai); chưa có thì null. */ imageUrl?: string | null }
@@ -20,6 +21,8 @@ export interface Product {
   galleryUrls?: string[];
   /** Link video của sản phẩm (dán trong form sản phẩm). */
   videoUrls?: string[];
+  /** Giảm theo số lượng (gộp mọi phân loại), sắp theo số lượng tăng dần; API cũ chưa có. */
+  quantityDiscounts?: QuantityDiscount[];
   inStock: boolean;
   category?: Category;
   /** Combo / set quà và các món bên trong (API cũ chưa có thì coi như sản phẩm thường). */

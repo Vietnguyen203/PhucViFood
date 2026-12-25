@@ -852,6 +852,12 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(pv.status).toBe(200);
       expect(pv.body.data.videoUrls).toEqual([yt, 'https://cdn.example.com/a.mp4']);
       expect((await api('GET', `/public/products/${p1.slug}`)).body.data.videoUrls).toEqual([yt, 'https://cdn.example.com/a.mp4']);
+      // Giảm theo số lượng: lưu sắp tăng dần, khách xem được; bậc sau giảm ít hơn thì 400
+      const qd = await api('PATCH', `/products/${p1.id}`, { token: t, body: { quantityDiscounts: [{ minQuantity: 5, percent: 15 }, { minQuantity: 3, percent: 10 }] } });
+      expect(qd.body.data.quantityDiscounts).toEqual([{ minQuantity: 3, percent: 10 }, { minQuantity: 5, percent: 15 }]);
+      expect((await api('GET', `/public/products/${p1.slug}`)).body.data.quantityDiscounts).toEqual([{ minQuantity: 3, percent: 10 }, { minQuantity: 5, percent: 15 }]);
+      expect((await api('PATCH', `/products/${p1.id}`, { token: t, body: { quantityDiscounts: [{ minQuantity: 3, percent: 10 }, { minQuantity: 5, percent: 8 }] } })).status).toBe(400);
+      expect((await api('PATCH', `/products/${p1.id}`, { token: t, body: { quantityDiscounts: [{ minQuantity: 1, percent: 10 }] } })).status).toBe(400);
       // Chặn: sản phẩm không tồn tại, productId sai định dạng.
       const bad = await api('POST', '/videos', { token: t, body: mk({ productIds: ['01930000-0000-7000-8000-00000000dead'] }) });
       expect(bad.status).toBe(400);
@@ -1248,6 +1254,17 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(moves.map((m) => [m.productId, m.delta, m.reason]).sort()).toEqual(
         [[p1.id, -3, 1], [p2.id, -1, 1]].sort(),
       );
+    });
+
+    it('giảm theo số lượng: gộp các dòng cùng sản phẩm để xét bậc, áp % lên đơn giá', async () => {
+      const p = await dbProduct({ price: 339_000, stock: 20 });
+      await prisma.product.update({ where: { id: p.id }, data: { quantityDiscounts: [{ minQuantity: 3, percent: 10 }, { minQuantity: 5, percent: 15 }] } });
+      const few = await dbProduct({ price: 50_000, stock: 20 });
+      const r = await reserve(uuidv7(), [{ productId: p.id, quantity: 2 }, { productId: p.id, quantity: 1 }, { productId: few.id, quantity: 4 }]);
+      expect(r.status).toBe(200);
+      expect(r.body.data.items.find((i: any) => i.productId === p.id)).toMatchObject({ unitPrice: 305_100, quantity: 3, lineTotal: 915_300 });
+      expect(r.body.data.items.find((i: any) => i.productId === few.id)).toMatchObject({ unitPrice: 50_000 }); // không đặt bậc thì giữ giá
+      expect(r.body.data.subtotal).toBe(915_300 + 200_000);
     });
 
     it('gọi lại cùng đơn: trả bản phát lại, không trừ thêm; nội dung khác thì 409', async () => {

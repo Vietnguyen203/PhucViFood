@@ -15,17 +15,18 @@ import { MAX_VARIANTS, VariantsEditor } from "./VariantsEditor";
 import { completeGroups, draftsFromProduct, optionsProblem, type VariantDraft } from "../lib/variants";
 import type { ProductOption } from "../lib/types";
 import { galleryProblem } from "../lib/productGallery";
+import { MAX_QUANTITY_DISCOUNTS, parseDrafts, quantityDiscountsProblem, type QuantityDiscountDraft } from "../lib/quantityDiscount";
 import { ImageField } from "./ImageField";
 import { ExportButton } from "./ExportButton";
 import { productColumns } from "../lib/admin/exportColumns";
 import { useStockTracking } from "../lib/stockTracking";
 import { Badge, ConfirmModal, ErrorBox, Field, FilterBar, FormModal, Loading, Modal, Pager, SortHeader, fmtDateTime, useAction, useList, useListFilters } from "./ui";
 
-const EMPTY = { categoryId: "", landingPageId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[], options: [] as ProductOption[], variants: [] as VariantDraft[] };
+const EMPTY = { categoryId: "", landingPageId: "", name: "", unit: "", price: "", discount: "", imageUrl: "", galleryUrls: [] as string[], videoUrls: [] as string[], qtyDiscounts: [] as QuantityDiscountDraft[], description: "", stockQuantity: "0", isVisible: true, isFeatured: false, isCombo: false, comboLines: [] as ComboDraftLine[], options: [] as ProductOption[], variants: [] as VariantDraft[] };
 type Form = typeof EMPTY;
 
 function toForm(p: AdminProduct): Form {
-  return { categoryId: p.categoryId ?? "", landingPageId: p.landingPageId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })), options: p.options ?? [], variants: draftsFromProduct(p.options ?? [], p.variants ?? [], formatPriceInput) };
+  return { categoryId: p.categoryId ?? "", landingPageId: p.landingPageId ?? "", name: p.name, unit: p.unit ?? "", price: formatPriceInput(p.price), discount: (p.discountPercent ?? 0) > 0 ? String(p.discountPercent) : "", imageUrl: p.imageUrl ?? "", galleryUrls: p.galleryUrls ?? [], videoUrls: p.videoUrls ?? [], qtyDiscounts: (p.quantityDiscounts ?? []).map((t) => ({ minQuantity: String(t.minQuantity), percent: String(t.percent) })), description: p.description ?? "", stockQuantity: String(p.stockQuantity), isVisible: p.isVisible, isFeatured: p.isFeatured, isCombo: p.isCombo, comboLines: (p.comboItems ?? []).map((i) => ({ productId: i.productId, quantity: String(i.quantity) })), options: p.options ?? [], variants: draftsFromProduct(p.options ?? [], p.variants ?? [], formatPriceInput) };
 }
 
 /** Giá hiển thị trong ô khi sửa: viết đủ dấu chấm nghìn (339.000) để ô hiểu là số đầy đủ, không nhân thêm 1.000. */
@@ -115,6 +116,27 @@ function ComboItemsEditor({ selfId, lines, onChange, error }: { selfId?: string;
   );
 }
 
+/** Bậc giảm theo số lượng: mua từ X (gộp mọi phân loại) giảm Y% mỗi món. */
+function QuantityDiscountsEditor({ value, onChange, error }: { value: QuantityDiscountDraft[]; onChange: (v: QuantityDiscountDraft[]) => void; error?: string }) {
+  const patch = (i: number, k: keyof QuantityDiscountDraft, v: string) => onChange(value.map((d, j) => (j === i ? { ...d, [k]: v } : d)));
+  return (
+    <fieldset className="ad-combo">
+      <legend>Mua nhiều giảm giá <span className="ad-muted">({value.length}/{MAX_QUANTITY_DISCOUNTS})</span></legend>
+      {value.map((d, i) => (
+        <div key={i} className="ad-qty-tier">
+          <label>Mua từ <input value={d.minQuantity} onChange={(e) => patch(i, "minQuantity", e.target.value)} inputMode="numeric" placeholder="3" aria-label={`Bậc ${i + 1}: số lượng tối thiểu`} /></label>
+          <label>giảm <input value={d.percent} onChange={(e) => patch(i, "percent", e.target.value)} inputMode="numeric" placeholder="10" aria-label={`Bậc ${i + 1}: phần trăm giảm`} /> %</label>
+          <button type="button" className="ad-icon-btn danger" aria-label={`Xóa bậc ${i + 1}`} title="Xóa bậc" onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      {value.length < MAX_QUANTITY_DISCOUNTS && (
+        <button type="button" className="ad-btn small" onClick={() => onChange([...value, { minQuantity: "", percent: "" }])}>+ Thêm bậc</button>
+      )}
+      {error && <p className="ad-error" role="alert">{error}</p>}
+    </fieldset>
+  );
+}
+
 /** Form sản phẩm. `combo`: tạo combo / set quà mới (nút riêng); khi sửa thì theo loại của sản phẩm đang sửa. */
 function ProductForm({ product, combo = false, categories, showStock, onClose, onSaved }: { product?: AdminProduct; combo?: boolean; categories: AdminCategory[]; showStock: boolean; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
@@ -135,6 +157,8 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
         // Phân loại: chỉ gửi nhóm đã đủ và tổ hợp có tick bán; kiểm tra trước để báo lỗi ngay trong khối.
         const optProblem = f.isCombo ? null : optionsProblem(f.options) ?? variantsProblem(f.variants);
         if (optProblem) throw new ApiError(400, "VALIDATION_FAILED", optProblem, [{ field: "variants", messages: [optProblem] }]);
+        const qtyProblem = quantityDiscountsProblem(f.qtyDiscounts);
+        if (qtyProblem) throw new ApiError(400, "VALIDATION_FAILED", qtyProblem, [{ field: "quantityDiscounts", messages: [qtyProblem] }]);
         const pct = parsePercent(f.discount);
         // Không đổi giá bán và % giảm thì giữ nguyên giá gốc đã lưu (tránh lệch do làm tròn); ngược lại tính lại từ % giảm.
         const untouched = !!product && f.price === toForm(product).price && f.discount === toForm(product).discount;
@@ -151,6 +175,7 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           // Ảnh phụ: gửi đủ danh sách (thay toàn bộ, [] là gỡ hết).
           galleryUrls: f.galleryUrls,
           videoUrls: f.videoUrls,
+          quantityDiscounts: parseDrafts(f.qtyDiscounts),
         };
         // Combo: gửi đủ danh sách món (thay toàn bộ). Tắt combo: backend tự xóa danh sách món.
         body.isCombo = f.isCombo;
@@ -203,6 +228,7 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
               ? <Field label="Tồn kho hiện tại"><input value={String(product.stockQuantity)} readOnly disabled title='Đổi tồn kho bằng "Điều chỉnh kho" để có ghi chú trong sổ kho' /></Field>
               : <Field label="Tồn kho ban đầu" error={err.stockQuantity}><input value={f.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)} inputMode="numeric" /></Field>)}
           </div>
+          <QuantityDiscountsEditor value={f.qtyDiscounts} onChange={(v) => set("qtyDiscounts", v)} error={err.quantityDiscounts} />
           <ImageField label="Ảnh chính" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} aspect="1:1" hint="Ảnh hiện ở thẻ sản phẩm, giỏ hàng và đầu trang sản phẩm. PNG, JPEG hoặc WebP." />
           <GalleryField value={f.galleryUrls} onChange={(v) => set("galleryUrls", v)} error={err.galleryUrls} />
           <VideoLinksField value={f.videoUrls} onChange={(v) => set("videoUrls", v)} error={err.videoUrls} />

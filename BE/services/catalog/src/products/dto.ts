@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { IsImageRef, IsSlug, IsVideoUrl, trim, trimLower } from '../common/validators';
+import { MAX_QUANTITY_DISCOUNTS } from './quantity-discounts';
 import { MAX_OPTION_GROUPS, MAX_OPTION_VALUES, MAX_VARIANTS } from './variants';
 
 const SKU_RE = /^[A-Za-z0-9._-]{1,50}$/;
@@ -12,6 +13,15 @@ export class ComboItemDto {
 
   @IsInt() @Min(1) @Max(99)
   quantity!: number;
+}
+
+/** Một bậc giảm theo số lượng: mua từ minQuantity (gộp mọi phân loại) thì mỗi món giảm percent%. */
+export class QuantityDiscountDto {
+  @IsInt() @Min(2) @Max(999)
+  minQuantity!: number;
+
+  @IsInt() @Min(1) @Max(90)
+  percent!: number;
 }
 
 /** Một giá trị trong nhóm lựa chọn, vd "Tím", kèm ảnh riêng (tùy chọn). */
@@ -113,6 +123,10 @@ export class CreateProductDto {
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
 
+  /** Giảm theo số lượng (tối đa 5 bậc). Gửi là thay toàn bộ, mảng rỗng = bỏ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_QUANTITY_DISCOUNTS) @ValidateNested({ each: true }) @Type(() => QuantityDiscountDto)
+  quantityDiscounts?: QuantityDiscountDto[];
+
   /** Combo / set quà: comboItems không bắt buộc (để trống món được). Tắt thì danh sách món bị xóa. */
   @IsOptional() @IsBoolean()
   isCombo?: boolean;
@@ -178,6 +192,10 @@ export class UpdateProductDto {
   /** Đưa vào khối "Sản phẩm nổi bật" ở trang chủ. */
   @IsOptional() @IsBoolean()
   isFeatured?: boolean;
+
+  /** Giảm theo số lượng (tối đa 5 bậc). Gửi là thay toàn bộ, mảng rỗng = bỏ; không gửi thì giữ nguyên. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_QUANTITY_DISCOUNTS) @ValidateNested({ each: true }) @Type(() => QuantityDiscountDto)
+  quantityDiscounts?: QuantityDiscountDto[];
 
   /** Combo / set quà: comboItems không bắt buộc (để trống món được). Tắt thì danh sách món bị xóa. */
   @IsOptional() @IsBoolean()
