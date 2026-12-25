@@ -1834,6 +1834,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   90% { transform: rotate(4deg) scale(1); }
 }
 @media (max-width: 480px) {
-  .home-offer-badge, .home-product-image > .home-offer-badge { left: 6px; bottom: 6px; padding: 4px 9px 4px 7px; font-size: 11px; }
+  .home-offer-badge, .home-product-image > .home-offer-badge { left: 5px; bottom: 5px; gap: 3px; padding: 2px 7px 2px 5px; border-width: 1.5px; font-size: 9.5px; letter-spacing: 0.01em; }
+  .home-offer-badge svg { width: 12px; height: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-offer-badge, .home-offer-badge svg { animation: none; } }
