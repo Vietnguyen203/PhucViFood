@@ -62,7 +62,9 @@ export function playableVideo(raw: string | null | undefined): Extract<VideoSour
 export function previewEmbed(raw: string | null | undefined): string | null {
   const s = resolveVideo(raw);
   if (!s || s.kind !== 'iframe' || s.provider === 'youtube') return null;
-  return s.src.replace('autoplay=1', 'autoplay=0').replace('autoplay=true', 'autoplay=false');
+  const src = s.src.replace('autoplay=1', 'autoplay=0').replace('autoplay=true', 'autoplay=false');
+  // TikTok: ẩn nút và thanh của trình phát (thẻ đã có nút phát riêng); không dùng controls=0 vì nó ẩn luôn ảnh bìa.
+  return s.provider === 'tiktok' ? `${src}&play_button=0&progress_bar=0&volume_control=0&fullscreen_button=0&timestamp=0` : src;
 }
 
 /** Ảnh bìa YouTube (không tải khung phát cho tới khi khách bấm). */

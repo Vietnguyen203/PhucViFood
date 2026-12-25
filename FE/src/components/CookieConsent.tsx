@@ -78,7 +78,7 @@ export function CookieConsent() {
   return (
     <section className="cookie-consent" role="region" aria-label="Đồng ý cookie">
       <p className="cookie-consent-text">
-        Phúc Vị dùng cookie (Google, Facebook) để hiểu bạn thích món gì và gợi ý ưu đãi hợp hơn.{" "}
+        Phúc Vị dùng cookie để hiểu bạn thích món gì và gợi ý ưu đãi hợp hơn.{" "}
         <Link to="/info/privacy">Chính sách bảo mật</Link>
       </p>
       <div className="cookie-consent-actions">

@@ -81,7 +81,7 @@ describe('khung xem trước cho thẻ video', () => {
     expect(previewEmbed('https://vimeo.com/123456789')).toContain('autoplay=0');
   });
   it('TikTok dùng khung nhúng (không tự phát sẵn)', () => {
-    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/player/v1/7234567890123456789?autoplay=0&rel=0&music_info=0&description=0');
+    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/player/v1/7234567890123456789?autoplay=0&rel=0&music_info=0&description=0&play_button=0&progress_bar=0&volume_control=0&fullscreen_button=0&timestamp=0');
   });
   it('YouTube (đã có ảnh bìa), tệp video, link lạ, rỗng: không cần khung xem trước', () => {
     for (const v of ['https://youtu.be/dQw4w9WgXcQ', 'https://cdn.x.vn/a.mp4', 'https://example.com/x', '', null]) expect(previewEmbed(v), String(v)).toBeNull();
