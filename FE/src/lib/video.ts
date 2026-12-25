@@ -57,12 +57,13 @@ export function playableVideo(raw: string | null | undefined): Extract<VideoSour
 
 /**
  * Khung xem trước cho thẻ video chưa có ảnh bìa (Facebook, Vimeo): cùng khung nhúng nhưng TẮT tự phát,
- * nên chỉ hiện khung hình đầu của video. YouTube đã có ảnh bìa; tệp video dùng khung đầu của thẻ video; link lạ không có.
+ * nên chỉ hiện khung hình đầu của video; TikTok thì phát lặp không tiếng. YouTube đã có ảnh bìa; tệp video dùng khung đầu của thẻ video; link lạ không có.
  */
 export function previewEmbed(raw: string | null | undefined): string | null {
   const s = resolveVideo(raw);
-  // TikTok: trình phát nhúng tự co ảnh bìa vào góc khi khung nhỏ (tùy trình duyệt), nên thẻ TikTok không có ảnh bìa thì hiện nền thương hiệu.
-  if (!s || s.kind !== 'iframe' || s.provider === 'youtube' || s.provider === 'tiktok') return null;
+  if (!s || s.kind !== 'iframe' || s.provider === 'youtube') return null;
+  // TikTok: không cấp ảnh bìa (oEmbed không trả thumbnail) và lúc dừng trình phát co ảnh bìa vào góc, nên phát lặp không tiếng, ẩn mọi nút.
+  if (s.provider === 'tiktok') return `${s.src.split('?')[0]}?autoplay=1&muted=1&loop=1&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&closed_caption=0&native_context_menu=0`;
   return s.src.replace('autoplay=1', 'autoplay=0').replace('autoplay=true', 'autoplay=false');
 }
 

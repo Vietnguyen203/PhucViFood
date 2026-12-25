@@ -80,8 +80,8 @@ describe('khung xem trước cho thẻ video', () => {
     expect(fb).not.toContain('autoplay=true');
     expect(previewEmbed('https://vimeo.com/123456789')).toContain('autoplay=0');
   });
-  it('TikTok: không dùng khung xem trước (thẻ hiện nền thương hiệu)', () => {
-    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBeNull();
+  it('TikTok: khung xem trước phát lặp không tiếng, ẩn nút', () => {
+    expect(previewEmbed('https://www.tiktok.com/@a/video/7234567890123456789')).toBe('https://www.tiktok.com/player/v1/7234567890123456789?autoplay=1&muted=1&loop=1&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&closed_caption=0&native_context_menu=0');
   });
   it('YouTube (đã có ảnh bìa), tệp video, link lạ, rỗng: không cần khung xem trước', () => {
     for (const v of ['https://youtu.be/dQw4w9WgXcQ', 'https://cdn.x.vn/a.mp4', 'https://example.com/x', '', null]) expect(previewEmbed(v), String(v)).toBeNull();

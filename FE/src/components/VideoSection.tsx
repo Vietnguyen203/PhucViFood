@@ -5,8 +5,6 @@ import { fetchVideos, previewEmbed, resolveVideo, videoThumb, type PublicVideo }
 import { LIVE, useAsync } from "../lib/useAsync";
 import { ReelViewer } from "./ReelViewer";
 
-const PROVIDER_LABEL = { youtube: "YouTube", vimeo: "Vimeo", tiktok: "TikTok", facebook: "Facebook" } as const;
-
 /**
  * Dãy thẻ video dọc 9:16 kiểu Reels (dùng ở trang chủ và trang sản phẩm): không tự chạy, người xem tự chuyển bằng nút ‹ ›
  * (hiện khi còn video khuất), vuốt hoặc cuộn ngang; mỗi lần bấm chuyển một trang thẻ. Hết hàng mà bấm tiếp thì quay vòng:
@@ -47,13 +45,14 @@ export function VideoReels({ videos, label }: { videos: PublicVideo[]; label: st
   const card = (v: (typeof items)[number], i: number) => {
     const src = resolveVideo(v.videoUrl)!;
     const thumb = videoThumb(v.videoUrl, v.thumbnailUrl);
-    const preview = thumb ? null : previewEmbed(v.videoUrl);
+    // TikTok chỉ cho một trình phát chạy: thẻ TikTok đang phát lặp làm trình xem đứng ở "Đang tải", nên gỡ khi trình xem mở.
+    const preview = thumb || (open !== null && src.kind === "iframe" && src.provider === "tiktok") ? null : previewEmbed(v.videoUrl);
     return (
       <button className="reel-card" onClick={() => setOpen(i)} aria-label={`Xem video: ${v.title}`}>
         {thumb ? <img src={thumb} alt="" loading="lazy" />
           : src.kind === "file" ? <video src={`${src.src}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
-          : preview ? <iframe className="reel-card-preview" src={preview} title="" aria-hidden="true" tabIndex={-1} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-          : <span className="reel-card-blank" aria-hidden="true">{src.kind === "iframe" && <span className="reel-card-source">{PROVIDER_LABEL[src.provider]}</span>}</span>}
+          : preview ? <iframe className="reel-card-preview" src={preview} title="" allow="autoplay; encrypted-media" aria-hidden="true" tabIndex={-1} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+          : <span className="reel-card-blank" aria-hidden="true" />}
         <span className="reel-card-play" aria-hidden="true">▶</span>
       </button>
     );
