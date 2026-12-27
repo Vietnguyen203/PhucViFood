@@ -28,7 +28,7 @@ function CategoryForm({ category, onClose, onSaved }: { category?: AdminCategory
           <Field label="Thứ tự hiển thị" error={err.sortOrder} hint="Số nhỏ hiện trước."><input value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} inputMode="numeric" /></Field>
           <ImageField label="Ảnh danh mục" value={imageUrl} onChange={setImageUrl} error={err.imageUrl} maxSide={1200} aspect="3:4"
             hint="Hiện ở ô bên trái mỗi hàng danh mục trên trang chủ: dọc trên máy tính, cắt ngang trên điện thoại nên để chủ thể ở giữa ảnh. Bỏ trống thì dùng ô màu kèm tên danh mục." />
-          <label className="ad-check"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Đang hoạt động (hiện trên cửa hàng)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Đang hoạt động (hiện trên cửa hàng)</label>
         </>
       )}
     </FormModal>

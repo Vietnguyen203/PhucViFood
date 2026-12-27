@@ -26,7 +26,7 @@ export function MobileTabBar() {
     <>
       <span className="mobile-tab-icon">
         <HomeIcon name={icon} size={22} />
-        {badge > 0 && <span className="mobile-tab-badge" aria-hidden="true">{countLabel(badge)}</span>}
+        {badge > 0 && <span key={badge} className="mobile-tab-badge t-badge-pop" aria-hidden="true">{countLabel(badge)}</span>}
       </span>
       <span>{label}</span>
       {tab === active && <span className="sr-only">(đang xem)</span>}

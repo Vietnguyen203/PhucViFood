@@ -33,7 +33,7 @@ export function GuestBell() {
   }, [open]);
   return (
     <div className="ad-bell shop" ref={box}>
-      <button type="button" className="ad-bell-btn" onClick={() => setOpen((v) => !v)} aria-label="Thông báo" aria-expanded={open} title="Thông báo">
+      <button type="button" className="ad-bell-btn" onClick={() => setOpen((v) => !v)} aria-label="Thông báo" aria-expanded={open} data-tip="Thông báo">
         <AdIcon name="bell" size={20} />
       </button>
       {open && (

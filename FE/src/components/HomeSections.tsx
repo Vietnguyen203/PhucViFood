@@ -23,6 +23,8 @@ import { OfferBadge } from "./OfferBadge";
 import { hasOffer } from "../lib/quantityDiscount";
 import { SectionHeading } from "./SectionHeading";
 import { useMediaQuery } from "./useMediaQuery";
+import { reveal } from "../lib/reveal";
+import { SuccessCheck } from "./SuccessCheck";
 
 const productPath = (p: Pick<Product, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
 
@@ -43,7 +45,7 @@ function FeaturedDetail({ product, lazy = false }: { product: Product; lazy?: bo
   return (
     <article className="home-feature-card" aria-labelledby={nameId}>
       <Link className="home-feature-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">
-        <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading={lazy ? "lazy" : undefined} />
+        <img {...reveal} src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading={lazy ? "lazy" : undefined} />
         {onSale && <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span>}
         {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
       </Link>
@@ -247,7 +249,7 @@ export function FoodStorySection() {
     <section className="home-story" aria-labelledby="food-story-title">
       <div className="home-story-inner">
         <Link className="home-story-image" to={to} tabIndex={-1} aria-hidden="true">
-          <img src={article.coverImageUrl} alt="" loading="lazy" />
+          <img {...reveal} src={article.coverImageUrl} alt="" loading="lazy" />
         </Link>
         <div className="home-story-copy">
           <span className="home-story-eyebrow">Câu chuyện ẩm thực</span>
@@ -276,7 +278,7 @@ function ComboCard({ product }: { product: Product }) {
   return (
     <article className={`home-combo-card${available ? "" : " is-sold-out"}`}>
       <Link className="home-combo-image" to={productPath(product)} tabIndex={-1} aria-hidden="true">
-        <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading="lazy" />
+        <img {...reveal} src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" loading="lazy" />
         {!available && <span className="home-product-badge sold-out">Hết hàng</span>}
         {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
       </Link>
@@ -352,7 +354,7 @@ export function ConsultationSection() {
           <h2 id="consult-title">Để lại SĐT, Phúc Vị gọi tư vấn</h2>
         </div>
         {state.kind === "done" ? (
-          <p className="home-consult-done" role="status"><HomeIcon name="check" size={20} /> Đã nhận số điện thoại của bạn. Phúc Vị sẽ gọi lại tư vấn.</p>
+          <p className="home-consult-done" role="status"><SuccessCheck size={20} /> Đã nhận số điện thoại của bạn. Phúc Vị sẽ gọi lại tư vấn.</p>
         ) : (
           <form className="home-consult-form" onSubmit={submit} noValidate>
             <label htmlFor="consult-phone" className="sr-only">Số điện thoại</label>

@@ -10,6 +10,21 @@ export function BuyChoiceDialog({ title, imageUrl, price, onClose, onConfirm, ch
   title: string; imageUrl: string | null; price: string; onClose: () => void; onConfirm: () => void; children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Transitions.dev "Card resize": nội dung đổi cao thấp (hiện gợi ý, đổi phân loại) thì khung co giãn mượt thay vì giật.
+  const body = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const b = body.current, c = content.current;
+    if (!b || !c) return;
+    const fit = () => {
+      const s = getComputedStyle(b);
+      b.style.height = `${c.offsetHeight + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
     ref.current?.focus();
@@ -29,7 +44,7 @@ export function BuyChoiceDialog({ title, imageUrl, price, onClose, onConfirm, ch
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng"><HomeIcon name="close" size={20} /></button>
         </header>
-        <div className="shop-choice-body">{children}</div>
+        <div className="shop-choice-body" ref={body}><div className="shop-choice-content" ref={content}>{children}</div></div>
         <footer><button type="button" className="shop-btn primary" onClick={onConfirm}>Xác nhận</button></footer>
       </div>
     </div>

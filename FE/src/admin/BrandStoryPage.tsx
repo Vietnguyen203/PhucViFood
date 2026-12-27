@@ -70,7 +70,7 @@ export default function BrandStoryPage() {
       </p>
 
       <form className="ad-card" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
-        <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiện ở trang chủ</label>
+        <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiện ở trang chủ</label>
         <div className="ad-grid2 ad-form-balanced">
           <Field label="Dòng nhỏ trên tiêu đề" error={err.eyebrow} hint="Vd: Câu chuyện Phúc Vị. Có thể bỏ trống.">
             <input value={f.eyebrow} onChange={(e) => set("eyebrow", e.target.value)} maxLength={60} />

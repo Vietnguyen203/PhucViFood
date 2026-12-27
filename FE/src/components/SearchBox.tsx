@@ -50,6 +50,16 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
     if (q) go(`/search?q=${encodeURIComponent(q)}`);
   }
 
+  // Transitions.dev "Input clear": chữ tan biến (mờ, nhòe, bay lên) rồi mới xóa, con trỏ vẫn ở ô nhập.
+  const input = useRef<HTMLInputElement>(null);
+  function clearTerm() {
+    const el = input.current;
+    el?.focus();
+    if (!el || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setTerm(""); return; }
+    el.classList.add("is-clearing");
+    window.setTimeout(() => { el.classList.remove("is-clearing"); setTerm(""); }, 400);
+  }
+
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") { if (open) setOpen(false); else onClose(); return; }
     if (!open || items.length === 0) return;
@@ -60,12 +70,13 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   return (
     <form className="shop-header-search" role="search" onSubmit={onSubmit} ref={box}>
       <input
-        autoFocus type="search" value={term} onChange={(e) => setTerm(e.target.value)} maxLength={100}
+        ref={input} autoFocus type="search" value={term} onChange={(e) => setTerm(e.target.value)} maxLength={100}
         placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm" autoComplete="off"
         role="combobox" aria-expanded={open && items.length > 0} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         onKeyDown={onKeyDown}
       />
+      {term && <button type="button" className="shop-search-clear" aria-label="Xóa chữ đã nhập" onClick={clearTerm}><HomeIcon name="close" size={14} /></button>}
       <button type="submit" aria-label="Tìm"><HomeIcon name="search" size={18} /></button>
       {open && (
         <ul className="shop-suggest" id={listId} role="listbox" aria-label="Gợi ý sản phẩm">

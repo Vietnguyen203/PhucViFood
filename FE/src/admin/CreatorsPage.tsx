@@ -39,7 +39,7 @@ function CreatorForm({ creator, onClose, onSaved }: { creator?: AdminCreator; on
             <LinkField label="Bấm vào đi đâu" error={err.linkUrl} value={f.linkUrl} onChange={(v) => set("linkUrl", v)} allowTel={false} allowExternal />
           </div>
           <ImageField label="Ảnh chân dung *" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={1200} aspect="3:4" hint="Nên dùng ảnh dọc tỷ lệ 3:4 (vd 600×800), gương mặt ở giữa. Ảnh khác tỷ lệ sẽ bị cắt cho vừa thẻ." />
-          <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (hiện ở trang chủ)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (hiện ở trang chủ)</label>
         </>
       )}
     </FormModal>

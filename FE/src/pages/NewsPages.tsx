@@ -10,6 +10,7 @@ import { usePageMeta } from "../lib/seo";
 import { LIVE, useAsync } from "../lib/useAsync";
 import { NotFoundPage } from "./InfoPages";
 import "../home.css";
+import { reveal } from "../lib/reveal";
 
 function Message({ children }: { children: string }) {
   return (
@@ -37,7 +38,7 @@ export function NewsListPage() {
           {data?.map((a) => (
             <article className="home-article-card" key={a.slug}>
               <Link to={`/news/${a.slug}`} className="home-article-image">
-                <img src={a.coverImageUrl} alt={a.title} />
+                <img {...reveal} src={a.coverImageUrl} alt={a.title} />
                 <span>Đọc bài viết</span>
               </Link>
               <div className="home-article-meta"><span>{a.category}</span><i /><time>{formatArticleDate(a.publishedAt)}</time></div>

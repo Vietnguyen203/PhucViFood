@@ -158,6 +158,7 @@ export function HomeIcon({ name, size = 20 }: { name: HomeIconName; size?: numbe
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-icon={name}
     >
       {homeIconPaths[name]}
     </svg>

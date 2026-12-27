@@ -33,7 +33,7 @@ function RailFields({ side, f, err, onChange }: { side: Side; f: RailForm; err: 
   const setLink = (i: number, k: "label" | "url", v: string) => set("links", f.links.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   return (
     <>
-      <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(ev) => set("isVisible", ev.target.checked)} /> Hiện ở trang chủ</label>
+      <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isVisible} onChange={(ev) => set("isVisible", ev.target.checked)} /> Hiện ở trang chủ</label>
       <Field label="Tiêu đề *" error={e("title")}><input value={f.title} onChange={(ev) => set("title", ev.target.value)} maxLength={60} /></Field>
       <Field label="Mô tả" error={e("body")} hint={`${f.body.length}/300 ký tự. Có thể bỏ trống.`}>
         <textarea rows={3} value={f.body} onChange={(ev) => set("body", ev.target.value)} maxLength={300} />

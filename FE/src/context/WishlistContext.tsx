@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { safeStorage } from "../lib/storage";
+import { showToast } from "../lib/toast";
 import { hasWish, parseWishlist, removeWish, toggleWish, type WishItem } from "../lib/wishlist";
 
 const KEY = "pv.wishlist";
@@ -26,7 +27,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const toggle = useCallback((item: WishItem) => setItems((l) => toggleWish(l, item)), []);
+  const latest = useRef(items);
+  latest.current = items;
+  const toggle = useCallback((item: WishItem) => {
+    showToast(hasWish(latest.current, item.productId) ? "Đã bỏ khỏi yêu thích" : "Đã lưu vào yêu thích");
+    setItems((l) => toggleWish(l, item));
+  }, []);
   const remove = useCallback((productId: string) => setItems((l) => removeWish(l, productId)), []);
   const value = useMemo<WishlistApi>(() => ({ items, count: items.length, has: (id) => hasWish(items, id), toggle, remove }), [items, toggle, remove]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

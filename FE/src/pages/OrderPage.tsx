@@ -12,6 +12,7 @@ import type { OrderStatus, PublicOrder } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { useDocumentTitle } from "../lib/pageTitle";
 import "../home.css";
+import { SuccessCheck } from "../components/SuccessCheck";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   PLACED: "Đã đặt hàng", CONFIRMED: "Đã xác nhận", SHIPPING: "Đang giao hàng", DELIVERED: "Đã giao hàng",
@@ -107,7 +108,7 @@ function OrderDetail({ order, onChange }: { order: PublicOrder; onChange: (o: Pu
         </section>
       )}
 
-      {justPaid && <p className="shop-paid-banner" role="status">Đã nhận thanh toán. Cảm ơn bạn! Phúc Vị sẽ chuẩn bị và giao hàng sớm nhất.</p>}
+      {justPaid && <p className="shop-paid-banner shop-success-title" role="status"><SuccessCheck /> Đã nhận thanh toán. Cảm ơn bạn! Phúc Vị sẽ chuẩn bị và giao hàng sớm nhất.</p>}
 
       {t && (
         <section className="shop-transfer">
@@ -205,7 +206,10 @@ function MyOrder({ code, justPlaced }: { code: string; justPlaced: boolean }) {
       <main className="shop-page shop-orders">
         {justPlaced && order && order.status === "PLACED" && (
           <div className="shop-success" role="status">
-            <strong>Đặt hàng thành công!</strong>
+            <strong className="shop-success-title">
+              <SuccessCheck />
+              Đặt hàng thành công!
+            </strong>
             <span>Cảm ơn bạn. Phúc Vị đã gửi thư xác nhận và sẽ báo qua email mỗi khi đơn đổi trạng thái.</span>
           </div>
         )}

@@ -264,7 +264,7 @@ export default function LandingPageEditor() {
             </select>
           </Field>
         )}
-        <label className="ad-check"><input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang hiện (khách mở được link)</label>
+        <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang hiện (khách mở được link)</label>
       </section>
 
       <h2 className="ad-lp-blocks-title">Các khối ({form.blocks.length})</h2>

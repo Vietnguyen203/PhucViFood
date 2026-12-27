@@ -187,7 +187,7 @@ function LandingCountdown({ block }: { block: CountdownBlock }) {
         <>
           <p className="sr-only">{parts && describeCountdown(parts)}</p>
           <ol className="lp-countdown-units" aria-hidden="true">
-            {units.map(([n, label]) => <li key={label}><b>{String(n).padStart(2, "0")}</b><span>{label}</span></li>)}
+            {units.map(([n, label]) => <li key={label}><b>{String(n).padStart(2, "0").split("").map((d, i) => <span key={`${i}-${d}`} className="t-digit">{d}</span>)}</b><span>{label}</span></li>)}
           </ol>
           <Paragraphs text={block.text} />
         </>

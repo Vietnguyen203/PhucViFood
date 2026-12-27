@@ -60,12 +60,12 @@ export function CartDrawer() {
                     <span>{formatVnd(linePrice(cart, l))}{linePrice(cart, l) < l.price && <> <s>{formatVnd(l.price)}</s></>}</span>
                     <div className="shop-qty" role="group" aria-label={`Số lượng ${l.name}`}>
                       <button onClick={() => setQty(lineKey(l), l.quantity - 1)} aria-label="Giảm số lượng">−</button>
-                      <b>{l.quantity}</b>
+                      <b><span key={l.quantity} className="t-num-in">{l.quantity}</span></b>
                       <button onClick={() => setQty(lineKey(l), l.quantity + 1)} disabled={l.quantity >= MAX_QUANTITY} aria-label="Tăng số lượng">+</button>
                     </div>
                   </div>
                   <div className="shop-line-end">
-                    <strong>{formatVnd(linePrice(cart, l) * l.quantity)}</strong>
+                    <strong><span key={linePrice(cart, l) * l.quantity} className="t-num-in">{formatVnd(linePrice(cart, l) * l.quantity)}</span></strong>
                     <button onClick={() => remove(lineKey(l))} aria-label={`Xóa ${l.name}`}>Xóa</button>
                   </div>
                 </li>
@@ -74,9 +74,9 @@ export function CartDrawer() {
             <aside className="shop-cart-dialog-summary">
               <h3>Tóm tắt đơn hàng</h3>
               <dl>
-                <div><dt>Tạm tính</dt><dd>{formatVnd(subtotal)}</dd></div>
+                <div><dt>Tạm tính</dt><dd><span key={subtotal} className="t-num-in">{formatVnd(subtotal)}</span></dd></div>
                 <div><dt>Phí giao hàng (tạm tính)</dt><dd>{shipping === 0 ? "Miễn phí" : formatVnd(shipping)}</dd></div>
-                <div className="total"><dt>Tổng cộng</dt><dd>{formatVnd(subtotal + shipping)}</dd></div>
+                <div className="total"><dt>Tổng cộng</dt><dd><span key={subtotal + shipping} className="t-num-in">{formatVnd(subtotal + shipping)}</span></dd></div>
               </dl>
               {remaining > 0 && <p className="shop-hint">Mua thêm {formatVnd(remaining)} để được miễn phí giao hàng.</p>}
               <button className="shop-btn primary" onClick={() => { closeCart(); navigate("/checkout"); }}>Xác nhận đặt hàng</button>

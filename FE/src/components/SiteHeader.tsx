@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { returnState, signedInTo } from "../lib/account";
 import { SHIPPING_ESTIMATE } from "../lib/cart";
+import { CustomerToasts } from "./CustomerToasts";
 import { formatVnd } from "../lib/money";
 import { authStorage } from "../lib/storage";
 import { useCart } from "../context/CartContext";
@@ -12,7 +13,6 @@ import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { NavCategories } from "./NavCategories";
 import { SearchBox } from "./SearchBox";
-
 export function HomeHeader() {
   const [open, setOpen] = useState(false);
   // Menu điện thoại vừa mở lần đầu thì tải sẵn danh mục (mục Danh mục mở ra là có ngay); đầu trang có ở mọi trang nên không tải thừa.
@@ -85,21 +85,21 @@ export function HomeHeader() {
           {searching ? (
             <SearchBox onClose={() => setSearching(false)} />
           ) : (
-            <button aria-label="Tìm kiếm" onClick={() => setSearching(true)}>
+            <button aria-label="Tìm kiếm" data-tip="Tìm kiếm" onClick={() => setSearching(true)}>
               <HomeIcon name="search" size={18} />
             </button>
           )}
-          <Link className="home-wish" to="/wishlist" aria-label={`Yêu thích, ${wishCount} sản phẩm`}>
+          <Link className="home-wish" to="/wishlist" aria-label={`Yêu thích, ${wishCount} sản phẩm`} data-tip="Yêu thích">
             <HomeIcon name="heart" size={18} />
             {wishCount > 0 && <span>{wishCount > 99 ? "99+" : wishCount}</span>}
           </Link>
           {customer ? <CustomerBell userId={customer.user.id} /> : <GuestBell />}
-          <Link className="home-account" to={account ?? "/login"} state={account ? undefined : loginState} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} title={account ? "Tài khoản của tôi" : "Đăng nhập"}>
+          <Link className="home-account" to={account ?? "/login"} state={account ? undefined : loginState} aria-label={account ? "Tài khoản của tôi" : "Đăng nhập"} data-tip={account ? "Tài khoản" : "Đăng nhập"}>
             <HomeIcon name="user" size={18} />
           </Link>
-          <button className="home-cart" onClick={openCart} aria-label={`Giỏ hàng, ${count} sản phẩm`}>
+          <button className="home-cart" onClick={openCart} aria-label={`Giỏ hàng, ${count} sản phẩm`} data-tip="Giỏ hàng">
             <HomeIcon name="cart" size={18} />
-            {count > 0 && <span>{count > 99 ? "99+" : count}</span>}
+            {count > 0 && <span key={count} className="t-badge-pop">{count > 99 ? "99+" : count}</span>}
           </button>
           <Link className="home-ctv-button" to="/affiliate">
             Đăng ký CTV
@@ -116,6 +116,7 @@ export function HomeHeader() {
           />
         )}
       </header>
+      <CustomerToasts />
     </>
   );
 }

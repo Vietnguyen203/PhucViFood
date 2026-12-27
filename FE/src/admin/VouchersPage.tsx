@@ -76,7 +76,7 @@ function VoucherForm({ voucher, onClose, onSaved }: { voucher?: AdminVoucher; on
             <Field label="Bắt đầu" error={err.startsAt} hint="Bỏ trống = dùng được ngay."><input type="datetime-local" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
             <Field label="Kết thúc" error={err.endsAt} hint="Bỏ trống = không hết hạn."><input type="datetime-local" value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>
           </div>
-          <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật</label>
         </>
       )}
     </FormModal>

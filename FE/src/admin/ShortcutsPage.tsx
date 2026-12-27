@@ -35,7 +35,7 @@ function ShortcutForm({ shortcut, device, onClose, onSaved }: { shortcut?: Admin
               <option value="MOBILE">Điện thoại</option>
             </select>
           </Field>
-          <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (hiện ở trang chủ)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (hiện ở trang chủ)</label>
         </>
       )}
     </FormModal>

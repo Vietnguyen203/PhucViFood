@@ -8,8 +8,10 @@ import type { Product } from "../lib/types";
 import { hasOptions, hasPriceRange } from "../lib/variants";
 import { PRODUCT_PLACEHOLDER } from "./CartDrawer";
 import { HomeIcon } from "./Icon";
+import { useLikeBurst } from "./useLikeBurst";
 import { OfferBadge } from "./OfferBadge";
 import { hasOffer } from "../lib/quantityDiscount";
+import { reveal } from "../lib/reveal";
 
 /** Thời gian nút hiện "Đã thêm" sau khi bấm thêm vào giỏ. */
 const ADDED_MS = 1600;
@@ -20,6 +22,7 @@ export function ProductCard({ product }: { product: Product }) {
   const navigate = useNavigate();
   const wish = useWishlist();
   const liked = wish.has(product.id);
+  const like = useLikeBurst();
   const [added, setAdded] = useState(false);
   useEffect(() => {
     if (!added) return;
@@ -32,15 +35,15 @@ export function ProductCard({ product }: { product: Product }) {
   // Sản phẩm có phân loại (màu, cỡ...) phải chọn ở trang chi tiết trước khi thêm vào giỏ.
   const pick = hasOptions(product);
   return (
-    <article className={`home-product-card${available ? "" : " is-sold-out"}`}>
+    <article className={`home-product-card${available ? "" : " is-sold-out"}`} onPointerMove={tiltCard} onPointerLeave={untiltCard}>
       <div className="home-product-image">
         <Link to={to} aria-label={product.name}>
-          <img src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt={product.name} loading="lazy" />
+          <img {...reveal} src={product.imageUrl ?? PRODUCT_PLACEHOLDER} alt={product.name} loading="lazy" />
         </Link>
         {!available ? <span className="home-product-badge sold-out">Hết hàng</span> : onSale ? <span className="home-product-badge sale">{formatDiscount(product.discountPercent)}</span> : null}
         {available && hasOffer(product) && <OfferBadge multiBuy={!!product.quantityDiscounts?.length} />}
-        <button className={liked ? "liked" : ""} aria-pressed={liked} aria-label={liked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"} onClick={() => wish.toggle({ productId: product.id, slug: product.slug })}>
-          <HomeIcon name="heart" size={17} />
+        <button className={liked ? "liked" : ""} aria-pressed={liked} aria-label={liked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"} onClick={() => { if (!liked) like.bump(); wish.toggle({ productId: product.id, slug: product.slug }); }}>
+          {like.heart(17)}
         </button>
       </div>
       <div className="home-product-info">
@@ -51,10 +54,24 @@ export function ProductCard({ product }: { product: Product }) {
           {product.originalPrice !== null && product.originalPrice > product.price && <del>{formatVnd(product.originalPrice)}</del>}
         </div>
         <button className={added ? "is-added" : ""} disabled={!available} onClick={() => { if (pick) navigate(to); else if (add(product)) setAdded(true); }}>
-          {!available ? "Hết hàng" : pick ? <>Chọn phân loại <HomeIcon name="arrow" size={16} /></> : added ? <>Đã thêm <HomeIcon name="check" size={16} /></> : <>Thêm vào giỏ <HomeIcon name="cart" size={16} /></>}
+          <span key={!available ? "out" : pick ? "pick" : added ? "added" : "add"} className="t-text-in">
+            {!available ? "Hết hàng" : pick ? <>Chọn phân loại <HomeIcon name="arrow" size={16} /></> : added ? <>Đã thêm <HomeIcon name="check" size={16} /></> : <>Thêm vào giỏ <HomeIcon name="cart" size={16} /></>}
+          </span>
         </button>
         <span className="sr-only" role="status">{added ? `Đã thêm ${product.name} vào giỏ` : ""}</span>
       </div>
     </article>
   );
+}
+
+/** Transitions.dev "Card hover tilt": thẻ nghiêng nhẹ theo con trỏ chuột (chỉ chuột; CSS bỏ qua trên cảm ứng và khi giảm chuyển động). */
+function tiltCard(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 8}deg`);
+  e.currentTarget.style.setProperty("--tilt-y", `${(0.5 - (e.clientY - r.top) / r.height) * 8}deg`);
+}
+function untiltCard(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.style.removeProperty("--tilt-x");
+  e.currentTarget.style.removeProperty("--tilt-y");
 }

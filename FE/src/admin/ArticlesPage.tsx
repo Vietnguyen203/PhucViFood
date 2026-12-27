@@ -41,7 +41,7 @@ function ArticleForm({ article, onClose, onSaved }: { article?: AdminArticle; on
             </Field>
             <InsertImageButton textarea={bodyRef} value={f.body} onChange={(v) => set("body", v)} maxLength={20000} />
           </WithFormatGuide>
-          <label className="ad-check"><input type="checkbox" checked={f.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang đăng (khách thấy)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Đang đăng (khách thấy)</label>
         </>
       )}
     </FormModal>

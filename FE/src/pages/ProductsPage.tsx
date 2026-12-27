@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ProductCard } from "../components/ProductCard";
 import { HomeFooter } from "../components/SiteFooter";
@@ -72,6 +72,18 @@ export default function ProductsPage() {
   const comboCount = combos.data?.length ?? 0;
   const bothEmpty = !!data && data.items.length === 0 && !!combos.data && comboCount === 0;
 
+  // Transitions.dev "Tabs sliding": nền của thẻ đang chọn trượt tới thẻ mới (đo vị trí thẻ trong hàng; hàng cuộn ngang thì nền cuộn theo).
+  const chips = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = chips.current;
+    const on = row?.querySelector<HTMLElement>('.shop-chip[aria-pressed="true"]');
+    if (!row || !on) return;
+    const place = () => row.style.cssText = `--pill-x:${on.offsetLeft}px;--pill-y:${on.offsetTop}px;--pill-w:${on.offsetWidth}px;--pill-h:${on.offsetHeight}px`;
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [categoryId, categories.data]);
+
   return (
     <div className="home-page">
       <HomeHeader />
@@ -83,7 +95,8 @@ export default function ProductsPage() {
 
         {/* Danh mục: thẻ chọn cuộn ngang trên điện thoại. */}
         {(categories.data?.length ?? 0) > 0 && (
-          <div className="shop-chips" role="group" aria-label="Lọc theo danh mục">
+          <div className="shop-chips t-tabs" role="group" aria-label="Lọc theo danh mục" ref={chips}>
+            <span className="t-tabs-pill" aria-hidden="true" />
             <button type="button" className="shop-chip" aria-pressed={!categoryId} onClick={() => setFilter({ category: "" })}>Tất cả</button>
             {categories.data!.map((c) => (
               <button type="button" key={c.id} className="shop-chip" aria-pressed={c.id === categoryId} onClick={() => setFilter({ category: c.slug })}>{c.name}</button>

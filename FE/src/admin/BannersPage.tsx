@@ -50,7 +50,7 @@ function BannerForm({ banner, onClose, onSaved }: { banner?: AdminBanner; onClos
             Ô ngày giờ để trống nghĩa là không giới hạn.
           </p>
           <ImageField label="Ảnh banner *" value={f.imageUrl} onChange={(v) => set("imageUrl", v)} error={err.imageUrl} maxSide={2000} hint={SLOT_HINT[f.slot]} />
-          <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật</label>
         </>
       )}
     </FormModal>

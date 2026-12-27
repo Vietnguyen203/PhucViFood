@@ -66,12 +66,12 @@
   transform: translateX(-110%);
   /* Menu đóng: ẩn hẳn (visibility) để phím Tab và trình đọc màn hình không vào link đang nằm ngoài màn hình. */
   visibility: hidden;
-  transition: transform 0.25s, visibility 0s 0.25s;
+  transition: transform 0.35s var(--t-ease-smooth), visibility 0s 0.35s; /* Transitions.dev "Panel reveal": mở 0,4s, đóng 0,35s */
 }
 .home-header nav.open {
   transform: none;
   visibility: visible;
-  transition: transform 0.25s;
+  transition: transform 0.4s var(--t-ease-smooth);
 }
 .home-header nav a {
   padding: 17px 3px;

@@ -21,7 +21,7 @@ export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setShown((v) => !v)}
       >
-        <AdIcon name={shown ? "eyeOff" : "eye"} size={20} />
+        <span key={String(shown)} className="t-icon-in"><AdIcon name={shown ? "eyeOff" : "eye"} size={20} /></span>
       </button>
     </span>
   );

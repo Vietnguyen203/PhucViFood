@@ -10,6 +10,7 @@ import { passwordIssues } from "../lib/partnerAuth";
 import { authStorage } from "../lib/storage";
 import "../home.css";
 import { PasswordInput } from "../components/PasswordInput";
+import { SuccessCheck } from "../components/SuccessCheck";
 
 const store = authStorage();
 
@@ -113,7 +114,7 @@ function AuthForm({ mode }: { mode: Mode }) {
               <span>Ghi nhớ đăng nhập<small className="shop-muted"></small></span>
             </label>
           )}
-          {passwordReset && mode === "login" && <p className="shop-note" role="status">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>}
+          {passwordReset && mode === "login" && <p className="shop-note shop-success-title" role="status"><SuccessCheck size={18} /> Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>}
           {error && <p className="shop-error" role="alert">{error}</p>}
           <button className="shop-btn primary" type="submit" disabled={busy}>{busy ? "Đang xử lý..." : isRegister ? "Tạo tài khoản" : "Đăng nhập"}</button>
           <p className="shop-auth-links">

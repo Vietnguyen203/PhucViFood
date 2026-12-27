@@ -5,6 +5,8 @@ import { BuyChoiceDialog } from "../components/BuyChoiceDialog";
 import { Link, useParams } from "react-router";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { HomeIcon } from "../components/Icon";
+import { useLikeBurst } from "../components/useLikeBurst";
+import { showToast } from "../lib/toast";
 import { ZaloLogo } from "../components/ZaloLogo";
 import { ZALO } from "../lib/siteLinks";
 import { ProductCard } from "../components/ProductCard";
@@ -51,6 +53,7 @@ export default function ProductPage() {
   const { slug = "" } = useParams();
   const { add, subtotal } = useCart();
   const wish = useWishlist();
+  const like = useLikeBurst();
   const [qty, setQty] = useState(1);
   const tracking = useStockTracking();
   const product = useAsync((signal) => fetchProductBySlug(slug, signal), [slug], LIVE);
@@ -122,19 +125,17 @@ export default function ProductPage() {
   }, [recentKey]);
 
   // Chia sẻ: dùng bảng chia sẻ của máy nếu có, không thì sao chép link.
-  const [shareNote, setShareNote] = useState("");
   async function share() {
     if (!p) return;
     const url = window.location.origin + window.location.pathname;
     try {
       if (navigator.share) { await navigator.share({ title: p.name, url }); return; }
       await navigator.clipboard.writeText(url);
-      setShareNote("Đã sao chép link sản phẩm");
+      showToast("Đã sao chép link sản phẩm");
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return; // khách đóng bảng chia sẻ
-      setShareNote("Không sao chép được, hãy sao chép link trên thanh địa chỉ");
+      showToast("Không sao chép được, hãy sao chép link trên thanh địa chỉ");
     }
-    window.setTimeout(() => setShareNote(""), 2500);
   }
 
   // Mô tả dài thì thu gọn, có nút Xem thêm.
@@ -216,20 +217,18 @@ export default function ProductPage() {
                       <h1>{p.name}</h1>
                       <div className="shop-buy-icons">
                         <button type="button" className={`shop-icon-btn${wish.has(p.id) ? " liked" : ""}`} aria-pressed={wish.has(p.id)}
-                          aria-label={wish.has(p.id) ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích"} title={wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
-                          onClick={() => wish.toggle({ productId: p.id, slug: p.slug })}><HomeIcon name="heart" size={18} /></button>
-                        <button type="button" className="shop-icon-btn" aria-label="Chia sẻ" title="Chia sẻ" onClick={() => void share()}><HomeIcon name="share" size={18} /></button>
+                          aria-label={wish.has(p.id) ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích"} data-tip={wish.has(p.id) ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}
+                          onClick={() => { if (!wish.has(p.id)) like.bump(); wish.toggle({ productId: p.id, slug: p.slug }); }}>{like.heart(18)}</button>
+                        <button type="button" className="shop-icon-btn" aria-label="Chia sẻ" data-tip="Chia sẻ" onClick={() => void share()}><HomeIcon name="share" size={18} /></button>
                       </div>
                     </div>
-                    <span className="sr-only" role="status">{shareNote}</span>
-                    {shareNote && <span className="shop-share-note" aria-hidden="true">{shareNote}</span>}
                     <div className="shop-buy-meta">
                       {p.unit && <p className="shop-detail-unit">Quy cách: <b>{p.unit}</b></p>}
                     <div className="home-price shop-detail-price" aria-live="polite">
                       {/* Có phân loại mà chưa chọn đủ: hiện khoảng giá các phân loại. */}
                       {withOptions && !variant && range && range.min !== range.max
                         ? <strong className="shop-price-range">{formatVnd(range.min)} – {formatVnd(range.max)}</strong>
-                        : <strong>{formatVnd(unitPrice)}</strong>}
+                        : <strong><span key={unitPrice} className="t-num-in">{formatVnd(unitPrice)}</span></strong>}
                       {discounted && <del>{formatVnd(unitOriginal as number)}</del>}
                       {discounted && unitDiscount > 0 && <span className="shop-save">Tiết kiệm {formatVnd((unitOriginal as number) - unitPrice)}</span>}
                     </div>
@@ -333,7 +332,7 @@ export default function ProductPage() {
                 <div className={`shop-buybar${buyInView ? "" : " is-shown"}`} inert={buyInView} aria-label="Mua nhanh" role="region">
                   <div className="shop-buybar-price">
                     <b className="shop-buybar-name">{p.name}</b>
-                    <strong>{withOptions && !variant ? `Từ ${formatVnd(range?.min ?? unitPrice)}` : formatVnd(unitPrice * qty)}</strong>
+                    <strong><span key={withOptions && !variant ? -1 : unitPrice * qty} className="t-num-in">{withOptions && !variant ? `Từ ${formatVnd(range?.min ?? unitPrice)}` : formatVnd(unitPrice * qty)}</span></strong>
                     <small>{withOptions && !variant ? "Chọn phân loại" : qty > 1 ? `${qty} × ${formatVnd(unitPrice)}` : variant ? variantLabel(variant.optionValues) : p.unit ?? "Giá bán"}</small>
                   </div>
                   <button className="shop-btn" onClick={buy}>Thêm vào giỏ</button>

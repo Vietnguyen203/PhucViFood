@@ -1,0 +1,199 @@
+/*
+ * Hiệu ứng chuyển động lấy từ Transitions.dev (bản miễn phí, https://transitions.dev; được dùng trong dự án thương mại,
+ * không phân phối lại thành bộ thư viện). Chỉ chép các mẫu đang dùng, màu theo token của web, luôn có prefers-reduced-motion.
+ */
+:root {
+  --t-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+/* Notification badge: số đếm trượt chéo vào rồi nảy (giỏ hàng, thanh dưới). Component đặt key={số} để chạy lại mỗi lần số đổi.
+   Dùng translate/scale riêng để không đè transform sẵn có của huy hiệu. */
+.t-badge-pop { animation: t-badge-slide 260ms var(--t-ease-smooth), t-badge-dot 500ms var(--t-ease-bounce); }
+@keyframes t-badge-slide { from { translate: -8.2px 12.4px; } }
+@keyframes t-badge-dot { from { scale: 0; opacity: 0; filter: blur(2px); } }
+
+/* Like button: tim nảy và tám hạt bắn ra khi vừa bấm thích (LikeHeart dựng lại khi bấm nên không chạy lúc tải trang). */
+.t-like-icon { display: grid; place-items: center; }
+.t-like-icon.is-pop { animation: t-like-pop 350ms cubic-bezier(0.34, 1.96, 0.64, 1); }
+@keyframes t-like-pop { 30% { transform: scale(0.82); } }
+.t-like-particles { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; color: var(--color-danger); }
+.t-like-particles i { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0;
+  animation: t-like-burst 600ms ease-out forwards; }
+.t-like-particles i:nth-child(1) { --px: 0px; --py: -20px; }
+.t-like-particles i:nth-child(2) { --px: 14px; --py: -14px; animation-delay: 20ms; }
+.t-like-particles i:nth-child(3) { --px: 20px; --py: 0px; }
+.t-like-particles i:nth-child(4) { --px: 14px; --py: 14px; animation-delay: 30ms; }
+.t-like-particles i:nth-child(5) { --px: 0px; --py: 20px; }
+.t-like-particles i:nth-child(6) { --px: -14px; --py: 14px; animation-delay: 20ms; }
+.t-like-particles i:nth-child(7) { --px: -20px; --py: 0px; }
+.t-like-particles i:nth-child(8) { --px: -14px; --py: -14px; animation-delay: 30ms; }
+@keyframes t-like-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  20% { opacity: 1; transform: translate(calc(var(--px) * 0.25), calc(var(--py) * 0.25)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(0.6); }
+}
+.shop-icon-btn:has(.t-like-icon) { position: relative; }
+
+/* Error state shake: ô nhập vừa báo lỗi rung ngang (80/60/80/60ms) — mọi form khách (đặt hàng, đăng nhập, tài khoản). */
+.shop-field.invalid :is(input, textarea, select) { animation: t-input-shake 280ms linear; }
+@keyframes t-input-shake {
+  0% { translate: 0; animation-timing-function: var(--t-ease-smooth); }
+  28.57% { translate: 6px; animation-timing-function: var(--t-ease-smooth); }
+  57.14% { translate: -6px; animation-timing-function: var(--t-ease-smooth); }
+  78.57% { translate: 4px; animation-timing-function: var(--t-ease-smooth); }
+  100% { translate: 0; }
+}
+
+/* Success check: dấu tích xoay, hiện rõ, nảy lên rồi tự vẽ nét (đặt hàng thành công). */
+.t-success-check { display: inline-block; flex: none; opacity: 0;
+  animation: t-check-fade 500ms var(--t-ease-smooth) forwards, t-check-rotate 500ms var(--t-ease-smooth) forwards,
+    t-check-blur 500ms var(--t-ease-smooth) forwards, t-check-bob 500ms cubic-bezier(0.34, 1.35, 0.64, 1) forwards; }
+.t-success-check svg { display: block; overflow: visible; }
+.t-success-check path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: t-check-draw 500ms var(--t-ease-smooth) 80ms forwards; }
+@keyframes t-check-fade { to { opacity: 1; } }
+@keyframes t-check-rotate { from { transform: rotate(80deg); } }
+@keyframes t-check-blur { from { filter: blur(10px); } }
+@keyframes t-check-bob { from { translate: 0 40px; } }
+@keyframes t-check-draw { to { stroke-dashoffset: 0; } }
+
+/* Menu dropdown: bảng Danh mục (màn rộng) phóng nhẹ từ góc trên trái khi mở. */
+@media (min-width: 900px) { .home-nav-panel { transform-origin: top left; animation: t-dropdown-in 250ms var(--t-ease-smooth); } }
+@keyframes t-dropdown-in { from { opacity: 0; scale: 0.97; } }
+
+/* Accordion: cột chân trang trên điện thoại mở/đóng trượt (trình duyệt hỗ trợ ::details-content; trình duyệt cũ vẫn mở/đóng tức thì). */
+.home-footer-column { interpolate-size: allow-keywords; }
+.home-footer-column::details-content { height: 0; overflow: hidden; opacity: 0;
+  transition: height 250ms var(--t-ease-smooth), opacity 250ms var(--t-ease-smooth), content-visibility 250ms allow-discrete; }
+.home-footer-column[open]::details-content { height: auto; opacity: 1; }
+.home-footer-column > summary svg { transition: transform 250ms var(--t-ease-smooth); }
+
+/* Text states swap: chữ trên nút đổi trạng thái (Thêm vào giỏ → Đã thêm) trồi lên và rõ dần. Component đặt key theo trạng thái. */
+.t-text-in { display: inline-flex; align-items: center; gap: inherit; animation: t-text-in 150ms ease-in-out; }
+@keyframes t-text-in { from { opacity: 0; translate: 0 4px; filter: blur(2px); } }
+
+/* Number subtle change: số lượng, thành tiền trong giỏ đổi thì số mới trượt nhẹ vào. Component đặt key theo giá trị. */
+.t-num-in { display: inline-block; animation: t-num-in 455ms var(--t-ease-smooth); }
+@keyframes t-num-in { from { opacity: 0; translate: 0 0.14em; filter: blur(0.042em); } }
+
+/* Learn more hover: mũi tên cuối nút/link nhích sang phải khi rê chuột (mọi nút có icon mũi tên). */
+:is(a, button) > svg[data-icon="arrow"] { transition: translate 350ms var(--t-ease-smooth); }
+:is(a, button):hover > svg[data-icon="arrow"] { translate: 3px 0; }
+
+/* Icon swap: icon mới phóng từ nhỏ, rõ dần (nút hiện/ẩn mật khẩu). Component đặt key theo trạng thái. */
+.t-icon-in { display: grid; place-items: center; animation: t-icon-in 250ms ease-in-out; }
+@keyframes t-icon-in { from { opacity: 0; scale: 0.25; filter: blur(2px); } }
+
+/* Checkbox check: ô vuông tô màu rồi dấu tích nảy vào (ô "Ghi nhớ đăng nhập", ô đồng ý nhận ưu đãi). */
+:is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"] {
+  appearance: none; flex: none; width: 18px; height: 18px; margin: 1px 0 0; display: grid; place-items: center;
+  border: 1.5px solid #cdb9ac; border-radius: 5px; background: #fff; cursor: pointer;
+  transition: background 150ms var(--t-ease-smooth), border-color 150ms var(--t-ease-smooth);
+}
+:is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"]::after {
+  content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0;
+  rotate: 45deg; scale: 0; transition: scale 150ms var(--t-ease-smooth);
+}
+:is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"]:checked { border-color: var(--color-primary); background: var(--color-primary); }
+:is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"]:checked::after { scale: 1; transition: scale 350ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+:is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Texts reveal: tiêu đề khối (nhãn, tiêu đề, mô tả) trồi lên lần lượt khi cuộn tới. Chỉ trình duyệt hỗ trợ cuộn-theo-hiệu-ứng; nơi khác hiện ngay. */
+@supports (animation-timeline: view()) {
+  .home-section-heading > * { animation: t-text-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  .home-section-heading > h2 { animation-range: entry 10% entry 80%; }
+  .home-section-heading > p { animation-range: entry 20% entry 90%; }
+}
+@keyframes t-text-reveal { from { opacity: 0; translate: 0 12px; filter: blur(3px); } }
+
+/* Page side-by-side: nội dung trang mới trượt nhẹ vào khi chuyển trang (mỗi trang dựng lại <main>). */
+.home-page > main { animation: t-page-in 250ms var(--t-ease-smooth); }
+@keyframes t-page-in { from { opacity: 0; translate: 8px 0; } }
+
+/* Shimmer text: chữ "Đang tải..." có vệt sáng chạy qua. */
+.home-loading, .home-nav-panel-note[role="status"], .lp-empty[role="status"] {
+  background: linear-gradient(90deg, var(--color-muted) 40%, var(--color-text) 50%, var(--color-muted) 60%) 0 0 / 400% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: t-shimmer 2s linear infinite;
+}
+@keyframes t-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Card hover tilt: thẻ sản phẩm nghiêng theo con trỏ (biến --tilt-x/--tilt-y do ProductCard đặt), chỉ máy có chuột. */
+@media (hover: hover) and (pointer: fine) {
+  .home-product-card:hover { transform: perspective(1000px) translateY(-6px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transition: transform 400ms var(--t-ease-smooth), box-shadow 0.3s ease; }
+}
+
+/* Number pop-in: chữ số đếm ngược đổi thì lật vào từ dưới (chỉ chữ số đổi mới chạy). */
+.t-digit { display: inline-block; animation: t-digit-in 600ms cubic-bezier(0.34, 1.36, 0.64, 1); }
+@keyframes t-digit-in { from { opacity: 0; translate: 0 0.52em; scale: 0.7; filter: blur(0.12em); } }
+
+/* Tabs sliding: một nền đỏ trượt dưới thẻ danh mục đang chọn (vị trí do ProductsPage đo). */
+.t-tabs { position: relative; isolation: isolate; }
+.t-tabs-pill { position: absolute; z-index: -1; left: 0; top: 0; width: var(--pill-w, 0); height: var(--pill-h, 0); border-radius: 999px; background: var(--color-primary);
+  translate: var(--pill-x, 0) var(--pill-y, 0); transition: translate 250ms var(--t-ease-smooth), width 250ms var(--t-ease-smooth); }
+.t-tabs .shop-chip[aria-pressed="true"] { background: transparent; transition: color 250ms var(--t-ease-smooth), border-color 250ms var(--t-ease-smooth); }
+
+/* Toast: thông báo ở trang quản trị trồi lên từ dưới, rõ dần. */
+.ad-toast { animation: t-toast-in 350ms var(--t-ease-smooth); }
+@keyframes t-toast-in { from { opacity: 0; translate: 0 16px; scale: 0.97; filter: blur(2px); } }
+
+/* Error state shake cho form quản trị và khu CTV (cùng nhịp với form khách). */
+.ad-field.invalid :is(input, textarea, select) { animation: t-input-shake 280ms linear; }
+
+/* Toast cho khách: thông báo nhỏ ở đáy màn hình (đã lưu yêu thích, đã sao chép link). Trên điện thoại nằm trên thanh dưới. */
+.shop-toasts { position: fixed; z-index: 120; left: 50%; bottom: 24px; translate: -50% 0; pointer-events: none; }
+.shop-toast { padding: 10px 16px; border-radius: 999px; background: var(--color-primary-dark); color: #fff; font: 600 14px/1.3 "Be Vietnam Pro", sans-serif; white-space: nowrap;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--color-primary-dark) 30%, transparent); }
+@media (max-width: 760px) { .shop-toasts { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.t-toast { opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(2px);
+  transition: opacity 250ms var(--t-ease-smooth), transform 250ms var(--t-ease-smooth), filter 250ms var(--t-ease-smooth); }
+.t-toast.is-open { opacity: 1; transform: none; filter: none;
+  transition: opacity 350ms var(--t-ease-smooth), transform 350ms var(--t-ease-smooth), filter 350ms var(--t-ease-smooth); }
+
+/* Skeleton reveal: khung ảnh nháy nhẹ khi đang tải, ảnh tải xong thì rõ dần từ mờ nhòe (thuộc tính do lib/reveal.ts gắn). */
+img.t-reveal { opacity: 0; filter: blur(2px); transition: opacity 400ms ease-in-out, filter 400ms ease-in-out; }
+img.t-reveal.is-loaded { opacity: 1; filter: none; }
+.home-product-image:has(> img.t-reveal:not(.is-loaded)) { animation: t-skel-pulse 1s ease-in-out infinite; }
+@keyframes t-skel-pulse { 50% { background-color: #f3e9df; } }
+
+/* Tooltip: chú thích của nút chỉ có icon (data-tip) hiện dưới nút khi rê chuột hoặc Tab tới; chỉ máy có chuột. */
+@media (hover: hover) and (pointer: fine) {
+  [data-tip] { position: relative; }
+  [data-tip]::after { content: attr(data-tip); position: absolute; z-index: 80; top: calc(100% + 6px); left: 50%; padding: 5px 9px; border-radius: 7px;
+    background: #fff; color: #2f2f2f; font: 600 12px/1.2 "Be Vietnam Pro", sans-serif; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary-dark) 18%, transparent), 0 0 0 1px var(--color-line);
+    opacity: 0; translate: -50% 0; scale: 0.98; transition: opacity 50ms ease-out, scale 50ms ease-out; }
+  [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; scale: 1; transition: opacity 150ms ease-out 80ms, scale 150ms ease-out 80ms; }
+}
+
+/* Toggle: công tắc bật/tắt trong quản trị (ô có role="switch"), núm trượt có chút nảy. */
+.ad-switch input[type="checkbox"] { appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 999px;
+  background: #d9cdc4; cursor: pointer; transition: background 350ms var(--t-ease-smooth); }
+.ad-switch input[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: translate 350ms cubic-bezier(0.34, 1.35, 0.64, 1); }
+.ad-switch input[type="checkbox"]:checked { background: var(--color-primary); }
+.ad-switch input[type="checkbox"]:checked::after { translate: 14px 0; }
+.ad-switch input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Input clear: chữ trong ô tìm kiếm tan biến trước khi xóa; nút ✕ thay cho nút xóa mặc định của trình duyệt. */
+.shop-header-search input::-webkit-search-cancel-button { display: none; }
+.shop-header-search input { transition: color 400ms var(--t-ease-smooth), letter-spacing 400ms var(--t-ease-smooth), text-shadow 400ms var(--t-ease-smooth); }
+.shop-header-search input.is-clearing { color: transparent; letter-spacing: 0.08em; text-shadow: 0 -12px 2px transparent; }
+.shop-search-clear { display: grid; place-items: center; width: 22px; height: 22px; padding: 0 !important; border-radius: 50%; background: #f3e9df !important; color: var(--color-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-field.invalid :is(input, textarea, select), .home-product-image:has(> img.t-reveal:not(.is-loaded)) { animation: none !important; }
+  .t-toast, img.t-reveal, [data-tip]::after, .ad-switch input[type="checkbox"], .ad-switch input[type="checkbox"]::after, .shop-header-search input { transition: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-badge-pop, .t-like-icon, .t-like-particles i, .shop-field.invalid :is(input, textarea, select), .home-nav-panel, .t-text-in, .t-num-in, .t-icon-in, .home-section-heading > *, .home-page > main, .t-digit, .ad-toast { animation: none !important; }
+  .home-loading, .home-nav-panel-note[role="status"], .lp-empty[role="status"] { animation: none; background: none; color: var(--color-muted); }
+  .t-tabs-pill { transition: none; }
+  .home-product-card:hover { transform: none !important; }
+  :is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"], :is(.shop-check, .co-auth-remember, .ad-check:not(.ad-switch)) input[type="checkbox"]::after { transition: none !important; }
+  :is(a, button) > svg[data-icon="arrow"] { transition: none; translate: none !important; }
+  .t-like-particles { display: none; }
+  .t-success-check { animation: none !important; opacity: 1; }
+  .t-success-check path { animation: none !important; stroke-dashoffset: 0; }
+  .home-footer-column::details-content { transition: none; }
+}

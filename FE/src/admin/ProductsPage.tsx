@@ -234,12 +234,12 @@ function ProductForm({ product, combo = false, categories, showStock, onClose, o
           <VideoLinksField value={f.videoUrls} onChange={(v) => set("videoUrls", v)} error={err.videoUrls} />
           {/* Mô tả sản phẩm hiển thị gạch đầu dòng, đậm, nghiêng, gạch chân (tiêu đề là ô riêng của từng khối; chưa có link, danh sách số). */}
           <WithFormatGuide kinds={["bullet", "bold", "italic", "underline"]}><DescriptionField value={f.description} onChange={(v) => set("description", v)} error={err.description} /></WithFormatGuide>
-          <label className="ad-check"><input type="checkbox" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isVisible} onChange={(e) => set("isVisible", e.target.checked)} /> Hiển thị cho khách</label>
           {/* Combo tạo bằng nút "Tạo combo / set quà" riêng; tick món ở phiếu dưới. Combo hiện ở khối "Set quà & combo" trang chủ. */}
           {!f.isCombo && <VariantsEditor options={f.options} variants={f.variants} defaultPrice={f.price} error={err.variants ?? err.options}
             onChange={(options, variants) => setF((x) => ({ ...x, options, variants }))} />}
           {f.isCombo && <ComboItemsEditor selfId={product?.id} lines={f.comboLines} onChange={(v) => set("comboLines", v)} error={err.comboItems} />}
-          <label className="ad-check"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Sản phẩm nổi bật (hiện ở khối "Sản phẩm nổi bật" trang chủ)</label>
           {product && showStock && <p className="ad-muted">Muốn đổi tồn kho, dùng "Điều chỉnh kho" ở danh sách để có ghi chú trong sổ kho.</p>}
         </>
       )}

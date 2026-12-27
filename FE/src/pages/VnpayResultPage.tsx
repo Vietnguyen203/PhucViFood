@@ -7,6 +7,7 @@ import { hasVnpayParams } from "../lib/payment";
 import { useDocumentTitle } from "../lib/pageTitle";
 import { useAsync } from "../lib/useAsync";
 import "../home.css";
+import { SuccessCheck } from "../components/SuccessCheck";
 
 /** Cổng VNPay đưa khách về đây sau khi thanh toán: gửi nguyên kết quả cho máy chủ kiểm tra chữ ký, rồi báo thành công hoặc hướng dẫn thử lại. */
 export default function VnpayResultPage() {
@@ -37,7 +38,7 @@ export default function VnpayResultPage() {
             </>
           ) : data?.success ? (
             <>
-              <h2>Thanh toán thành công</h2>
+              <h2 className="shop-success-title"><SuccessCheck size={26} /> Thanh toán thành công</h2>
               <p>Cảm ơn bạn! Phúc Vị đã nhận được thanh toán cho đơn <b>{code}</b> và sẽ sớm chuẩn bị hàng.</p>
               <Link className="shop-btn primary" to={orderLink}>Xem đơn hàng</Link>
             </>

@@ -283,7 +283,7 @@ export default function CheckoutPage() {
                   <li key={lineKey(l)}>
                     <img src={l.imageUrl ?? PRODUCT_PLACEHOLDER} alt="" />
                     <span><strong>{l.name}</strong>{l.variantName && <small>Phân loại: {l.variantName}</small>}<small>Số lượng: {l.quantity}</small></span>
-                    <b>{formatVnd(linePrice(cart, l) * l.quantity)}</b>
+                    <b><span key={linePrice(cart, l) * l.quantity} className="t-num-in">{formatVnd(linePrice(cart, l) * l.quantity)}</span></b>
                   </li>
                 ))}
               </ul>
@@ -305,10 +305,10 @@ export default function CheckoutPage() {
                 {voucherError && <em role="alert">{voucherError}</em>}
               </div>
               <dl>
-                <div><dt>Tạm tính</dt><dd>{formatVnd(subtotal)}</dd></div>
-                {discount > 0 && <div className="discount"><dt>Mã giảm giá {voucher?.code}</dt><dd>-{formatVnd(discount)}</dd></div>}
+                <div><dt>Tạm tính</dt><dd><span key={subtotal} className="t-num-in">{formatVnd(subtotal)}</span></dd></div>
+                {discount > 0 && <div className="discount"><dt>Mã giảm giá {voucher?.code}</dt><dd><span key={discount} className="t-num-in">-{formatVnd(discount)}</span></dd></div>}
                 <div><dt>Phí giao hàng (tạm tính)</dt><dd>{shipping === 0 ? "Miễn phí" : formatVnd(shipping)}</dd></div>
-                <div className="total"><dt>Tổng cộng</dt><dd>{formatVnd(payableTotal(subtotal, discount, shipping))}</dd></div>
+                <div className="total"><dt>Tổng cộng</dt><dd><span key={payableTotal(subtotal, discount, shipping)} className="t-num-in">{formatVnd(payableTotal(subtotal, discount, shipping))}</span></dd></div>
               </dl>
               <p className="shop-small">Giá và phí giao hàng chính thức được tính lại khi đặt hàng và hiển thị trong đơn.</p>
 

@@ -82,8 +82,8 @@ function VideoForm({ video, onClose, onSaved }: { video?: AdminVideo; onClose: (
           <ImageField label="Ảnh bìa (tùy chọn)" value={f.thumbnailUrl} onChange={(v) => set("thumbnailUrl", v)} error={err.thumbnailUrl} maxSide={1280} aspect="9:16" hint="Ảnh dọc 9:16, hiện trên thẻ video ở trang chủ. YouTube tự có ảnh bìa; Facebook, TikTok, tệp video nên đặt ảnh bìa để thẻ không bị trống." />
           {!f.thumbnailUrl.trim() && thumb && <img className="ad-video-preview" src={thumb} alt="Ảnh bìa video" />}
           <VideoProductsField value={f.productIds} onChange={(v) => set("productIds", v)} error={err.productIds} />
-          <label className="ad-check"><input type="checkbox" checked={f.showOnHome} onChange={(e) => set("showOnHome", e.target.checked)} /> Hiện ở mục video trang chủ</label>
-          <label className="ad-check"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (tắt thì ẩn ở mọi nơi)</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.showOnHome} onChange={(e) => set("showOnHome", e.target.checked)} /> Hiện ở mục video trang chủ</label>
+          <label className="ad-check ad-switch"><input type="checkbox" role="switch" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Đang bật (tắt thì ẩn ở mọi nơi)</label>
         </>
       )}
     </FormModal>
