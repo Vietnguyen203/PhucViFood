@@ -26,12 +26,19 @@ export type HomeIconName =
   | "home"
   | "grid"
   | "share"
-  | "gift";
+  | "gift"
+  | "clock";
 
 const homeIconPaths: Record<HomeIconName, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" />,
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   gift: (
     <>
       <rect x="3" y="9" width="18" height="12" rx="2" />

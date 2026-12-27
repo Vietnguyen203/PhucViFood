@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { SOCIAL_LINKS, type SocialKey } from "../lib/siteLinks";
+import { FooterSection, useFooterWide } from "../components/SiteFooter";
+import { HomeIcon } from "../components/Icon";
+import "../home.css";
 import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { useCart } from "../context/CartContext";
 import { useReferralCode } from "../lib/ctvLink";
@@ -689,7 +692,7 @@ function FAQ() {
       <div className="faq-intro">
         <span>Bạn đang thắc mắc?</span>
         <h2>
-          Mọi điều cần biết
+          Mọi điều cần biết{" "}
           <br />
           trước khi bắt đầu
         </h2>
@@ -735,48 +738,45 @@ function FinalCTA() {
 
 const CTV_SOCIALS: Array<[SocialKey & ("facebook" | "tiktok" | "youtube" | "zalo"), string]> = [["facebook", "Facebook"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["zalo", "Zalo"]];
 
+/** Chân trang trang CTV: cùng kiểu chân trang chính (home.css), điện thoại thu gọn các cột thành mục bấm mở. */
 function Footer() {
+  const wide = useFooterWide();
   return (
-    <footer>
-      <div className="footer-main">
-        <div className="footer-brand">
-          <Link className="footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">
+    <footer className="home-footer">
+      <div className="home-footer-main">
+        <div className="home-footer-brand">
+          <Link className="home-footer-logo" to="/" aria-label="Phúc Vị Foods, về trang chủ">
             <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
           </Link>
           <p>Chia sẻ món ngon Việt, tạo thêm thu nhập theo cách của bạn.</p>
-          <div className="footer-socials">
+          <div>
             {CTV_SOCIALS.map(([key, label]) => (
               // Kênh chưa có link vẫn hiện biểu tượng nhưng không bấm được (thẻ a không có href).
               <a key={key} href={SOCIAL_LINKS[key] || undefined} target={SOCIAL_LINKS[key] ? "_blank" : undefined} rel="noopener noreferrer" aria-label={label}>
-                <Icon name={key} size={17} />
+                <Icon name={key} size={16} />
               </a>
             ))}
           </div>
         </div>
-        <div className="footer-column">
-          <strong>Dành cho đối tác</strong>
+        <FooterSection title="Dành cho đối tác" wide={wide}>
           <a href="#steps">Cách hoạt động</a>
           <a href="#tiers">Chính sách hoa hồng</a>
           <a href="/affiliate/register">Đăng ký CTV</a>
-        </div>
-        <div className="footer-column">
-          <strong>Hỗ trợ</strong>
+        </FooterSection>
+        <FooterSection title="Hỗ trợ" wide={wide}>
           <a href="#guide">Hướng dẫn CTV</a>
           <a href="#faq">Câu hỏi thường gặp</a>
           <a href="#terms">Điều khoản đối tác</a>
           <a href="#support">Liên hệ hỗ trợ</a>
-        </div>
-        <div className="footer-column contact">
-          <strong>Đồng hành cùng bạn</strong>
-          <p>
-            Hotline: <b>0868 506 166</b>
-          </p>
-          <p>Email: partner@phucvifoods.vn</p>
-          <small>Thứ 2 – Thứ 7, 8:00 – 18:00</small>
-        </div>
+        </FooterSection>
+        <FooterSection title="Đồng hành cùng bạn" wide={wide} className="home-contact">
+          <p><HomeIcon name="phone" size={16} /> 0868 506 166</p>
+          <p><HomeIcon name="mail" size={16} /> partner@phucvifoods.vn</p>
+          <p><HomeIcon name="clock" size={16} /> Thứ 2 – Thứ 7, 8:00 – 18:00</p>
+        </FooterSection>
       </div>
-      <div className="footer-bottom">
-        <span>© 2025 Phúc Vị Foods. All rights reserved.</span>
+      <div className="home-footer-bottom">
+        <span>© {new Date().getFullYear()} Phúc Vị Foods. All rights reserved.</span>
         <span>Chính sách bảo mật · Điều khoản sử dụng</span>
       </div>
     </footer>

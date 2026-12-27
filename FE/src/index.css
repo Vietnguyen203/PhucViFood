@@ -1255,70 +1255,6 @@ footer {
   background: #310609;
   color: #d9c4c3;
 }
-.footer-main {
-  display: grid;
-  gap: 34px;
-  padding: 48px 24px;
-}
-.footer-logo { display: inline-block; }
-.footer-brand > img, .footer-logo > img {
-  width: 90px;
-  height: 90px;
-}
-.footer-brand > p {
-  max-width: 280px;
-  margin: 12px 0;
-  color: #bba3a2;
-  font-size: 14px;
-  line-height: 1.7;
-}
-.footer-socials {
-  display: flex;
-  gap: 7px;
-}
-.footer-socials a {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #ffffff20;
-  border-radius: 8px;
-  color: #e5bb55;
-}
-.footer-column {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-.footer-column > strong {
-  margin-bottom: 5px;
-  color: #edcc79;
-  font-size: 15px;
-}
-.footer-column > a,
-.footer-column p,
-.footer-column small {
-  color: #bba3a2;
-  font-size: 13px;
-}
-.footer-column p {
-  margin: 0;
-}
-.footer-column b {
-  color: #fff;
-}
-.footer-column small {
-  color: #806a69;
-}
-.footer-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 17px 24px;
-  border-top: 1px solid #ffffff10;
-  color: #755f5f;
-  font-size: 12px;
-}
 
 @media (min-width: 600px) {
   .site-header {
@@ -1391,20 +1327,6 @@ footer {
   .final-cta {
     padding-left: 40px;
     padding-right: 40px;
-  }
-  .footer-main {
-    grid-template-columns: 1.4fr 1fr 1fr;
-    max-width: 1200px;
-    margin: auto;
-  }
-  .contact {
-    grid-column: 2/-1;
-  }
-  .footer-bottom {
-    flex-direction: row;
-    justify-content: space-between;
-    padding-left: 30px;
-    padding-right: 30px;
   }
 }
 
@@ -1569,17 +1491,6 @@ footer {
   .final-cta .button {
     min-width: 220px;
   }
-  .footer-main {
-    grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
-    padding: 58px 30px;
-  }
-  .contact {
-    grid-column: auto;
-  }
-  .footer-bottom {
-    padding-left: max(30px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
-    padding-right: max(30px, calc(((100vw / var(--store-zoom, 1)) - 1200px)/2));
-  }
 }
 
 @media (min-width: 1300px) {
@@ -1664,7 +1575,19 @@ footer {
 
   .ctv-landing .dashboard-section { gap: 0; padding: 44px 16px; }
   .ctv-landing .dashboard-intro ul { margin: 16px 0 22px; }
-  .ctv-landing .faq-section { gap: 24px; padding: 44px 16px; }
+  /* Câu hỏi thường gặp trên điện thoại: tiêu đề một dòng, các câu gộp chung một khung có đường kẻ, chữ và khoảng cách nhỏ lại. */
+  .ctv-landing .faq-section { gap: 16px; padding: 32px 16px; }
+  .ctv-landing .faq-intro > span { padding: 4px 9px; font-size: 12.5px; }
+  .ctv-landing .faq-intro h2 { margin: 8px 0 6px; }
+  .ctv-landing .faq-intro h2 br { display: none; }
+  .ctv-landing .faq-intro p { margin: 0; font-size: 13.5px; line-height: 1.55; }
+  .ctv-landing .faq-intro > a { margin-top: 10px; font-size: 13.5px; }
+  .ctv-landing .faq-list { gap: 0; overflow: hidden; border: 1px solid #e4d7cb; border-radius: 12px; background: #fff; }
+  .ctv-landing .faq-list article { border: 0; border-radius: 0; }
+  .ctv-landing .faq-list article + article { border-top: 1px solid #e4d7cb; }
+  .ctv-landing .faq-list button { padding: 12px 14px; font-size: 14px; }
+  .ctv-landing .faq-answer p { padding: 0 14px; font-size: 13.5px; line-height: 1.6; }
+  .ctv-landing .faq-list article.open .faq-answer p { padding-bottom: 12px; }
   .ctv-landing .final-cta { min-height: 0; padding: 44px 18px; }
   .ctv-landing .final-cta h2 { font-size: clamp(22px, 6.6vw, 26px); text-wrap: balance; }
 }

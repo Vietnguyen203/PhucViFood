@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ProductCard } from "../components/ProductCard";
+import { SelectMenu } from "../components/SelectMenu";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
 import { describeError } from "../lib/api";
@@ -11,6 +12,9 @@ import { findPriceRange, PRICE_RANGES } from "../lib/priceRange";
 import { useAsync } from "../lib/useAsync";
 import { parseSort, SORT_OPTIONS } from "../lib/productSorts";
 import "../home.css";
+
+/** Cùng bộ lọc với trang Tất cả sản phẩm (SelectMenu). */
+const PRICE_OPTIONS = [{ value: "", label: "Tất cả" }, ...PRICE_RANGES.map((r) => ({ value: r.key, label: r.label }))];
 
 const PAGE_SIZE = 12;
 
@@ -61,19 +65,10 @@ export default function SearchPage() {
         {!active && <p className="shop-note">Nhập từ khóa vào ô tìm kiếm trên đầu trang, ví dụ "khô cá" hoặc "trà", hoặc <Link to="/products">xem tất cả sản phẩm</Link>.</p>}
 
         {active && (
-          <div className="shop-search-bar">
-            <span className="shop-muted">{data ? `${data.pagination.total} sản phẩm` : ""}</span>
-            <label>Giá
-              <select value={priceKey} onChange={(e) => setFilter({ gia: e.target.value })}>
-                  <option value="">Tất cả</option>
-                  {PRICE_RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-                </select>
-              </label>
-            <label>Sắp xếp
-              <select value={sort} onChange={(e) => setFilter({ sort: e.target.value })}>
-                {SORT_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-            </label>
+          <div className="shop-search-bar shop-all-bar">
+            <span className="shop-muted" aria-live="polite">{data ? `${data.pagination.total} sản phẩm` : ""}</span>
+            <SelectMenu label="Sắp xếp" value={sort} options={SORT_OPTIONS} onChange={(v) => setFilter({ sort: v })} />
+            <SelectMenu label="Giá" value={priceKey} options={PRICE_OPTIONS} onChange={(v) => setFilter({ gia: v })} />
           </div>
         )}
 

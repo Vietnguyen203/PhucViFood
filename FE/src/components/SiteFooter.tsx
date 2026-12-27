@@ -11,7 +11,7 @@ const SOCIALS: Array<[SocialKey, string]> = [["facebook", "Facebook"], ["instagr
 const WIDE_QUERY = "(min-width: 600px)";
 
 /** Một cột chân trang: trên điện thoại là mục thu gọn (bấm tiêu đề để mở), trên màn rộng luôn mở và không bấm được. */
-function FooterSection({ title, wide, className = "", children }: { title: string; wide: boolean; className?: string; children: ReactNode }) {
+export function FooterSection({ title, wide, className = "", children }: { title: string; wide: boolean; className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -28,9 +28,12 @@ function FooterSection({ title, wide, className = "", children }: { title: strin
   );
 }
 
+/** Màn rộng (máy tính bảng trở lên): cột chân trang luôn mở. */
+export const useFooterWide = () => useMediaQuery(WIDE_QUERY);
+
 /** `theme`: chủ đề landing page (Tết, Noel...): chân trang gọn hơn, nền theo màu chủ đề kèm hình minh họa hai bên (landing.css). */
 export function HomeFooter({ theme }: { theme?: LandingTheme } = {}) {
-  const wide = useMediaQuery(WIDE_QUERY);
+  const wide = useFooterWide();
   const themed = theme && theme !== "DEFAULT";
   return (
     <footer className={`home-footer${themed ? " lp-footer" : ""}`} data-theme={themed ? theme : undefined}>
@@ -80,7 +83,7 @@ export function HomeFooter({ theme }: { theme?: LandingTheme } = {}) {
         </FooterSection>
       </div>
       <div className="home-footer-bottom">
-        <span>© 2025 Phúc Vị Foods. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} Phúc Vị Foods. All rights reserved.</span>
         <span>Hương vị của hạnh phúc</span>
       </div>
     </footer>
