@@ -23,9 +23,12 @@ export function CartDrawer() {
     if (!isOpen) return;
     const back = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
+    // Khóa cuộn trang phía sau khi hộp đang mở.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeCart(); };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); back?.focus?.(); };
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; back?.focus?.(); };
   }, [isOpen, closeCart]);
 
   if (!isOpen) return null;

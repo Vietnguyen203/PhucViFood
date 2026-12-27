@@ -18,6 +18,15 @@ export function HomeHeader() {
   // Menu điện thoại vừa mở lần đầu thì tải sẵn danh mục (mục Danh mục mở ra là có ngay); đầu trang có ở mọi trang nên không tải thừa.
   const [menuUsed, setMenuUsed] = useState(false);
   useEffect(() => { if (open) setMenuUsed(true); }, [open]);
+  // Menu điện thoại đang mở: khóa cuộn trang phía sau, Esc để đóng.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [open]);
   const [searching, setSearching] = useState(false);
   // Cuộn xuống thì đầu trang thu gọn và có bóng; có khoảng đệm (bật ở 40px, tắt dưới 8px) để không nhấp nháy quanh mốc.
   const [scrolled, setScrolled] = useState(false);

@@ -82,7 +82,7 @@
 .shop-qty b { min-width: 30px; text-align: center; font-size: 13px; }
 .shop-line-end { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
 .shop-line-end strong { font-size: 14px; }
-.shop-line-end button { border: 0; background: none; color: var(--color-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.shop-line-end button { margin: -8px -4px -8px 0; padding: 8px 4px 8px 12px; border: 0; background: none; color: var(--color-muted); font-size: 12px; text-decoration: underline; cursor: pointer; } /* vùng bấm lớn hơn chữ, không đổi bố cục */
 .shop-hint { margin: 8px 0 12px; padding: 8px 10px; border-radius: 8px; background: #fbf1d8; color: #7a5a10; font-size: 12px; }
 .shop-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 30px; color: var(--color-muted); text-align: center; }
 

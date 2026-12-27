@@ -28,9 +28,12 @@ export function BuyChoiceDialog({ title, imageUrl, price, onClose, onConfirm, ch
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
     ref.current?.focus();
+    // Khóa cuộn trang phía sau khi hộp đang mở.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); back?.focus?.(); };
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; back?.focus?.(); };
   }, [onClose]);
   return (
     <div className="shop-scope">
