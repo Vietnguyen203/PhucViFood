@@ -664,6 +664,20 @@ describe.skipIf(!enabled)('service ordering (HTTP + Postgres + RabbitMQ thật, 
       expect(q.body.data[1]).toMatchObject({ careNoteCount: 0, lastCareNote: null });
       expect(q.body.meta.pagination.total).toBeGreaterThanOrEqual(2);
 
+      // Lọc: đã/chưa liên hệ, đã chờ từ N ngày (đơn thứ nhất giao 31 ngày sau đơn thứ hai, cả hai đều chờ > 2000 ngày).
+      const codesOf = async (qs: string) => (await api('GET', `/orders/cskh-queue?pageSize=100&${qs}`, { token: t })).body.data.map((o: any) => o.code);
+      const contacted = await codesOf('contacted=yes');
+      expect(contacted).toContain(orders[1].code);
+      expect(contacted).not.toContain(orders[0].code);
+      const notContacted = await codesOf('contacted=no');
+      expect(notContacted).toContain(orders[0].code);
+      expect(notContacted).not.toContain(orders[1].code);
+      expect(await codesOf('minDays=7')).toEqual(expect.arrayContaining([orders[0].code, orders[1].code]));
+      const tooOld = await codesOf(`minDays=${top.daysWaiting}`); // chỉ đơn chờ lâu nhất còn đủ số ngày
+      expect(tooOld).toContain(orders[1].code);
+      expect(tooOld).not.toContain(orders[0].code);
+      expect(await codesOf('minDays=abc&contacted=maybe')).toEqual(expect.arrayContaining([orders[0].code, orders[1].code])); // tham số sai thì bỏ qua
+
       // Sau khi admin chuyển COMPLETED thì rời khỏi hàng chờ; chi tiết đơn có ghi chú CSKH.
       expect((await api('POST', `/orders/${orders[1].id}/complete`, { token: t })).status).toBe(200);
       expect((await api('GET', '/orders/cskh-queue?pageSize=50', { token: t })).body.data.map((o: any) => o.code)).not.toContain(orders[1].code);

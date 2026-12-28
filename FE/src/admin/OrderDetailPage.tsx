@@ -9,16 +9,17 @@ import type { AdminAffiliate } from "../lib/admin/types";
 import { paymentTone, statusTone } from "./OrdersPage";
 import { Badge, ConfirmModal, ErrorBox, Field, FormModal, Loading, fmtDateTime, useAction } from "./ui";
 
-function CareNoteModal({ order, onClose, onSaved }: { order: AdminOrder; onClose: () => void; onSaved: (o: AdminOrder) => void }) {
+/** Ghi nhận một lần liên hệ khách (dùng ở chi tiết đơn và hàng chờ CSKH). API trả về ghi chú vừa tạo, nên nơi gọi tự tải lại dữ liệu. */
+export function CareNoteModal({ orderId, title = "Ghi nhận chăm sóc khách hàng", onClose, onSaved }: { orderId: string; title?: string; onClose: () => void; onSaved: () => void }) {
   const { adm, notify } = useAdmin();
   const [note, setNote] = useState("");
   const [channel, setChannel] = useState("");
   return (
-    <FormModal title="Ghi nhận chăm sóc khách hàng" onClose={onClose}
+    <FormModal title={title} onClose={onClose}
       onSubmit={async () => {
-        const { data } = await adm<AdminOrder>(`/orders/${order.id}/care-notes`, { method: "POST", body: { note: note.trim(), contactChannel: channel || undefined } });
+        await adm(`/orders/${orderId}/care-notes`, { method: "POST", body: { note: note.trim(), contactChannel: channel || undefined } });
         notify("Đã ghi nhận");
-        onSaved(data);
+        onSaved();
       }}>
       {(err) => (
         <>
@@ -153,7 +154,7 @@ export default function OrderDetailPage() {
           reason={{ label: "Ghi chú (mã giao dịch...)" }}
           onConfirm={async (note) => setLocal((await adm<AdminOrder>(`/orders/${order.id}/payment`, { method: "POST", body: { status: payment, note: note || undefined } })).data)} />
       )}
-      {care && <CareNoteModal order={order} onClose={() => setCare(false)} onSaved={setLocal} />}
+      {care && <CareNoteModal orderId={order.id} onClose={() => setCare(false)} onSaved={() => { setLocal(null); state.reload(); }} />}
     </>
   );
 }

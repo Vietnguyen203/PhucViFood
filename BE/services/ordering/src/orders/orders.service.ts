@@ -178,10 +178,15 @@ export class OrdersService extends PrismaCrudService<OrderFull> {
   /**
    * Hàng chờ CSKH: đơn DELIVERED chưa COMPLETED, đơn giao lâu nhất lên đầu, kèm ghi chú liên hệ gần nhất.
    * CSKH gọi hỏi khách đã nhận hàng chưa, rồi admin chuyển COMPLETED.
+   * Lọc: `contacted=yes|no` (đã/chưa có ghi chú liên hệ), `minDays=N` (đã chờ từ N ngày, cùng cách tính `daysWaiting`).
    */
   async cskhQueue(query: Record<string, unknown>) {
     const { page, pageSize, skip, take } = parsePageParams(query);
-    const where = { status: OrderStatusCodec.toCode('DELIVERED') };
+    const where: Prisma.OrderWhereInput = { status: OrderStatusCodec.toCode('DELIVERED') };
+    if (query.contacted === 'yes') where.careNotes = { some: {} };
+    else if (query.contacted === 'no') where.careNotes = { none: {} };
+    const minDays = Number(query.minDays);
+    if (Number.isInteger(minDays) && minDays > 0 && minDays <= 3650) where.deliveredAt = { lte: new Date(Date.now() - minDays * 86_400_000) };
     const [rows, total] = await Promise.all([
       this.prisma.order.findMany({
         where, orderBy: [{ deliveredAt: 'asc' }, { id: 'asc' }], skip, take,
