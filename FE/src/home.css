@@ -313,7 +313,7 @@
 .home-section {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 36px 18px; /* điện thoại: khoảng cách giữa các khối gọn (từ 768px là 90px) */
+  padding: 36px 18px; /* điện thoại: khoảng cách giữa các khối gọn (từ 768px là 48px) */
 }
 .home-section-heading {
   max-width: 680px;
@@ -792,7 +792,7 @@
     gap: 28px 15px;
   }
   .home-section {
-    padding: 90px 30px;
+    padding: 48px 30px;
   }
   .home-article-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -1580,7 +1580,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
 .home-story-all { color: var(--color-primary); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 900px) {
-  .home-story-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 72px 30px; }
+  .home-story-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 48px 30px; }
   .home-story-copy h2 { font-size: 34px; }
 }
 
@@ -1652,7 +1652,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 .home-brand.has-backdrop .home-brand-action { margin-top: 18px; }
 .home-brand.has-backdrop .home-brand-action a { display: inline-flex; border-radius: 999px; }
 @media (min-width: 900px) {
-  .home-brand.has-backdrop { display: block; padding-top: 72px; padding-bottom: 72px; }
+  .home-brand.has-backdrop { display: block; padding-top: 48px; padding-bottom: 48px; }
   .home-brand.has-backdrop .home-brand-photo { inset: 0 0 0 30%; height: auto; background-position: right center; }
   .home-brand.has-backdrop .home-brand-photo::after {
     background: linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 55%, transparent) 30%, transparent 60%);
@@ -1692,7 +1692,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-consult-form button { height: 40px; padding: 0 14px; font-size: 13px; }
 }
 @media (min-width: 900px) {
-  .home-consult { padding: 56px 30px; }
+  .home-consult { padding: 40px 30px; }
   .home-consult-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px; padding: 36px 40px; }
   .home-consult-copy h2 { font-size: 28px; }
 }
