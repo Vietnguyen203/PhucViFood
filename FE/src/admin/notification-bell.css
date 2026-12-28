@@ -26,6 +26,8 @@
 .ad-bell-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--color-primary); }
 .ad-bell-dot.affiliate { background: var(--color-success); }
 .ad-bell-dot.payout { background: var(--color-accent); }
+.ad-bell-dot.consultation { background: var(--color-primary-dark); }
+.ad-bell-dot.care { background: #2f6db5; }
 .ad-bell-text { display: flex; flex-direction: column; min-width: 0; }
 .ad-bell-text b { font-size: 14px; }
 .ad-bell-text small { color: var(--color-muted); font-size: 12px; }

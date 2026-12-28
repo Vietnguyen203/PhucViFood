@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { AdminAffiliate, AdminCommission, AdminOrder, AdminPayout } from "../lib/admin/types";
 import type { PayoutRequest } from "../lib/payoutRequest";
-import { buildNotices, buildPartnerNotices, buildTeamNotices, countUnread, titleWithCount, type NoticeData } from "../lib/admin/notifications";
+import type { Consultation } from "../lib/consultation";
+import { buildNotices, buildPartnerNotices, buildTeamNotices, countUnread, titleWithCount, type NoticeData, type NoticeSources } from "../lib/admin/notifications";
 import type { TeamOrder } from "../lib/partner";
 import { openNotificationStream } from "../lib/notificationStream";
 import { useAdmin } from "./AdminContext";
@@ -42,16 +43,22 @@ function ting() {
 type Adm = ReturnType<typeof useAdmin>["adm"];
 
 /** Admin: đơn chờ xác nhận, CTV chờ duyệt, yêu cầu rút tiền chờ xử lý. */
+type CareQueueItem = NoticeSources["care"]["items"][number];
+
 export async function loadAdminNotices(adm: Adm): Promise<NoticeData> {
-  const [o, a, p] = await Promise.all([
+  const [o, a, p, c, q] = await Promise.all([
     adm<AdminOrder[]>("/orders?filter[status]=PLACED&sort=-placedAt&pageSize=5"),
     adm<AdminAffiliate[]>("/affiliates?filter[status]=PENDING&sort=-createdAt&pageSize=5"),
     adm<PayoutRequest[]>("/payout-requests?filter[status]=PENDING&sort=-createdAt&pageSize=5"),
+    adm<Consultation[]>("/consultation-requests?filter[status]=NEW&sort=-createdAt&pageSize=5"),
+    adm<CareQueueItem[]>("/orders/cskh-queue?contacted=no&pageSize=5"),
   ]);
   return buildNotices({
     orders: { total: o.meta?.pagination?.total ?? o.data.length, items: o.data },
     affiliates: { total: a.meta?.pagination?.total ?? a.data.length, items: a.data },
     payouts: { total: p.meta?.pagination?.total ?? p.data.length, items: p.data },
+    consultations: { total: c.meta?.pagination?.total ?? c.data.length, items: c.data },
+    care: { total: q.meta?.pagination?.total ?? q.data.length, items: q.data },
   });
 }
 

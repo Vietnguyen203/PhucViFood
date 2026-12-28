@@ -5,6 +5,8 @@ const src: NoticeSources = {
   orders: { total: 7, items: [{ id: 'o1', code: 'PV-261203-AB12', totalAmount: 500000, placedAt: '2026-12-03T08:00:00Z', shipping: { name: 'Lan' } }] },
   affiliates: { total: 2, items: [{ id: 'a1', fullName: 'Minh', phone: '+84912345678', createdAt: '2026-12-03T09:00:00Z' }] },
   payouts: { total: 1, items: [{ id: 'p1', amount: 150000, createdAt: '2026-12-03T07:00:00Z', affiliate: { fullName: 'Hùng' } }] },
+  consultations: { total: 0, items: [] },
+  care: { total: 0, items: [] },
 };
 
 describe('thông báo admin', () => {
@@ -14,7 +16,22 @@ describe('thông báo admin', () => {
     expect(r.items[1]).toMatchObject({ title: 'Đơn mới PV-261203-AB12', href: '/admin/orders/o1' });
     expect(r.items[1].detail).toContain('500.000');
     expect(r.total).toBe(10);
-    expect(r.groups.map((g) => g.total)).toEqual([7, 2, 1]);
+    expect(r.groups.map((g) => g.total)).toEqual([7, 2, 1, 0, 0]);
+  });
+
+  it('có yêu cầu tư vấn chờ gọi và đơn chờ CSKH liên hệ, cộng vào tổng việc chờ', () => {
+    const r = buildNotices({
+      ...src,
+      consultations: { total: 4, items: [{ id: 'c1', phone: '+84912345678', note: null, createdAt: '2026-12-03T10:00:00Z' }] },
+      care: { total: 3, items: [{ id: 'o9', code: 'PV-9', shipName: 'Hoa', daysWaiting: 5, deliveredAt: '2026-11-28T00:00:00Z' }] },
+    });
+    expect(r.total).toBe(17);
+    expect(r.groups.slice(3)).toEqual([
+      { kind: 'consultation', label: 'Tư vấn chờ gọi', total: 4, href: '/admin/consultations' },
+      { kind: 'care', label: 'Đơn chờ CSKH liên hệ', total: 3, href: '/admin/care-queue' },
+    ]);
+    expect(r.items[0]).toMatchObject({ key: 'consultation:c1', title: 'Khách cần tư vấn: 0912 345 678', detail: 'Chờ gọi lại', href: '/admin/consultations' });
+    expect(r.items.at(-1)).toMatchObject({ key: 'care:o9', title: 'Chờ CSKH liên hệ: đơn PV-9', detail: 'Hoa · đã giao 5 ngày', href: '/admin/orders/o9' });
   });
 
   it('số mới tính từ lần mở chuông gần nhất', () => {

@@ -1,9 +1,10 @@
+import { formatPhone } from '../consultation';
 import { formatVnd } from '../money';
 
 /** Một thông báo trong chuông (admin: việc cần xử lý; CTV: đơn mới, hoa hồng, chi trả). */
 export interface AdminNotice {
   key: string;
-  /** Quyết định màu chấm: order, affiliate, payout, confirmed, cancelled, paid, approved, rejected. */
+  /** Quyết định màu chấm: order, affiliate, payout, consultation, care, confirmed, cancelled, paid, approved, rejected. */
   kind: string;
   title: string;
   detail: string;
@@ -23,6 +24,10 @@ export interface NoticeSources {
   orders: { total: number; items: Array<{ id: string; code: string; totalAmount: number; placedAt: string; shipping: { name: string } }> };
   affiliates: { total: number; items: Array<{ id: string; fullName: string; phone: string; createdAt: string }> };
   payouts: { total: number; items: Array<{ id: string; amount: number; createdAt: string; affiliate?: { fullName: string } | null }> };
+  /** Yêu cầu tư vấn chờ gọi (trạng thái NEW). */
+  consultations: { total: number; items: Array<{ id: string; phone: string; note: string | null; createdAt: string }> };
+  /** Đơn đã giao, CSKH chưa liên hệ (hàng chờ CSKH, contacted=no). */
+  care: { total: number; items: Array<{ id: string; code: string; shipName: string; daysWaiting: number; deliveredAt: string | null }> };
 }
 
 /** Dữ liệu chuông: admin có nhóm việc đang chờ (số trên chuông = tổng việc chờ); CTV không có nhóm (số = số mới). */
@@ -40,11 +45,19 @@ export function buildNotices(s: NoticeSources): Required<NoticeData> {
     ...s.payouts.items.map((p) => ({
       key: `payout:${p.id}`, kind: 'payout' as const, title: `Yêu cầu rút tiền${p.affiliate ? `: ${p.affiliate.fullName}` : ''}`, detail: formatVnd(p.amount), at: p.createdAt, href: '/admin/payout-requests',
     })),
+    ...s.consultations.items.map((c) => ({
+      key: `consultation:${c.id}`, kind: 'consultation' as const, title: `Khách cần tư vấn: ${formatPhone(c.phone)}`, detail: c.note?.trim() || 'Chờ gọi lại', at: c.createdAt, href: '/admin/consultations',
+    })),
+    ...s.care.items.map((o) => ({
+      key: `care:${o.id}`, kind: 'care' as const, title: `Chờ CSKH liên hệ: đơn ${o.code}`, detail: `${o.shipName} · đã giao ${o.daysWaiting} ngày`, at: o.deliveredAt ?? '', href: `/admin/orders/${o.id}`,
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const groups: NoticeGroup[] = [
     { kind: 'order', label: 'Đơn chờ xác nhận', total: s.orders.total, href: '/admin/orders?status=PLACED' },
     { kind: 'affiliate', label: 'CTV chờ duyệt', total: s.affiliates.total, href: '/admin/affiliates?status=PENDING' },
     { kind: 'payout', label: 'Yêu cầu rút tiền chờ xử lý', total: s.payouts.total, href: '/admin/payout-requests' },
+    { kind: 'consultation', label: 'Tư vấn chờ gọi', total: s.consultations.total, href: '/admin/consultations' },
+    { kind: 'care', label: 'Đơn chờ CSKH liên hệ', total: s.care.total, href: '/admin/care-queue' },
   ];
   return { items, groups, total: groups.reduce((n, g) => n + g.total, 0) };
 }
