@@ -520,7 +520,7 @@ img {
 }
 .section-heading p {
   margin: 0;
-  color: #806b67;
+  color: var(--color-muted);
   font-size: 15px;
   line-height: 1.7;
 }
@@ -1131,7 +1131,7 @@ img {
   max-width: 480px;
 }
 .faq-intro p {
-  color: #806b67;
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -1188,7 +1188,7 @@ img {
   overflow: hidden;
   margin: 0;
   padding: 0 16px;
-  color: #806c68;
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.8;
 }

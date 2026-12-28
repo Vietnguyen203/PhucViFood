@@ -42,7 +42,7 @@ export function NewsListPage() {
                 <span>Đọc bài viết</span>
               </Link>
               <div className="home-article-meta"><span>{a.category}</span><i /><time>{formatArticleDate(a.publishedAt)}</time></div>
-              <h3>{a.title}</h3>
+              <h2>{a.title}</h2>
               <p>{a.excerpt}</p>
               <Link to={`/news/${a.slug}`}>Xem chi tiết <HomeIcon name="arrow" size={15} /></Link>
             </article>

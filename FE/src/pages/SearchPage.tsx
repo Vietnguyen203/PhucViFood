@@ -82,6 +82,7 @@ export default function SearchPage() {
             <Link className="shop-btn primary" to="/products">Xem tất cả sản phẩm</Link>
           </div>
         )}
+        {data && data.items.length > 0 && <h2 className="sr-only">Danh sách sản phẩm</h2>}
         {data && data.items.length > 0 && <div className="home-product-grid">{data.items.map((p) => <ProductCard product={p} key={p.id} />)}</div>}
         {hasMore && (
           <button className="home-more-link" onClick={() => setPages((n) => n + 1)} disabled={loading}>{loading ? "Đang tải..." : "Xem thêm sản phẩm"}</button>

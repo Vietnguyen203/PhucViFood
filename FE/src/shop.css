@@ -167,7 +167,7 @@
 .shop-badges b.status.completed, .shop-badges b.status.delivered { background: #e6f4ea; color: #1e5b32; }
 .shop-badges b.status.cancelled, .shop-badges b.status.returned { background: #fdecea; color: #8c1d18; }
 .shop-steps { display: flex; justify-content: space-between; gap: 6px; margin: 22px 0 6px; padding: 0; list-style: none; }
-.shop-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--color-muted); font-size: 11px; text-align: center; }
+.shop-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--color-muted); font-size: 12px; text-align: center; }
 .shop-steps span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--color-line); font-weight: 700; }
 .shop-steps li.done { color: var(--color-primary); font-weight: 600; }
 .shop-steps li.done span { background: var(--color-primary); color: #fff; }

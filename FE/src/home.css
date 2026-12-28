@@ -643,7 +643,7 @@
 .home-article-meta time {
   color: var(--color-muted);
 }
-.home-article-card h3 {
+.home-article-card h3, .home-article-card h2 {
   margin: 0;
   color: #462628;
   font: 700 19px/1.4 "Be Vietnam Pro";
@@ -1731,7 +1731,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-feature-image { border-radius: 12px; }
   .home-feature-image .home-product-badge { top: 6px; left: 6px; }
   .home-feature-body { gap: 4px; }
-  .home-feature-tag { font-size: 11px; }
+  .home-feature-tag { font-size: 12px; }
   .home-feature-body h3 { margin: 2px 0 0; font-size: 17px; }
   .home-feature-unit { font-size: 13px; }
   .home-feature-desc { font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1763,7 +1763,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   .home-cat-row-body .home-product-unit { grid-area: unit; font-size: 11.5px; }
   .home-cat-row-body .home-price { grid-area: price; flex-wrap: wrap; gap: 0 5px; margin: 4px 0 0; min-width: 0; }
   .home-cat-row-body .home-price strong { font-size: 14.5px; white-space: nowrap; }
-  .home-cat-row-body .home-price del { font-size: 11px; }
+  .home-cat-row-body .home-price del { font-size: 12px; }
   /* Nút giỏ chỉ còn icon tròn; chữ vẫn là tên của nút cho trình đọc màn hình (font-size 0 chỉ ẩn khỏi mắt). */
   .home-cat-row-body .home-product-info > button {
     grid-area: cart; width: 36px; height: 36px; margin: 4px 0 0; padding: 0; gap: 0; border-radius: 50%; font-size: 0;
@@ -1849,7 +1849,7 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   90% { transform: rotate(4deg) scale(1); }
 }
 @media (max-width: 480px) {
-  .home-offer-badge, .home-product-image > .home-offer-badge { left: 5px; bottom: 5px; gap: 3px; padding: 2px 7px 2px 5px; border-width: 1.5px; font-size: 9.5px; letter-spacing: 0.01em; }
+  .home-offer-badge, .home-product-image > .home-offer-badge { left: 5px; bottom: 5px; gap: 3px; padding: 2px 7px 2px 5px; border-width: 1.5px; font-size: 11px; letter-spacing: 0.01em; }
   .home-offer-badge svg { width: 12px; height: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-offer-badge, .home-offer-badge svg { animation: none; } }
