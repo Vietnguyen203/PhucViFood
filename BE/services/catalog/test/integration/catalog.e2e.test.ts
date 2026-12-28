@@ -801,6 +801,31 @@ describe.skipIf(!enabled)('service catalog (HTTP + Postgres + RabbitMQ thật)',
       expect(r.text).toContain('Disallow: /admin');
       expect(r.text).toContain('Sitemap: https://shop.example.vn/sitemap.xml');
     });
+
+    it('trang xem trước cho bot chia sẻ: sản phẩm (cả qua link CTV), sản phẩm ẩn thì dùng thẻ mặc định', async () => {
+      const p = await dbProduct({ price: 120_000 });
+      await prisma.product.update({ where: { id: p.id }, data: { imageUrl: '/api/public/uploads/it-share.webp' } });
+      const hidden = await dbProduct({ visible: false });
+
+      const r = await raw(`/public/seo/share?path=/products/${p.slug}`);
+      expect(r.status).toBe(200);
+      expect(r.type).toContain('text/html');
+      expect(r.text).toContain(`<meta property="og:title" content="${p.name} | Phúc Vị Foods">`);
+      expect(r.text).toContain('<meta property="og:description" content="Mua ' + p.name + ' (hộp 500g) giá 120.000₫, giao tận nhà.');
+      expect(r.text).toContain('<meta property="og:image" content="https://shop.example.vn/api/public/uploads/it-share.webp">');
+      expect(r.text).toContain('<meta property="og:type" content="product">');
+      expect(r.text).toContain(`<meta property="og:url" content="https://shop.example.vn/products/${p.slug}">`);
+
+      // Link CTV: nội dung của sản phẩm đích, og:url giữ nguyên link giới thiệu.
+      const ref = await raw(`/public/seo/share?path=/r/abc123&to=/products/${p.slug}&c=zalo`);
+      expect(ref.text).toContain(`<meta property="og:title" content="${p.name} | Phúc Vị Foods">`);
+      expect(ref.text).toContain(`<meta property="og:url" content="https://shop.example.vn/r/abc123?to=%2Fproducts%2F${p.slug}&amp;c=zalo">`);
+
+      const h = await raw(`/public/seo/share?path=/products/${hidden.slug}`);
+      expect(h.text).toContain('<meta property="og:title" content="Phúc Vị Foods - Hương Vị Của Hạnh Phúc">');
+      expect(h.text).not.toContain(hidden.name);
+      expect((await raw('/public/seo/share?path=javascript:alert(1)')).text).toContain('<meta property="og:url" content="https://shop.example.vn/">');
+    });
   });
 
   describe('Video trang chủ', () => {

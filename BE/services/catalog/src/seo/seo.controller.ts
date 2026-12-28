@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Module, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Module, Query, Res } from '@nestjs/common';
 import { ParamTypes } from '@phucvi/shared-library/api';
 import { Public } from '@phucvi/shared-library/auth';
 import type { Response } from 'express';
@@ -6,6 +6,7 @@ import { PublicProductsService } from '../products/products.service';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildRobots, buildSitemap, STATIC_PATHS, type SitemapEntry } from './sitemap';
+import { absoluteUrl, buildShareHtml, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, type ShareMeta } from './share';
 
 /**
  * sitemap.xml và robots.txt cho công cụ tìm kiếm. Trả thẳng XML/văn bản (không bọc `data`).
@@ -42,6 +43,42 @@ class SeoController {
   @Get('analytics') @ParamTypes()
   analytics() {
     return this.config.analytics;
+  }
+
+  /**
+   * Trang có thẻ xem trước (og:title, og:image...) cho bot chia sẻ link: `?path=/products/{slug}` (hoặc /news, /landing,
+   * link CTV /r/{mã}&to=/products/{slug}). .htaccess/Caddy chỉ chuyển bot vào đây, xem share.ts.
+   */
+  @Get('share') @ParamTypes(Object, Object)
+  async share(@Query() query: Record<string, unknown>, @Res() res: Response) {
+    const raw = typeof query.path === 'string' ? query.path : '/';
+    const path = raw.length <= 300 && /^\/[\w\-.~%/]*$/.test(raw) ? raw : '/';
+    const target = shareTarget(path, typeof query.to === 'string' ? query.to : undefined);
+    const base = this.config.publicBaseUrl;
+    let page: Pick<ShareMeta, 'title' | 'description' | 'image' | 'type'> | null = null;
+    if (target.kind === 'product') {
+      const p = await this.prisma.product.findFirst({
+        where: { slug: target.slug, deletedAt: null, ...PublicProductsService.VISIBLE },
+        select: { name: true, unit: true, price: true, description: true, imageUrl: true },
+      });
+      if (p) page = { title: p.name, description: productDescription({ ...p, price: Number(p.price) }), image: p.imageUrl, type: 'product' };
+    } else if (target.kind === 'article') {
+      const a = await this.prisma.article.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, excerpt: true, coverImageUrl: true } });
+      if (a) page = { title: a.title, description: a.excerpt, image: a.coverImageUrl, type: 'article' };
+    } else if (target.kind === 'landing') {
+      const l = await this.prisma.landingPage.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, seoDescription: true, coverImageUrl: true } });
+      if (l) page = { title: l.title, description: l.seoDescription ?? '', image: l.coverImageUrl, type: 'website' };
+    }
+    const shared = sharedPath(path, query);
+    res.type('text/html; charset=utf-8').setHeader('Cache-Control', 'public, max-age=600');
+    res.send(buildShareHtml({
+      title: formatTitle(page?.title),
+      description: cleanDescription(page?.description) || SITE_DESCRIPTION,
+      image: absoluteUrl(page?.image, base) ?? absoluteUrl(DEFAULT_SHARE_IMAGE, base),
+      type: page?.type ?? 'website',
+      url: `${base}${shared}`,
+      passPath: passPath(shared),
+    }));
   }
 
   @Get('robots.txt') @ParamTypes(Object)

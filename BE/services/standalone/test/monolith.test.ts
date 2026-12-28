@@ -141,4 +141,12 @@ describe('MonolithAppModule: dây nối xuyên module & không trùng route', ()
     const bad = await req(port, 'GET', '/api/public/%2e%2e/secret');
     expect(bad.status).toBe(400);
   });
+
+  it('bot chia sẻ link (.htaccess chuyển nguyên đường dẫn trang): trả trang có thẻ xem trước, giữ nguyên link CTV', async () => {
+    const r = await req(port, 'GET', '/r/abc123?c=fb&fbclid=x');
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toContain('text/html');
+    expect(r.body).toContain('<meta property="og:url" content="http://localhost:8443/r/abc123?c=fb">');
+    expect(r.body).toContain('location.replace("/r/abc123?c=fb&pv=1")');
+  });
 });

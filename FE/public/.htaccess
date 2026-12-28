@@ -14,6 +14,13 @@ RewriteRule ^api(/|$) - [L]
 RewriteRule ^robots\.txt$ /api/public/seo/robots.txt [L]
 RewriteRule ^sitemap\.xml$ /api/public/seo/sitemap.xml [L]
 
+# Bot tạo bản xem trước khi chia sẻ link (Facebook, Zalo, Telegram...) không chạy JavaScript: trang sản phẩm, bài viết,
+# landing và link CTV (/r/...) lấy trang có thẻ og do backend dựng (catalog/src/seo/share.ts). Khách thật không vào đây;
+# ai lỡ bị nhận nhầm thì trang đó tự chuyển về link kèm pv=1 (điều kiện thứ hai bỏ qua link này). Danh sách bot: giữ giống infra/Caddyfile.
+RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|facebot|meta-externalagent|zalo|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|whatsapp|skypeuripreview|pinterest|viber) [NC]
+RewriteCond %{QUERY_STRING} !(^|&)pv=1(&|$)
+RewriteRule ^((products|news|landing|r)/[^/]+)/?$ /api/public/seo/share?path=/$1 [L,QSA]
+
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]

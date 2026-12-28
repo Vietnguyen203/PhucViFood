@@ -36,6 +36,17 @@
 		reverse_proxy api:3000
 	}
 
+	# Bot xem trước link chia sẻ (không chạy JavaScript): trang có thẻ og do catalog dựng. Danh sách bot giữ giống FE/public/.htaccess.
+	@sharebot {
+		header_regexp User-Agent (?i)(facebookexternalhit|facebot|meta-externalagent|zalo|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|whatsapp|skypeuripreview|pinterest|viber)
+		path_regexp ^/(products|news|landing|r)/[^/]+/?$
+		not query pv=1
+	}
+	handle @sharebot {
+		rewrite * /api/public/seo/share?path={path}&{query}
+		reverse_proxy api:3000
+	}
+
 	# Dùng cho healthcheck bên ngoài, không đi vào API.
 	handle /healthz {
 		respond "ok" 200

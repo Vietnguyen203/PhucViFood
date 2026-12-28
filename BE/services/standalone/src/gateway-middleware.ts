@@ -21,7 +21,7 @@ function sendError(res: ServerResponse, status: number, code: string, message: s
 /**
  * Middleware của gateway gắn thẳng vào app monolith (không còn proxy HTTP sang tiến trình khác):
  * - Tắt x-powered-by, bật CORS.
- * - Chuẩn hóa đường dẫn trên Passenger (/robots.txt, /sitemap.xml -> SEO; thiếu tiền tố /api -> thêm lại).
+ * - Chuẩn hóa đường dẫn trên Passenger (/robots.txt, /sitemap.xml, trang xem trước cho bot chia sẻ -> SEO; thiếu tiền tố /api -> thêm lại).
  * - Kiểm tra đường dẫn an toàn, giới hạn tốc độ theo IP và ghi log mỗi request (không ghi query string).
  */
 export function configureMonolithGateway(app: INestApplication, config: GatewayConfig): void {
@@ -36,7 +36,10 @@ export function configureMonolithGateway(app: INestApplication, config: GatewayC
   app.use((req: Request, res: Response, next: NextFunction) => {
     // Passenger gắn app ở đường dẫn con (/api) có thể bỏ tiền tố /api; /robots.txt và /sitemap.xml từ .htaccess cũng đi qua đây.
     const seo = /^\/(robots\.txt|sitemap\.xml)(\?|$)/.exec(req.url);
+    // Bot chia sẻ link được .htaccess chuyển vào app với đường dẫn trang gốc (người thật không tới app bằng đường dẫn này).
+    const share = /^(\/(?:products|news|landing|r)\/[^/?]+\/?)(?:\?(.*))?$/.exec(req.url);
     if (seo) req.url = `/api/public/seo/${seo[1]}`;
+    else if (share) req.url = `/api/public/seo/share?path=${encodeURIComponent(share[1])}${share[2] ? `&${share[2]}` : ''}`;
     else if (req.url !== '/api' && !req.url.startsWith('/api/') && !req.url.startsWith('/api?')) {
       req.url = `/api${req.url === '/' ? '' : req.url}`;
     }
