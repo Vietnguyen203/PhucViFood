@@ -1,3 +1,4 @@
+import { Fragment, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { HomeIcon } from "./Icon";
 
@@ -16,7 +17,8 @@ export function SectionHeading({ eyebrow, title, description, id, action }: {
     <div className="home-section-heading has-eyebrow">
       <div>
         <span>{eyebrow}</span>
-        <h2 id={id}>{title}</h2>
+        {/* Tách từ để trang chủ cho tiêu đề hiện từng từ (home.css); trình đọc màn hình vẫn đọc liền một câu. */}
+        <h2 id={id}>{title.split(" ").map((w, i) => <Fragment key={i}>{i > 0 && " "}<span className="w" style={{ "--i": i } as CSSProperties}>{w}</span></Fragment>)}</h2>
         {description && <p>{description}</p>}
       </div>
       {action && (

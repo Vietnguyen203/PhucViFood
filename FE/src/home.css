@@ -43,8 +43,8 @@
   backdrop-filter: blur(14px);
 }
 .home-logo {
-  width: 72px;
-  height: 62px;
+  width: 48px;
+  height: 50px;
   display: block;
 }
 .home-logo img {
@@ -823,8 +823,8 @@
     padding: 0 4vw;
   }
   .home-logo {
-    width: 90px;
-    height: 72px;
+    width: 58px;
+    height: 60px;
   }
   .home-header nav {
     width: auto;
@@ -1212,6 +1212,53 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
 /* Mục hiện dần (class do useRevealOnScroll gắn; không có JS hoặc bật giảm chuyển động thì không có class, mục hiện bình thường). */
 .home-page main > .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
 .home-page main > .reveal.is-visible { opacity: 1; transform: none; }
+/* Tiêu đề mục hiện từng từ khi mục cuộn tới (SectionHeading tách từ; ngoài trang chủ hoặc giảm chuyển động thì hiện bình thường). */
+.home-page main > .reveal .home-section-heading h2 .w { display: inline-block; opacity: 0; transform: translateY(0.45em); }
+.home-page main > .reveal.is-visible .home-section-heading h2 .w { animation: home-word-in 0.5s var(--t-ease-smooth) calc(var(--i) * 70ms + 0.15s) both; }
+@keyframes home-word-in { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
+/* Ảnh zoom rất chậm: banner mỗi lần đổi ảnh, ảnh nền câu chuyện thương hiệu thì phóng ra thu vào liên tục. */
+.home-banner-main img { animation: homeFade 0.55s ease, home-kenburns 9s ease-out both; }
+.home-banner-main .is-product img { animation: homeFade 0.55s ease; }
+.home-brand.has-backdrop .home-brand-photo { transform-origin: 80% 50%; animation: home-kenburns-slow 20s ease-in-out infinite alternate; }
+@keyframes home-kenburns { from { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes home-kenburns-slow { from { transform: scale(1); } to { transform: scale(1.08); } }
+/* Ánh sáng lướt qua logo một lần khi mở web (SiteHeader chỉ gắn is-shine lần đầu); mask theo hình logo nên chỉ sáng trên logo. */
+.home-logo { position: relative; }
+.home-logo.is-shine::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 45%, rgba(255, 255, 255, 0.9) 50%, transparent 55%) 150% 0 / 250% 100% no-repeat;
+  -webkit-mask: url(/images/phuc-vi-chef.png) center / contain no-repeat; mask: url(/images/phuc-vi-chef.png) center / contain no-repeat;
+  animation: home-logo-shine 1.3s 0.5s ease-in-out both;
+}
+@keyframes home-logo-shine { to { background-position: -50% 0; } }
+/* Màn chào trang chủ (HomeIntro): nền đỏ thương hiệu, tên và khẩu hiệu, rồi thu nhỏ về khung banner (clip-path do JS đặt). */
+.home-intro {
+  position: fixed; inset: 0; z-index: 900; overflow: hidden; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(120% 90% at 50% 40%, var(--color-primary) 0%, var(--color-primary-dark) 62%);
+  clip-path: inset(0 0 0 0 round 0px);
+  transition: clip-path 0.6s var(--t-ease-smooth), opacity 0.2s ease 0.4s;
+}
+.home-intro.is-closing { opacity: 0; pointer-events: none; }
+.home-intro-glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; }
+.home-intro-glow.a { width: 60vmax; height: 60vmax; left: -18vmax; top: -22vmax; background: var(--color-primary); animation: home-intro-drift 4s ease-in-out infinite alternate; }
+.home-intro-glow.b { width: 46vmax; height: 46vmax; right: -16vmax; bottom: -18vmax; background: var(--color-accent); opacity: 0.22; animation: home-intro-drift 5s ease-in-out infinite alternate-reverse; }
+@keyframes home-intro-drift { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+.home-intro-lockup { position: relative; display: grid; justify-items: center; gap: 10px; padding: 24px; text-align: center; transition: opacity 0.25s ease, transform 0.5s var(--t-ease-smooth); }
+.home-intro.is-closing .home-intro-lockup { opacity: 0; transform: scale(0.9); }
+/* Tên cửa hàng màu vàng nhấn, có vệt sáng lướt qua chữ. */
+.home-intro-lockup strong {
+  font: 800 clamp(38px, 8vw, 88px)/1.05 "Be Vietnam Pro", sans-serif; letter-spacing: -0.01em; color: var(--color-accent);
+  background: linear-gradient(105deg, var(--color-accent) 44%, color-mix(in srgb, var(--color-bg) 85%, var(--color-accent)) 50%, var(--color-accent) 56%) 150% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: home-intro-in 0.6s var(--t-ease-smooth) both, home-logo-shine 0.9s 0.35s ease-in-out both;
+}
+.home-intro-lockup p { margin: 0; color: var(--color-bg); font: italic 500 clamp(17px, 2.4vw, 26px)/1.4 "Be Vietnam Pro", sans-serif; animation: home-intro-in 0.6s var(--t-ease-smooth) 0.2s both; }
+@keyframes home-intro-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-intro { display: none; }
+  .home-banner-main img, .home-brand.has-backdrop .home-brand-photo, .home-page main > .reveal .home-section-heading h2 .w { animation: none; opacity: 1; transform: none; }
+  .home-logo.is-shine::after { display: none; }
+}
 /* Đầu trang thu gọn khi cuộn xuống. */
 .home-header { transition: height 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease; }
 .home-header.is-scrolled { height: 60px; box-shadow: 0 6px 20px color-mix(in srgb, var(--color-primary-dark) 10%, transparent); }

@@ -13,8 +13,13 @@ import { CustomerBell, GuestBell } from "./CustomerBell";
 import { HomeIcon } from "./Icon";
 import { NavCategories } from "./NavCategories";
 import { SearchBox } from "./SearchBox";
+/** Ánh sáng lướt qua logo chỉ chạy lần đầu mở web; mỗi trang dựng lại đầu trang nên phải nhớ ngoài component. */
+let logoShone = false;
+
 export function HomeHeader() {
   const [open, setOpen] = useState(false);
+  const [shine, setShine] = useState(false);
+  useEffect(() => { if (!logoShone) { logoShone = true; setShine(true); } }, []);
   // Menu điện thoại vừa mở lần đầu thì tải sẵn danh mục (mục Danh mục mở ra là có ngay); đầu trang có ở mọi trang nên không tải thừa.
   const [menuUsed, setMenuUsed] = useState(false);
   useEffect(() => { if (open) setMenuUsed(true); }, [open]);
@@ -53,8 +58,8 @@ export function HomeHeader() {
         <span>Hotline: 0868 506 166</span>
       </div>
       <header className={`home-header${scrolled ? " is-scrolled" : ""}`}>
-        <Link className="home-logo" to="/">
-          <img src="/images/phuc-vi-logo.png" alt="Phúc Vị Foods" />
+        <Link className={`home-logo${shine ? " is-shine" : ""}`} to="/">
+          <img src="/images/phuc-vi-chef.png" alt="Phúc Vị Foods" />
         </Link>
         <nav className={open ? "open" : ""}>
           <button className="home-nav-close" onClick={() => setOpen(false)} aria-label="Đóng menu">

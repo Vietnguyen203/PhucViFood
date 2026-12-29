@@ -5,6 +5,7 @@ import { SectionHeading } from "../components/SectionHeading";
 import { ShortcutCircles } from "../components/ShortcutCircles";
 import { TrustStrip } from "../components/TrustStrip";
 import { HomeBanner } from "../components/HomeBanner";
+import { HomeIntro } from "../components/HomeIntro";
 import { HomeSideRails } from "../components/HomeSideRails";
 import { VideoSection } from "../components/VideoSection";
 import { HomeIcon } from "../components/Icon";
@@ -115,6 +116,7 @@ export default function HomePage() {
   useRevealOnScroll(main);
   return (
     <div className="home-page">
+      <HomeIntro />
       <HomeHeader />
       <main ref={main}>
         {/* Tiêu đề chính cho trình đọc màn hình và Google; trang chủ hiển thị bằng banner nên không cần chữ. */}
