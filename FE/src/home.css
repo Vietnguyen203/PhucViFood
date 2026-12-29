@@ -1231,29 +1231,30 @@ a.home-circle-link:hover .home-circle { transform: translateY(-3px); box-shadow:
   animation: home-logo-shine 1.3s 0.5s ease-in-out both;
 }
 @keyframes home-logo-shine { to { background-position: -50% 0; } }
-/* Màn chào trang chủ (HomeIntro): nền đỏ thương hiệu, tên và khẩu hiệu, rồi thu nhỏ về khung banner (clip-path do JS đặt). */
-.home-intro {
-  position: fixed; inset: 0; z-index: 900; overflow: hidden; display: grid; place-items: center; cursor: pointer;
-  background: radial-gradient(120% 90% at 50% 40%, var(--color-primary) 0%, var(--color-primary-dark) 62%);
-  clip-path: inset(0 0 0 0 round 0px);
-  transition: clip-path 0.6s var(--t-ease-smooth), opacity 0.2s ease 0.4s;
+/* Màn chào trang chủ (HomeIntro): nền đỏ thương hiệu, tên và khẩu hiệu; đóng bằng cách tách đôi, hai nửa trượt sang hai bên.
+   Chỉ chuyển động bằng transform/opacity (không clip-path, không filter blur) để mượt cả khi trang đang tải. */
+.home-intro { position: fixed; inset: 0; z-index: 900; cursor: pointer; }
+.home-intro.is-closing { pointer-events: none; }
+.home-intro-half {
+  position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; will-change: transform;
+  background: radial-gradient(120% 90% at 50% 40%, var(--color-primary) 0%, var(--color-primary-dark) 62%) 0 0 / 200% 100% no-repeat;
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.2, 1);
 }
-.home-intro.is-closing { opacity: 0; pointer-events: none; }
-.home-intro-glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; }
-.home-intro-glow.a { width: 60vmax; height: 60vmax; left: -18vmax; top: -22vmax; background: var(--color-primary); animation: home-intro-drift 4s ease-in-out infinite alternate; }
-.home-intro-glow.b { width: 46vmax; height: 46vmax; right: -16vmax; bottom: -18vmax; background: var(--color-accent); opacity: 0.22; animation: home-intro-drift 5s ease-in-out infinite alternate-reverse; }
-@keyframes home-intro-drift { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
-.home-intro-lockup { position: relative; display: grid; justify-items: center; gap: 10px; padding: 24px; text-align: center; transition: opacity 0.25s ease, transform 0.5s var(--t-ease-smooth); }
-.home-intro.is-closing .home-intro-lockup { opacity: 0; transform: scale(0.9); }
-/* Tên cửa hàng màu vàng nhấn, có vệt sáng lướt qua chữ. */
-.home-intro-lockup strong {
-  font: 800 clamp(38px, 8vw, 88px)/1.05 "Be Vietnam Pro", sans-serif; letter-spacing: -0.01em; color: var(--color-accent);
-  background: linear-gradient(105deg, var(--color-accent) 44%, color-mix(in srgb, var(--color-bg) 85%, var(--color-accent)) 50%, var(--color-accent) 56%) 150% 0 / 250% 100% no-repeat;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  animation: home-intro-in 0.6s var(--t-ease-smooth) both, home-logo-shine 0.9s 0.35s ease-in-out both;
-}
-.home-intro-lockup p { margin: 0; color: var(--color-bg); font: italic 500 clamp(17px, 2.4vw, 26px)/1.4 "Be Vietnam Pro", sans-serif; animation: home-intro-in 0.6s var(--t-ease-smooth) 0.2s both; }
-@keyframes home-intro-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+.home-intro-half.left { left: 0; }
+.home-intro-half.right { right: 0; background-position: 100% 0; }
+.home-intro.is-closing .home-intro-half.left { transform: translateX(-101%); }
+.home-intro.is-closing .home-intro-half.right { transform: translateX(101%); }
+/* Bộ chữ rộng bằng cả màn hình, neo theo mép ngoài của mỗi nửa: hai bản trùng khít nhau ở đường tách. */
+.home-intro-lockup { position: absolute; top: 0; bottom: 0; width: 200%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+.home-intro-half.left .home-intro-lockup { left: 0; }
+.home-intro-half.right .home-intro-lockup { right: 0; }
+.home-intro-glow { position: absolute; border-radius: 50%; will-change: transform; }
+.home-intro-glow.a { width: 70vmax; height: 70vmax; left: -24vmax; top: -28vmax; background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 70%, transparent) 0%, transparent 65%); animation: home-intro-drift 4s ease-in-out infinite alternate; }
+.home-intro-glow.b { width: 56vmax; height: 56vmax; right: -20vmax; bottom: -22vmax; background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 22%, transparent) 0%, transparent 65%); animation: home-intro-drift 5s ease-in-out infinite alternate-reverse; }
+@keyframes home-intro-drift { to { transform: translate(6vmax, 4vmax); } }
+.home-intro-lockup strong { position: relative; font: 700 clamp(38px, 6.4vw, 72px)/1.1 "Lora", Georgia, serif; color: var(--color-accent); animation: home-intro-in 0.6s var(--t-ease-smooth) both; }
+.home-intro-lockup p { position: relative; margin: 0; color: var(--color-bg); font: 600 clamp(24px, 3.4vw, 40px)/1.3 "Dancing Script", cursive; text-wrap: balance; animation: home-intro-in 0.6s var(--t-ease-smooth) 0.15s both; }
+@keyframes home-intro-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .home-intro { display: none; }
   .home-banner-main img, .home-brand.has-backdrop .home-brand-photo, .home-page main > .reveal .home-section-heading h2 .w { animation: none; opacity: 1; transform: none; }
