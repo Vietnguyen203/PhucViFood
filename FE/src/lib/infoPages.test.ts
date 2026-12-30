@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INFO_PAGES, INFO_PAGES, imageMarkdown, insertBlock, parseInline, parseRichText, safeHref, safeImageSrc } from './infoPages';
+import { DEFAULT_INFO_PAGES, INFO_PAGES, imageMarkdown, infoDescription, insertBlock, parseInline, parseRichText, safeHref, safeImageSrc } from './infoPages';
 
 describe('định dạng thân trang thông tin', () => {
   it('tiêu đề, đoạn, gạch đầu dòng, danh sách số', () => {
@@ -76,5 +76,13 @@ describe('kiểu chữ trong dòng của trang thông tin', () => {
       { type: 'text', text: ' để được ' },
       { type: 'underline', text: 'giao sớm' },
     ]);
+  });
+});
+
+describe('mô tả trang thông tin cho thẻ meta', () => {
+  it('bỏ ký hiệu định dạng và cú pháp link, cắt khoảng 160 ký tự', () => {
+    expect(infoDescription('## Cam kết\n- **Đóng gói kỹ**, xem [Liên hệ](/info/contact).')).toBe('Cam kết Đóng gói kỹ, xem Liên hệ.');
+    expect(infoDescription('chữ '.repeat(80)).length).toBeLessThanOrEqual(160);
+    expect(infoDescription(DEFAULT_INFO_PAGES.shipping.body)).toMatch(/^Phí giao hàng Đồng giá/);
   });
 });

@@ -5,6 +5,8 @@ import { splitMarks } from './inlineMarks';
 import { ABOUT_INTRO } from './brandStory';
 import { SHIPPING_ESTIMATE } from './cart';
 import { formatVnd } from './money';
+import { plainDescription } from './productDescription';
+import { cleanDescription } from './seo';
 
 export const INFO_PAGES = [
   { slug: 'about', label: 'Giới thiệu' },
@@ -220,6 +222,9 @@ export function parseRichText(body: string): RichBlock[] {
 type PublicInfo = ({ configured: true } & InfoContent) | { configured: false };
 
 /** Nội dung trang cho khách: admin chưa lưu thì dùng mặc định. */
+/** Mô tả cho thẻ meta: chữ trơn của nội dung (bỏ ##, **, gạch đầu dòng, cú pháp link), khoảng 160 ký tự. Giữ giống infoDescription ở BE (catalog/src/seo/share.ts). */
+export const infoDescription = (body: string): string => cleanDescription(plainDescription(body).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));
+
 export async function fetchInfoPage(slug: InfoSlug, signal?: AbortSignal): Promise<InfoContent> {
   const data = (await api<PublicInfo>(`/public/site-contents/info-pages/${slug}`, { signal })).data;
   return data.configured ? { title: data.title, body: data.body } : DEFAULT_INFO_PAGES[slug];

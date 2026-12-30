@@ -8,7 +8,7 @@ import { PRODUCT_PLACEHOLDER } from "../components/CartDrawer";
 import { useCart } from "../context/CartContext";
 import { useReferralCode } from "../lib/ctvLink";
 import { useEventPage } from "../lib/stockTracking";
-import { useDocumentTitle } from "../lib/pageTitle";
+import { usePageMeta } from "../lib/seo";
 import { fetchProducts } from "../lib/catalog";
 import { formatVnd } from "../lib/money";
 import { revealAttr, useReveal } from "../lib/useReveal";
@@ -783,8 +783,11 @@ function Footer() {
   );
 }
 
+/** Mô tả trang cho Google; giữ giống CTV_DESCRIPTION ở BE (catalog/src/seo/share.ts). */
+const CTV_DESCRIPTION = "Trở thành cộng tác viên Phúc Vị Foods: chia sẻ link sản phẩm, nhận hoa hồng khi khách mua qua link của bạn.";
+
 export default function App() {
-  useDocumentTitle("Chương trình cộng tác viên");
+  usePageMeta({ title: "Chương trình cộng tác viên", description: CTV_DESCRIPTION });
   return (
     <>
       <Header />

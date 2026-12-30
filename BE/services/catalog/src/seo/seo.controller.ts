@@ -7,9 +7,13 @@ import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildRobots, buildSitemap, STATIC_PATHS, type SitemapEntry } from './sitemap';
 import { formatVnd } from '@phucvi/shared-library/mail';
-import { absoluteUrl, buildPageHtml, buildShareHtml, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, type ShareMeta, type ShareTarget } from './share';
+import { infoPageKey } from '../site-contents/site-contents.module';
+import type { InfoPage, InfoPageSlug } from '../site-contents/dto';
+import { absoluteUrl, buildPageHtml, buildShareHtml, categoryDescription, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, infoDescription, INFO_DEFAULT_TITLES, pageTarget, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, STATIC_PAGES, type PageContent, type PageTarget, type ShareMeta } from './share';
 
-type PageData = Pick<ShareMeta, 'title' | 'description' | 'image' | 'type'> & { price?: number };
+type PageData = Pick<ShareMeta, 'title' | 'description' | 'image' | 'type'> & { price?: number; links?: PageContent['links'] };
+/** Số link tối đa trong khối nội dung của trang danh sách. */
+const LIST_LINKS = 200;
 
 /** index.html của web, nhớ 60 giây: deploy giao diện mới thì tên tệp assets đổi, không giữ lâu bản cũ. */
 let indexCache: { html: string; at: number } | null = null;
@@ -76,15 +80,16 @@ class SeoController {
   }
 
   /**
-   * Trang sản phẩm, bài viết, landing cho bot tìm kiếm (Googlebot, Bingbot, Cốc Cốc...): index.html của web đã điền sẵn
-   * tiêu đề, mô tả, canonical và nội dung chính (share.ts, buildPageHtml). .htaccess/Caddy chỉ chuyển bot tìm kiếm vào đây.
+   * Trang cho bot tìm kiếm (Googlebot, Bingbot, Cốc Cốc...): sản phẩm, bài viết, landing, danh mục, trang thông tin,
+   * /products, /news, /affiliate. Trả index.html của web đã điền sẵn tiêu đề, mô tả, canonical và nội dung chính
+   * (share.ts, buildPageHtml). .htaccess/Caddy chỉ chuyển bot tìm kiếm vào đây.
    * Không lấy được index.html thì chuyển về trang thường (?pv=1), như khi chưa có đường này.
    */
   @Get('page') @ParamTypes(Object, Object)
   async page(@Query() query: Record<string, unknown>, @Res() res: Response) {
     const raw = typeof query.path === 'string' ? query.path : '/';
     const path = raw.length <= 300 && /^\/[\w\-.~%/]*$/.test(raw) ? raw : '/';
-    const target = shareTarget(path);
+    const target = pageTarget(path);
     const index = await this.indexHtml();
     if (!index || target.kind === 'other') return res.redirect(302, passPath(path));
     const page = await this.loadPage(target);
@@ -98,14 +103,15 @@ class SeoController {
       type: page.type,
       url: `${base}${path.replace(/\/+$/, '')}`,
       price: page.price != null ? formatVnd(page.price) : undefined,
+      links: page.links,
     });
     if (page && !html) return res.redirect(302, passPath(path));
     res.status(page ? 200 : 404).type('text/html; charset=utf-8').setHeader('Cache-Control', 'public, max-age=300');
     res.send(html ?? index);
   }
 
-  /** Dữ liệu trang để dựng thẻ meta: sản phẩm đang bán, bài viết/landing đã đăng; không có thì null. */
-  private async loadPage(target: ShareTarget): Promise<PageData | null> {
+  /** Dữ liệu trang để dựng thẻ meta: sản phẩm đang bán, bài viết/landing đã đăng, danh mục đang bật...; không có thì null. */
+  private async loadPage(target: PageTarget): Promise<PageData | null> {
     if (target.kind === 'product') {
       const p = await this.prisma.product.findFirst({
         where: { slug: target.slug, deletedAt: null, ...PublicProductsService.VISIBLE },
@@ -121,7 +127,31 @@ class SeoController {
       const l = await this.prisma.landingPage.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, seoDescription: true, coverImageUrl: true } });
       return l && { title: l.title, description: l.seoDescription ?? '', image: l.coverImageUrl, type: 'website' };
     }
+    if (target.kind === 'category') {
+      const c = await this.prisma.category.findFirst({ where: { slug: target.slug, isActive: true, deletedAt: null }, select: { id: true, name: true } });
+      return c && { title: c.name, description: categoryDescription(c.name), image: null, type: 'website', links: await this.productLinks(c.id) };
+    }
+    if (target.kind === 'products') return { ...STATIC_PAGES.products, image: null, type: 'website', links: await this.productLinks() };
+    if (target.kind === 'news') {
+      const articles = await this.prisma.article.findMany({ where: { isPublished: true }, select: { slug: true, title: true }, orderBy: { publishedAt: 'desc' }, take: LIST_LINKS });
+      return { ...STATIC_PAGES.news, image: null, type: 'website', links: articles.map((a) => ({ href: `/news/${a.slug}`, text: a.title })) };
+    }
+    if (target.kind === 'affiliate') return { ...STATIC_PAGES.affiliate, image: null, type: 'website' };
+    if (target.kind === 'info') {
+      const row = await this.prisma.siteContent.findUnique({ where: { key: infoPageKey(target.slug as InfoPageSlug) } });
+      const saved = row?.value as unknown as InfoPage | undefined;
+      return { title: saved?.title ?? INFO_DEFAULT_TITLES[target.slug], description: saved ? infoDescription(saved.body) : '', image: null, type: 'website' };
+    }
     return null;
+  }
+
+  /** Link tới các sản phẩm đang bán (của một danh mục nếu có). */
+  private async productLinks(categoryId?: string): Promise<PageContent['links']> {
+    const products = await this.prisma.product.findMany({
+      where: { deletedAt: null, ...PublicProductsService.VISIBLE, ...(categoryId ? { categoryId } : {}) },
+      select: { slug: true, name: true }, orderBy: { createdAt: 'desc' }, take: LIST_LINKS,
+    });
+    return products.map((p) => ({ href: `/products/${p.slug}`, text: p.name }));
   }
 
   /** index.html đang chạy của web (lấy qua HTTP từ PUBLIC_BASE_URL); lỗi thì null. */

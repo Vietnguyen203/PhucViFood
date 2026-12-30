@@ -1,4 +1,5 @@
 import { formatVnd } from '@phucvi/shared-library/mail';
+import { isInfoPageSlug } from '../site-contents/dto';
 
 /**
  * Trang xem trước cho bot chia sẻ link (Facebook, Zalo, Telegram...): các bot này không chạy JavaScript nên không thấy
@@ -131,11 +132,44 @@ export const passPath = (shared: string): string => `${shared}${shared.includes(
 /** Bot công cụ tìm kiếm: .htaccess/Caddy chuyển các bot này vào /seo/page (giữ giống FE/public/.htaccess, infra/Caddyfile). */
 export const SEARCH_BOT_UA = /googlebot|google-inspectiontool|bingbot|coccocbot|applebot|duckduckbot|yandexbot/i;
 
+/** Trang dựng sẵn cho bot tìm kiếm: trang chi tiết (như trang chia sẻ) và các trang danh sách, danh mục, thông tin, CTV. */
+export type PageTarget = ShareTarget | { kind: 'category' | 'info'; slug: string } | { kind: 'products' | 'news' | 'affiliate' };
+
+export function pageTarget(path: string): PageTarget {
+  const p = path.replace(/\/+$/, '') || '/';
+  if (p === '/products') return { kind: 'products' };
+  if (p === '/news') return { kind: 'news' };
+  if (p === '/affiliate') return { kind: 'affiliate' };
+  const m = /^\/(categories|info)\/([a-z0-9-]{1,200})$/.exec(p.toLowerCase());
+  if (m?.[1] === 'categories') return { kind: 'category', slug: m[2] };
+  if (m?.[1] === 'info') return isInfoPageSlug(m[2]) ? { kind: 'info', slug: m[2] } : { kind: 'other' };
+  return shareTarget(p);
+}
+
+/**
+ * Tiêu đề, mô tả các trang không lấy từ database; giữ giống FE (ProductsPage, NewsPages, CategoryPage, CTVPage,
+ * DEFAULT_INFO_PAGES trong lib/infoPages.ts) để bản cho bot khớp trang thật.
+ */
+export const STATIC_PAGES = {
+  products: { title: 'Tất cả sản phẩm', description: 'Toàn bộ đặc sản Phúc Vị Foods đang bán, lọc theo danh mục và giá, giao tận nhà.' },
+  news: { title: 'Tin tức', description: 'Chuyện ẩm thực, bí quyết vào bếp và cẩm nang chọn đặc sản từ Phúc Vị Foods.' },
+  affiliate: { title: 'Chương trình cộng tác viên', description: 'Trở thành cộng tác viên Phúc Vị Foods: chia sẻ link sản phẩm, nhận hoa hồng khi khách mua qua link của bạn.' },
+} as const;
+export const categoryDescription = (name: string) => `Các sản phẩm ${name} tuyển chọn, giao tận nhà từ Phúc Vị Foods.`;
+export const INFO_DEFAULT_TITLES: Record<string, string> = {
+  about: 'Giới thiệu Phúc Vị Foods', contact: 'Liên hệ', shipping: 'Chính sách giao hàng',
+  returns: 'Chính sách đổi trả', payment: 'Hướng dẫn thanh toán', privacy: 'Chính sách bảo mật',
+};
+/** Mô tả trang thông tin từ nội dung admin soạn; giữ giống infoDescription ở FE (lib/infoPages.ts). */
+export const infoDescription = (body: string): string => cleanDescription(plainText(body).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));
+
 export interface PageContent extends Omit<ShareMeta, 'passPath'> {
   /** Tên trang cho thẻ h1 (khác title: không có đuôi "| Phúc Vị Foods"). */
   heading: string;
   /** Giá đã định dạng (chỉ sản phẩm). */
   price?: string;
+  /** Link tới trang con (sản phẩm của danh mục, bài viết...), giúp bot tìm ra các trang này. */
+  links?: Array<{ href: string; text: string }>;
 }
 
 /**
@@ -154,6 +188,7 @@ export function buildPageHtml(indexHtml: string, m: PageContent): string | null 
     m.image ? `<img src="${esc(m.image)}" alt="${esc(m.heading)}">` : '',
     m.description ? `<p>${esc(m.description)}</p>` : '',
     m.price ? `<p>Giá: ${esc(m.price)}</p>` : '',
+    m.links?.length ? `<ul>${m.links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : '',
   ].join('');
   return head.replace('<div id="root"></div>', () => `<div id="root"><main>${body}</main></div>`);
 }

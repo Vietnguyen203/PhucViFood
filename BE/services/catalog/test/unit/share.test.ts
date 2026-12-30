@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteUrl, buildPageHtml, buildShareHtml, cleanDescription, formatTitle, passPath, plainText, productDescription, sharedPath, shareTarget, SEARCH_BOT_UA } from '../../src/seo/share';
+import { absoluteUrl, buildPageHtml, buildShareHtml, cleanDescription, formatTitle, passPath, plainText, productDescription, sharedPath, shareTarget, SEARCH_BOT_UA, pageTarget, infoDescription } from '../../src/seo/share';
 
 describe('trang xem trước cho bot chia sẻ link', () => {
   it('nhận đúng trang được chia sẻ, kể cả link CTV /r/{mã}?to=...', () => {
@@ -102,5 +102,25 @@ describe('trang cho bot tìm kiếm (index.html điền sẵn meta)', () => {
     expect(SEARCH_BOT_UA.test('Mozilla/5.0 (compatible; coccocbot-web/1.0)')).toBe(true);
     expect(SEARCH_BOT_UA.test('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36')).toBe(false);
     expect(SEARCH_BOT_UA.test('facebookexternalhit/1.1')).toBe(false);
+  });
+
+  it('trang danh sách có khối link tới trang con (thoát ký tự)', () => {
+    const html = buildPageHtml(index, { ...page, price: undefined, image: null, links: [{ href: '/products/a', text: 'Bò <khô>' }, { href: '/products/b', text: 'Miến' }] })!;
+    expect(html).toContain('<ul><li><a href="/products/a">Bò &lt;khô&gt;</a></li><li><a href="/products/b">Miến</a></li></ul>');
+  });
+
+  it('nhận dạng trang: danh sách, danh mục, thông tin, CTV và trang chi tiết', () => {
+    expect(pageTarget('/products')).toEqual({ kind: 'products' });
+    expect(pageTarget('/news/')).toEqual({ kind: 'news' });
+    expect(pageTarget('/affiliate')).toEqual({ kind: 'affiliate' });
+    expect(pageTarget('/categories/thuc-pham-che-bien')).toEqual({ kind: 'category', slug: 'thuc-pham-che-bien' });
+    expect(pageTarget('/info/about')).toEqual({ kind: 'info', slug: 'about' });
+    expect(pageTarget('/info/khong-co')).toEqual({ kind: 'other' });
+    expect(pageTarget('/products/bo-men-toi')).toEqual({ kind: 'product', slug: 'bo-men-toi' });
+    expect(pageTarget('/cart')).toEqual({ kind: 'other' });
+  });
+
+  it('mô tả trang thông tin: bỏ định dạng và cú pháp link (giống FE)', () => {
+    expect(infoDescription('## Cam kết\n- **Đóng gói kỹ**, xem [Liên hệ](/info/contact).')).toBe('Cam kết Đóng gói kỹ, xem Liên hệ.');
   });
 });

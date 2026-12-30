@@ -154,5 +154,7 @@ describe('MonolithAppModule: dây nối xuyên module & không trùng route', ()
     const r = await req(port, 'GET', '/products/khong-co', { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' });
     expect(r.status).toBe(302);
     expect(r.headers.location).toBe('/products/khong-co?pv=1');
+    const list = await req(port, 'GET', '/info/about', { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' });
+    expect(list.headers.location).toBe('/info/about?pv=1');
   });
 });

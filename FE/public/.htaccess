@@ -21,12 +21,12 @@ RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|facebot|meta-externalagent|z
 RewriteCond %{QUERY_STRING} !(^|&)pv=1(&|$)
 RewriteRule ^((products|news|landing|r)/[^/]+)/?$ /api/public/seo/share?path=/$1 [L,QSA]
 
-# Bot tìm kiếm (Google, Bing, Cốc Cốc...): trang sản phẩm, bài viết, landing lấy index.html đã điền sẵn tiêu đề, mô tả,
+# Bot tìm kiếm (Google, Bing, Cốc Cốc...): trang sản phẩm, bài viết, landing, danh mục, thông tin, /products, /news, /affiliate lấy index.html đã điền sẵn tiêu đề, mô tả,
 # canonical và nội dung chính (catalog/src/seo/share.ts, buildPageHtml), nội dung giống hệt trang khách thấy sau khi React chạy.
 # Danh sách bot: giữ giống infra/Caddyfile và SEARCH_BOT_UA trong share.ts.
 RewriteCond %{HTTP_USER_AGENT} (googlebot|google-inspectiontool|bingbot|coccocbot|applebot|duckduckbot|yandexbot) [NC]
 RewriteCond %{QUERY_STRING} !(^|&)pv=1(&|$)
-RewriteRule ^((products|news|landing)/[^/]+)/?$ /api/public/seo/page?path=/$1 [L]
+RewriteRule ^(products|news|affiliate|(products|news|landing|categories|info)/[^/]+)/?$ /api/public/seo/page?path=/$1 [L]
 
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

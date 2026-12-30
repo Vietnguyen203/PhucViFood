@@ -3,8 +3,9 @@ import { Link, useParams } from "react-router";
 import { RichText } from "../components/RichText";
 import { HomeFooter } from "../components/SiteFooter";
 import { HomeHeader } from "../components/SiteHeader";
-import { DEFAULT_INFO_PAGES, fetchInfoPage, isInfoSlug, parseRichText } from "../lib/infoPages";
+import { DEFAULT_INFO_PAGES, fetchInfoPage, infoDescription, isInfoSlug, parseRichText } from "../lib/infoPages";
 import { useDocumentTitle } from "../lib/pageTitle";
+import { usePageMeta } from "../lib/seo";
 import { useAsync } from "../lib/useAsync";
 import "../home.css";
 
@@ -18,7 +19,7 @@ export function InfoPage() {
   const state = useAsync(async (signal) => (slug ? fetchInfoPage(slug, signal) : null), [slug]);
   const info = slug ? state.data ?? (state.error ? DEFAULT_INFO_PAGES[slug] : null) : null;
   const blocks = useMemo(() => (info ? parseRichText(info.body) : []), [info]);
-  useDocumentTitle(info?.title);
+  usePageMeta({ title: info?.title, description: info ? infoDescription(info.body) : null });
   if (!slug) return <NotFoundPage />;
   return (
     <div className="home-page">

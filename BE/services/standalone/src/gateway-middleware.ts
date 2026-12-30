@@ -40,8 +40,10 @@ export function configureMonolithGateway(app: INestApplication, config: GatewayC
     // Bot chia sẻ link và bot tìm kiếm được .htaccess chuyển vào app với đường dẫn trang gốc (người thật không tới app bằng
     // đường dẫn này): bot tìm kiếm nhận trang đầy đủ (/seo/page), bot chia sẻ nhận trang xem trước (/seo/share).
     const share = /^(\/(?:products|news|landing|r)\/[^/?]+\/?)(?:\?(.*))?$/.exec(req.url);
+    const page = SEARCH_BOT_UA.test(req.headers['user-agent'] ?? '')
+      ? /^(\/(?:products|news|affiliate|(?:products|news|landing|categories|info)\/[^/?]+)\/?)(?:\?.*)?$/.exec(req.url) : null;
     if (seo) req.url = `/api/public/seo/${seo[1]}`;
-    else if (share && SEARCH_BOT_UA.test(req.headers['user-agent'] ?? '')) req.url = `/api/public/seo/page?path=${encodeURIComponent(share[1])}`;
+    else if (page) req.url = `/api/public/seo/page?path=${encodeURIComponent(page[1])}`;
     else if (share) req.url = `/api/public/seo/share?path=${encodeURIComponent(share[1])}${share[2] ? `&${share[2]}` : ''}`;
     else if (req.url !== '/api' && !req.url.startsWith('/api/') && !req.url.startsWith('/api?')) {
       req.url = `/api${req.url === '/' ? '' : req.url}`;
