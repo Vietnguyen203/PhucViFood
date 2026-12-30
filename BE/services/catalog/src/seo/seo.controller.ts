@@ -6,7 +6,14 @@ import { PublicProductsService } from '../products/products.service';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildRobots, buildSitemap, STATIC_PATHS, type SitemapEntry } from './sitemap';
-import { absoluteUrl, buildShareHtml, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, type ShareMeta } from './share';
+import { formatVnd } from '@phucvi/shared-library/mail';
+import { absoluteUrl, buildPageHtml, buildShareHtml, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, type ShareMeta, type ShareTarget } from './share';
+
+type PageData = Pick<ShareMeta, 'title' | 'description' | 'image' | 'type'> & { price?: number };
+
+/** index.html của web, nhớ 60 giây: deploy giao diện mới thì tên tệp assets đổi, không giữ lâu bản cũ. */
+let indexCache: { html: string; at: number } | null = null;
+const INDEX_TTL_MS = 60_000;
 
 /**
  * sitemap.xml và robots.txt cho công cụ tìm kiếm. Trả thẳng XML/văn bản (không bọc `data`).
@@ -55,20 +62,7 @@ class SeoController {
     const path = raw.length <= 300 && /^\/[\w\-.~%/]*$/.test(raw) ? raw : '/';
     const target = shareTarget(path, typeof query.to === 'string' ? query.to : undefined);
     const base = this.config.publicBaseUrl;
-    let page: Pick<ShareMeta, 'title' | 'description' | 'image' | 'type'> | null = null;
-    if (target.kind === 'product') {
-      const p = await this.prisma.product.findFirst({
-        where: { slug: target.slug, deletedAt: null, ...PublicProductsService.VISIBLE },
-        select: { name: true, unit: true, price: true, description: true, imageUrl: true },
-      });
-      if (p) page = { title: p.name, description: productDescription({ ...p, price: Number(p.price) }), image: p.imageUrl, type: 'product' };
-    } else if (target.kind === 'article') {
-      const a = await this.prisma.article.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, excerpt: true, coverImageUrl: true } });
-      if (a) page = { title: a.title, description: a.excerpt, image: a.coverImageUrl, type: 'article' };
-    } else if (target.kind === 'landing') {
-      const l = await this.prisma.landingPage.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, seoDescription: true, coverImageUrl: true } });
-      if (l) page = { title: l.title, description: l.seoDescription ?? '', image: l.coverImageUrl, type: 'website' };
-    }
+    const page = await this.loadPage(target);
     const shared = sharedPath(path, query);
     res.type('text/html; charset=utf-8').setHeader('Cache-Control', 'public, max-age=600');
     res.send(buildShareHtml({
@@ -79,6 +73,69 @@ class SeoController {
       url: `${base}${shared}`,
       passPath: passPath(shared),
     }));
+  }
+
+  /**
+   * Trang sản phẩm, bài viết, landing cho bot tìm kiếm (Googlebot, Bingbot, Cốc Cốc...): index.html của web đã điền sẵn
+   * tiêu đề, mô tả, canonical và nội dung chính (share.ts, buildPageHtml). .htaccess/Caddy chỉ chuyển bot tìm kiếm vào đây.
+   * Không lấy được index.html thì chuyển về trang thường (?pv=1), như khi chưa có đường này.
+   */
+  @Get('page') @ParamTypes(Object, Object)
+  async page(@Query() query: Record<string, unknown>, @Res() res: Response) {
+    const raw = typeof query.path === 'string' ? query.path : '/';
+    const path = raw.length <= 300 && /^\/[\w\-.~%/]*$/.test(raw) ? raw : '/';
+    const target = shareTarget(path);
+    const index = await this.indexHtml();
+    if (!index || target.kind === 'other') return res.redirect(302, passPath(path));
+    const page = await this.loadPage(target);
+    const base = this.config.publicBaseUrl;
+    // Sản phẩm/bài không có (hoặc đã ẩn): 404 để Google bỏ khỏi chỉ mục; web vẫn hiện trang "Không tìm thấy".
+    const html = page && buildPageHtml(index, {
+      title: formatTitle(page.title),
+      heading: page.title,
+      description: cleanDescription(page.description) || SITE_DESCRIPTION,
+      image: absoluteUrl(page.image, base) ?? absoluteUrl(DEFAULT_SHARE_IMAGE, base),
+      type: page.type,
+      url: `${base}${path.replace(/\/+$/, '')}`,
+      price: page.price != null ? formatVnd(page.price) : undefined,
+    });
+    if (page && !html) return res.redirect(302, passPath(path));
+    res.status(page ? 200 : 404).type('text/html; charset=utf-8').setHeader('Cache-Control', 'public, max-age=300');
+    res.send(html ?? index);
+  }
+
+  /** Dữ liệu trang để dựng thẻ meta: sản phẩm đang bán, bài viết/landing đã đăng; không có thì null. */
+  private async loadPage(target: ShareTarget): Promise<PageData | null> {
+    if (target.kind === 'product') {
+      const p = await this.prisma.product.findFirst({
+        where: { slug: target.slug, deletedAt: null, ...PublicProductsService.VISIBLE },
+        select: { name: true, unit: true, price: true, description: true, imageUrl: true },
+      });
+      return p && { title: p.name, description: productDescription({ ...p, price: Number(p.price) }), image: p.imageUrl, type: 'product', price: Number(p.price) };
+    }
+    if (target.kind === 'article') {
+      const a = await this.prisma.article.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, excerpt: true, coverImageUrl: true } });
+      return a && { title: a.title, description: a.excerpt, image: a.coverImageUrl, type: 'article' };
+    }
+    if (target.kind === 'landing') {
+      const l = await this.prisma.landingPage.findFirst({ where: { slug: target.slug, isPublished: true }, select: { title: true, seoDescription: true, coverImageUrl: true } });
+      return l && { title: l.title, description: l.seoDescription ?? '', image: l.coverImageUrl, type: 'website' };
+    }
+    return null;
+  }
+
+  /** index.html đang chạy của web (lấy qua HTTP từ PUBLIC_BASE_URL); lỗi thì null. */
+  private async indexHtml(): Promise<string | null> {
+    if (indexCache && Date.now() - indexCache.at < INDEX_TTL_MS) return indexCache.html;
+    try {
+      const r = await fetch(`${this.config.publicBaseUrl}/index.html`, { signal: AbortSignal.timeout(3000) });
+      const html = r.ok ? await r.text() : '';
+      if (!html.includes('<div id="root"></div>')) return null;
+      indexCache = { html, at: Date.now() };
+      return html;
+    } catch {
+      return null;
+    }
   }
 
   @Get('robots.txt') @ParamTypes(Object)

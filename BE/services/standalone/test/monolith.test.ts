@@ -47,9 +47,9 @@ function collectRoutes(app: INestApplication): Array<{ method: string; path: str
 }
 
 /** Gửi HTTP request tới server nội bộ đang mở trong test. */
-function req(port: number, method: string, path: string): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
+function req(port: number, method: string, path: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
   return new Promise((resolve, reject) => {
-    const r = http.request({ hostname: '127.0.0.1', port, method, path }, (res) => {
+    const r = http.request({ hostname: '127.0.0.1', port, method, path, headers }, (res) => {
       const chunks: Buffer[] = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8'), headers: res.headers }));
@@ -148,5 +148,11 @@ describe('MonolithAppModule: dây nối xuyên module & không trùng route', ()
     expect(r.headers['content-type']).toContain('text/html');
     expect(r.body).toContain('<meta property="og:url" content="http://localhost:8443/r/abc123?c=fb">');
     expect(r.body).toContain('location.replace("/r/abc123?c=fb&pv=1")');
+  });
+
+  it('bot tìm kiếm (.htaccess chuyển nguyên đường dẫn trang) vào trang đầy đủ /seo/page; không lấy được index.html thì về trang thường', async () => {
+    const r = await req(port, 'GET', '/products/khong-co', { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' });
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe('/products/khong-co?pv=1');
   });
 });

@@ -92,7 +92,8 @@ export interface ShareMeta {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function buildShareHtml(m: ShareMeta): string {
+/** Thẻ meta mô tả và chia sẻ của một trang (dùng chung cho trang xem trước và trang cho bot tìm kiếm). */
+function metaTags(m: Omit<ShareMeta, 'passPath'>): string {
   const tags: Array<[string, string, string]> = [
     ['name', 'description', m.description],
     ['property', 'og:site_name', SITE_NAME],
@@ -104,7 +105,11 @@ export function buildShareHtml(m: ShareMeta): string {
     ...(m.image ? [['property', 'og:image', m.image] as [string, string, string]] : []),
     ['name', 'twitter:card', m.image ? 'summary_large_image' : 'summary'],
   ];
-  const meta = tags.filter(([, , v]) => v).map(([attr, key, v]) => `<meta ${attr}="${key}" content="${esc(v)}">`).join('\n');
+  return tags.filter(([, , v]) => v).map(([attr, key, v]) => `<meta ${attr}="${key}" content="${esc(v)}">`).join('\n');
+}
+
+export function buildShareHtml(m: ShareMeta): string {
+  const meta = metaTags(m);
   // Bot không chạy JavaScript; trình duyệt thật (nhận nhầm là bot) thì chuyển ngay về web bình thường.
   const script = JSON.stringify(m.passPath).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -122,3 +127,33 @@ ${meta}
 
 /** Đường dẫn qua trang xem trước: thêm pv=1 để .htaccess trả web bình thường. */
 export const passPath = (shared: string): string => `${shared}${shared.includes('?') ? '&' : '?'}${PASS_PARAM}=1`;
+
+/** Bot công cụ tìm kiếm: .htaccess/Caddy chuyển các bot này vào /seo/page (giữ giống FE/public/.htaccess, infra/Caddyfile). */
+export const SEARCH_BOT_UA = /googlebot|google-inspectiontool|bingbot|coccocbot|applebot|duckduckbot|yandexbot/i;
+
+export interface PageContent extends Omit<ShareMeta, 'passPath'> {
+  /** Tên trang cho thẻ h1 (khác title: không có đuôi "| Phúc Vị Foods"). */
+  heading: string;
+  /** Giá đã định dạng (chỉ sản phẩm). */
+  price?: string;
+}
+
+/**
+ * index.html của web (giữ nguyên script, css) với tiêu đề, mô tả, canonical, thẻ og của trang và một khối nội dung chính
+ * trong #root, để bot tìm kiếm thấy ngay mà không cần chạy JavaScript. React thay khối này khi chạy nên nội dung giống
+ * hệt trang khách thấy. Mẫu index.html khác dự kiến (không có <title> hay #root rỗng) thì trả null.
+ */
+export function buildPageHtml(indexHtml: string, m: PageContent): string | null {
+  if (!/<title>[^<]*<\/title>/.test(indexHtml) || !indexHtml.includes('<div id="root"></div>')) return null;
+  const head = indexHtml
+    .replace(/\s*<meta (?:name="description"|property="og:[\w:]+"|name="twitter:[\w:]+")[^>]*>/g, '')
+    .replace(/\s*<link rel="canonical"[^>]*>/g, '')
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(m.title)}</title>\n${metaTags(m)}\n<link rel="canonical" href="${esc(m.url)}">`);
+  const body = [
+    `<h1>${esc(m.heading)}</h1>`,
+    m.image ? `<img src="${esc(m.image)}" alt="${esc(m.heading)}">` : '',
+    m.description ? `<p>${esc(m.description)}</p>` : '',
+    m.price ? `<p>Giá: ${esc(m.price)}</p>` : '',
+  ].join('');
+  return head.replace('<div id="root"></div>', () => `<div id="root"><main>${body}</main></div>`);
+}

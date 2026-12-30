@@ -47,6 +47,18 @@
 		reverse_proxy api:3000
 	}
 
+	# Bot tìm kiếm: trang sản phẩm, bài viết, landing nhận index.html đã điền sẵn meta và nội dung chính (catalog/src/seo/share.ts).
+	# Danh sách bot giữ giống FE/public/.htaccess và SEARCH_BOT_UA.
+	@searchbot {
+		header_regexp User-Agent (?i)(googlebot|google-inspectiontool|bingbot|coccocbot|applebot|duckduckbot|yandexbot)
+		path_regexp ^/(products|news|landing)/[^/]+/?$
+		not query pv=1
+	}
+	handle @searchbot {
+		rewrite * /api/public/seo/page?path={path}
+		reverse_proxy api:3000
+	}
+
 	# Dùng cho healthcheck bên ngoài, không đi vào API.
 	handle /healthz {
 		respond "ok" 200

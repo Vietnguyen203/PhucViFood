@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteUrl, buildShareHtml, cleanDescription, formatTitle, passPath, plainText, productDescription, sharedPath, shareTarget } from '../../src/seo/share';
+import { absoluteUrl, buildPageHtml, buildShareHtml, cleanDescription, formatTitle, passPath, plainText, productDescription, sharedPath, shareTarget, SEARCH_BOT_UA } from '../../src/seo/share';
 
 describe('trang xem trước cho bot chia sẻ link', () => {
   it('nhận đúng trang được chia sẻ, kể cả link CTV /r/{mã}?to=...', () => {
@@ -49,5 +49,58 @@ describe('trang xem trước cho bot chia sẻ link', () => {
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
     expect(html).not.toContain('</script><script>alert');
     expect(html).toContain('\\u003c/script>');
+  });
+});
+
+describe('trang cho bot tìm kiếm (index.html điền sẵn meta)', () => {
+  const index = `<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Phúc Vị Foods" />
+    <title>Phúc Vị Foods - Hương Vị Của Hạnh Phúc</title>
+    <meta name="description" content="Mặc định">
+    <meta property="og:title" content="Mặc định">
+    <script type="module" crossorigin src="/assets/index-abc.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>`;
+  const page = {
+    title: 'Bò men tỏi | Phúc Vị Foods', heading: 'Bò men tỏi <ngon>', description: 'Mô tả & "quà"', image: 'https://shop.vn/a.jpg',
+    type: 'product' as const, url: 'https://shop.vn/products/bo-men-toi', price: '339.000₫',
+  };
+
+  it('thay tiêu đề, meta mặc định bằng meta của trang, thêm canonical; giữ script của web', () => {
+    const html = buildPageHtml(index, page)!;
+    expect(html).toContain('<title>Bò men tỏi | Phúc Vị Foods</title>');
+    expect(html).not.toContain('Mặc định');
+    expect(html.match(/og:site_name/g)).toHaveLength(1);
+    expect(html.match(/og:type/g)).toHaveLength(1);
+    expect(html).toContain('<meta property="og:type" content="product">');
+    expect(html).toContain('<meta name="description" content="Mô tả &amp; &quot;quà&quot;">');
+    expect(html).toContain('<link rel="canonical" href="https://shop.vn/products/bo-men-toi">');
+    expect(html).toContain('<script type="module" crossorigin src="/assets/index-abc.js"></script>');
+  });
+
+  it('nội dung chính nằm trong #root (React thay khi chạy), thoát ký tự đặc biệt', () => {
+    const html = buildPageHtml(index, page)!;
+    expect(html).toContain('<div id="root"><main><h1>Bò men tỏi &lt;ngon&gt;</h1><img src="https://shop.vn/a.jpg" alt="Bò men tỏi &lt;ngon&gt;"><p>Mô tả &amp; &quot;quà&quot;</p><p>Giá: 339.000₫</p></main></div>');
+    expect(html).not.toContain('<ngon>');
+  });
+
+  it('mẫu index.html lạ (không có #root rỗng hay <title>) thì không dựng', () => {
+    expect(buildPageHtml(index.replace('<div id="root"></div>', '<div id="app"></div>'), page)).toBeNull();
+    expect(buildPageHtml(index.replace(/<title>[^<]*<\/title>/, ''), page)).toBeNull();
+  });
+
+  it('nhận đúng bot tìm kiếm, không nhận trình duyệt hay bot chia sẻ', () => {
+    expect(SEARCH_BOT_UA.test('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).toBe(true);
+    expect(SEARCH_BOT_UA.test('Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)')).toBe(true);
+    expect(SEARCH_BOT_UA.test('Mozilla/5.0 (compatible; coccocbot-web/1.0)')).toBe(true);
+    expect(SEARCH_BOT_UA.test('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36')).toBe(false);
+    expect(SEARCH_BOT_UA.test('facebookexternalhit/1.1')).toBe(false);
   });
 });

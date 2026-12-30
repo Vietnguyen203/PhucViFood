@@ -1,10 +1,10 @@
 # Giao diện web Phúc Vị Foods
 
-React 19 + Vite + Tailwind (xuất từ Figma Make), gọi backend **chỉ qua gateway**. Xem `AGENTS.md` cho quy ước của Figma Make.
+React 19 + Vite + Tailwind (ban đầu xuất từ Figma Make), gọi backend qua `/api` (app monolith ở `BE/services/standalone`). Quy ước cho AI ở `AGENTS.md`, quy tắc giao diện ở `docs/ui-ux-rules.md`.
 
 ## Trang và tính năng
 
-| Đường dẫn | Việc | API (qua gateway) |
+| Đường dẫn | Việc | API (qua `/api`) |
 |---|---|---|
 | `/` | Trang chủ: hàng ô tròn lối tắt dưới banner (ảnh biểu tượng, tên và trang đích do admin đặt, vd bài viết; ẩn khi chưa có ô nào), sản phẩm thật (nút lọc theo danh mục, "Xem thêm"; ẩn khi chưa có sản phẩm), thêm vào giỏ | `GET /public/shortcuts`, `GET /public/categories`, `GET /public/products` |
 | `/products/:slug` | Chi tiết sản phẩm: giá, giảm giá, còn/hết hàng, chọn số lượng, thêm vào giỏ hoặc "Mua ngay", sản phẩm cùng danh mục; ghi sự kiện `PRODUCT_VIEW` cho CTV | `GET /public/products/:slug` |
@@ -34,8 +34,6 @@ React 19 + Vite + Tailwind (xuất từ Figma Make), gọi backend **chỉ qua g
 
 Khi khách vào qua link CTV, FE gửi cookie kèm đơn hàng (backend quyết định hoa hồng) và ghi nhận sự kiện `ADD_TO_CART`, `CHECKOUT_START` cho thống kê của CTV.
 
-**Chưa làm:** tài khoản khách hàng, yêu thích (nút trái tim chỉ là hình), lọc theo giá, gợi ý khi gõ tìm kiếm.
-
 ## Đưa giao diện lên hosting (cPanel)
 
 Giao diện là các file tĩnh nên đặt được trên hosting thường; backend chạy ở nơi khác (VPS, Docker). Đóng gói: build vào `FE/release/phucvi-fe` rồi nén thành `FE/release/phucvi-fe.zip` (thư mục này không đưa lên git). Gói có sẵn `.htaccess` (chuyển HTTPS, trang con trả `index.html`, cache tệp `assets`).
@@ -46,7 +44,7 @@ Giao diện là các file tĩnh nên đặt được trên hosting thường; ba
 
 ## Xuất Excel
 
-Các trang admin Đơn hàng, Hoa hồng, Đợt chi trả, Cộng tác viên, Sản phẩm, Yêu cầu rút tiền có nút "Xuất Excel": lấy mọi trang theo đúng bộ lọc và sắp xếp đang xem (tối đa 10.000 dòng) rồi dựng file `.xlsx` ngay trên trình duyệt (`src/lib/admin/xlsx.ts`, cột ở `src/lib/admin/exportColumns.ts`). Thư viện exceljs chỉ tải khi bấm xuất. Ô chữ bắt đầu bằng `= + - @` được thêm dấu nháy để Excel không hiểu thành công thức. Riêng Khách hàng xuất ở máy chủ (service customer) và có ghi nhật ký xuất.
+Các trang admin Đơn hàng, Hoa hồng, Đợt chi trả, Cộng tác viên, Sản phẩm, Yêu cầu rút tiền có nút "Xuất Excel": lấy mọi trang theo đúng bộ lọc và sắp xếp đang xem (tối đa 10.000 dòng) rồi dựng file `.xlsx` ngay trên trình duyệt (`src/lib/admin/xlsx.ts`, cột ở `src/lib/admin/exportColumns.ts`). Thư viện exceljs chỉ tải khi bấm xuất. Ô chữ bắt đầu bằng `= + - @` được thêm dấu nháy để Excel không hiểu thành công thức. Riêng Khách hàng xuất ở máy chủ (module customer) và có ghi nhật ký xuất.
 
 ## Rút hoa hồng
 
@@ -56,12 +54,13 @@ CTV xem số dư rút được, mức tối thiểu và gửi yêu cầu rút �
 
 - Mỗi trang sản phẩm, danh mục, bài viết, tin tức, trang chủ đặt mô tả, thẻ chia sẻ (`og:*`, `twitter:card`) và địa chỉ chuẩn (`canonical`) riêng bằng `usePageMeta` (`src/lib/seo.ts`); ảnh chia sẻ luôn là địa chỉ tuyệt đối, trang không có ảnh dùng ảnh mặc định của cửa hàng.
 - Khu quản trị, khu CTV, tài khoản, giỏ hàng, thanh toán, tra cứu đơn, đăng nhập, tìm kiếm tự thêm `noindex` (`isPrivatePath`).
-- Mặc định bản build là bản demo: `noindex` toàn site và `robots.txt` chặn hết (theo `.figma/make/site.json`). Chạy thật thì build với `SEO_INDEX=true` (xem `BE/docs/deploy.md`).
-- Zalo và Facebook không chạy JavaScript nên link chia sẻ vẫn hiện thẻ mặc định của trang chủ; muốn đúng theo từng trang cần dựng thẻ ở phía máy chủ.
+- `pnpm build` mặc định `noindex` toàn site và `robots.txt` chặn hết (theo `.figma/make/site.json`); `SEO_INDEX=true` thì cho lập chỉ mục. Gói hosting (`pnpm hosting:fe`) bật sẵn `SEO_INDEX=true`, thêm `-- --noindex` để chặn (bản thử).
+- Bot xem trước link (Facebook, Zalo, Telegram...) không chạy JavaScript: `.htaccess` (hosting) và Caddy (Docker) chuyển bot ở `/products`, `/news`, `/landing`, `/r/...` sang `/api/public/seo/share`, trả trang có thẻ `og` của đúng trang đó; khách thật vẫn nhận web như thường. Người thật bị nhận nhầm được chuyển về link kèm `pv=1`, `main.tsx` xóa tham số này khỏi thanh địa chỉ.
+- Bot tìm kiếm (Googlebot, Bingbot, Cốc Cốc...) ở `/products`, `/news`, `/landing` được chuyển sang `/api/public/seo/page`: nhận đúng `index.html` của web nhưng đã điền sẵn tiêu đề, mô tả, canonical, thẻ `og` và khối nội dung chính (tên, ảnh, mô tả, giá) trong `#root`, để Google lập chỉ mục mà không cần chạy JavaScript; React thay khối này khi chạy. Trang không còn bán trả 404; API không lấy được `index.html` (từ `PUBLIC_BASE_URL`) thì chuyển về trang thường.
 
 ## Giao diện quản trị (`/admin`)
 
-Chỉ tài khoản ADMIN (đăng nhập ở `/login`; tài khoản dev nằm trong `BE/services/user/prisma/seed.ts`). Không dùng khung cửa hàng, tải theo yêu cầu (lazy) nên khách mua hàng không tải mã quản trị. Mọi lời gọi đi qua gateway kèm access token; hết hạn (401) thì tự làm mới bằng refresh token rồi thử lại một lần (nhiều yêu cầu cùng hết hạn chỉ làm mới một lần); làm mới bị từ chối thì về trang đăng nhập.
+Tài khoản ADMIN; tài khoản CSKH (SUPPORT) chỉ thấy Đơn hàng và Khách hàng (máy chủ cũng chặn API khác). Đăng nhập ở `/login` ( tài khoản dev nằm trong `BE/services/user/prisma/seed.ts`). Không dùng khung cửa hàng, tải theo yêu cầu (lazy) nên khách mua hàng không tải mã quản trị. Mọi lời gọi đi qua `/api` kèm access token; hết hạn (401) thì tự làm mới bằng refresh token rồi thử lại một lần (nhiều yêu cầu cùng hết hạn chỉ làm mới một lần); làm mới bị từ chối thì về trang đăng nhập.
 
 | Mục | Việc |
 |---|---|
@@ -83,7 +82,7 @@ Chỉ tài khoản ADMIN (đăng nhập ở `/login`; tài khoản dev nằm tro
 
 Mã: `src/lib/admin/` (phiên và tự làm mới `auth.ts`, dựng truy vấn danh sách `query.ts`, tên file tải về `download.ts`, kiểu dữ liệu `types.ts`; có test), `src/admin/` (khung, trang, thành phần dùng chung `ui.tsx`, `admin.css`).
 
-Trang "Tài khoản" (`/admin/accounts`): tạo tài khoản, đổi vai trò, khóa/mở khóa (không xóa cứng). Tỷ lệ hoa hồng mặc định sửa ở "Cấu hình bán hàng". Đổi mật khẩu của chính mình (nút ở thanh bên admin và CTV) và admin đặt lại mật khẩu cho người khác (trang Tài khoản). Chưa làm ở khu quản trị: quên mật khẩu qua email, báo cáo theo khoảng ngày tùy chọn. Màn hình hẹp có menu thu gọn nhưng bảng cuộn ngang.
+Trang "Tài khoản" (`/admin/accounts`): tạo tài khoản, đổi vai trò, khóa/mở khóa (không xóa cứng). Tỷ lệ hoa hồng mặc định sửa ở "Cấu hình bán hàng". Đổi mật khẩu của chính mình (nút ở thanh bên admin và CTV) và admin đặt lại mật khẩu cho người khác (trang Tài khoản). Màn hình hẹp có menu thu gọn nhưng bảng cuộn ngang.
 
 ## Khu cộng tác viên (`/affiliate/account`)
 
@@ -106,17 +105,17 @@ Backend phải chạy trước. Mặc định Vite chuyển `/api` tới bản D
 
 ```powershell
 pnpm --filter figma-make-app dev          # http://localhost:8443, API qua Docker (http://localhost)
-pnpm --filter figma-make-app dev:local    # API qua gateway chạy ngoài Docker (cổng 3000, xem BE/infra/dev-all.ps1)
+pnpm --filter figma-make-app dev:local    # API chạy ngoài Docker: pnpm --filter @phucvi/standalone start (cổng 3000)
 ```
 
-Vite chuyển tiếp `/api/*` tới gateway nên trình duyệt chỉ nói chuyện với cùng một nguồn (không dính CORS):
+Vite chuyển tiếp `/api/*` tới API nên trình duyệt chỉ nói chuyện với cùng một nguồn (không dính CORS):
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `GATEWAY_URL` | `http://localhost` (bản Docker); `dev:local` là `http://localhost:3000` | Địa chỉ gateway mà Vite chuyển tiếp tới (dev và preview); đặt biến này thì ưu tiên hơn |
-| `VITE_API_BASE` | `/api` | Địa chỉ API mà mã FE gọi. Đặt thành địa chỉ đầy đủ (vd `https://api.phucvifoods.vn/api`) nếu FE và API khác nguồn; khi đó gateway phải cho phép nguồn FE qua `CORS_ORIGINS` |
+| `GATEWAY_URL` | `http://localhost` (bản Docker); `dev:local` là `http://localhost:3000` | Địa chỉ API mà Vite chuyển tiếp tới (dev và preview); đặt biến này thì ưu tiên hơn |
+| `VITE_API_BASE` | `/api` | Địa chỉ API mà mã FE gọi. Đặt thành địa chỉ đầy đủ (vd `https://api.phucvifoods.vn/api`) nếu FE và API khác nguồn; khi đó API phải cho phép nguồn FE qua `CORS_ORIGINS` |
 
-Chạy thật: Caddy phục vụ FE (đã build vào image `phucvi-web`) và chuyển `/api/*` vào gateway cùng một nguồn (`BE/infra/Caddyfile`, `BE/infra/docker/web.Dockerfile`, xem `BE/docs/deploy.md`).
+Chạy thật: hosting cPanel (web tĩnh và `.htaccess`, API là app Node ở `/api`, xem `BE/docs/deploy-cpanel.md`). Bản Docker: Caddy phục vụ FE (image `phucvi-web`) và chuyển `/api/*` vào API cùng một nguồn (`BE/infra/Caddyfile`, `BE/docs/deploy.md`).
 
 ## Kiểm thử
 
@@ -134,7 +133,7 @@ pnpm --filter figma-make-app build
 - `src/lib/`: lớp gọi API (`api.ts`), kiểu dữ liệu, giỏ hàng, kiểm tra và dựng dữ liệu thanh toán, link CTV, theo dõi. Có test (`*.test.ts`).
 - `src/context/CartContext.tsx`: giỏ hàng toàn ứng dụng.
 - `src/components/`: khung chung (header, footer, icon, ngăn kéo giỏ, layout gốc).
-- `src/pages/`: các trang. `src/shop.css`: giao diện mua hàng; `src/home.css`, `src/index.css`: giao diện gốc từ Figma Make.
+- `src/pages/`: các trang. `src/shop.css`: giao diện mua hàng; `src/home.css`: đầu/chân trang và trang chủ; `src/index.css`: token và style chung (xem `docs/ui-ux-rules.md`).
 
 ## Ghi chú thiết kế
 

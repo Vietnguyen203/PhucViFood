@@ -5,6 +5,7 @@ import type { AppConfig as GatewayConfig } from '../../gateway/src/config/app-co
 import { clientIp } from '../../gateway/src/proxy/client-ip';
 import { isSafePath } from '../../gateway/src/proxy/routes';
 import { buildRules, RateLimiter } from '../../gateway/src/rate-limit/rate-limiter';
+import { SEARCH_BOT_UA } from '../../catalog/src/seo/share';
 
 const logger = new Logger('Gateway');
 
@@ -36,9 +37,11 @@ export function configureMonolithGateway(app: INestApplication, config: GatewayC
   app.use((req: Request, res: Response, next: NextFunction) => {
     // Passenger gắn app ở đường dẫn con (/api) có thể bỏ tiền tố /api; /robots.txt và /sitemap.xml từ .htaccess cũng đi qua đây.
     const seo = /^\/(robots\.txt|sitemap\.xml)(\?|$)/.exec(req.url);
-    // Bot chia sẻ link được .htaccess chuyển vào app với đường dẫn trang gốc (người thật không tới app bằng đường dẫn này).
+    // Bot chia sẻ link và bot tìm kiếm được .htaccess chuyển vào app với đường dẫn trang gốc (người thật không tới app bằng
+    // đường dẫn này): bot tìm kiếm nhận trang đầy đủ (/seo/page), bot chia sẻ nhận trang xem trước (/seo/share).
     const share = /^(\/(?:products|news|landing|r)\/[^/?]+\/?)(?:\?(.*))?$/.exec(req.url);
     if (seo) req.url = `/api/public/seo/${seo[1]}`;
+    else if (share && SEARCH_BOT_UA.test(req.headers['user-agent'] ?? '')) req.url = `/api/public/seo/page?path=${encodeURIComponent(share[1])}`;
     else if (share) req.url = `/api/public/seo/share?path=${encodeURIComponent(share[1])}${share[2] ? `&${share[2]}` : ''}`;
     else if (req.url !== '/api' && !req.url.startsWith('/api/') && !req.url.startsWith('/api?')) {
       req.url = `/api${req.url === '/' ? '' : req.url}`;
