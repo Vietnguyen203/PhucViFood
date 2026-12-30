@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { buildRobots, buildSitemap, STATIC_PATHS, type SitemapEntry } from './sitemap';
 import { formatVnd } from '@phucvi/shared-library/mail';
 import { infoPageKey } from '../site-contents/site-contents.module';
+import { IndexNowService } from './indexnow';
 import type { InfoPage, InfoPageSlug } from '../site-contents/dto';
 import { absoluteUrl, buildPageHtml, buildShareHtml, categoryDescription, DEFAULT_SHARE_IMAGE, formatTitle, cleanDescription, infoDescription, INFO_DEFAULT_TITLES, pageTarget, passPath, productDescription, sharedPath, shareTarget, SITE_DESCRIPTION, STATIC_PAGES, type PageContent, type PageTarget, type ShareMeta } from './share';
 
@@ -175,5 +176,5 @@ class SeoController {
   }
 }
 
-@Module({ controllers: [SeoController] })
+@Module({ controllers: [SeoController], providers: [IndexNowService] })
 export class SeoModule {}
