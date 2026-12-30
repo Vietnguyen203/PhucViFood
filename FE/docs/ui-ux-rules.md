@@ -1,7 +1,7 @@
 # Quy tắc giao diện (UI/UX)
 
 Hợp đồng về hình thức và tương tác cho cả ba khu: **khách** (cửa hàng), **CTV** (`/affiliate/account`) và **admin** (`/admin`).
-Đi kèm skill `.claude/skills/frontend-design/SKILL.md` (quy trình làm việc) và mục "Giao diện" trong `CLAUDE.md` gốc.
+Đây là nơi duy nhất ghi quy tắc giao diện; skill `.claude/skills/frontend-design/SKILL.md` chỉ ghi quy trình làm việc và trỏ về đây.
 
 Thứ tự ưu tiên khi mâu thuẫn: yêu cầu của người dùng > tài liệu nghiệp vụ, kiến trúc > code và token đang có > tài liệu này > skill > cảm nhận cá nhân.
 Mâu thuẫn chạm tới nghiệp vụ, bảo mật hay dữ liệu thì dừng lại hỏi, không đoán.
@@ -46,7 +46,7 @@ Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, d
 - Không viết mã hex của các màu trên trong CSS: dùng `var(--color-...)`. Cần màu trong suốt thì `color-mix(in srgb, var(--color-primary-dark) 10%, transparent)`.
 - Màu mới (vd xanh "thành công") phải thêm thành token ở `:root` trước, đặt tên theo ý nghĩa, rồi mới dùng.
 - Còn lại: nhiều màu phụ khác (vàng nhạt, đỏ nhạt của nền nhãn...) vẫn viết thẳng mã hex; khi sửa tới thì gom dần thành token. Ảnh SVG trong `CTVPage.tsx` vẫn ghi mã màu trực tiếp.
-- Font: **Be Vietnam Pro** cho mọi khu. Số tiền và số liệu dùng `font-variant-numeric: tabular-nums`.
+- Font: **Be Vietnam Pro** cho mọi khu. Ngoại lệ duy nhất: màn chào trang chủ (`HomeIntro`) dùng Lora và Dancing Script, chỉ tải đúng các chữ cái cần (`text=` trong `@import` ở `index.css`); không dùng hai font này chỗ khác. Số tiền và số liệu dùng `font-variant-numeric: tabular-nums`.
 - Không tự đặt màu thương hiệu, font hay bo góc mới khi đang sửa một trang.
 
 ## 4. Màu và trạng thái
@@ -63,9 +63,11 @@ Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, d
 - Dùng `<button>` cho hành động, `<Link>`/`<a>` cho điều hướng; không bắt sự kiện bấm trên `div`/`span`.
 - Ô nhập luôn có nhãn; lỗi hiện ngay cạnh ô; giữ lại giá trị đã nhập khi lỗi; báo rõ khi lưu xong.
 - Không bọc mọi thứ trong thẻ (card); không lồng thẻ trong thẻ khi không cần.
+- Admin và khu CTV không có đoạn chữ giải thích: không mô tả dưới tiêu đề trang, không "Đây là...", "Cách tính", "Vì sao...", chú thích dưới biểu đồ hay câu hướng dẫn "Rê chuột...". Chỉ giữ tiêu đề, số liệu, nhãn ngắn, trạng thái trống/lỗi và gợi ý cạnh ô nhập khi cần để nhập đúng. Bỏ một loại chữ ở một trang thì bỏ cùng loại ở mọi trang.
 
 ## 6. Bảng và màn hình nhiều dữ liệu (admin, CTV)
 
+- Admin ưu tiên thao tác nhanh, dễ đoán hơn trang trí; giữ quy tắc quyền và trạng thái của API.
 - Tên cột cụ thể; số căn phải, dùng chữ số đều.
 - Bộ lọc và khoảng thời gian luôn nhìn thấy; danh sách đọc bộ lọc từ link (`?status=...`, xem `useListFilters`).
 - Chỉ có sắp xếp, phân trang, thao tác hàng loạt khi backend thật sự hỗ trợ.
@@ -81,14 +83,16 @@ Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, d
 | Tiền | Doanh thu, hoa hồng đã xác nhận, đã chi trả | Kết quả tiền theo quy tắc nghiệp vụ |
 
 - Lượt bấm hay lượt xem không tự sinh hoa hồng.
-- Hoa hồng chỉ được xác nhận khi đơn hoàn tất theo quy tắc (xem tài liệu nghiệp vụ). **"Hoa hồng dự kiến" đang ẩn với CTV**: không hiện số tiền cho đơn chưa hoàn tất.
+- Hoa hồng chỉ được xác nhận khi đơn hoàn tất theo quy tắc (xem tài liệu nghiệp vụ). **"Hoa hồng dự kiến" đang ẩn với CTV**: không hiện số tiền cho đơn chưa hoàn tất. Ngoại lệ đã chốt: thẻ tổng "Tạm tính" ở tổng quan CTV (`partner/OverviewPage.tsx`) giữ nguyên.
 - Phân biệt rõ các trạng thái hoa hồng: Tạm tính, Đã xác nhận, Đã chi trả, Đã hủy.
 - Luôn ghi đơn vị (₫), khoảng thời gian; biểu đồ phải trả lời một câu hỏi cụ thể, có tóm tắt bằng chữ và trạng thái trống.
-- Bảng điều khiển gọn: vài số quan trọng trước, chi tiết để ở tab hoặc trang con.
+- Bảng điều khiển gọn: vài số quan trọng trước, chi tiết để ở tab hoặc trang con. Không gộp hoạt động, chuyển đổi, tiền thành một con số "hiệu quả" mơ hồ.
+- Chưa có thư viện biểu đồ: hỏi trước khi cài.
 
 ## 8. Thẻ sản phẩm và trang sản phẩm
 
-- Ảnh cùng tỷ lệ trong một danh sách; tên, giá, giảm giá theo thứ tự dễ đoán.
+- Ảnh cùng tỷ lệ trong một danh sách; tên, giá, giảm giá, nút thẳng hàng theo thứ tự dễ đoán.
+- Trang sản phẩm ưu tiên ảnh, tên, giá, tồn kho, nút mua; số lượng và thông tin giao hàng dễ hiểu; không để thông tin mua hàng chìm dưới phần trang trí.
 - Còn/hết hàng, đang giảm giá phải hiện rõ; không giấu thông tin chính sau hiệu ứng rê chuột.
 - Mọi hành động trên thẻ dùng được trên điện thoại (không phụ thuộc rê chuột); hiệu ứng rê chuột không làm thẻ giật hay che thông tin.
 - Phân biệt rõ link sản phẩm, link CTV và link ra nền tảng ngoài.
@@ -104,7 +108,8 @@ Một bộ token màu duy nhất, khai báo ở `:root` trong `src/index.css`, d
 
 - Chỉ dùng để thể hiện nguyên nhân và kết quả (rê chuột, mở/đóng, đang tải, xong); ngắn, nhất quán, không chặn thao tác.
 - Luôn có `@media (prefers-reduced-motion: reduce)` tắt hoặc giảm hiệu ứng.
-- Không làm nhảy bố cục khi rê chuột; không hiệu ứng nảy, lấp lánh tùy tiện.
+- Không làm nhảy bố cục khi rê chuột; không hiệu ứng nảy, lấp lánh tùy tiện; không chức năng nào chỉ dùng được bằng rê chuột.
+- Chỉ animate `transform` và `opacity` (chạy mượt cả khi trang đang tải); không animate `clip-path`, `filter: blur`, kích thước hay vị trí bố cục.
 
 ## 11. Kích thước màn hình
 
